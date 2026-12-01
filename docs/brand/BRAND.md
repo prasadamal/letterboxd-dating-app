@@ -67,7 +67,9 @@ TwoTickets is an Ariyoo product, so it carries a small company badge, the way an
 > from **[Ariyoo logo] Ariyoo**
 
 - Where: the app's welcome screen and the bottom of Settings; the web landing page, taste-card and challenge pages; the
-  Play feature graphic; account emails ("TwoTickets · from Ariyoo"); the store developer name; the privacy policy and terms.
+  Play feature graphic; account emails ("TwoTickets · from Ariyoo"); the Play developer name; the privacy policy and terms.
+- Ariyoo is a brand, not a registered company (Dec 2026): legal texts name Amal Prasad as the person who runs the app, and
+  the App Store seller name stays his until a company is registered.
 - How: "from" in Inter, muted; the Ariyoo logo (purple `#6A00A5` "a" with the peach `#FC9745` inner "c") on a small cream
   tile so the purple stays readable on midnight; "Ariyoo" in Space Grotesk Bold, cream. Never larger than the TwoTickets
   wordmark, never on the app icon.

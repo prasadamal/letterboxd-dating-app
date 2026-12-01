@@ -2,7 +2,7 @@
 
 **Effective date:** December 1, 2026
 
-TwoTickets is provided by Ariyoo, Bengaluru, India (“Ariyoo”, “we”). By using TwoTickets you agree to these terms.
+TwoTickets is an app from Ariyoo, provided by Amal Prasad, India (“we”, “us”). By using TwoTickets you agree to these terms.
 
 ## Eligibility
 

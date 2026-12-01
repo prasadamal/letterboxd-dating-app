@@ -8,7 +8,7 @@
 TwoTickets: Movie Dating
 
 ## Seller / developer name
-Ariyoo (comes from the Apple Developer account; enrol as an organisation to show "Ariyoo" rather than a person's name)
+Amal Prasad. Apple shows the legal name on the developer account, and "Ariyoo" needs a registered company (with a D-U-N-S number). The description still says "TwoTickets is from Ariyoo."
 
 ## Subtitle (30 chars)
 Find love through movies

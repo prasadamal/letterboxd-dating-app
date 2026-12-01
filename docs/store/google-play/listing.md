@@ -9,7 +9,7 @@
 TwoTickets: Movie Dating
 
 ## Developer name (shown under the title)
-Ariyoo (set in Play Console → Settings → Developer account → Developer page; one Ariyoo account covers Wayfare and Ariyoo too)
+Ariyoo (the public developer name in Play Console; a personal account may use it. Play still verifies the account holder, Amal Prasad. One account covers TwoTickets, Wayfare and Ariyoo)
 
 ## Short description (80 chars max)
 Good movies. Better company. Meet people through the films you love.

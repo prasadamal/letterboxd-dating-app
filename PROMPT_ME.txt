@@ -111,6 +111,7 @@ Hindi, Telugu cinema are an edge) with:
   service reelmates-api-kshi and its URL, the Supabase project "moviematch", the Expo slug
   "reelmates" (tied to the Expo project), the repo name. GitHub cron secrets may be named
   TWOTICKETS_API_URL / TWOTICKETS_CRON_SECRET (the old REELMATES_* names also work).
+- Ariyoo is NOT a registered company: TwoTickets is run by Amal Prasad alone; legal texts name him.
 - "from Ariyoo" company badge: welcome screen, Settings, web landing/taste card/challenge pages,
   emails, feature graphic, store developer name, privacy policy and terms (docs/brand/BRAND.md).
 - App 1.3.0 (1 Dec): TOP FOUR favourite films (users.top_movie_ids, max 4; number one is still
