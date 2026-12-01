@@ -22,17 +22,18 @@ type ChatPayload = {
 }
 
 export default function ChatScreen() {
-  const { userId, name } = useLocalSearchParams<{ userId: string; name?: string }>()
+  // `draft` pre-fills the message box (e.g. a movie-night invite from the compare screen); nothing is sent until you tap send.
+  const { userId, name, draft } = useLocalSearchParams<{ userId: string; name?: string; draft?: string }>()
   const { user } = useAuth()
-  return <ChatConversation key={`${user?.id}:${userId}`} userId={userId} name={name} />
+  return <ChatConversation key={`${user?.id}:${userId}`} userId={userId} name={name} draft={typeof draft === 'string' ? draft : undefined} />
 }
 
-function ChatConversation({ userId, name }: { userId: string; name?: string }) {
+function ChatConversation({ userId, name, draft }: { userId: string; name?: string; draft?: string }) {
   const { user } = useAuth()
   const router = useRouter()
   const insets = useSafeAreaInsets()
   const [messages, setMessages] = useState<ChatMessage[]>([])
-  const [text, setText] = useState('')
+  const [text, setText] = useState(() => (draft ? draft.slice(0, 1000) : ''))
   const [access, setAccess] = useState<ChatAccess>('loading')
   const [realtimeChannel, setRealtimeChannel] = useState<string | null>(null)
   const closed = access === 'closed'
@@ -313,7 +314,7 @@ const styles = StyleSheet.create({
   bubbleText: { color: colors.text, fontSize: 16, lineHeight: 21 },
   mineText: { color: colors.onLime },
   read: { color: colors.faint, fontSize: 11, marginTop: 3, marginRight: 4 },
-  notice: { marginHorizontal: 16, marginBottom: 8, backgroundColor: 'rgba(212,255,63,0.08)', borderColor: 'rgba(212,255,63,0.3)', borderWidth: 1, borderRadius: radii.md, padding: 10 },
+  notice: { marginHorizontal: 16, marginBottom: 8, backgroundColor: 'rgba(255,113,91,0.08)', borderColor: 'rgba(255,113,91,0.3)', borderWidth: 1, borderRadius: radii.md, padding: 10 },
   noticeText: { color: colors.soft, fontSize: 13, textAlign: 'center' },
   // A ScrollView grows to fill free space by default; the starters row should only be as tall as its chips.
   startersScroll: { flexGrow: 0, flexShrink: 0 },

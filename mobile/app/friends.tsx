@@ -76,7 +76,7 @@ export default function FriendsScreen() {
           title="Share my code"
           icon="share-social"
           disabled={!myCode}
-          onPress={() => Share.share({ message: `Add me on ReelMates with code ${myCode} and see how our film taste matches 🎬 ${WEB_URL}` }).catch(() => null)}
+          onPress={() => Share.share({ message: `Add me on TwoTickets with code ${myCode} and see how our film taste matches 🎬 ${WEB_URL}` }).catch(() => null)}
         />
       </Card>
 
@@ -130,7 +130,7 @@ export default function FriendsScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
   content: { padding: 20, gap: 12, paddingBottom: 48 },
-  codeCard: { padding: 20, gap: 10, borderColor: 'rgba(212,255,63,0.35)' },
+  codeCard: { padding: 20, gap: 10, borderColor: 'rgba(255,113,91,0.35)' },
   code: { fontFamily: fonts.display, color: colors.lime, fontSize: 30, letterSpacing: 1.5 },
   addRow: { flexDirection: 'row', gap: 8, alignItems: 'center' },
   input: { flex: 1, minWidth: 0, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: radii.pill, color: colors.text, paddingHorizontal: 18, paddingVertical: 13, fontSize: 16 },

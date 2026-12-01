@@ -24,6 +24,7 @@ import { sameCountry } from './lib/regionLaunch.js'
 import { isPlusActive } from './lib/plus.js'
 import { publicPrompts } from './lib/profilePrompts.js'
 import { withPersonalities } from './services/personalityService.js'
+import { withTopFilms } from './services/topFilmsService.js'
 import { withFreshFriendCode } from './lib/friendCode.js'
 
 const CARD_COLUMNS = 'id, display_name, bio, hobbies, city, age, country, gender, photo_url, verification_status, prompts'
@@ -304,7 +305,7 @@ export async function getDatingDeckWithMeta(userId, limit = 1) {
   const ranked = rankDeck(scored, `${userId}:${new Date().toISOString().slice(0, 10)}`)
     .slice(0, limit)
     .map((entry) => entry.card)
-  const deck = await withPersonalities(ranked)
+  const deck = await withTopFilms(await withPersonalities(ranked))
 
   const { data: statsRow } = await supabase
     .from('user_deck_stats')
@@ -374,7 +375,7 @@ export async function getMutualMatches(userId) {
       }
     })
     .filter(Boolean)
-  return withPersonalities(matches)
+  return withTopFilms(await withPersonalities(matches))
 }
 
 // People who liked you and are waiting for your answer. Everyone sees the count; Plus sees who they are.
@@ -407,8 +408,8 @@ export async function getLikesYou(userId) {
 
   const [ratings, odds] = await Promise.all([getRatingsForUsers([userId, ...visible.map((p) => p.id)]), getCommunityOdds()])
   const selfMap = ratings.get(userId)
-  const profiles = await withPersonalities(
-    visible.map((p) => tasteCardFields(p, computeCompatibilityFromMaps(selfMap, ratings.get(p.id), odds))).sort(rankByTaste)
+  const profiles = await withTopFilms(
+    await withPersonalities(visible.map((p) => tasteCardFields(p, computeCompatibilityFromMaps(selfMap, ratings.get(p.id), odds))).sort(rankByTaste))
   )
   return { count: profiles.length, plus, profiles }
 }
@@ -475,7 +476,7 @@ export async function getReferralInfo(userId) {
   return {
     code,
     referrals: count || 0,
-    shareMessage: `Join ReelMates with my code ${code} — match through movie taste.`
+    shareMessage: `Join TwoTickets with my code ${code} — match through movie taste.`
   }
 }
 

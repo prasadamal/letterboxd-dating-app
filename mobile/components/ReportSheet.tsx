@@ -107,7 +107,7 @@ const styles = StyleSheet.create({
   title: { fontFamily: fonts.display, color: colors.text, fontSize: 24, letterSpacing: -0.5 },
   sub: { color: colors.muted, marginBottom: 6 },
   option: { borderWidth: 1, borderColor: colors.border, borderRadius: 16, padding: 14 },
-  optionOn: { borderColor: colors.lime, backgroundColor: 'rgba(212,255,63,0.08)' },
+  optionOn: { borderColor: colors.lime, backgroundColor: 'rgba(255,113,91,0.08)' },
   optionText: { color: colors.text, flexShrink: 1 },
   input: { borderWidth: 1, borderColor: colors.border, borderRadius: 12, padding: 12, color: colors.text, minHeight: 64, textAlignVertical: 'top' },
   blockRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6 },

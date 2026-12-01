@@ -1,7 +1,7 @@
 export const openApiDocument = {
   openapi: '3.0.3',
   info: {
-    title: 'ReelMates API',
+    title: 'TwoTickets API',
     version: '1.2.0',
     description: 'Movie-taste dating platform API (v1). Authenticate with Bearer JWT from /auth/login or /auth/signup.'
   },
@@ -33,7 +33,7 @@ export const openApiDocument = {
     '/dating/swipe': { post: { summary: 'Like or pass profile' } },
     '/dating/matches': { get: { summary: 'Mutual matches' } },
     '/movies/daily/results': { get: { summary: "Today's films with your votes and everyone's, plus a shareable result line" } },
-    '/dating/likes-you': { get: { summary: 'People who liked you: count for everyone, profiles with ReelMates Plus' } },
+    '/dating/likes-you': { get: { summary: 'People who liked you: count for everyone, profiles with TwoTickets Plus' } },
     '/platform/status/me': { get: { summary: "Launch status for the signed-in member, including their country's regional launch" } },
     '/messages/{userId}/starters': { get: { summary: 'Conversation starters for a match, from shared films and prompts' } },
     '/users/taste-card': { put: { summary: 'Make your public taste card visible or hidden ({ public })' } },
@@ -51,11 +51,12 @@ export const openApiDocument = {
     '/movies/search': { get: { summary: 'Search films by title (?q=), with your rating' } },
     '/movies/top': { get: { summary: "People's chart: films ranked by community likes (?collection=)" } },
     '/movies/collections': { get: { summary: 'Film collections with counts' } },
-    '/users/favorite': { put: { summary: 'Set or clear your all-time favourite film ({ movieId })' } },
+    '/users/favorite': { put: { summary: 'Set or clear your all-time favourite film ({ movieId }); it becomes number one of your top four' } },
+    '/users/top-films': { put: { summary: 'Replace your top four favourite films ({ movieIds: up to 4 distinct ids, number one first })' } },
     '/users/taste-stats': { get: { summary: 'Your taste stats (genres, languages, decades)' } },
     '/friends': { get: { summary: 'Film friends with taste match, and your friend code' }, post: { summary: 'Add a friend by code ({ code })' } },
     '/friends/{userId}': { delete: { summary: 'Remove a film friend' } },
-    '/friends/compare/{userId}': { get: { summary: 'Compare taste and get watch-together ideas (friend or match)' } },
+    '/friends/compare/{userId}': { get: { summary: 'Compare taste, both top fours, films on both watchlists and watch-together ideas (friend or match)' } },
     '/feedback': { post: { summary: 'Send feedback ({ category: bug|idea|film|other, message })' } },
     '/admin/feedback': { get: { summary: 'Feedback inbox (x-admin-key, ?status=new|read|done)' } },
     '/notifications/register': { post: { summary: 'Register Expo push token' } },

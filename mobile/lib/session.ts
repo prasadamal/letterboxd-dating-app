@@ -1,6 +1,7 @@
 import * as SecureStore from 'expo-secure-store'
 import { Platform } from 'react-native'
 
+// Kept from the app's old name (ReelMates) on purpose: renaming this key would sign everyone out.
 const TOKEN_KEY = 'reelmates_token'
 const REFRESH_KEY = 'reelmates_refresh_token'
 const SESSION_KEY = 'reelmates_session_v2'

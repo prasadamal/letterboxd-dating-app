@@ -1,4 +1,4 @@
-# Production architecture — ReelMates
+# Production architecture — TwoTickets
 
 ## Layers
 
@@ -30,7 +30,7 @@
 
 ## Deployment
 
-- **Docker:** `docker build -t reelmates-api .`
+- **Docker:** `docker build -t twotickets-api .`
 - **Health:** `GET /api/v1/health` (includes DB probe)
 - **OpenAPI stub:** `GET /api/v1/openapi.json`
 

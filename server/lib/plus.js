@@ -1,4 +1,4 @@
-// ReelMates Plus entitlement. Active while users.plus_until is in the future.
+// TwoTickets Plus entitlement. Active while users.plus_until is in the future.
 
 export function isPlusActive(user, now = Date.now()) {
   const until = user?.plus_until ? Date.parse(user.plus_until) : NaN

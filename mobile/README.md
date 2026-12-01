@@ -1,6 +1,6 @@
-# ReelMates Mobile (iOS & Android)
+# TwoTickets Mobile (iOS & Android)
 
-Expo app sharing the same ReelMates API as the web client.
+Expo app sharing the same TwoTickets API as the web client.
 
 ## Setup
 
@@ -29,4 +29,4 @@ npx eas build -p android --profile production
 npx eas build -p ios --profile production
 ```
 
-Bundle IDs: **`com.reelmates.app`**
+Bundle IDs: **`com.twotickets.app`**

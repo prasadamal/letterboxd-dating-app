@@ -1,9 +1,9 @@
 import { LinearGradient } from 'expo-linear-gradient'
 import { useRouter } from 'expo-router'
 import { useEffect, useRef } from 'react'
-import { Animated, Easing, StyleSheet, Text, useWindowDimensions, View } from 'react-native'
+import { Animated, Easing, Image, StyleSheet, Text, useWindowDimensions, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { Button, Poster } from '../components/ui'
+import { Button, FromAriyoo, Poster } from '../components/ui'
 import { colors, fonts, type } from '../lib/theme'
 
 // A few films from the catalog for the moving poster wall.
@@ -68,22 +68,24 @@ export default function Welcome() {
             <PosterRow key={i} films={films} reverse={i % 2 === 1} duration={38000 + i * 7000} />
           ))}
         </View>
-        <LinearGradient colors={['rgba(8,8,11,0)', 'rgba(8,8,11,0.85)', colors.bg]} locations={[0, 0.65, 1]} style={[styles.fade, { height: wallHeight * 0.55 }]} />
+        <LinearGradient colors={['rgba(23,21,29,0)', 'rgba(23,21,29,0.85)', colors.bg]} locations={[0, 0.65, 1]} style={[styles.fade, { height: wallHeight * 0.55 }]} />
       </View>
 
       <View style={[styles.content, { paddingBottom: insets.bottom + 24 }]}>
-        <View style={styles.logoRow}>
-          <View style={styles.logoMark}>
-            <Text style={styles.logoMarkText}>R</Text>
-          </View>
-          <Text style={styles.logo}>ReelMates</Text>
+        <View style={styles.logoRow} accessible accessibilityRole="header" accessibilityLabel="TwoTickets">
+          <Image source={require('../assets/brand-mark.png')} style={styles.logoMark} />
+          <Text style={styles.logo}>twotickets</Text>
         </View>
-        <Text style={type.hero}>Find your film people.</Text>
+        <Text style={type.hero}>
+          Good movies.{'\n'}
+          <Text style={styles.heroAccent}>Better company.</Text>
+        </Text>
         <Text style={[type.body, styles.sub]}>
-          Swipe 10 films a day, discover your film personality, and match with friends (and dates) who get your taste.
+          Meet people through the films you love. Rate 10 films a day, find your film personality, and see who shares your taste: friends first, dates if you want.
         </Text>
         <Button title="Get started" icon="sparkles" onPress={() => router.push('/signup')} />
         <Button title="I already have an account" variant="ghost" onPress={() => router.push('/login')} />
+        <FromAriyoo />
       </View>
     </View>
   )
@@ -98,8 +100,8 @@ const styles = StyleSheet.create({
   fade: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   content: { flex: 1, justifyContent: 'flex-end', paddingHorizontal: 24, gap: 14 },
   logoRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 4 },
-  logoMark: { width: 34, height: 34, borderRadius: 10, backgroundColor: colors.lime, alignItems: 'center', justifyContent: 'center' },
-  logoMarkText: { fontFamily: fonts.display, fontSize: 20, color: colors.onLime, marginTop: -1 },
-  logo: { fontFamily: fonts.display, fontSize: 22, color: colors.text, letterSpacing: -0.5 },
+  logoMark: { width: 40, height: 40 },
+  logo: { fontFamily: fonts.display, fontSize: 24, color: colors.text, letterSpacing: -1 },
+  heroAccent: { color: colors.lime },
   sub: { color: colors.muted, marginBottom: 8 }
 })

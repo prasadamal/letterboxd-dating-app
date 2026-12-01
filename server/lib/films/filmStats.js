@@ -5,7 +5,7 @@
 //   pLove  chance they liked it, given seen     prior from tags (canon higher, divisive lower)
 
 const SEEN_PRIOR_STRENGTH = 12
-// ReelMates launches in India: Indian-language films are far better known to its players than the
+// TwoTickets launches in India: Indian-language films are far better known to its players than the
 // worldwide popularity estimate suggests. Real "haven't seen" answers correct this either way.
 export const HOME_MARKET_BOOST = 12
 const INDIAN_LANGUAGES = new Set(['Hindi', 'Malayalam', 'Tamil', 'Telugu', 'Kannada', 'Bengali', 'Marathi'])

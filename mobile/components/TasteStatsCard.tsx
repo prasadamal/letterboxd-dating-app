@@ -2,7 +2,7 @@ import { StyleSheet, Text, View } from 'react-native'
 import { colors, fonts, radii, type } from '../lib/theme'
 import type { TasteStats } from '../lib/types'
 
-const BAR_COLORS = [colors.lime, colors.cyan, colors.violet, colors.pink, colors.orange]
+const BAR_COLORS = [colors.lime, colors.cyan, colors.gold, colors.green, colors.orange]
 
 function Bars({ title, items }: { title: string; items: { name: string; count: number }[] }) {
   if (!items.length) return null

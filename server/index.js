@@ -17,7 +17,7 @@ const server = app.listen(env.PORT, async () => {
     logger.error('Startup seed failed', { error: error.message })
   }
 
-  logger.info('ReelMates API listening', { port: env.PORT, env: env.NODE_ENV })
+  logger.info('TwoTickets API listening', { port: env.PORT, env: env.NODE_ENV })
   if (env.FORCE_DATING_OPEN) logger.warn('FORCE_DATING_OPEN is on: this instance reports dating as open (local testing only)')
   if (env.NODE_ENV === 'production') {
     for (const item of missingProductionConfig(env)) logger.warn(`Not configured: ${item}`)

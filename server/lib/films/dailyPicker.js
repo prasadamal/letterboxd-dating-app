@@ -200,6 +200,7 @@ export function pickDailySet({ films, odds, dayNumber, history = [], count = DAI
   const pool = films.filter((f) => f.inDeck !== false && !f.duplicateOf).sort((a, b) => a.id - b.id)
   if (!pool.length) return { films: [], faceOff: null }
   const filmsById = new Map(pool.map((f) => [f.id, f]))
+  // The seed keeps the app's old name (ReelMates): changing it would change every past and future daily ten.
   const rng = seededRandom(`reelmates-daily-v2:${dayNumber}`)
   const { filmAgo, directorAgo } = lastShown(history, filmsById, dayNumber)
   const latestYear = Math.max(...pool.map((f) => f.year || 0))

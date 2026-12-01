@@ -61,7 +61,12 @@ export type User = {
   loved: string[]
   hated: string[]
   favorite?: { id: number; title: string | null; name?: string | null; year?: number | null; genres?: string[] } | null
+  // Up to four favourite films, number one first (number one is also `favorite`).
+  topFilms?: TopFilm[]
 }
+
+// A film in someone's top four, or on both watchlists: enough to draw a poster.
+export type TopFilm = { id: number; title: string; year?: number | null; genres?: string[]; origin_language?: string | null; poster_url?: string | null }
 
 export type Reaction = 'love' | 'hate' | 'skip'
 
@@ -89,6 +94,7 @@ export type DatingProfile = User & {
   sharedLoved?: string[]
   sharedHated?: string[]
   favorite?: FavoriteRelation | null
+  topFilms?: TopFilm[]
   prompts?: ProfilePrompt[]
   personality?: PersonalityBadgeData | null
   tasteSummary?: string
@@ -149,6 +155,11 @@ export type TasteComparison = {
   sharedHated: string[]
   theirFavorite: FavoriteRelation | null
   myFavorite: string | null
+  isMatch?: boolean
+  theirTopFilms?: TopFilm[]
+  myTopFilms?: TopFilm[]
+  // Films on both watchlists (only the overlap is shared).
+  bothWatchlist?: TopFilm[]
   watchTogether: { forYou: string[]; forThem: string[] }
 }
 

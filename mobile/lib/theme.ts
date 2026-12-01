@@ -1,61 +1,73 @@
 import type { TextStyle } from 'react-native'
 
-// ReelMates design tokens. Dark, high-contrast, one loud accent (marquee lime) and a few vivid supporting
-// colours. Legacy names (accent, peach, purple, highlight, error) map onto the new palette for older components.
+// TwoTickets design tokens: Midnight Cinema background, Classic Cream text, Romantic Coral for the one loud
+// action colour, Dreamy Lilac as its partner. Old names (lime, pink, cyan...) are kept so every component picks
+// up the brand without edits: "lime" is now the primary (coral) colour and "onLime" the dark text that sits on it.
+export const brand = {
+  midnight: '#17151D',
+  coral: '#FF715B',
+  cream: '#F7EBDD',
+  lilac: '#AC9BEE'
+}
+
 export const colors = {
-  bg: '#08080B',
-  bgElevated: '#101015',
-  card: '#15151C',
-  cardHigh: '#1D1D26',
-  cardGlass: 'rgba(21, 21, 28, 0.88)',
-  border: 'rgba(255, 255, 255, 0.08)',
-  borderStrong: 'rgba(255, 255, 255, 0.16)',
-  text: '#F7F7FA',
-  soft: '#D9D9E3',
-  muted: '#9C9CAD',
-  faint: '#8585A0', // 4.6:1 or better on every surface (WCAG AA for small text)
+  bg: brand.midnight,
+  bgElevated: '#1E1B25',
+  card: '#24212C',
+  cardHigh: '#2D2937',
+  cardGlass: 'rgba(36, 33, 44, 0.9)',
+  border: 'rgba(247, 235, 221, 0.09)',
+  borderStrong: 'rgba(247, 235, 221, 0.18)',
+  text: brand.cream,
+  soft: '#E4D8CB',
+  muted: '#B4A9A6',
+  faint: '#A0959A', // 4.8:1 or better on every surface (WCAG AA for small text)
 
-  lime: '#D4FF3F', // primary actions; always with dark text (onLime)
-  onLime: '#0A0A0D',
-  pink: '#FF4F9A', // like / love
-  violet: '#8B6CFF',
-  cyan: '#45D6FF',
-  orange: '#FF8A3D', // streaks
-  red: '#FF5C6C', // nope / danger
-  green: '#3DDC97',
-  gold: '#FFD23F',
+  lime: brand.coral, // primary actions; always with dark text (onLime)
+  onLime: brand.midnight,
+  pink: brand.coral, // like / love
+  violet: '#9483E6',
+  cyan: brand.lilac, // "haven't seen"
+  orange: '#FF9F5B', // streaks
+  red: '#FF6B81', // nope / danger
+  green: '#5FD3A0',
+  gold: '#FFC857',
 
-  accent: '#D4FF3F',
-  peach: '#FFB27A',
-  purple: '#8B6CFF',
-  highlight: '#FFD23F',
-  error: '#FF5C6C'
+  accent: brand.coral,
+  peach: '#FFB59E',
+  purple: brand.lilac,
+  highlight: '#FFC857',
+  error: '#FF6B81'
 }
 
 export const gradients = {
-  brand: ['#D4FF3F', '#45D6FF'] as const,
-  love: ['#FF4F9A', '#FF8A3D'] as const,
-  night: ['#1D1D26', '#08080B'] as const,
-  violet: ['#8B6CFF', '#FF4F9A'] as const
+  brand: [brand.coral, brand.lilac] as const,
+  love: [brand.coral, '#FF9F5B'] as const,
+  night: ['#2D2937', brand.midnight] as const,
+  violet: [brand.lilac, brand.coral] as const
 }
 
-// Bricolage Grotesque for display text (loaded in app/_layout.tsx); the system font for body copy.
+// Space Grotesk for headlines and the brand, Inter for the interface (both loaded in app/_layout.tsx).
 export const fonts = {
-  display: 'BricolageGrotesque_800ExtraBold',
-  bold: 'BricolageGrotesque_700Bold',
-  semi: 'BricolageGrotesque_600SemiBold',
-  medium: 'BricolageGrotesque_500Medium'
+  display: 'SpaceGrotesk_700Bold',
+  bold: 'SpaceGrotesk_700Bold',
+  semi: 'SpaceGrotesk_600SemiBold',
+  medium: 'SpaceGrotesk_500Medium',
+  body: 'Inter_400Regular',
+  bodyMedium: 'Inter_500Medium',
+  bodySemi: 'Inter_600SemiBold',
+  bodyBold: 'Inter_700Bold'
 }
 
 // Never combine fontFamily with fontWeight: Android drops custom families when both are set.
 export const type = {
-  hero: { fontFamily: fonts.display, fontSize: 40, lineHeight: 42, letterSpacing: -1.4, color: colors.text },
+  hero: { fontFamily: fonts.display, fontSize: 40, lineHeight: 44, letterSpacing: -1.2, color: colors.text },
   h1: { fontFamily: fonts.display, fontSize: 32, lineHeight: 36, letterSpacing: -1, color: colors.text },
   h2: { fontFamily: fonts.display, fontSize: 24, lineHeight: 28, letterSpacing: -0.5, color: colors.text },
   h3: { fontFamily: fonts.bold, fontSize: 18, lineHeight: 23, letterSpacing: -0.2, color: colors.text },
   label: { fontFamily: fonts.semi, fontSize: 12, letterSpacing: 1.3, textTransform: 'uppercase', color: colors.muted },
-  body: { fontSize: 15, lineHeight: 22, color: colors.soft },
-  small: { fontSize: 13, lineHeight: 18, color: colors.muted },
+  body: { fontFamily: fonts.body, fontSize: 15, lineHeight: 22, color: colors.soft },
+  small: { fontFamily: fonts.body, fontSize: 13, lineHeight: 18, color: colors.muted },
   button: { fontFamily: fonts.bold, fontSize: 16, letterSpacing: -0.1 },
   number: { fontFamily: fonts.display, letterSpacing: -1, color: colors.text }
 } satisfies Record<string, TextStyle>

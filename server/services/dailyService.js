@@ -44,9 +44,9 @@ const SQUARE = { love: '🟩', hate: '🟥', skip: '⬜' }
 
 function shareHost() {
   try {
-    return env.APP_PUBLIC_URL ? new URL(env.APP_PUBLIC_URL).host : 'reelmates.app'
+    return env.APP_PUBLIC_URL ? new URL(env.APP_PUBLIC_URL).host : 'twotickets.app'
   } catch {
-    return 'reelmates.app'
+    return 'twotickets.app'
   }
 }
 
@@ -71,7 +71,7 @@ export function summarizeDay({ films, number, streak = 0 }) {
 
   const played = films.filter((f) => f.myRating).length
   const grid = films.map((f) => SQUARE[f.myRating] || '⬛').join('')
-  const lines = [`ReelMates Daily #${number} 🎬`, grid]
+  const lines = [`TwoTickets Daily #${number} 🎬`, grid]
   const extras = []
   if (comparable) extras.push(`Agreed with the crowd on ${agreed}/${comparable}`)
   if (streak >= 2) extras.push(`🔥 ${streak}`)

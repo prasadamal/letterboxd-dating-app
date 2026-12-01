@@ -77,7 +77,7 @@ router.get('/matches', authMiddleware, async (req, res) => {
   }
 })
 
-// Count for everyone; full profiles with ReelMates Plus.
+// Count for everyone; full profiles with TwoTickets Plus.
 router.get('/likes-you', authMiddleware, async (req, res) => {
   try {
     return res.json(await getLikesYou(req.user.id))

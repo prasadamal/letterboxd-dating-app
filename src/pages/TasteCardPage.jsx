@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { BrandMark } from '../components/BrandMark.jsx'
 import { Poster } from '../components/Poster.jsx'
+import { FromAriyoo } from '../components/FromAriyoo.jsx'
 
 const NEUTRAL = ['#2A2A35', '#55556B']
 
@@ -18,7 +19,7 @@ export default function TasteCardPage({ signedIn }) {
         const data = await res.json().catch(() => ({}))
         if (!res.ok) throw new Error(data.message || 'Taste card not found')
         setCard(data.card)
-        document.title = `${data.card.name}'s film taste · ReelMates`
+        document.title = `${data.card.name}'s film taste · TwoTickets`
       })
       .catch((err) => setError(err.message))
   }, [code])
@@ -48,7 +49,7 @@ export default function TasteCardPage({ signedIn }) {
             <h1 className="panel-title">This taste card isn't available</h1>
             <p className="muted-text">It may have been made private. You can still join and build your own.</p>
             <Link className="primary-button" to="/">
-              Join ReelMates
+              Join TwoTickets
             </Link>
           </section>
         )}
@@ -90,7 +91,22 @@ export default function TasteCardPage({ signedIn }) {
               )}
             </section>
 
-            {card.favoriteFilm && (
+            {card.topFilms?.length > 1 && (
+              <section className="panel">
+                <p className="panel-label">{card.name}&apos;s top four</p>
+                <ol className="top-four">
+                  {card.topFilms.map((film, index) => (
+                    <li key={film.id}>
+                      <span className="top-four-rank" aria-hidden="true">{index + 1}</span>
+                      <Poster film={film} width={104} />
+                      <span className="top-four-title">{film.title}</span>
+                    </li>
+                  ))}
+                </ol>
+              </section>
+            )}
+
+            {card.favoriteFilm && !(card.topFilms?.length > 1) && (
               <section className="panel favorite-row">
                 <Poster film={card.favoriteFilm} width={92} />
                 <div>
@@ -138,7 +154,7 @@ export default function TasteCardPage({ signedIn }) {
             <section className="cta-card">
               <h2>How well do your tastes match?</h2>
               <p>
-                Swipe today's 10 films on ReelMates, then add {card.name}'s friend code in Film friends to see your match.
+                Swipe today's 10 films on TwoTickets, then add {card.name}'s friend code in Film friends to see your match.
               </p>
               <div className="code-pill">
                 <span>{card.code}</span>
@@ -147,12 +163,13 @@ export default function TasteCardPage({ signedIn }) {
                 </button>
               </div>
               <Link className="dark-button" to="/">
-                {signedIn ? 'Open ReelMates' : 'Join ReelMates'}
+                {signedIn ? 'Open TwoTickets' : 'Join TwoTickets'}
               </Link>
             </section>
             <p className="fine-print">Only what {card.name} chose to share. No photo, age or location.</p>
           </>
         )}
+        <FromAriyoo />
       </main>
     </div>
   )

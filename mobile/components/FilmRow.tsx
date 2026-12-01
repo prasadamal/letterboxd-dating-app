@@ -62,7 +62,7 @@ export function FilmRow({ film, onRate, onPick, pickLabel = 'Pick', showSave = f
                   accessibilityLabel={`${label}: ${film.title}`}
                   accessibilityState={{ selected: active }}
                 >
-                  <Ionicons name={icon} size={16} color={active ? '#fff' : colors.muted} />
+                  <Ionicons name={icon} size={16} color={active ? colors.onLime : colors.muted} />
                 </Pressable>
               )
             })}

@@ -32,7 +32,7 @@ export function MatchOverlay({ match, me, onChat, onClose }: Props) {
   const firstShared = match?.sharedLoved?.[0]
   return (
     <Modal visible={Boolean(match)} animationType="fade" transparent onRequestClose={onClose}>
-      <LinearGradient colors={['#8B6CFF', '#FF4F9A', '#FF8A3D']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.screen, { paddingTop: insets.top + 40, paddingBottom: insets.bottom + 24 }]}>
+      <LinearGradient colors={['#2B2342', colors.bg, '#3B1F2A']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.screen, { paddingTop: insets.top + 40, paddingBottom: insets.bottom + 24 }]}>
         {match && (
           <Animated.View style={[styles.content, { opacity, transform: [{ scale }] }]}>
             <Text style={styles.kicker}>🎬 IT&apos;S A</Text>
@@ -63,12 +63,12 @@ export function MatchOverlay({ match, me, onChat, onClose }: Props) {
 const styles = StyleSheet.create({
   screen: { flex: 1, paddingHorizontal: 24, justifyContent: 'space-between' },
   content: { alignItems: 'center', gap: 10, marginTop: 20 },
-  kicker: { fontFamily: fonts.bold, color: 'rgba(255,255,255,0.9)', fontSize: 18, letterSpacing: 4 },
-  title: { fontFamily: fonts.display, color: '#fff', fontSize: 76, lineHeight: 78, letterSpacing: -3 },
+  kicker: { fontFamily: fonts.bold, color: colors.cyan, fontSize: 18, letterSpacing: 4 },
+  title: { fontFamily: fonts.display, color: colors.lime, fontSize: 76, lineHeight: 78, letterSpacing: -3 },
   faces: { flexDirection: 'row', marginVertical: 18 },
-  face: { borderRadius: 70, borderWidth: 4, borderColor: '#fff', backgroundColor: '#fff' },
+  face: { borderRadius: 70, borderWidth: 4, borderColor: colors.text, backgroundColor: colors.text },
   faceRight: { marginLeft: -26 },
   score: { fontFamily: fonts.display, color: colors.onLime, backgroundColor: colors.lime, fontSize: 22, paddingHorizontal: 18, paddingVertical: 8, borderRadius: 999, overflow: 'hidden' },
-  sub: { color: '#fff', textAlign: 'center', marginTop: 6 },
+  sub: { color: colors.text, textAlign: 'center', marginTop: 6 },
   actions: { gap: 4 }
 })

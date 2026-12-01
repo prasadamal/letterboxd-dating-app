@@ -92,7 +92,7 @@
     {
       "id": "R12",
       "flow": "Film exploration / search",
-      "sources": "`mobile/components/FilmExplorer.tsx`, `mobile/components/FavoriteFilmPicker.tsx`, `server/routes/movies.js`",
+      "sources": "`mobile/components/FilmExplorer.tsx`, `mobile/components/TopFourPicker.tsx`, `server/routes/movies.js`",
       "transitions": "collection/query selected → loading → results / empty / error",
       "decision": "Latest query should own results. Follow-up: request generation or abort to prevent old search replacement.",
       "inventory": "README.md"
@@ -100,8 +100,8 @@
     {
       "id": "R13",
       "flow": "Rating / favourite / taste personality",
-      "sources": "`server/db.js`, `server/lib/filmPersonality.js`, `server/lib/tasteMatch.js`",
-      "transitions": "unrated → love / hate / skip; favourite selected / cleared; fresh → derived personality",
+      "sources": "`server/db.js`, `server/lib/filmPersonality.js`, `server/lib/tasteMatch.js`, `server/services/topFilmsService.js`",
+      "transitions": "unrated → love / hate / skip; favourite selected / cleared (now number one of the top four, R30); fresh → derived personality",
       "decision": "Server ratings are canonical; personality and compatibility remain derived, not writable lifecycle fields. Keep.",
       "inventory": "README.md"
     },
@@ -231,6 +231,22 @@
       "sources": "`server/services/diaryService.js`, `server/routes/movies.js`, `mobile/lib/diary.ts`, `mobile/lib/diaryFormat.ts`, `mobile/app/diary.tsx`, `mobile/app/diary-log.tsx`, `supabase/migrations/20261120120000_film_diary.sql`",
       "transitions": "picking film → drafting → saving → logged (film leaves watchlist) / error with draft kept; entry → editing → saved / deleted; list loading → ready / empty / error",
       "decision": "Private per member, service-role only, capped at 5000 entries. A ref blocks double submits; list results and the edit cache are scoped to the signed-in account and the newest request. Deleting the account deletes the diary.",
+      "inventory": "README.md"
+    },
+    {
+      "id": "R30",
+      "flow": "Top four favourite films",
+      "sources": "`mobile/components/TopFourPicker.tsx`, `mobile/components/TopFourRow.tsx`, `server/services/topFilmsService.js`, `server/routes/users.js`, `supabase/migrations/20261201120000_top_four_films.sql`",
+      "transitions": "slot chosen → searching → saving → saved (list from server) / error with the old list kept; filled slot → removed",
+      "decision": "The whole list (0-4 distinct films) is saved in one call; number one is also `favorite_movie_id`, so matching and older apps (`PUT /users/favorite`, which moves a film to number one) agree. A ref blocks same-tick double saves; nothing is shown as saved until the server answers. Films removed from the catalog are skipped when shown. Covered by `server/tests/topFilms.test.js`.",
+      "inventory": "README.md"
+    },
+    {
+      "id": "R31",
+      "flow": "Films on both watchlists / movie night",
+      "sources": "`server/services/watchlistService.js:sharedWatchlistIds`, `server/services/friendsService.js:compareWith`, `server/services/growthService.js:getIcebreakers`, `mobile/app/compare/[userId].tsx`, `mobile/app/chat/[userId].tsx`",
+      "transitions": "compare loading → overlap shown / none; match: Plan a movie night → chat opens with a draft (nothing sent until Send); friend: share sheet",
+      "decision": "Only films on both lists are revealed, and only between film friends or matches (the compare and chat guards). The draft is a normal unsent draft (R19). Covered by `server/tests/topFilms.test.js`.",
       "inventory": "README.md"
     }
   ]

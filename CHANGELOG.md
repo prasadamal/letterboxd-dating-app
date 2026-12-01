@@ -1,5 +1,24 @@
 # Changelog
 
+## Unreleased — TwoTickets rebrand (1 Dec 2026)
+
+- ReelMates is now **TwoTickets** ("Good movies. Better company."): name everywhere in the app, web pages, emails,
+  notifications, share texts ("TwoTickets Daily #N", twotickets.app) and docs.
+- Android/iOS id `com.twotickets.app`; link scheme `twotickets://` (old `reelmates://` links still open the app).
+- New look: Midnight Cinema, Romantic Coral, Classic Cream and Dreamy Lilac; Space Grotesk headlines, Inter interface text;
+  dark text on coral and lilac for contrast.
+- Twin-ticket logo, app icon, adaptive icon, splash, favicons, Play feature graphic and identity sheet, all drawn by
+  `scripts/generate-brand-assets.mjs`. Brand book: `docs/brand/BRAND.md`.
+- Kept on purpose: saved-login keys, daily-film seeds, migrations, Render/Supabase/Expo project names.
+- "from Ariyoo" company badge on the welcome screen, Settings, the web landing, taste-card and challenge pages, emails,
+  the Play feature graphic, store listings, privacy policy and terms.
+- **Top four** (app 1.3.0, API 1.3.0): up to four favourite films on your profile, dating cards, comparisons and taste
+  card. `PUT /api/v1/users/top-films`; number one stays `favorite_movie_id`, so matching and older apps are unchanged.
+  Migration `20261201120000_top_four_films.sql` (applied live).
+- **Films on both watchlists**: the compare screen shows only the overlap of two watchlists (friends and matches only),
+  with "Plan a movie night" (a ready-to-send chat draft) for matches and a new icebreaker.
+- TwoTickets APK workflow (`twotickets-apk-github.yml`).
+
 ## [Unreleased]
 
 ### Live-server fixes (18 November 2026)

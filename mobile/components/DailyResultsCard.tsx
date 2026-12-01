@@ -65,7 +65,7 @@ export function DailyResultsCard({ results }: { results: DailyResults }) {
               </View>
               <Text style={styles.pct}>{pct == null ? '–' : `${pct}%`}</Text>
               <View style={[styles.vote, { backgroundColor: vote ? vote.color : colors.cardHigh }]}>
-                {vote && <Ionicons name={vote.icon} size={13} color="#fff" />}
+                {vote && <Ionicons name={vote.icon} size={13} color={colors.onLime} />}
               </View>
               </View>
               {film.myRating === 'skip' && <WatchlistButton filmId={film.id} title={film.title} size={30} />}
@@ -120,6 +120,6 @@ const styles = StyleSheet.create({
   hint: { color: colors.faint, fontSize: 11, textAlign: 'center', marginTop: -4 },
   facts: { gap: 6 },
   fact: { color: colors.muted, fontSize: 14, lineHeight: 20 },
-  factStrong: { color: colors.text, fontWeight: '700' },
+  factStrong: { color: colors.text, fontFamily: fonts.bodyBold },
   next: { color: colors.faint, fontSize: 12, textAlign: 'center', marginTop: -4 }
 })

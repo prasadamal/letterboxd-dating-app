@@ -1,6 +1,6 @@
-# How ReelMates picks films and matches people
+# How TwoTickets picks films and matches people
 
-Everything in ReelMates comes back to films: the daily ten, the connection score between two people, the dating deck and the challenge link. This page explains each one in plain words. The code is linked at the end of each section.
+Everything in TwoTickets comes back to films: the daily ten, the connection score between two people, the dating deck and the challenge link. This page explains each one in plain words. The code is linked at the end of each section.
 
 ## Film facts
 

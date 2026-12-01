@@ -1,7 +1,8 @@
-import { Stack, useLocalSearchParams } from 'expo-router'
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router'
 import { useEffect, useState } from 'react'
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native'
-import { Avatar, Card, PersonalityBadge, SectionTitle, Tag } from '../../components/ui'
+import { ActivityIndicator, ScrollView, Share, StyleSheet, Text, View } from 'react-native'
+import { TopFourRow } from '../../components/TopFourRow'
+import { Avatar, Button, Card, PersonalityBadge, SectionTitle, Tag } from '../../components/ui'
 import { apiFetch } from '../../lib/api'
 import { useAuth } from '../../lib/auth'
 import { colors, fonts, radii, type } from '../../lib/theme'
@@ -13,6 +14,9 @@ const RELATION = {
   you_disliked: { text: "You didn't like it", tone: 'red' as const },
   not_rated: { text: "You haven't rated it", tone: 'neutral' as const }
 }
+
+// The invite for a film you both want to see.
+const movieNight = (title: string) => `We both have ${title.replace(/\s*\(\d{4}\)$/, '')} on our watchlists. Movie night? 🎟️🎟️`
 
 function verdict(score: number) {
   if (score >= 85) return 'Film soulmates 🎬'
@@ -26,6 +30,7 @@ function verdict(score: number) {
 export default function CompareScreen() {
   const { userId, name } = useLocalSearchParams<{ userId: string; name?: string }>()
   const { user } = useAuth()
+  const router = useRouter()
   const [data, setData] = useState<TasteComparison | null>(null)
   const [error, setError] = useState('')
 
@@ -76,6 +81,16 @@ export default function CompareScreen() {
             </Card>
           )}
 
+          {!!(data.theirTopFilms?.length || data.myTopFilms?.length) && (
+            <Card>
+              <Text style={type.label}>Top fours</Text>
+              <Text style={styles.favWho}>{data.person.name}</Text>
+              {data.theirTopFilms?.length ? <TopFourRow films={data.theirTopFilms} size="sm" /> : <Text style={type.small}>Not chosen yet</Text>}
+              <Text style={styles.favWho}>You</Text>
+              {data.myTopFilms?.length ? <TopFourRow films={data.myTopFilms} size="sm" /> : <Text style={type.small}>Not chosen yet (You → Edit profile)</Text>}
+            </Card>
+          )}
+
           <Card>
             <Text style={type.label}>All-time favourites</Text>
             <View style={{ gap: 6 }}>
@@ -109,6 +124,41 @@ export default function CompareScreen() {
                   <Tag key={t} label={t} tone="red" icon="close" />
                 ))}
               </View>
+            </>
+          )}
+
+          {!!data.bothWatchlist?.length && (
+            <>
+              <SectionTitle title="On both your watchlists" />
+              <Card>
+                <Text style={type.small}>
+                  You both saved {data.bothWatchlist.length === 1 ? 'this film' : 'these films'} to watch. Turn one into a movie night.
+                </Text>
+                <View style={styles.tags}>
+                  {data.bothWatchlist.map((film) => (
+                    <Tag key={film.id} label={film.title} tone="lime" icon="ticket" />
+                  ))}
+                </View>
+                {data.isMatch ? (
+                  <Button
+                    title="Plan a movie night"
+                    icon="chatbubble-ellipses"
+                    onPress={() =>
+                      router.push({
+                        pathname: '/chat/[userId]',
+                        params: { userId: String(data.person.id), name: data.person.name, draft: movieNight(data.bothWatchlist![0].title) }
+                      })
+                    }
+                  />
+                ) : (
+                  <Button
+                    title="Suggest a movie night"
+                    icon="share-social"
+                    variant="secondary"
+                    onPress={() => Share.share({ message: movieNight(data.bothWatchlist![0].title) }).catch(() => null)}
+                  />
+                )}
+              </Card>
             </>
           )}
 

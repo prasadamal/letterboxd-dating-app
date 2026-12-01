@@ -108,7 +108,7 @@ const styles = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: { borderRadius: 999, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 12, paddingVertical: 7 },
   chipOn: { backgroundColor: colors.lime, borderColor: colors.lime },
-  chipText: { color: colors.muted, fontWeight: '600' },
+  chipText: { color: colors.muted, fontFamily: fonts.bodySemi },
   chipTextOn: { color: colors.onLime },
   input: { borderWidth: 1, borderColor: colors.border, borderRadius: 12, padding: 12, color: colors.text, minHeight: 110, textAlignVertical: 'top' },
   error: { color: colors.error },

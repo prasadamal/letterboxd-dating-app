@@ -210,7 +210,7 @@ export default function TodayScreen() {
               disabled={!myCode}
               onPress={() =>
                 Share.share({
-                  message: `Swipe today's films with me on ReelMates and see how our taste matches 🎬 My code: ${myCode} ${WEB_URL}`
+                  message: `Swipe today's films with me on TwoTickets and see how our taste matches 🎬 My code: ${myCode} ${WEB_URL}`
                 }).catch(() => null)
               }
             />
@@ -244,7 +244,7 @@ export default function TodayScreen() {
                 size="md"
                 icon="paper-plane-outline"
                 disabled={!myCode}
-                onPress={() => Share.share({ message: `Join me on ReelMates, the app that matches people by film taste 🎬 Code: ${myCode} ${WEB_URL}` }).catch(() => null)}
+                onPress={() => Share.share({ message: `Join me on TwoTickets, the app that matches people by film taste 🎬 Code: ${myCode} ${WEB_URL}` }).catch(() => null)}
               />
             </Card>
           )}
@@ -264,7 +264,7 @@ const styles = StyleSheet.create({
   streakText: { fontFamily: fonts.bold, color: colors.orange, fontSize: 16 },
   laterBtn: { alignSelf: 'center', marginTop: 10, padding: 6 },
   laterText: { color: colors.muted, fontSize: 13, textDecorationLine: 'underline' },
-  leftCard: { borderColor: 'rgba(212,255,63,0.35)' },
+  leftCard: { borderColor: 'rgba(255,113,91,0.35)' },
   peopleRow: { gap: 12, paddingRight: 20 },
   person: { width: 96, alignItems: 'center', gap: 6, backgroundColor: colors.card, borderRadius: radii.lg, borderWidth: 1, borderColor: colors.border, paddingVertical: 14, paddingHorizontal: 6 },
   personName: { fontFamily: fonts.bold, color: colors.text, fontSize: 14, maxWidth: 84 },
@@ -273,6 +273,6 @@ const styles = StyleSheet.create({
   addPerson: { justifyContent: 'center', borderStyle: 'dashed' },
   addCircle: { width: 64, height: 64, borderRadius: 32, borderWidth: 1.5, borderColor: colors.lime, alignItems: 'center', justifyContent: 'center', borderStyle: 'dashed' },
   inviteRow: { flexDirection: 'row', gap: 8 },
-  datingLive: { flexDirection: 'row', alignItems: 'center', gap: 14, borderColor: 'rgba(255,79,154,0.4)' },
+  datingLive: { flexDirection: 'row', alignItems: 'center', gap: 14, borderColor: 'rgba(255,113,91,0.4)' },
   datingEmoji: { fontSize: 32 }
 })

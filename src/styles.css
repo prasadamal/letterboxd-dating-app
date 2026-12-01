@@ -13,8 +13,8 @@ html, body, #root {
 
 body {
   background:
-    radial-gradient(60rem 40rem at 10% -10%, rgba(139, 108, 255, 0.14), transparent 60%),
-    radial-gradient(50rem 30rem at 110% 0%, rgba(212, 255, 63, 0.07), transparent 60%),
+    radial-gradient(60rem 40rem at 10% -10%, rgba(172, 155, 238, 0.14), transparent 60%),
+    radial-gradient(50rem 30rem at 110% 0%, rgba(255, 113, 91, 0.07), transparent 60%),
     var(--bg);
   background-attachment: fixed;
 }
@@ -53,23 +53,17 @@ h1, h2, h3, h4 { font-family: var(--font-display); font-weight: 800; letter-spac
 }
 
 .brand-mark {
-  width: 34px;
-  height: 34px;
-  display: grid;
-  place-items: center;
-  border-radius: 10px;
-  background: var(--lime);
-  color: var(--on-lime);
-  font-family: var(--font-display);
-  font-weight: 800;
-  font-size: 20px;
+  width: 40px;
+  height: 40px;
+  flex: none;
 }
 
 .brand-name {
   font-family: var(--font-display);
-  font-weight: 800;
-  font-size: 22px;
-  letter-spacing: -0.03em;
+  font-weight: 700;
+  font-size: 23px;
+  letter-spacing: -0.04em;
+  color: var(--cream);
 }
 
 .eyebrow {
@@ -101,8 +95,10 @@ h1, h2, h3, h4 { font-family: var(--font-display); font-weight: 800; letter-spac
   font-size: clamp(2.6rem, 6vw, 4.6rem);
   line-height: 0.98;
   letter-spacing: -0.045em;
-  max-width: 11ch;
+  max-width: 12ch;
 }
+
+.landing-accent { color: var(--coral); }
 
 .landing-sub { color: var(--soft); font-size: 1.08rem; line-height: 1.6; max-width: 46ch; }
 
@@ -234,7 +230,7 @@ h1, h2, h3, h4 { font-family: var(--font-display); font-weight: 800; letter-spac
 .choice strong { font-family: var(--font-display); font-size: 1rem; }
 .choice small { color: var(--muted); font-size: 0.8rem; line-height: 1.35; }
 .choice-emoji { font-size: 1.4rem; }
-.choice.active { border-color: var(--lime); background: rgba(212, 255, 63, 0.08); box-shadow: inset 0 0 0 1px var(--lime); }
+.choice.active { border-color: var(--lime); background: rgba(255, 113, 91, 0.08); box-shadow: inset 0 0 0 1px var(--lime); }
 
 .pill-options { display: flex; flex-wrap: wrap; gap: 8px; }
 
@@ -454,7 +450,7 @@ h1, h2, h3, h4 { font-family: var(--font-display); font-weight: 800; letter-spac
   font-family: var(--font-display);
   font-weight: 800;
   font-size: 2.6rem;
-  color: #fff;
+  color: var(--on-lime);
 }
 
 .avatar-ring img {
@@ -1159,7 +1155,7 @@ h1, h2, h3, h4 { font-family: var(--font-display); font-weight: 800; letter-spac
   padding: 26px 22px;
   border-radius: var(--radius-xl);
   background: linear-gradient(140deg, var(--violet), var(--pink));
-  color: #fff;
+  color: var(--on-lime);
 }
 .score-number { font-family: var(--font-display); font-weight: 800; font-size: clamp(4.5rem, 24vw, 6.5rem); line-height: 0.9; letter-spacing: -0.05em; }
 .score-sub { font-weight: 600; opacity: 0.9; }
@@ -1173,10 +1169,44 @@ h1, h2, h3, h4 { font-family: var(--font-display); font-weight: 800; letter-spac
   background: var(--bg-elevated);
   border: 1px solid var(--border);
 }
-.compare-row.same { border-color: rgba(212, 255, 63, 0.35); }
+.compare-row.same { border-color: rgba(255, 113, 91, 0.35); }
 .compare-title { font-weight: 700; }
 .compare-answers { grid-column: 1; color: var(--muted); font-size: 13px; }
 .compare-mark { grid-column: 2; grid-row: 1 / span 2; align-self: center; font-family: var(--font-display); font-weight: 800; font-size: 20px; color: var(--faint); }
 .compare-row.same .compare-mark { color: var(--lime); }
 .film-credits { color: var(--soft); font-size: 13px; line-height: 1.4; }
 .poster-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
+
+/* "from Ariyoo" endorsement: the company badge under the TwoTickets brand. */
+.from-ariyoo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  margin: 28px 0 8px;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.from-ariyoo-word { letter-spacing: 0.02em; }
+.from-ariyoo-tile {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  background: var(--cream);
+}
+.from-ariyoo-name { font-family: var(--font-display); font-weight: 700; font-size: 1rem; color: var(--text); letter-spacing: -0.01em; }
+.landing-from { justify-content: flex-start; margin-top: 18px; }
+
+/* "Top four" on the public taste card: four posters, number one first. */
+.top-four { list-style: none; margin: 0; padding: 4px 0 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.top-four li { position: relative; display: grid; gap: 8px; min-width: 0; }
+.top-four .poster { width: 100% !important; height: auto !important; aspect-ratio: 1 / 1.45; }
+.top-four-rank {
+  position: absolute; left: -6px; top: -6px; z-index: 1; min-width: 24px; height: 24px; border-radius: 12px;
+  display: grid; place-items: center; background: var(--card-alt); border: 2px solid var(--bg);
+  font-family: var(--font-display); font-weight: 700; font-size: 12px;
+}
+.top-four li:first-child .top-four-rank { background: var(--coral); color: var(--on-lime); }
+.top-four-title { font-size: 0.8rem; line-height: 1.25; color: var(--soft); overflow-wrap: anywhere; }

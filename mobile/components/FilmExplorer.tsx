@@ -91,7 +91,7 @@ export function FilmExplorer() {
       )}
       <View style={{ gap: 2 }}>
         <Text style={type.h2}>{heading}</Text>
-        {!searching && <Text style={type.small}>Ranked by how many ReelMates members liked each film. Every rating counts.</Text>}
+        {!searching && <Text style={type.small}>Ranked by how many TwoTickets members liked each film. Every rating counts.</Text>}
       </View>
       {!!error && <Text style={styles.error}>{error}</Text>}
       {loading && !films.length ? <ActivityIndicator color={colors.lime} style={{ marginTop: 24 }} /> : null}

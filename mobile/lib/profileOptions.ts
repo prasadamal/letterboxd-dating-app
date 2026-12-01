@@ -40,4 +40,4 @@ export const PROFILE_PROMPTS: Record<string, string> = {
 export const MAX_PROMPTS = 3
 
 // Public web app that serves /taste/<code> (the API's Docker image serves it too).
-export const WEB_URL = String(process.env.EXPO_PUBLIC_WEB_URL || Constants.expoConfig?.extra?.webUrl || 'https://reelmates.app').replace(/\/$/, '')
+export const WEB_URL = String(process.env.EXPO_PUBLIC_WEB_URL || Constants.expoConfig?.extra?.webUrl || 'https://twotickets.app').replace(/\/$/, '')

@@ -33,5 +33,5 @@ jobs:
             if [ "$status" = 200 ] && grep -q '"db":"up"' body.txt; then exit 0; fi
             sleep 20
           done
-          echo "::error::ReelMates health check failed. Check Render (reelmates-api-kshi) and Supabase (moviematch)."
+          echo "::error::TwoTickets health check failed. Check Render (reelmates-api-kshi) and Supabase (moviematch)."
           exit 1

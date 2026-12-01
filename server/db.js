@@ -5,6 +5,7 @@ import { movieCatalog } from './movieCatalog.js'
 import { pendingDailyMovies } from './lib/dailyMovies.js'
 import { getDailySet, slotInfo } from './services/dailySetService.js'
 import { filmDetails, posterUrl } from './lib/films/filmFeatures.js'
+import { getTopFilmsForUsers } from './services/topFilmsService.js'
 import { mapLimit, selectAll, selectAllIn } from './lib/paging.js'
 import { compareTaste } from './lib/tasteMatch.js'
 import { normalizeInterestedIn } from './lib/datingEligibility.js'
@@ -206,7 +207,8 @@ export async function getUserProfile(userId) {
         genres: canonicalGenres(movie?.genres)
       }
     : null
-  return { ...mapUserRow(user, { loved: taste.love, hated: taste.hate }), favorite }
+  const topFilms = (await getTopFilmsForUsers([userId])).get(userId) || []
+  return { ...mapUserRow(user, { loved: taste.love, hated: taste.hate }), favorite, topFilms }
 }
 
 export async function createUser(payload) {

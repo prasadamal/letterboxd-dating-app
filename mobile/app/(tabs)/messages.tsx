@@ -78,7 +78,7 @@ export default function ChatsScreen() {
               {!likes.plus && (
                 <View style={styles.blurFaces}>
                   {[0, 1, 2].slice(0, Math.min(3, likes.count)).map((i) => (
-                    <LinearGradient key={i} colors={i % 2 ? ['#8B6CFF', '#45D6FF'] : ['#FF4F9A', '#FF8A3D']} style={[styles.blurFace, { marginLeft: i ? -14 : 0 }]}>
+                    <LinearGradient key={i} colors={i % 2 ? ['#AC9BEE', '#AC9BEE'] : ['#FF715B', '#FF9F5B']} style={[styles.blurFace, { marginLeft: i ? -14 : 0 }]}>
                       <Text style={styles.blurFaceText}>?</Text>
                     </LinearGradient>
                   ))}
@@ -173,7 +173,7 @@ const styles = StyleSheet.create({
   errorTitle: { fontFamily: fonts.display, color: colors.text, fontSize: 17 },
   errorBody: { color: colors.muted, marginTop: 4, lineHeight: 20 },
   body: { paddingHorizontal: 16, gap: 12 },
-  likesCard: { borderColor: 'rgba(255,79,154,0.45)', backgroundColor: 'rgba(255,79,154,0.08)' },
+  likesCard: { borderColor: 'rgba(255,113,91,0.45)', backgroundColor: 'rgba(255,113,91,0.08)' },
   likesHead: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   blurFaces: { flexDirection: 'row' },
   blurFace: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: colors.card },
@@ -189,7 +189,7 @@ const styles = StyleSheet.create({
   threadName: { flex: 1, fontFamily: fonts.bold, color: colors.text, fontSize: 16 },
   threadTime: { color: colors.faint, fontSize: 12 },
   preview: { color: colors.muted, fontSize: 14 },
-  previewUnread: { color: colors.text, fontWeight: '600' },
+  previewUnread: { color: colors.text, fontFamily: fonts.bodySemi },
   unread: { minWidth: 24, height: 24, borderRadius: 12, paddingHorizontal: 7, backgroundColor: colors.lime, alignItems: 'center', justifyContent: 'center' },
   unreadText: { fontFamily: fonts.bold, color: colors.onLime, fontSize: 12 },
   score: { fontFamily: fonts.bold, color: colors.faint, fontSize: 13 }

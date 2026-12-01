@@ -34,7 +34,7 @@ export default function App() {
     bootstrap()
   }, [])
 
-  if (!ready) return <div className="loading">Loading ReelMates…</div>
+  if (!ready) return <div className="loading">Loading TwoTickets…</div>
 
   return (
     <Routes>

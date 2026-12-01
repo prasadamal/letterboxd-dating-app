@@ -1,4 +1,4 @@
-# Store submission checklist — ReelMates
+# Store submission checklist — TwoTickets
 
 Use this when you wake up to ship **Android (Google Play)** and **iOS (App Store)**.
 
@@ -52,7 +52,7 @@ npx eas build -p android --profile preview
 | Privacy policy URL | Same as Play |
 | Age rating | 17+ (Mature themes / user-generated content) |
 | Category | Social Networking or Lifestyle |
-| Bundle ID | `com.reelmates.app` |
+| Bundle ID | `com.twotickets.app` |
 | Encryption | Uses standard HTTPS only → **ITSAppUsesNonExemptEncryption: false** (already in app.json) |
 | Screenshots | 6.7" + 5.5" iPhone sets (see assets README) |
 
@@ -89,7 +89,7 @@ Complete `docs/production/QA_CHECKLIST.md` before submitting builds.
 Generate Play feature graphic template:
 
 ```bash
-node scripts/generate-store-assets.mjs
+node scripts/generate-brand-assets.mjs
 ```
 
 Use Expo Go on your phone; set `EXPO_PUBLIC_API_URL` to your LAN IP.

@@ -121,6 +121,7 @@ export async function deleteUserAccount(userId) {
       photo_url: null,
       referral_code: null,
       favorite_movie_id: null,
+      top_movie_ids: [],
       taste_vector: {},
       discovery_prefs: {},
       birth_date: null,

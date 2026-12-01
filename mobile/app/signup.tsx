@@ -54,7 +54,7 @@ export default function SignupScreen() {
       case 'name':
         return form.name.trim().length >= 2 ? '' : 'Tell us what to call you.'
       case 'age':
-        return Number.isInteger(age) && age >= 18 && age <= 100 ? '' : 'ReelMates is for people 18 and over.'
+        return Number.isInteger(age) && age >= 18 && age <= 100 ? '' : 'TwoTickets is for people 18 and over.'
       case 'country':
         return form.country.trim().length >= 2 ? '' : 'Where are you based?'
       case 'here':
@@ -164,7 +164,7 @@ export default function SignupScreen() {
           <>
             <Text style={type.h1}>How old are you, {form.name.trim().split(' ')[0]}?</Text>
             <TextInput style={styles.bigInput} value={form.age} onChangeText={(age) => set({ age: age.replace(/[^0-9]/g, '') })} placeholder="Age" placeholderTextColor={colors.faint} keyboardType="number-pad" autoFocus maxLength={3} returnKeyType="next" onSubmitEditing={next} />
-            <Text style={type.small}>ReelMates is 18+. We show your age on your profile.</Text>
+            <Text style={type.small}>TwoTickets is 18+. We show your age on your profile.</Text>
           </>
         )}
 
@@ -311,7 +311,7 @@ const styles = StyleSheet.create({
   passwordRow: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: radii.md },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   option: { flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: colors.card, borderRadius: radii.lg, borderWidth: 1.5, borderColor: colors.border, padding: 18 },
-  optionOn: { borderColor: colors.lime, backgroundColor: 'rgba(212, 255, 63, 0.07)' },
+  optionOn: { borderColor: colors.lime, backgroundColor: 'rgba(255, 113, 91, 0.07)' },
   optionEmoji: { fontSize: 34 },
   termsRow: { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
   checkbox: { width: 22, height: 22, borderRadius: 7, borderWidth: 1.5, borderColor: colors.borderStrong, alignItems: 'center', justifyContent: 'center', marginTop: 1 },

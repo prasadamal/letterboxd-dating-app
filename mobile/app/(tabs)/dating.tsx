@@ -159,7 +159,7 @@ export default function MatchScreen() {
               title="Invite friends to open it sooner"
               icon="paper-plane"
               onPress={() =>
-                Share.share({ message: `Join me on ReelMates, where people match by film taste 🎬 ${WEB_URL}` }).catch(() => null)
+                Share.share({ message: `Join me on TwoTickets, where people match by film taste 🎬 ${WEB_URL}` }).catch(() => null)
               }
             />
           </Card>
@@ -213,7 +213,7 @@ export default function MatchScreen() {
                 actions={
                   <>
                     <IconButton icon="close" size={68} color={colors.red} background={colors.card} accessibilityLabel={`Pass on ${profile.name}`} disabled={saving} onPress={() => swipe('pass')} />
-                    <IconButton icon="heart" size={68} color="#fff" background={colors.pink} border={colors.pink} accessibilityLabel={`Like ${profile.name}`} disabled={saving} onPress={() => swipe('like')} />
+                    <IconButton icon="heart" size={68} color={colors.onLime} background={colors.pink} border={colors.pink} accessibilityLabel={`Like ${profile.name}`} disabled={saving} onPress={() => swipe('like')} />
                   </>
                 }
               />

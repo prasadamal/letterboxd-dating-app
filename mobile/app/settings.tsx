@@ -4,7 +4,7 @@ import { useRouter } from 'expo-router'
 import { useState, type ReactNode } from 'react'
 import { Alert, Linking, Pressable, ScrollView, Share, StyleSheet, Switch, Text, TextInput, View } from 'react-native'
 import { FeedbackSheet } from '../components/FeedbackSheet'
-import { Button, Card, Chip, SectionTitle, Tag } from '../components/ui'
+import { Button, Card, Chip, FromAriyoo, SectionTitle, Tag } from '../components/ui'
 import { apiFetch } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { haptic } from '../lib/haptics'
@@ -219,7 +219,7 @@ export default function SettingsScreen() {
           title="Your friend code"
           subtitle={user.referral_code || '…'}
           right={
-            <Button title="Share" size="sm" variant="secondary" disabled={!user.referral_code} onPress={() => Share.share({ message: `Add me on ReelMates with code ${user.referral_code} and see how our film taste matches 🎬 ${WEB_URL}` }).catch(() => null)} />
+            <Button title="Share" size="sm" variant="secondary" disabled={!user.referral_code} onPress={() => Share.share({ message: `Add me on TwoTickets with code ${user.referral_code} and see how our film taste matches 🎬 ${WEB_URL}` }).catch(() => null)} />
           }
         />
         <Row
@@ -254,7 +254,8 @@ export default function SettingsScreen() {
         }}
       />
       <Button title="Delete account" variant="danger" onPress={deleteAccount} />
-      <Text style={styles.version}>ReelMates {Constants.expoConfig?.version}</Text>
+      <FromAriyoo style={{ marginTop: 12 }} />
+      <Text style={styles.version}>TwoTickets {Constants.expoConfig?.version}</Text>
       <FeedbackSheet visible={feedbackOpen} onClose={() => setFeedbackOpen(false)} />
     </ScrollView>
   )
@@ -265,7 +266,7 @@ const styles = StyleSheet.create({
   content: { padding: 20, gap: 12, paddingBottom: 48 },
   hereRow: { flexDirection: 'row', gap: 10 },
   here: { flex: 1, alignItems: 'center', gap: 6, backgroundColor: colors.card, borderRadius: radii.lg, borderWidth: 1.5, borderColor: colors.border, paddingVertical: 18 },
-  hereOn: { borderColor: colors.lime, backgroundColor: 'rgba(212,255,63,0.07)' },
+  hereOn: { borderColor: colors.lime, backgroundColor: 'rgba(255,113,91,0.07)' },
   hereEmoji: { fontSize: 30 },
   hereTitle: { fontFamily: fonts.bold, color: colors.text, fontSize: 15 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },

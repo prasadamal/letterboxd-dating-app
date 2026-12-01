@@ -10,7 +10,7 @@ import { movieCatalog } from '../movieCatalog.js'
 
 const OUT = path.join(path.dirname(fileURLToPath(import.meta.url)), '../data/wikidataFacts.json')
 const ENDPOINT = 'https://query.wikidata.org/sparql'
-const UA = 'ReelMatesCatalogImport/1.0 (one-time catalog import)'
+const UA = 'TwoTicketsCatalogImport/1.0 (one-time catalog import)'
 const FILM_TYPES = 'wd:Q11424 wd:Q24869 wd:Q202866 wd:Q93204 wd:Q20650540 wd:Q29168811 wd:Q226730 wd:Q1257444'
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))

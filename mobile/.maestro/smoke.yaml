@@ -1,4 +1,4 @@
-appId: com.reelmates.app
+appId: com.twotickets.app
 ---
 - launchApp
-- assertVisible: "ReelMates"
+- assertVisible: "TwoTickets"
