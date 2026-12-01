@@ -1176,3 +1176,37 @@ h1, h2, h3, h4 { font-family: var(--font-display); font-weight: 800; letter-spac
 .compare-row.same .compare-mark { color: var(--lime); }
 .film-credits { color: var(--soft); font-size: 13px; line-height: 1.4; }
 .poster-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
+
+/* "from Ariyoo" endorsement: the company badge under the TwoTickets brand. */
+.from-ariyoo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  margin: 28px 0 8px;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.from-ariyoo-word { letter-spacing: 0.02em; }
+.from-ariyoo-tile {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  background: var(--cream);
+}
+.from-ariyoo-name { font-family: var(--font-display); font-weight: 700; font-size: 1rem; color: var(--text); letter-spacing: -0.01em; }
+.landing-from { justify-content: flex-start; margin-top: 18px; }
+
+/* "Top four" on the public taste card: four posters, number one first. */
+.top-four { list-style: none; margin: 0; padding: 4px 0 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.top-four li { position: relative; display: grid; gap: 8px; min-width: 0; }
+.top-four .poster { width: 100% !important; height: auto !important; aspect-ratio: 1 / 1.45; }
+.top-four-rank {
+  position: absolute; left: -6px; top: -6px; z-index: 1; min-width: 24px; height: 24px; border-radius: 12px;
+  display: grid; place-items: center; background: var(--card-alt); border: 2px solid var(--bg);
+  font-family: var(--font-display); font-weight: 700; font-size: 12px;
+}
+.top-four li:first-child .top-four-rank { background: var(--coral); color: var(--on-lime); }
+.top-four-title { font-size: 0.8rem; line-height: 1.25; color: var(--soft); overflow-wrap: anywhere; }

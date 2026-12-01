@@ -65,3 +65,20 @@ export async function removeFromWatchlist(userId, movieId) {
   if (error) throw error
   return { id: movieId, saved: false }
 }
+
+// Films on BOTH members' watchlists, newest first for `userId`. Only the overlap is ever shared: the rest of
+// each watchlist stays private. Callers must check that the two are film friends or a match.
+export async function sharedWatchlistIds(userId, otherId, limit = 12) {
+  const { data, error } = await supabase
+    .from('watchlist')
+    .select('user_id, movie_id, created_at')
+    .in('user_id', [userId, otherId])
+    .order('created_at', { ascending: false })
+    .limit(WATCHLIST_LIMIT * 2)
+  if (error) throw error
+  const theirs = new Set((data || []).filter((row) => row.user_id === otherId).map((row) => row.movie_id))
+  return (data || [])
+    .filter((row) => row.user_id === userId && theirs.has(row.movie_id))
+    .map((row) => row.movie_id)
+    .slice(0, limit)
+}

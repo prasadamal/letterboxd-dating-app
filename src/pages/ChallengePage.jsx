@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { BrandMark } from '../components/BrandMark.jsx'
 import { Poster } from '../components/Poster.jsx'
 import { getToken } from '../lib/api.js'
+import { FromAriyoo } from '../components/FromAriyoo.jsx'
 
 const CHOICES = [
   { value: 'love', label: 'Liked', icon: '♥' },
@@ -239,6 +240,7 @@ export default function ChallengePage() {
             </div>
           </form>
         )}
+        <FromAriyoo />
       </main>
     </div>
   )

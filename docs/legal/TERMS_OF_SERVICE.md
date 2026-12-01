@@ -1,8 +1,8 @@
 # Terms of Service — TwoTickets
 
-**Effective date:** October 3, 2026
+**Effective date:** December 1, 2026
 
-By using TwoTickets you agree to these terms.
+TwoTickets is provided by Ariyoo, Bengaluru, India (“Ariyoo”, “we”). By using TwoTickets you agree to these terms.
 
 ## Eligibility
 

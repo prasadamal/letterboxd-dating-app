@@ -4,7 +4,7 @@ import { useRouter } from 'expo-router'
 import { useState, type ReactNode } from 'react'
 import { Alert, Linking, Pressable, ScrollView, Share, StyleSheet, Switch, Text, TextInput, View } from 'react-native'
 import { FeedbackSheet } from '../components/FeedbackSheet'
-import { Button, Card, Chip, SectionTitle, Tag } from '../components/ui'
+import { Button, Card, Chip, FromAriyoo, SectionTitle, Tag } from '../components/ui'
 import { apiFetch } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { haptic } from '../lib/haptics'
@@ -254,6 +254,7 @@ export default function SettingsScreen() {
         }}
       />
       <Button title="Delete account" variant="danger" onPress={deleteAccount} />
+      <FromAriyoo style={{ marginTop: 12 }} />
       <Text style={styles.version}>TwoTickets {Constants.expoConfig?.version}</Text>
       <FeedbackSheet visible={feedbackOpen} onClose={() => setFeedbackOpen(false)} />
     </ScrollView>

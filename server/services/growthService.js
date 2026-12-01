@@ -11,6 +11,8 @@ import { getPersonalities } from './personalityService.js'
 import { getCommunityOdds } from './filmOddsService.js'
 import { canonicalGenres } from '../lib/genres.js'
 import { posterUrl } from '../lib/films/filmFeatures.js'
+import { getTopFilmsForUsers } from './topFilmsService.js'
+import { sharedWatchlistIds } from './watchlistService.js'
 
 // Called after every rating; writes only on the first rating of a UTC day.
 export async function recordDailyActivity(userId, today = utcDay()) {
@@ -69,7 +71,10 @@ export async function getPublicTasteCard(code) {
   const rarestIds = [...(mine?.love || [])]
     .sort((a, b) => rarityWeight(mine.popularity?.get(b)) - rarityWeight(mine.popularity?.get(a)))
     .slice(0, 6)
-  const films = await getFilmSummaries([...rarestIds, ...(mine?.favorite != null ? [mine.favorite] : [])])
+  const [films, topFilms] = await Promise.all([
+    getFilmSummaries([...rarestIds, ...(mine?.favorite != null ? [mine.favorite] : [])]),
+    getTopFilmsForUsers([user.id])
+  ])
 
   return {
     name: firstName(user.display_name),
@@ -79,6 +84,7 @@ export async function getPublicTasteCard(code) {
     // Structured versions of the two above, for drawing posters.
     favoriteFilm: mine?.favorite != null ? films.get(mine.favorite) || null : null,
     rarestFilms: rarestIds.map((id) => films.get(id)).filter(Boolean),
+    topFilms: topFilms.get(user.id) || [],
     topGenres: (stats.topGenres || []).slice(0, 3).map((g) => g.name),
     liked: stats.liked,
     disliked: stats.disliked,
@@ -93,12 +99,14 @@ export async function getIcebreakers(userId, peerId) {
   const meta = await getChatMeta(userId, peerId)
   if (!meta) throw new AppError('No conversation', 404, 'NOT_FOUND')
 
-  const [peer, ratings, personalities, odds] = await Promise.all([
+  const [peer, ratings, personalities, odds, bothIds] = await Promise.all([
     findUserById(peerId),
     getRatingsForUsers([userId, peerId]),
     getPersonalities([userId, peerId]),
-    getCommunityOdds()
+    getCommunityOdds(),
+    sharedWatchlistIds(userId, peerId, 3)
   ])
+  const bothFilms = await getFilmSummaries(bothIds)
   const mine = ratings.get(userId)
   const theirs = ratings.get(peerId)
   const stats = compareTaste(mine, theirs, { odds })
@@ -110,6 +118,7 @@ export async function getIcebreakers(userId, peerId) {
     sharedHated: stats.sharedHatedTitles,
     favorite: stats.favorite,
     myFavorite: mine?.favorite != null ? mine.titles.get(mine.favorite) : null,
+    bothWatchlist: bothIds.map((id) => bothFilms.get(id)?.title).filter(Boolean),
     prompts: publicPrompts(peer?.prompts),
     sharedPersonality: myType?.ready && theirType?.ready && myType.key === theirType.key ? myType.name : null
   })

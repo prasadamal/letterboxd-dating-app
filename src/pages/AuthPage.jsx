@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { apiFetch, setSession } from '../lib/api.js'
 import { BrandMark } from '../components/BrandMark.jsx'
+import { FromAriyoo } from '../components/FromAriyoo.jsx'
 import { Poster } from '../components/Poster.jsx'
 
 const IDENTITIES = [
@@ -150,6 +151,7 @@ export default function AuthPage({ onAuth }) {
           <li>👯 Film friends</li>
           <li>💘 Dating, if you want it</li>
         </ul>
+        <FromAriyoo className="landing-from" />
       </section>
 
       <section className="auth-card">

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { BrandMark } from '../components/BrandMark.jsx'
 import { Poster } from '../components/Poster.jsx'
+import { FromAriyoo } from '../components/FromAriyoo.jsx'
 
 const NEUTRAL = ['#2A2A35', '#55556B']
 
@@ -90,7 +91,22 @@ export default function TasteCardPage({ signedIn }) {
               )}
             </section>
 
-            {card.favoriteFilm && (
+            {card.topFilms?.length > 1 && (
+              <section className="panel">
+                <p className="panel-label">{card.name}&apos;s top four</p>
+                <ol className="top-four">
+                  {card.topFilms.map((film, index) => (
+                    <li key={film.id}>
+                      <span className="top-four-rank" aria-hidden="true">{index + 1}</span>
+                      <Poster film={film} width={104} />
+                      <span className="top-four-title">{film.title}</span>
+                    </li>
+                  ))}
+                </ol>
+              </section>
+            )}
+
+            {card.favoriteFilm && !(card.topFilms?.length > 1) && (
               <section className="panel favorite-row">
                 <Poster film={card.favoriteFilm} width={92} />
                 <div>
@@ -153,6 +169,7 @@ export default function TasteCardPage({ signedIn }) {
             <p className="fine-print">Only what {card.name} chose to share. No photo, age or location.</p>
           </>
         )}
+        <FromAriyoo />
       </main>
     </div>
   )

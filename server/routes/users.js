@@ -11,7 +11,7 @@ import { saveProfilePhotoRecord, syncProfileCompletion } from '../services/profi
 import { setUserVerification } from '../services/verificationService.js'
 import { getTasteStats } from '../services/filmService.js'
 import { setTasteCardPublic } from '../services/growthService.js'
-import { supabase } from '../supabaseClient.js'
+import { MAX_TOP_FILMS, setFavoriteFilm, setTopFilms } from '../services/topFilmsService.js'
 import { normalizeInterestedIn } from '../lib/datingEligibility.js'
 import { MAX_PROMPT_ANSWER, MAX_PROMPTS, PROFILE_PROMPTS, normalizePrompts } from '../lib/profilePrompts.js'
 
@@ -155,7 +155,8 @@ router.post(
   })
 )
 
-// One all-time favourite film (or null to clear). Used in matching and shown on profile cards.
+// One all-time favourite film (or null to clear): the number one of the top four. Kept for older app
+// versions; the film moves to number one and the others move down.
 const favoriteSchema = z.object({ movieId: z.number().int().positive().nullable() })
 
 router.put(
@@ -163,13 +164,21 @@ router.put(
   authMiddleware,
   validateBody(favoriteSchema),
   asyncHandler(async (req, res) => {
-    const { movieId } = req.body
-    if (movieId !== null) {
-      const { data: movie, error } = await supabase.from('movies').select('id').eq('id', movieId).maybeSingle()
-      if (error) throw error
-      if (!movie) throw new AppError('Film not found', 404, 'NOT_FOUND')
-    }
-    await updateUserProfile(req.user.id, { favorite_movie_id: movieId, last_active_at: new Date().toISOString() })
+    await setFavoriteFilm(req.user.id, req.body.movieId)
+    const user = await getUserProfile(req.user.id)
+    return res.json({ user: ensureUserProfile(user) })
+  })
+)
+
+// The whole top four at once, number one first (0-4 distinct films). Number one counts extra in matching.
+const topFilmsSchema = z.object({ movieIds: z.array(z.number().int().positive()).max(MAX_TOP_FILMS) })
+
+router.put(
+  '/top-films',
+  authMiddleware,
+  validateBody(topFilmsSchema),
+  asyncHandler(async (req, res) => {
+    await setTopFilms(req.user.id, req.body.movieIds)
     const user = await getUserProfile(req.user.id)
     return res.json({ user: ensureUserProfile(user) })
   })

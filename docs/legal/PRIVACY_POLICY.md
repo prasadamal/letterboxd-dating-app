@@ -1,9 +1,9 @@
 # Privacy Policy — TwoTickets
 
-**Effective date:** October 3, 2026  
+**Effective date:** December 1, 2026  
 **Contact:** amalprasadappu@gmail.com
 
-TwoTickets (“we”) operates the TwoTickets mobile app and related services. This policy explains what we collect, why, and your choices.
+TwoTickets is an app from **Ariyoo**, Bengaluru, India (“Ariyoo”, “we”). Ariyoo operates the TwoTickets mobile app and related services (formerly called ReelMates). This policy explains what we collect, why, and your choices.
 
 ## Information we collect
 
@@ -17,7 +17,7 @@ TwoTickets (“we”) operates the TwoTickets mobile app and related services. T
 
 ## What other members see
 
-Other members see your name, age, country, bio, photo, and the films you liked or disliked. They **never** see your email address.
+Other members see your name, age, country, bio, photo, your top four favourite films, and the films you liked or disliked. Film friends and matches also see which films are on **both** your watchlists (never the rest of your watchlist). They **never** see your email address.
 
 We do **not** sell personal data.
 

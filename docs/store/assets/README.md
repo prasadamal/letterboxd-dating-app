@@ -21,7 +21,7 @@ Current screens for reference: `docs/design/preview/` (taken before the TwoTicke
 Screenshot headlines (from the brand plan, in this order):
 1. "Find your cinematic soulmate."
 2. "Match through movies you love."
-3. "Your favourite four. Your personality." (only once profiles show four favourites; today a profile has one favourite film)
+3. "Your favourite four. Your personality." (screenshot: You tab, top four)
 4. "Discover your taste compatibility."
-5. "Turn your watchlist into a date." (only once the shared watchlist / "plan it" idea is built)
+5. "Turn your watchlist into a date." (screenshot: compare screen, "On both your watchlists")
 6. "Every match starts a new story."

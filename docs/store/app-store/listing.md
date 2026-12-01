@@ -7,6 +7,9 @@
 ## Name (30 chars)
 TwoTickets: Movie Dating
 
+## Seller / developer name
+Ariyoo (comes from the Apple Developer account; enrol as an organisation to show "Ariyoo" rather than a person's name)
+
 ## Subtitle (30 chars)
 Find love through movies
 
@@ -21,13 +24,17 @@ TwoTickets is a dating and social discovery app built around a shared love of ci
 From casual moviegoers to serious cinephiles, there's a story waiting for everyone.
 
 • Rate the daily ten: the same 10 films for everyone, every day, and how the crowd voted
+• Your top four: the four films that say the most about you
 • Your film personality: Hopeless Romantic? Midnight Thrill-Seeker? Hidden Gem Hunter?
 • Taste compatibility: a match score with anyone, from the films you both rated
 • Film friends and challenge links
 • Matches ranked by films, not selfies, with conversation starters from the films you share (dating opens country by country)
+• Films you both want to watch, and a movie-night invite in one tap
 • A film diary and a watchlist
 
 Two tickets. One story. Yours.
+
+TwoTickets is from Ariyoo.
 
 TwoTickets is for adults 18+. Be kind, be honest, be cinematic.
 

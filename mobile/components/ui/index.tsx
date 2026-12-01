@@ -7,6 +7,7 @@ import { colors, fonts, radii, type } from '../../lib/theme'
 
 export type IconName = ComponentProps<typeof Ionicons>['name']
 export { Avatar } from './Avatar'
+export { FromAriyoo } from './FromAriyoo'
 export { Poster } from './Poster'
 export { PersonalityBadge, PersonalityCard } from './Personality'
 

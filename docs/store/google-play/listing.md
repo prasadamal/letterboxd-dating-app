@@ -8,6 +8,9 @@
 ## App name (30 chars max)
 TwoTickets: Movie Dating
 
+## Developer name (shown under the title)
+Ariyoo (set in Play Console → Settings → Developer account → Developer page; one Ariyoo account covers Wayfare and Ariyoo too)
+
 ## Short description (80 chars max)
 Good movies. Better company. Meet people through the films you love.
 
@@ -23,15 +26,19 @@ From casual moviegoers to serious cinephiles, there's a story waiting for everyo
 
 **What you can do**
 - Rate the daily ten: everyone gets the same 10 films a day, from blockbusters to Malayalam gems and Korean thrillers. Loved it, didn't, or haven't seen it, and see how the crowd voted.
+- Show your top four: the four films that say the most about you.
 - Find your film personality: Hopeless Romantic? Midnight Thrill-Seeker? Hidden Gem Hunter?
 - See your taste compatibility: a match score with anyone, built from the films you both rated.
 - Make film friends: add people by code, compare your taste and challenge anyone with a link.
 - Meet people who share your taste: matches ranked by films, not selfies, with conversation starters from the films you both love. Dating opens country by country.
+- Turn your watchlist into a date: see the films you both want to watch, and plan a movie night.
 - Keep a film diary and a watchlist.
 
 TwoTickets celebrates global cinema: Hollywood, Indian cinema, Korean, Japanese and European films, animation, documentaries and more.
 
 Two tickets. One story. Yours.
+
+TwoTickets is from Ariyoo.
 
 You must be 18+ to use TwoTickets.
 

@@ -36,6 +36,14 @@ const fontFaces = () =>
 
 const { midnight, coral, cream, lilac } = BRAND
 
+// The "from Ariyoo" company badge (docs/brand/BRAND.md): "from", the Ariyoo logo on a cream tile, "Ariyoo".
+const ariyooLogo = `data:image/png;base64,${fs.readFileSync(out('mobile/assets/ariyoo-logo.png')).toString('base64')}`
+const fromAriyoo = (x, y, scale = 1) => `<g transform="translate(${x} ${y}) scale(${scale})">
+  <text x="0" y="16" fill="#B4A9A6" font-family="Inter" font-size="16">from</text>
+  <rect x="42" y="0" width="24" height="24" rx="6" fill="${cream}"/>
+  <image href="${ariyooLogo}" x="46" y="4" width="16" height="16"/>
+  <text x="74" y="17.5" fill="${cream}" font-family="Space Grotesk" font-weight="700" font-size="18">Ariyoo</text></g>`
+
 // The mark placed in a size x size canvas at a given scale (1 = the 512 drawing fills the canvas).
 const placed = (size, scale, options) => {
   const s = (size / 512) * scale
@@ -91,6 +99,7 @@ const renders = [
        <text x="72" y="236" fill="${cream}" font-family="Space Grotesk" font-weight="700" font-size="66" letter-spacing="-2.4">Good movies.</text>
        <text x="72" y="308" fill="${coral}" font-family="Space Grotesk" font-weight="700" font-size="66" letter-spacing="-2.4">Better company.</text>
        <text x="72" y="368" fill="#B4A9A6" font-family="Inter" font-size="23">Meet people through the films you love.</text>
+       ${fromAriyoo(72, 420, 1.1)}
        <g transform="translate(600 40) rotate(4 210 210) scale(0.82)">${markSvgBody({ id: 'g2' })}</g>`,
       midnight
     )

@@ -17,7 +17,7 @@ export async function requestPasswordReset(email) {
   const sent = await sendEmail({
     to: user.email,
     subject: 'Reset your TwoTickets password',
-    html: `<p>Reset your password:</p><p><a href="${link}">${link}</a></p><p>Link expires in 30 minutes.</p>`
+    html: `<p>Reset your password:</p><p><a href="${link}">${link}</a></p><p>Link expires in 30 minutes.</p><p style="color:#777;font-size:12px">TwoTickets · from Ariyoo</p>`
   })
 
   return { ok: true, devResetUrl: sent.queued ? undefined : link }
@@ -47,7 +47,7 @@ export async function requestEmailVerification(userId) {
   const sent = await sendEmail({
     to: user.email,
     subject: 'Verify your TwoTickets email',
-    html: `<p>Verify your email:</p><p><a href="${link}">${link}</a></p>`
+    html: `<p>Verify your email:</p><p><a href="${link}">${link}</a></p><p style="color:#777;font-size:12px">TwoTickets · from Ariyoo</p>`
   })
 
   return { ok: true, devVerifyUrl: sent.queued ? undefined : link }

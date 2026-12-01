@@ -111,8 +111,15 @@ Hindi, Telugu cinema are an edge) with:
   service reelmates-api-kshi and its URL, the Supabase project "moviematch", the Expo slug
   "reelmates" (tied to the Expo project), the repo name. GitHub cron secrets may be named
   TWOTICKETS_API_URL / TWOTICKETS_CRON_SECRET (the old REELMATES_* names also work).
-- Marketing claims to keep honest: dating is closed until a country reaches 50 men + 50 women;
-  profiles have one favourite film, not a "top four"; shared watchlists are not built yet.
+- "from Ariyoo" company badge: welcome screen, Settings, web landing/taste card/challenge pages,
+  emails, feature graphic, store developer name, privacy policy and terms (docs/brand/BRAND.md).
+- App 1.3.0 (1 Dec): TOP FOUR favourite films (users.top_movie_ids, max 4; number one is still
+  favorite_movie_id, so matching is unchanged; migration top_four_films applied live) and FILMS ON
+  BOTH WATCHLISTS on the compare screen, a "Plan a movie night" chat draft for matches, and a
+  watchlist icebreaker. Only the overlap of two watchlists is ever shown, only to friends/matches.
+- APKs: .github/workflows/twotickets-apk-github.yml (push to claude/twotickets-apk-build), artifact
+  "twotickets-apk". The old claude/reelmates-apk-build branch builds the old ReelMates app id.
+- Marketing claims to keep honest: dating is closed until a country reaches 50 men + 50 women.
 
 
 7. FOUNDER ACTIONS STILL OPEN

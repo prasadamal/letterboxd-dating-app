@@ -60,6 +60,20 @@ it is not used. Cream on midnight is 15:1. The full app palette (cards, muted te
 
 All three are free Google Fonts (SIL Open Font License).
 
+### "from Ariyoo" endorsement
+
+TwoTickets is an Ariyoo product, so it carries a small company badge, the way an app says "from" its maker:
+
+> from **[Ariyoo logo] Ariyoo**
+
+- Where: the app's welcome screen and the bottom of Settings; the web landing page, taste-card and challenge pages; the
+  Play feature graphic; account emails ("TwoTickets · from Ariyoo"); the store developer name; the privacy policy and terms.
+- How: "from" in Inter, muted; the Ariyoo logo (purple `#6A00A5` "a" with the peach `#FC9745` inner "c") on a small cream
+  tile so the purple stays readable on midnight; "Ariyoo" in Space Grotesk Bold, cream. Never larger than the TwoTickets
+  wordmark, never on the app icon.
+- Code: `mobile/components/ui/FromAriyoo.tsx`, `src/components/FromAriyoo.jsx`; logo files `mobile/assets/ariyoo-logo.png`,
+  `public/ariyoo-logo.png` (from the company website's `assets/brand/logo-256.png`).
+
 ## 2. Taglines and slogans
 
 | Line | Best use |
@@ -165,8 +179,8 @@ Marketing must match what the app does on the day it ships:
 | Match through films, taste compatibility | ✅ Daily ten, film personality, taste-match score, film friends, challenge links |
 | Watchlists, ratings, film diary | ✅ |
 | Dating | ⚠️ Built, but opens per country only after 50 men + 50 women join (no country open yet) |
-| "Your favourite four" / "What's your top four?" | ⚠️ Profiles have **one** favourite film today; a top-four needs building first |
-| Shared watchlists, "turn your watchlist into a date" | ⚠️ Not built yet (on the ideas list as "shared watchlist + plan it") |
+| "Your favourite four" / "What's your top four?" | ✅ Top four on every profile, dating card, comparison and taste card (from app 1.3.0) |
+| Shared watchlists, "turn your watchlist into a date" | ✅ Films on both watchlists show when you compare with a friend or match; a match gets "Plan a movie night" (a ready-to-send chat message) |
 
 Concept mockups (ratings, follower counts, QR codes, app screens, store badges) are illustrative and must not be
 published as real.

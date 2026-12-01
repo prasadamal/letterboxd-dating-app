@@ -5,6 +5,7 @@ import { Image, StyleSheet, Text, useWindowDimensions, View } from 'react-native
 import { colors, fonts, radii, type } from '../lib/theme'
 import type { DatingProfile } from '../lib/types'
 import { Avatar, MatchPill, PersonalityBadge, Tag } from './ui'
+import { TopFourRow } from './TopFourRow'
 
 type Props = {
   profile: Pick<
@@ -21,6 +22,7 @@ type Props = {
     | 'sharedLoved'
     | 'sharedHated'
     | 'favorite'
+    | 'topFilms'
     | 'prompts'
     | 'personality'
     | 'verification_status'
@@ -66,7 +68,14 @@ function TasteDetails({ profile, compact, actions }: Props) {
       <Text style={type.label}>{common ? `${common} ${common === 1 ? 'film' : 'films'} in common` : 'No films in common yet'}</Text>
       {loved.length > 0 && <FilmTags titles={loved} tone="pink" max={max} />}
       {hated.length > 0 && <FilmTags titles={hated} tone="red" max={compact ? 1 : 4} />}
-      {profile.favorite && (
+      {!compact && !!profile.topFilms?.length && (
+        <View style={styles.favorite}>
+          <Text style={styles.favoriteLabel}>TOP FOUR</Text>
+          <TopFourRow films={profile.topFilms} size="sm" />
+          {note && <Tag label={`Number one: ${note.text.charAt(0).toLowerCase()}${note.text.slice(1)}`} tone={note.tone} />}
+        </View>
+      )}
+      {profile.favorite && (compact || !profile.topFilms?.length) && (
         <View style={styles.favorite}>
           <Text style={styles.favoriteLabel}>ALL-TIME FAVOURITE</Text>
           <Text style={styles.favoriteTitle} numberOfLines={2}>
@@ -179,7 +188,7 @@ const styles = StyleSheet.create({
   detailsCompact: { padding: 0, gap: 8 },
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, alignItems: 'center' },
   more: { color: colors.muted, fontSize: 12 },
-  favorite: { backgroundColor: colors.cardHigh, borderRadius: radii.md, padding: 14, gap: 6 },
+  favorite: { backgroundColor: colors.cardHigh, borderRadius: radii.md, padding: 14, gap: 10 },
   favoriteLabel: { fontFamily: fonts.semi, color: colors.pink, fontSize: 11, letterSpacing: 1.4 },
   favoriteTitle: { fontFamily: fonts.bold, color: colors.text, fontSize: 18 },
   prompt: { backgroundColor: colors.cardHigh, borderRadius: radii.md, padding: 16, gap: 6 },

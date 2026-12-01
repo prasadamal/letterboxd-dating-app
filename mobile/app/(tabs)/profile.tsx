@@ -4,7 +4,9 @@ import { useCallback, useState } from 'react'
 import { Alert, Pressable, RefreshControl, ScrollView, Share, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { TasteStatsCard } from '../../components/TasteStatsCard'
-import { Avatar, Button, Card, IconButton, PersonalityCard, Poster, SectionTitle, StatTile } from '../../components/ui'
+import { currentTopFilms } from '../../components/TopFourPicker'
+import { TopFourRow } from '../../components/TopFourRow'
+import { Avatar, Button, Card, IconButton, PersonalityCard, SectionTitle, StatTile } from '../../components/ui'
 import { apiFetch } from '../../lib/api'
 import { useAuth } from '../../lib/auth'
 import { WEB_URL, genderLabel } from '../../lib/profileOptions'
@@ -47,6 +49,7 @@ export default function YouScreen() {
     }
   }
 
+  const topFilms = currentTopFilms(user)
   const place = [user.country || user.city, user.age ? String(user.age) : '', genderLabel(user.gender)].filter(Boolean).join(' · ')
   const personality = stats?.personality
 
@@ -100,23 +103,16 @@ export default function YouScreen() {
         <StatTile value={user.streak?.best ?? 0} label="Best 🔥" color={colors.orange} />
       </View>
 
-      <SectionTitle title="All-time favourite" action={user.favorite ? 'Change' : undefined} onAction={() => router.push('/edit-profile')} />
-      {user.favorite?.title ? (
-        <Card style={styles.favorite} onPress={() => router.push('/edit-profile')}>
-          <Poster
-            film={{ id: user.favorite.id, title: user.favorite.name || user.favorite.title, year: user.favorite.year, genres: user.favorite.genres }}
-            width={84}
-            height={118}
-          />
-          <View style={{ flex: 1, gap: 6 }}>
-            <Text style={styles.favoriteTitle}>{user.favorite.title}</Text>
-            <Text style={type.small}>Shown on your card. Counts extra in every match.</Text>
-          </View>
+      <SectionTitle title="Your top four" action={topFilms.length ? 'Change' : undefined} onAction={() => router.push('/edit-profile')} />
+      {topFilms.length ? (
+        <Card onPress={() => router.push('/edit-profile')}>
+          <TopFourRow films={topFilms} />
+          <Text style={type.small}>Shown on your card. Number one counts extra in every match.</Text>
         </Card>
       ) : (
         <Card onPress={() => router.push('/edit-profile')}>
-          <Text style={type.h3}>❤️ Pick your all-time favourite</Text>
-          <Text style={type.small}>Just one film. People who share it get a big match boost.</Text>
+          <Text style={type.h3}>🎟️ What&apos;s your top four?</Text>
+          <Text style={type.small}>Your four favourite films say a lot. Number one counts extra in every match.</Text>
         </Card>
       )}
 
@@ -179,8 +175,6 @@ const styles = StyleSheet.create({
   addPhoto: { position: 'absolute', right: 2, bottom: 2, width: 30, height: 30, borderRadius: 15, backgroundColor: colors.lime, alignItems: 'center', justifyContent: 'center', borderWidth: 3, borderColor: colors.bg },
   shareRow: { flexDirection: 'row', gap: 10 },
   tiles: { flexDirection: 'row', gap: 8 },
-  favorite: { flexDirection: 'row', alignItems: 'center', gap: 14 },
-  favoriteTitle: { fontFamily: fonts.display, color: colors.text, fontSize: 20, lineHeight: 24, letterSpacing: -0.4 },
   prompt: { backgroundColor: colors.card, borderRadius: radii.lg, borderWidth: 1, borderColor: colors.border, padding: 16, gap: 6 },
   promptQuestion: { fontFamily: fonts.semi, color: colors.lime, fontSize: 13 },
   promptAnswer: { fontFamily: fonts.display, color: colors.text, fontSize: 22, lineHeight: 26, letterSpacing: -0.4 },

@@ -6,6 +6,8 @@ import { selectAll, selectAllIn } from '../lib/paging.js'
 import { compareTaste, rarityWeight, rankByTaste } from '../lib/tasteMatch.js'
 import { personalityBadge } from '../lib/filmPersonality.js'
 import { getPersonalities, withPersonalities } from './personalityService.js'
+import { filmsById, getTopFilmsForUsers, withTopFilms } from './topFilmsService.js'
+import { sharedWatchlistIds } from './watchlistService.js'
 import { getCommunityOdds } from './filmOddsService.js'
 
 // Film friends: compare taste with anyone, not just dating matches. Works before dating opens.
@@ -74,7 +76,7 @@ export async function listFriends(userId) {
       }
     })
     .sort(rankByTaste)
-  return withPersonalities(friends)
+  return withTopFilms(await withPersonalities(friends))
 }
 
 async function canCompare(userId, otherId) {
@@ -110,11 +112,14 @@ export async function compareWith(userId, otherId) {
   const other = await canCompare(userId, otherId)
   if (!other) throw new AppError('You can compare taste with your film friends and matches', 404, 'NOT_FOUND')
 
-  const [ratings, personalities, odds] = await Promise.all([
+  const [ratings, personalities, odds, topFilms, bothWatchlistIds] = await Promise.all([
     getRatingsForUsers([userId, otherId]),
     getPersonalities([userId, otherId]),
-    getCommunityOdds()
+    getCommunityOdds(),
+    getTopFilmsForUsers([userId, otherId]),
+    sharedWatchlistIds(userId, otherId)
   ])
+  const [bothFilms, matchRow] = await Promise.all([filmsById(bothWatchlistIds), getMutualMatchRow(userId, otherId)])
   const mine = ratings.get(userId)
   const theirs = ratings.get(otherId)
   const stats = compareTaste(mine, theirs, { odds })
@@ -130,6 +135,12 @@ export async function compareWith(userId, otherId) {
     sharedHated: stats.sharedHatedTitles,
     theirFavorite: stats.favorite,
     myFavorite,
+    // A match can turn a shared film into a chat invite; a film friend can share it another way.
+    isMatch: Boolean(matchRow),
+    theirTopFilms: topFilms.get(otherId) || [],
+    myTopFilms: topFilms.get(userId) || [],
+    // "Turn your watchlist into a date": films you both saved to watch (only the overlap, never the rest).
+    bothWatchlist: bothWatchlistIds.map((id) => bothFilms.get(id)).filter(Boolean),
     watchTogether: {
       // "They loved these and you haven't rated them" — and the other way round.
       forYou: watchTogetherPicks(theirs, mine),

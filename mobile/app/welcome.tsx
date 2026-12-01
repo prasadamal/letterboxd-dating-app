@@ -3,7 +3,7 @@ import { useRouter } from 'expo-router'
 import { useEffect, useRef } from 'react'
 import { Animated, Easing, Image, StyleSheet, Text, useWindowDimensions, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { Button, Poster } from '../components/ui'
+import { Button, FromAriyoo, Poster } from '../components/ui'
 import { colors, fonts, type } from '../lib/theme'
 
 // A few films from the catalog for the moving poster wall.
@@ -85,6 +85,7 @@ export default function Welcome() {
         </Text>
         <Button title="Get started" icon="sparkles" onPress={() => router.push('/signup')} />
         <Button title="I already have an account" variant="ghost" onPress={() => router.push('/login')} />
+        <FromAriyoo />
       </View>
     </View>
   )
