@@ -1,4 +1,4 @@
-# ReelMates launch checklist (Android + iOS)
+# TwoTickets launch checklist (Android + iOS)
 
 Status as of 2026-10-03. Items marked ✅ are done in code or on the `moviematch` Supabase project.
 Items marked ⬜ need an account, a secret or a decision from the owner, in the order listed.

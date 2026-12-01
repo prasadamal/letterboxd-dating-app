@@ -475,7 +475,7 @@ export async function getReferralInfo(userId) {
   return {
     code,
     referrals: count || 0,
-    shareMessage: `Join ReelMates with my code ${code} — match through movie taste.`
+    shareMessage: `Join TwoTickets with my code ${code} — match through movie taste.`
   }
 }
 

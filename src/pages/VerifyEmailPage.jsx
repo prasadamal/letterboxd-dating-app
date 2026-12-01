@@ -15,7 +15,7 @@ export default function VerifyEmailPage() {
       method: 'POST',
       body: JSON.stringify({ token })
     })
-      .then(() => setMessage('Email verified. You can go back to ReelMates.'))
+      .then(() => setMessage('Email verified. You can go back to TwoTickets.'))
       .catch((err) => {
         setMessage('')
         setError(err.message)
@@ -29,7 +29,7 @@ export default function VerifyEmailPage() {
         <h2>Email verification</h2>
         {message && <p className="hero-text">{message}</p>}
         {error && <p className="error-text">{error}</p>}
-        <Link to="/">Back to ReelMates</Link>
+        <Link to="/">Back to TwoTickets</Link>
       </div>
     </div>
   )

@@ -119,7 +119,7 @@ export function TasteProfileCard({ profile, compact = false, actions }: Props) {
     <View style={styles.card}>
       <View style={{ height: photoHeight, zIndex: 2 }}>
         <PhotoFill uri={profile.photo_url} name={profile.name} />
-        <LinearGradient colors={['rgba(8,8,11,0)', 'rgba(8,8,11,0.25)', 'rgba(8,8,11,0.92)']} locations={[0.35, 0.6, 1]} style={StyleSheet.absoluteFill} />
+        <LinearGradient colors={['rgba(23,21,29,0)', 'rgba(23,21,29,0.25)', 'rgba(23,21,29,0.92)']} locations={[0.35, 0.6, 1]} style={StyleSheet.absoluteFill} />
         <View style={styles.topRow}>
           <MatchPill score={profile.score} size="lg" />
           {profile.verification_status === 'verified' && (
@@ -156,7 +156,7 @@ function PhotoFill({ uri, name }: { uri?: string | null; name: string }) {
     return <Image source={{ uri }} onError={() => setFailed(true)} style={StyleSheet.absoluteFill} resizeMode="cover" accessibilityLabel={`${name}'s photo`} />
   }
   return (
-    <LinearGradient colors={['#8B6CFF', '#FF4F9A']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[StyleSheet.absoluteFill, styles.monogram]}>
+    <LinearGradient colors={['#AC9BEE', '#FF715B']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[StyleSheet.absoluteFill, styles.monogram]}>
       <Text style={styles.monogramText}>{name.charAt(0).toUpperCase()}</Text>
     </LinearGradient>
   )
@@ -165,7 +165,7 @@ function PhotoFill({ uri, name }: { uri?: string | null; name: string }) {
 const styles = StyleSheet.create({
   card: { backgroundColor: colors.card, borderRadius: radii.xl, borderWidth: 1, borderColor: colors.border, overflow: 'hidden' },
   topRow: { position: 'absolute', top: 16, left: 16, right: 16, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  verified: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: 'rgba(8,8,11,0.6)', borderRadius: radii.pill, paddingHorizontal: 10, paddingVertical: 5 },
+  verified: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: 'rgba(23,21,29,0.6)', borderRadius: radii.pill, paddingHorizontal: 10, paddingVertical: 5 },
   verifiedText: { fontFamily: fonts.semi, color: colors.text, fontSize: 12 },
   photoText: { position: 'absolute', left: 18, right: 18, bottom: 18, gap: 8 },
   name: { fontFamily: fonts.display, color: '#fff', fontSize: 38, lineHeight: 42, letterSpacing: -1.2 },
@@ -174,7 +174,7 @@ const styles = StyleSheet.create({
   place: { color: 'rgba(255,255,255,0.88)', fontSize: 15 },
   monogram: { alignItems: 'center', justifyContent: 'center' },
   actions: { position: 'absolute', left: 0, right: 0, bottom: -34, flexDirection: 'row', justifyContent: 'center', gap: 36, zIndex: 10, elevation: 10 },
-  monogramText: { fontFamily: fonts.display, color: 'rgba(255,255,255,0.9)', fontSize: 140 },
+  monogramText: { fontFamily: fonts.display, color: 'rgba(23,21,29,0.82)', fontSize: 140 },
   details: { padding: 18, gap: 12 },
   detailsCompact: { padding: 0, gap: 8 },
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, alignItems: 'center' },

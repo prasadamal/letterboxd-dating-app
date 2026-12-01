@@ -313,7 +313,7 @@ const styles = StyleSheet.create({
   bubbleText: { color: colors.text, fontSize: 16, lineHeight: 21 },
   mineText: { color: colors.onLime },
   read: { color: colors.faint, fontSize: 11, marginTop: 3, marginRight: 4 },
-  notice: { marginHorizontal: 16, marginBottom: 8, backgroundColor: 'rgba(212,255,63,0.08)', borderColor: 'rgba(212,255,63,0.3)', borderWidth: 1, borderRadius: radii.md, padding: 10 },
+  notice: { marginHorizontal: 16, marginBottom: 8, backgroundColor: 'rgba(255,113,91,0.08)', borderColor: 'rgba(255,113,91,0.3)', borderWidth: 1, borderRadius: radii.md, padding: 10 },
   noticeText: { color: colors.soft, fontSize: 13, textAlign: 'center' },
   // A ScrollView grows to fill free space by default; the starters row should only be as tall as its chips.
   startersScroll: { flexGrow: 0, flexShrink: 0 },

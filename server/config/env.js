@@ -4,7 +4,7 @@ import { z } from 'zod'
 // `KEY=` in a .env file arrives as an empty string; treat it as "not set" so copying .env.example works.
 const optional = (schema) => z.preprocess((value) => (value === '' ? undefined : value), schema.optional())
 
-// Accepts "noreply@example.com" or "ReelMates <noreply@example.com>" (the format Resend expects).
+// Accepts "noreply@example.com" or "TwoTickets <noreply@example.com>" (the format Resend expects).
 const emailSender = z
   .string()
   .regex(/^(?:[^<>@]+<\s*[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+\s*>|[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+)$/, 'Use "Name <email>" or an email')

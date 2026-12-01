@@ -1,4 +1,4 @@
-# Reelmates state-machine inventory
+# TwoTickets state-machine inventory
 
 Reviewed source baseline: upstream release-hardening PR #21 at `6319d7d5499905bad9380a2d8f0dd3e944656796` (not just main). Inventory covers the active mobile client, web client, API, jobs and database. States below are conceptual names where the code currently uses flags or timestamps; they are not new API enums.
 

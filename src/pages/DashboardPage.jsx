@@ -45,7 +45,7 @@ export default function DashboardPage({ user, setUser }) {
           await loadDeck()
         }
       } catch (err) {
-        setLoadError(err.message || 'Could not load ReelMates')
+        setLoadError(err.message || 'Could not load TwoTickets')
       }
     }
 
@@ -254,7 +254,7 @@ export default function DashboardPage({ user, setUser }) {
           <div className="hero-copy">
             <p className="eyebrow accent">Your film people</p>
             <h2>Find people who love your kind of cinema.</h2>
-            <p className="hero-text">Rate today's films, see who shares your taste, and say hello to your matches. The full experience lives in the ReelMates app.</p>
+            <p className="hero-text">Rate today's films, see who shares your taste, and say hello to your matches. The full experience lives in the TwoTickets app.</p>
             <div className="stat-row">
               <div>
                 <strong>{matches.length}</strong>

@@ -1,7 +1,7 @@
 export const openApiDocument = {
   openapi: '3.0.3',
   info: {
-    title: 'ReelMates API',
+    title: 'TwoTickets API',
     version: '1.2.0',
     description: 'Movie-taste dating platform API (v1). Authenticate with Bearer JWT from /auth/login or /auth/signup.'
   },
@@ -33,7 +33,7 @@ export const openApiDocument = {
     '/dating/swipe': { post: { summary: 'Like or pass profile' } },
     '/dating/matches': { get: { summary: 'Mutual matches' } },
     '/movies/daily/results': { get: { summary: "Today's films with your votes and everyone's, plus a shareable result line" } },
-    '/dating/likes-you': { get: { summary: 'People who liked you: count for everyone, profiles with ReelMates Plus' } },
+    '/dating/likes-you': { get: { summary: 'People who liked you: count for everyone, profiles with TwoTickets Plus' } },
     '/platform/status/me': { get: { summary: "Launch status for the signed-in member, including their country's regional launch" } },
     '/messages/{userId}/starters': { get: { summary: 'Conversation starters for a match, from shared films and prompts' } },
     '/users/taste-card': { put: { summary: 'Make your public taste card visible or hidden ({ public })' } },

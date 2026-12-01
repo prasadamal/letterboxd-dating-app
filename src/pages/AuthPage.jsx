@@ -132,10 +132,12 @@ export default function AuthPage({ onAuth }) {
     <div className="landing">
       <section className="landing-hero">
         <BrandMark />
-        <h1 className="landing-title">Find your film people.</h1>
+        <h1 className="landing-title">
+          Good movies. <span className="landing-accent">Better company.</span>
+        </h1>
         <p className="landing-sub">
-          Swipe 10 films a day, see how everyone else voted, discover your film personality, and meet friends (and dates, if
-          you want) who get your taste.
+          Meet people through the films you love. Rate 10 films a day, see how everyone else voted, find your film personality,
+          and see who shares your taste: friends first, dates if you want.
         </p>
         <div className="poster-fan" aria-hidden="true">
           {SHOWCASE.map((film) => (

@@ -1,36 +1,47 @@
 # App Store Connect — listing
 
-## Name
-ReelMates
+> **Before you submit:** Apple checks that the listing matches the app (guideline 2.3.1). The name says "Movie Dating", so
+> dating must be open where the reviewer is, or the review notes must explain that dating opens per country and give a
+> test account in an open country. See `docs/store/google-play/listing.md` for the same note.
+
+## Name (30 chars)
+TwoTickets: Movie Dating
 
 ## Subtitle (30 chars)
-Find your film people
+Find love through movies
 
 ## Promotional text (170 chars)
-10 films a day. See how everyone voted, discover your film personality, and meet friends (and dates, if you want) who get your taste.
+Good movies. Better company. Meet people through the films you love, see your taste compatibility, and find someone to share your next movie night with.
 
 ## Description
-ReelMates is where your film taste finds its people.
+Your next favourite person might love your favourite movie.
 
-Every day everyone gets the same 10 films, from blockbusters to Malayalam gems and Korean thrillers. Swipe right if you loved it, left if you didn't, up if you haven't seen it. Each swipe shows how the crowd voted, and when you're done you get your daily results to share.
+TwoTickets is a dating and social discovery app built around a shared love of cinema. Discover people through their favourite films, explore shared cinematic tastes, start meaningful conversations and find someone to share your next movie night with.
 
-• The daily drop: 10 films, a crowd reveal on every swipe, a streak to keep
+From casual moviegoers to serious cinephiles, there's a story waiting for everyone.
+
+• Rate the daily ten: the same 10 films for everyone, every day, and how the crowd voted
 • Your film personality: Hopeless Romantic? Midnight Thrill-Seeker? Hidden Gem Hunter?
-• Film friends: add friends by code, see your taste match and what to watch together
-• Explore: search 400+ films and the People's Chart, ranked by members
-• Taste card: share your film taste with a link
-• Dating, only if you want it: matches ranked by taste, not looks, with conversation starters from the films you share
+• Taste compatibility: a match score with anyone, from the films you both rated
+• Film friends and challenge links
+• Matches ranked by films, not selfies, with conversation starters from the films you share (dating opens country by country)
+• A film diary and a watchlist
 
-ReelMates is for adults 18+. Be kind, be honest, be cinematic.
+Two tickets. One story. Yours.
 
-## Keywords
-movies,film,cinema,daily,game,personality,friends,taste,recommendations,dating,match,chat
+TwoTickets is for adults 18+. Be kind, be honest, be cinematic.
+
+## Keywords (100 chars)
+movie,film,cinema,dating,match,date,friends,taste,personality,watchlist,cinephile
+
+## Screenshot headlines
+See `docs/store/assets/README.md`.
 
 ## Support URL
-https://github.com/prasadamal/letterboxd-dating-app
+https://github.com/prasadamal/letterboxd-dating-app (replace with the website once the domain is bought)
 
 ## Marketing URL
-(optional)
+https://twotickets.app (once registered)
 
 ## Privacy policy URL
 Host `docs/legal/PRIVACY_POLICY.md` on a public URL
@@ -39,8 +50,8 @@ Host `docs/legal/PRIVACY_POLICY.md` on a public URL
 17+ — Mature / Frequent: Mature or suggestive themes; User-generated content
 
 ## Category
-Primary: Social Networking  
+Primary: Lifestyle (dating apps sit here on the App Store)
 Secondary: Entertainment
 
 ## Copyright
-2026 ReelMates
+2026 Ariyoo

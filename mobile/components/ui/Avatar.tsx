@@ -3,11 +3,11 @@ import { useState } from 'react'
 import { Image, StyleSheet, Text, View } from 'react-native'
 import { colors, fonts } from '../../lib/theme'
 
-const RING: [string, string] = ['#D4FF3F', '#45D6FF']
+const RING: [string, string] = ['#FF715B', '#AC9BEE']
 const INITIAL_BACKGROUNDS: [string, string][] = [
-  ['#8B6CFF', '#FF4F9A'],
-  ['#FF8A3D', '#FF4F9A'],
-  ['#05A87F', '#45D6FF'],
+  ['#5A4A9E', '#A93D52'],
+  ['#8A3B5C', '#C4513F'],
+  ['#1F6F5C', '#5A4A9E'],
   ['#3A0CA3', '#4CC9F0'],
   ['#FF5A1F', '#6A1FB8']
 ]

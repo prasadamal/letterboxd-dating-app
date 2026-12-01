@@ -1,4 +1,4 @@
-# How ReelMates matches people
+# How TwoTickets matches people
 
 **Taste comes first.** The score only looks at films both people rated in the daily game:
 
@@ -84,7 +84,7 @@ A shareable identity from what someone liked, compared with the catalog as a who
 - **Agreement:** your own vote is taken out first, then you agree when you side with the rest of the crowd's majority.
   Films you haven't seen, films nobody else voted on and ties are left out.
 - **Crowd favourite / most divisive:** the highest liked % and the one closest to 50%, among films with ≥ 4 votes.
-- **Share text:** `ReelMates Daily #N 🎬`, one square per film (🟩 loved, 🟥 nah, ⬜ haven't seen, ⬛ not played),
+- **Share text:** `TwoTickets Daily #N 🎬`, one square per film (🟩 loved, 🟥 nah, ⬜ haven't seen, ⬛ not played),
   `Agreed with the crowd on a/c · 🔥 streak` (streak from 2 days), and the app link (`APP_PUBLIC_URL`). Day #1 is
   1 October 2026 (UTC).
 

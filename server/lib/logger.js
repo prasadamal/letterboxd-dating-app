@@ -23,4 +23,4 @@ export function createLogger(base = {}) {
   }
 }
 
-export const logger = createLogger({ service: 'reelmates-api', env: env.NODE_ENV })
+export const logger = createLogger({ service: 'twotickets-api', env: env.NODE_ENV })

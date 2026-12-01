@@ -5,12 +5,12 @@ const EXPO_PUSH_URL = 'https://exp.host/--/api/v2/push/send'
 
 const EVENT_COPY = {
   new_match: {
-    title: 'New ReelMates match',
+    title: 'New TwoTickets match',
     body: 'You matched with someone who shares your taste.'
   },
   new_message: {
     title: 'New message',
-    body: 'Someone sent you a message on ReelMates.'
+    body: 'Someone sent you a message on TwoTickets.'
   },
   daily_game: {
     title: 'Daily taste game',
@@ -96,7 +96,7 @@ export async function registerPushToken(userId, token, platform) {
 }
 
 export async function notifyUser(userId, event, payload = {}) {
-  const copy = EVENT_COPY[event] || { title: 'ReelMates', body: 'You have a new update.' }
+  const copy = EVENT_COPY[event] || { title: 'TwoTickets', body: 'You have a new update.' }
   const title = payload.title || copy.title
   const body = payload.body || copy.body
 

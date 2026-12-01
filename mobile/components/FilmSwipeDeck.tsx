@@ -191,7 +191,7 @@ export function FilmSwipeDeck({ movies, total, onRate }: Props) {
       <View style={styles.actions}>
         <IconButton icon="close" size={64} color={colors.red} accessibilityLabel="Didn't like it" onPress={() => commit('hate')} />
         <IconButton icon="eye-off-outline" size={50} color={colors.cyan} accessibilityLabel="Haven't seen it" onPress={() => commit('skip')} />
-        <IconButton icon="heart" size={64} color="#fff" background={colors.pink} border={colors.pink} accessibilityLabel="Loved it" onPress={() => commit('love')} />
+        <IconButton icon="heart" size={64} color={colors.onLime} background={colors.pink} border={colors.pink} accessibilityLabel="Loved it" onPress={() => commit('love')} />
       </View>
       <Text style={styles.hint}>Swipe right if you liked it · left if not · up if you haven&apos;t seen it</Text>
     </View>
@@ -212,7 +212,7 @@ const styles = StyleSheet.create({
   stampNah: { right: 22, borderColor: colors.red, transform: [{ rotate: '12deg' }] },
   stampSkip: { alignSelf: 'center', left: '30%', top: 90, borderColor: colors.cyan },
   stampText: { fontFamily: fonts.display, fontSize: 28, letterSpacing: 1 },
-  reveal: { position: 'absolute', alignSelf: 'center', top: '42%', backgroundColor: 'rgba(8,8,11,0.92)', borderRadius: radii.pill, borderWidth: 1, borderColor: colors.borderStrong, paddingHorizontal: 18, paddingVertical: 12, maxWidth: '92%' },
+  reveal: { position: 'absolute', alignSelf: 'center', top: '42%', backgroundColor: 'rgba(23,21,29,0.92)', borderRadius: radii.pill, borderWidth: 1, borderColor: colors.borderStrong, paddingHorizontal: 18, paddingVertical: 12, maxWidth: '92%' },
   revealText: { fontFamily: fonts.bold, color: colors.text, fontSize: 16, textAlign: 'center' },
   actions: { flexDirection: 'row', alignItems: 'center', gap: 26, marginTop: 4 },
   hint: { color: colors.faint, fontSize: 12, textAlign: 'center', paddingHorizontal: 24 },

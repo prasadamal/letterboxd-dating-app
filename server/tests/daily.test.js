@@ -30,14 +30,14 @@ test('summary compares you with the crowd without counting your own vote', () =>
   assert.equal(s.complete, false)
   assert.equal(s.mostDivisive.id, 3)
   assert.equal(s.crowdFavourite.id, 1)
-  assert.deepEqual(s.shareText.split('\n'), ['ReelMates Daily #6 🎬', '🟩🟥⬜🟩⬛', 'Agreed with the crowd on 1/2 · 🔥 5', 'reelmates.app'])
+  assert.deepEqual(s.shareText.split('\n'), ['TwoTickets Daily #6 🎬', '🟩🟥⬜🟩⬛', 'Agreed with the crowd on 1/2 · 🔥 5', 'twotickets.app'])
 })
 
 test('a finished day with no crowd yet still shares a grid', () => {
   const s = summarizeDay({ films: [film(1, 'love', 1, 0), film(2, 'skip', 0, 0)], number: 1, streak: 1 })
   assert.equal(s.complete, true)
   assert.equal(s.mostDivisive, null)
-  assert.deepEqual(s.shareText.split('\n'), ['ReelMates Daily #1 🎬', '🟩⬜', 'reelmates.app'])
+  assert.deepEqual(s.shareText.split('\n'), ['TwoTickets Daily #1 🎬', '🟩⬜', 'twotickets.app'])
 })
 
 test('reminders mention a streak worth protecting', () => {

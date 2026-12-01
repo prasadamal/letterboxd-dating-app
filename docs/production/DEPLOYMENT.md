@@ -26,8 +26,8 @@ npm ci
 npm run build
 npm start
 # or
-docker build -t reelmates-api .
-docker run -p 4000:4000 --env-file .env reelmates-api
+docker build -t twotickets-api .
+docker run -p 4000:4000 --env-file .env twotickets-api
 ```
 
 ## Mobile

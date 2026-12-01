@@ -16,7 +16,7 @@ export async function requestPasswordReset(email) {
 
   const sent = await sendEmail({
     to: user.email,
-    subject: 'Reset your ReelMates password',
+    subject: 'Reset your TwoTickets password',
     html: `<p>Reset your password:</p><p><a href="${link}">${link}</a></p><p>Link expires in 30 minutes.</p>`
   })
 
@@ -46,7 +46,7 @@ export async function requestEmailVerification(userId) {
 
   const sent = await sendEmail({
     to: user.email,
-    subject: 'Verify your ReelMates email',
+    subject: 'Verify your TwoTickets email',
     html: `<p>Verify your email:</p><p><a href="${link}">${link}</a></p>`
   })
 

@@ -1,4 +1,4 @@
-# Final QA checklist — ReelMates launch
+# Final QA checklist — TwoTickets launch
 
 Run in **staging** before merging to production and before EAS store builds.
 
@@ -37,7 +37,7 @@ Run in **staging** before merging to production and before EAS store builds.
 ## Store readiness
 
 - [ ] `docs/store/SUBMISSION_CHECKLIST.md` completed
-- [ ] `node scripts/generate-store-assets.mjs` run; export PNGs for listings
+- [ ] `node scripts/generate-brand-assets.mjs` run; export PNGs for listings
 - [ ] EAS production builds succeed (Android + iOS)
 - [ ] Privacy policy URL live
 

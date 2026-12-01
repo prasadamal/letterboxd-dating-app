@@ -36,7 +36,7 @@ const profileUpdateSchema = z.object({
       minAge: z.number().int().min(18).max(100).optional(),
       maxAge: z.number().int().min(18).max(100).optional(),
       countries: z.array(z.string()).optional(),
-      // ReelMates Plus: only show people at or above this taste match (ignored without Plus).
+      // TwoTickets Plus: only show people at or above this taste match (ignored without Plus).
       minScore: z.number().int().min(0).max(95).optional()
     })
     .optional()

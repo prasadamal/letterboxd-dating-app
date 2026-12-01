@@ -146,7 +146,7 @@ export default function AdminPage() {
   return (
     <div className="admin-shell">
       <header className="admin-head">
-        <h1>ReelMates admin</h1>
+        <h1>TwoTickets admin</h1>
         <p className="hero-text">Launch gate and trust &amp; safety. Review open reports at least once a day.</p>
       </header>
 
@@ -251,7 +251,7 @@ export default function AdminPage() {
             )}
           </div>
 
-          <h2>ReelMates Plus</h2>
+          <h2>TwoTickets Plus</h2>
           <div className="action-row">
             <input value={plusGrant.userId} onChange={(e) => setPlusGrant({ ...plusGrant, userId: e.target.value })} placeholder="User id" />
             <input

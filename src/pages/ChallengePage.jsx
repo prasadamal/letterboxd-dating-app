@@ -38,7 +38,7 @@ export default function ChallengePage() {
         const data = await res.json().catch(() => ({}))
         if (!res.ok) throw new Error(data.message || 'Challenge not found')
         setChallenge(data.challenge)
-        document.title = `${data.challenge.name}'s film challenge · ReelMates`
+        document.title = `${data.challenge.name}'s film challenge · TwoTickets`
       })
       .catch((err) => setError(err.message))
   }, [code])
@@ -78,10 +78,10 @@ export default function ChallengePage() {
 
   async function shareResult() {
     const url = window.location.href
-    const text = `${result.owner} and I are ${result.score}% connected on ReelMates: ${result.verdict.title}. Take the challenge 🎬`
+    const text = `${result.owner} and I are ${result.score}% connected on TwoTickets: ${result.verdict.title}. Take the challenge 🎬`
     try {
       if (navigator.share) {
-        await navigator.share({ title: 'ReelMates film challenge', text, url })
+        await navigator.share({ title: 'TwoTickets film challenge', text, url })
         return
       }
       await navigator.clipboard.writeText(`${text}\n${url}`)
@@ -103,9 +103,9 @@ export default function ChallengePage() {
         {error && !challenge && (
           <section className="panel">
             <h1 className="panel-title">This challenge isn't available</h1>
-            <p className="muted-text">The link may be mistyped, or the person who shared it left ReelMates.</p>
+            <p className="muted-text">The link may be mistyped, or the person who shared it left TwoTickets.</p>
             <Link className="primary-button" to="/">
-              Make your own on ReelMates
+              Make your own on TwoTickets
             </Link>
           </section>
         )}
@@ -163,9 +163,9 @@ export default function ChallengePage() {
 
             <section className="cta-card">
               <h2>Make your own challenge</h2>
-              <p>Rate ten new films every day on ReelMates, see your film personality, and challenge anyone you like.</p>
+              <p>Rate ten new films every day on TwoTickets, see your film personality, and challenge anyone you like.</p>
               <Link className="dark-button" to="/">
-                Get ReelMates
+                Get TwoTickets
               </Link>
             </section>
           </>
@@ -174,7 +174,7 @@ export default function ChallengePage() {
         {challenge && !result && (
           <form className="challenge-form" onSubmit={submit}>
             <section className="persona-card challenge-intro">
-              <span className="persona-kicker">ReelMates Daily #{challenge.number}</span>
+              <span className="persona-kicker">TwoTickets Daily #{challenge.number}</span>
               <h1 className="persona-name">{challenge.name} challenged you</h1>
               <p className="persona-tagline">
                 Rate the same {films.length} films. You'll see {challenge.name}'s answers and how connected you are when you're done.

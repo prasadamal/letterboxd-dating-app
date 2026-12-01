@@ -1,10 +1,12 @@
-# ReelMates — product & technical README
+# TwoTickets — product & technical README
 
-**ReelMates** is a social film app: swipe today's 10 films, see how everyone else voted, discover your **film
+> **Good movies. Better company.** Formerly ReelMates (renamed 1 Dec 2026). Brand, logo and marketing: [`docs/brand/BRAND.md`](docs/brand/BRAND.md).
+
+**TwoTickets** is a social film app: swipe today's 10 films, see how everyone else voted, discover your **film
 personality**, and find your **film people**. Friends first, dates if you want them. It is native-first (Expo) with an
 Express API on Supabase Postgres.
 
-![ReelMates screens](docs/design/preview/overview.jpg)
+![TwoTickets screens](docs/design/preview/overview.jpg)
 
 ---
 
@@ -24,7 +26,7 @@ last and can be skipped. There is no filler bio.
   how the crowd voted ("💚 72% loved Parasite too", "🌶️ Hot take").
 - After the last film: **Daily results** (`GET /movies/daily/results`) — how in sync you were with the crowd, the crowd
   favourite, the most divisive film, a countdown to tomorrow's films, and a Wordle-style share text:
-  `ReelMates Daily #6 🎬 / 🟩🟥🟩⬜… / Agreed with the crowd on 6/8 · 🔥 4`.
+  `TwoTickets Daily #6 🎬 / 🟩🟥🟩⬜… / Agreed with the crowd on 6/8 · 🔥 4`.
 - **Streaks:** days in a row with at least one rating; the evening reminder uses it ("🔥 4-day streak on the line").
 
 ### 3. Film personality
@@ -54,7 +56,7 @@ members) with collections: the canon, world cinema, Indian and Malayalam cinema,
   dating is live for you and you date (or still have matches).
 - **Who you see:** interest has to go both ways (*Show me*). To appear in decks you need a name, a photo and a country.
 - **Card:** photo, name, age, place, taste match %, personality, films in common, favourite, up to three prompts, bio.
-- **Likes you:** everyone sees how many; **ReelMates Plus** shows who, plus a minimum taste-match filter.
+- **Likes you:** everyone sees how many; **TwoTickets Plus** shows who, plus a minimum taste-match filter.
 - **Launch gate:** dating opens everywhere when dating-enabled men ≥ target AND women ≥ target (default 500 / 500), and
   in a single country at `country_target` each (default 150) or by hand in `/admin`. Until the global launch, people
   in an open country meet only each other. The app shows the member's country progress, not gender counters.
@@ -74,7 +76,7 @@ touches the shared database. In production, change targets or open dating from `
 - **Conversation starters** from shared likes and dislikes, favourites, prompts and a shared personality.
 - **Block**, **report** and **delete account** everywhere (store safety baseline).
 
-### 8. ReelMates Plus
+### 8. TwoTickets Plus
 
 `users.plus_until` decides access. It is set by the RevenueCat webhook (`POST /api/v1/billing/revenuecat`, header must
 equal `REVENUECAT_WEBHOOK_AUTH`; the app must call `Purchases.logIn(user.id)`) or by hand in `/admin`. The in-app

@@ -871,11 +871,11 @@
       "path": "mobile/lib/push.ts",
       "evidence": [
         {
-          "line": 42,
+          "line": 43,
           "text": "const status ="
         },
         {
-          "line": 43,
+          "line": 44,
           "text": "permissions.status === 'granted' ? permissions.status : (await Notifications.requestPermissionsAsync()).status"
         }
       ]
@@ -1418,7 +1418,7 @@
       "path": "src/lib/api.js",
       "evidence": [
         {
-          "line": 74,
+          "line": 75,
           "text": "if (res.status === 401 && !skipRefresh) {"
         }
       ]

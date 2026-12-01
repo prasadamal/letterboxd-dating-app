@@ -3,7 +3,7 @@
 The mobile source targets both platforms. JavaScript bundle export is not a signed Android AAB/APK or iOS IPA and does not prove native runtime behaviour.
 
 ## Required owner configuration
-1. Link this app to the owner's Expo project with `npx eas-cli@latest init`. Retain bundle identifiers only if owned: `com.reelmates.app`.
+1. Link this app to the owner's Expo project with `npx eas-cli@latest init`. Retain bundle identifiers only if owned: `com.twotickets.app`.
 2. In Expo's preview and production environments set EXPO_PUBLIC_API_URL (HTTPS, ending /api/v1), EXPO_PUBLIC_WEB_URL (deployed web app), and EXPO_PUBLIC_EAS_PROJECT_ID (project UUID). Keep all service-role and signing secrets out of EXPO_PUBLIC variables.
 3. Deploy the API with database migrations and working email delivery. Verify password reset and verification links on the deployed web host.
 4. Configure Android signing/FCM and Apple signing/APNs in the owner's accounts. Provide the real App Store Connect app ID and Google Play service account securely through EAS submission configuration.

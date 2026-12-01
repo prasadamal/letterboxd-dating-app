@@ -1,33 +1,40 @@
-/* ReelMates design tokens, matching mobile/lib/theme.ts: dark, high contrast, one loud accent (marquee lime).
-   Legacy names (--accent, --purple, --peach, --error) point at the new palette for older components. */
+/* TwoTickets design tokens, matching mobile/lib/theme.ts: Midnight Cinema, Classic Cream, Romantic Coral, Dreamy Lilac.
+   Old names (--lime, --pink, --cyan, --accent...) are kept so every component picks up the brand: --lime is the primary
+   (coral) colour and --on-lime the dark text that sits on it. */
 :root {
-  --bg: #08080b;
-  --bg-elevated: #101015;
-  --card: #15151c;
-  --card-alt: #1d1d26;
-  --border: rgba(255, 255, 255, 0.08);
-  --border-strong: rgba(255, 255, 255, 0.16);
-  --text: #f7f7fa;
-  --soft: #d9d9e3;
-  --muted: #9c9cad;
-  --faint: #6b6b7d;
+  --midnight: #17151d;
+  --coral: #ff715b;
+  --cream: #f7ebdd;
+  --lilac: #ac9bee;
 
-  --lime: #d4ff3f; /* primary actions; always with dark text (--on-lime) */
-  --on-lime: #0a0a0d;
-  --pink: #ff4f9a;
-  --violet: #8b6cff;
-  --cyan: #45d6ff;
-  --orange: #ff8a3d;
-  --red: #ff5c6c;
-  --green: #3ddc97;
-  --gold: #ffd23f;
+  --bg: var(--midnight);
+  --bg-elevated: #1e1b25;
+  --card: #24212c;
+  --card-alt: #2d2937;
+  --border: rgba(247, 235, 221, 0.09);
+  --border-strong: rgba(247, 235, 221, 0.18);
+  --text: var(--cream);
+  --soft: #e4d8cb;
+  --muted: #b4a9a6;
+  --faint: #a0959a;
+
+  --lime: var(--coral); /* primary actions; always with dark text (--on-lime) */
+  --on-lime: var(--midnight);
+  --pink: var(--coral);
+  --violet: #9483e6;
+  --cyan: var(--lilac);
+  --orange: #ff9f5b;
+  --red: #ff6b81;
+  --green: #5fd3a0;
+  --gold: #ffc857;
 
   --accent: var(--lime);
-  --purple: var(--violet);
-  --peach: #ffb27a;
+  --purple: var(--lilac);
+  --peach: #ffb59e;
   --error: var(--red);
 
-  --font-display: 'Bricolage Grotesque', 'Inter', system-ui, sans-serif;
+  --font-display: 'Space Grotesk', 'Inter', system-ui, sans-serif;
+  --font-editorial: 'Playfair Display', Georgia, serif;
   --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
 
   --shadow: 0 24px 60px rgba(0, 0, 0, 0.45);

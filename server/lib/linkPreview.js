@@ -5,12 +5,12 @@ const escape = (text) =>
 
 export function challengePreviewHtml(shell, challenge, url) {
   const title = `${challenge.name}'s film challenge · How connected is your taste?`
-  const description = `Rate the same ${challenge.films.length} films ${challenge.name} rated for ReelMates Daily #${challenge.number}: liked, didn't, or haven't seen. Then see how connected you are.`
+  const description = `Rate the same ${challenge.films.length} films ${challenge.name} rated for TwoTickets Daily #${challenge.number}: liked, didn't, or haven't seen. Then see how connected you are.`
   const tags = [
     `<title>${escape(title)}</title>`,
     `<meta name="description" content="${escape(description)}" />`,
     `<meta property="og:type" content="website" />`,
-    `<meta property="og:site_name" content="ReelMates" />`,
+    `<meta property="og:site_name" content="TwoTickets" />`,
     `<meta property="og:title" content="${escape(title)}" />`,
     `<meta property="og:description" content="${escape(description)}" />`,
     `<meta property="og:url" content="${escape(url)}" />`,

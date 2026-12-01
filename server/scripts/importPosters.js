@@ -8,7 +8,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const DATA = path.join(path.dirname(fileURLToPath(import.meta.url)), '../data')
-const UA = 'ReelMatesCatalogImport/1.0 (one-time poster import)'
+const UA = 'TwoTicketsCatalogImport/1.0 (one-time poster import)'
 const FREE = /^(public domain|pd[- ]|cc0|cc[- ]by(-sa)?[- ]?\d|cc by(-sa)? \d)/i
 // Modern studio posters whose "free" label on Commons is doubtful: not worth the risk in an app.
 const DOUBTFUL = new Set(['Dunkirk|2017', 'Battle Royale|2000'])

@@ -1,9 +1,9 @@
-# Privacy Policy — ReelMates
+# Privacy Policy — TwoTickets
 
 **Effective date:** October 3, 2026  
 **Contact:** amalprasadappu@gmail.com
 
-ReelMates (“we”) operates the ReelMates mobile app and related services. This policy explains what we collect, why, and your choices.
+TwoTickets (“we”) operates the TwoTickets mobile app and related services. This policy explains what we collect, why, and your choices.
 
 ## Information we collect
 
@@ -30,7 +30,7 @@ We do **not** sell personal data.
 
 ## Storage & processors
 
-We use these service providers to run ReelMates:
+We use these service providers to run TwoTickets:
 
 - **Supabase** — database and photo storage
 - **Expo** — delivering push notifications
@@ -49,7 +49,7 @@ You may request access, correction, or deletion by emailing **amalprasadappu@gma
 
 ## Children
 
-ReelMates is only for adults **18+**. We remove accounts we find belong to anyone under 18.
+TwoTickets is only for adults **18+**. We remove accounts we find belong to anyone under 18.
 
 ## Changes
 
@@ -57,4 +57,4 @@ We may update this policy; the effective date will change when we do.
 
 ## International users
 
-If you use ReelMates outside your home country, your data may be processed where our servers are hosted.
+If you use TwoTickets outside your home country, your data may be processed where our servers are hosted.

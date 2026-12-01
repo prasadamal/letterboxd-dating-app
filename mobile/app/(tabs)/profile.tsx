@@ -40,7 +40,7 @@ export default function YouScreen() {
         await refreshUser()
       }
       const url = `${WEB_URL}/taste/${user.referral_code}`
-      const label = stats?.personality?.ready ? `I'm a ${stats.personality.emoji} ${stats.personality.name} on ReelMates.` : "Here's my film taste on ReelMates."
+      const label = stats?.personality?.ready ? `I'm a ${stats.personality.emoji} ${stats.personality.name} on TwoTickets.` : "Here's my film taste on TwoTickets."
       await Share.share({ message: `${label} How well does yours match? ${url}`, url })
     } catch (err) {
       Alert.alert('Could not share', err instanceof Error ? err.message : 'Try again')
@@ -160,7 +160,7 @@ export default function YouScreen() {
         <Card style={[styles.row, styles.plus]}>
           <Text style={styles.plusEmoji}>⭐</Text>
           <View style={{ flex: 1 }}>
-            <Text style={type.h3}>ReelMates Plus</Text>
+            <Text style={type.h3}>TwoTickets Plus</Text>
             <Text style={type.small}>Active{user.plus.until ? ` until ${new Date(user.plus.until).toLocaleDateString()}` : ''}</Text>
           </View>
         </Card>

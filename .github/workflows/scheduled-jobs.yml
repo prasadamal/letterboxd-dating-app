@@ -1,8 +1,9 @@
 name: Scheduled jobs
 
 # Calls the API's cron endpoints. Needs two repository secrets (Settings → Secrets and variables → Actions):
-#   REELMATES_API_URL   e.g. https://reelmates-api.onrender.com   (no trailing slash, no /api)
-#   REELMATES_CRON_SECRET  the CRON_SECRET value from the API host
+#   TWOTICKETS_API_URL      e.g. https://reelmates-api-kshi.onrender.com   (no trailing slash, no /api)
+#   TWOTICKETS_CRON_SECRET  the CRON_SECRET value from the API host
+# (The older names REELMATES_API_URL / REELMATES_CRON_SECRET still work.)
 # Without them the jobs skip quietly.
 on:
   schedule:
@@ -22,13 +23,13 @@ jobs:
     steps:
       - name: Call API
         env:
-          API_URL: ${{ secrets.REELMATES_API_URL }}
-          CRON_SECRET: ${{ secrets.REELMATES_CRON_SECRET }}
+          API_URL: ${{ secrets.TWOTICKETS_API_URL || secrets.REELMATES_API_URL }}
+          CRON_SECRET: ${{ secrets.TWOTICKETS_CRON_SECRET || secrets.REELMATES_CRON_SECRET }}
           SCHEDULE: ${{ github.event.schedule }}
           MANUAL_JOB: ${{ inputs.job }}
         run: |
           if [ -z "$API_URL" ] || [ -z "$CRON_SECRET" ]; then
-            echo "REELMATES_API_URL / REELMATES_CRON_SECRET not set; skipping."
+            echo "TWOTICKETS_API_URL / TWOTICKETS_CRON_SECRET not set; skipping."
             exit 0
           fi
           if [ -n "$MANUAL_JOB" ]; then job="$MANUAL_JOB"

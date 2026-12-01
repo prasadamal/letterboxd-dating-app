@@ -110,7 +110,7 @@ router.get(
   })
 )
 
-// Give or remove ReelMates Plus by hand (testers, support, giveaways). days: null ends it now.
+// Give or remove TwoTickets Plus by hand (testers, support, giveaways). days: null ends it now.
 router.patch(
   '/users/:userId/plus',
   validateBody(z.object({ days: z.number().int().min(1).max(3650).nullable() })),

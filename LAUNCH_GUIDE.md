@@ -1,4 +1,4 @@
-# ReelMates — owner launch guide
+# TwoTickets — owner launch guide
 
 Everything you have to do yourself, in order. Each step says **where**, **what to paste**, and **how to check it worked**.
 The code, database schema and build configuration are already done; this guide is accounts, keys and buttons.
@@ -99,7 +99,7 @@ Use two phones, or one phone plus the web app at http://localhost:3000 (sign-up,
 10. **Film friends** (You → Film friends): add the other account's code → compare → Watch together.
 11. **Taste card:** You → *Share my taste card* → open the link in a browser (`/taste/<code>`).
 12. **Send feedback** (Settings) → it appears in `/admin` → Feedback inbox.
-13. **Offline:** turn Wi‑Fi off, reopen the app → *Can't reach ReelMates / Try again* (you stay signed in).
+13. **Offline:** turn Wi‑Fi off, reopen the app → *Can't reach TwoTickets / Try again* (you stay signed in).
 14. **Delete account** from Settings on one test account → it disappears from the other account's matches.
 
 Anything that fails here: note the screen and the message, and send it to me — this is the first real end-to-end run.
@@ -155,21 +155,21 @@ Open `https://<your-service>.onrender.com/admin`, paste `ADMIN_API_KEY`, **Load 
 - **Feedback inbox:** messages from *Send feedback* in the app (ideas, bugs, missing films). Mark read / done.
 
 ### 2.4 Email (password reset + verification) — Resend
-1. Sign up at **resend.com** → **Domains** → add a domain you own (e.g. `reelmates.app`) → add the DNS records it shows at
+1. Sign up at **resend.com** → **Domains** → add a domain you own (e.g. `twotickets.app`) → add the DNS records it shows at
    your domain registrar → wait for *Verified*.
    (No domain yet? Resend's test sender only delivers to your own address — fine for testing, not for users.)
 2. **API Keys** → create a key with *Sending access*.
 3. Render → Environment → set
    - `RESEND_API_KEY` = the key
-   - `EMAIL_FROM` = `ReelMates <noreply@yourdomain.com>` (must be on the verified domain)
+   - `EMAIL_FROM` = `TwoTickets <noreply@yourdomain.com>` (must be on the verified domain)
    → Save (Render redeploys).
 4. **Check:** `/api/v1/health` shows `"email":"configured"`; request a password reset in the app and receive the email.
    The link opens `https://<your-service>.onrender.com/reset-password?...`, served by the same service.
 
 ### 2.5 Scheduled jobs (free, GitHub Actions)
 GitHub → repo → **Settings** → **Secrets and variables** → **Actions** → **New repository secret**, twice:
-- `REELMATES_API_URL` = `https://<your-service>.onrender.com` (no trailing slash, no `/api`)
-- `REELMATES_CRON_SECRET` = the `CRON_SECRET` from Render
+- `TWOTICKETS_API_URL` = `https://<your-service>.onrender.com` (no trailing slash, no `/api`)
+- `TWOTICKETS_CRON_SECRET` = the `CRON_SECRET` from Render
 
 **Check:** GitHub → **Actions** → *Scheduled jobs* → **Run workflow** → it should finish green.
 It then runs daily (game reminder push) and weekly (pauses long-inactive profiles). GitHub disables schedules in repos with
@@ -226,7 +226,7 @@ No Apple account yet: keep using Expo Go (Stage 1), or on a Mac run `eas build -
 ### 3.5 Push notifications (new match, new message, daily reminder)
 - **iOS:** EAS creates the Apple push key during the first iOS build when you're signed into your Apple account — say yes.
 - **Android:**
-  1. **console.firebase.google.com** → Add project → add an **Android app** with package name `com.reelmates.app`.
+  1. **console.firebase.google.com** → Add project → add an **Android app** with package name `com.twotickets.app`.
   2. Project settings → **Service accounts** → **Generate new private key** (downloads a JSON — keep it private).
   3. `cd mobile && eas credentials` → Android → production → **Google Service Account** →
      *Manage your Google Service Account Key for Push Notifications (FCM V1)* → upload the JSON.
@@ -256,7 +256,7 @@ Once the Expo project exists and the GitHub repo is linked to it (expo.dev → p
 
 ### 4.2 Google Play
 1. **play.google.com/console** → create a developer account ($25 once; identity verification can take days).
-2. **Create app** → name *ReelMates*, app, free.
+2. **Create app** → name *TwoTickets*, app, free.
 3. **Testing first:** new *personal* developer accounts must run a **closed test with at least 12 testers for 14 days**
    before production is unlocked (check the current rule shown in Play Console). Start this early:
    `eas build -p android --profile production` → `eas submit -p android --latest` (track `internal`; see the service
@@ -274,13 +274,13 @@ Once the Expo project exists and the GitHub repo is linked to it (expo.dev → p
    save the JSON as `mobile/store/google-play-service-account.json` (git-ignored). Otherwise upload the `.aab` by hand.
 
 ### 4.3 App Store
-1. **App Store Connect** → My Apps → **+** → New app → iOS, name *ReelMates*, bundle ID `com.reelmates.app`, SKU `reelmates`.
+1. **App Store Connect** → My Apps → **+** → New app → iOS, name *TwoTickets*, bundle ID `com.twotickets.app`, SKU `twotickets`.
 2. Copy the numeric **Apple ID** of the app and your **Team ID**, and fill `submit.production.ios` in `mobile/eas.json`
    (`appleId` = your Apple account email, `ascAppId`, `appleTeamId`).
 3. **App Privacy:** declare email, name, photos, user content (messages), identifiers (push token), usage data; all linked
    to the user, none used for tracking — matches `docs/legal/PRIVACY_POLICY.md`.
 4. **Age rating:** 17+ (frequent/intense mature themes not required; select user-generated content / unrestricted web is *No*).
-5. **App Review Information:** a working test login and this note: *"ReelMates is a film app; dating is optional and opens per
+5. **App Review Information:** a working test login and this note: *"TwoTickets is a film app; dating is optional and opens per
    country once enough people join. The review account has dating opened so you can see matching and chat.
    Report/block: dating card and chat menu; account deletion: You → Settings → Delete account."* — open dating in `/admin` before submitting.
 6. Listing copy: `docs/store/app-store/listing.md`; screenshots for 6.7" and 6.5" iPhones.

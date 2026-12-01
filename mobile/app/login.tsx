@@ -7,7 +7,7 @@ import { Button } from '../components/ui'
 import { apiFetch } from '../lib/api'
 import { login, useAuth } from '../lib/auth'
 import { haptic } from '../lib/haptics'
-import { colors, radii, type } from '../lib/theme'
+import { colors, fonts, radii, type } from '../lib/theme'
 
 export default function LoginScreen() {
   const router = useRouter()
@@ -122,5 +122,5 @@ const styles = StyleSheet.create({
   error: { color: colors.red },
   notice: { color: colors.green },
   footer: { flexDirection: 'row', justifyContent: 'center', gap: 6, marginTop: 'auto', paddingTop: 24 },
-  footerLink: { color: colors.lime, fontSize: 13, fontWeight: '700' }
+  footerLink: { color: colors.lime, fontSize: 13, fontFamily: fonts.bodyBold }
 })

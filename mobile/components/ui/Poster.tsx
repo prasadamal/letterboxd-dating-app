@@ -54,7 +54,7 @@ export function Poster({
     <LinearGradient colors={art.colors} start={art.start} end={art.end} style={[styles.poster, { width, height: h, padding }, style]}>
       <View style={styles.topRow}>
         <Text selectable={false} style={[styles.year, small && styles.yearSmall]}>{film.year || ''}</Text>
-        {!small && <Text selectable={false} style={styles.brand}>REELMATES</Text>}
+        {!small && <Text selectable={false} style={styles.brand}>twotickets</Text>}
       </View>
       {/* Oversized faint year as texture. */}
       <Text selectable={false} style={[styles.watermark, { fontSize: Math.round(width * 0.42) }]} numberOfLines={1}>
@@ -76,7 +76,7 @@ const styles = StyleSheet.create({
   topRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   year: { fontFamily: fonts.bold, color: 'rgba(255,255,255,0.92)', fontSize: 16, letterSpacing: 1 },
   yearSmall: { fontSize: 11, letterSpacing: 0.5 },
-  brand: { fontFamily: fonts.semi, color: 'rgba(255,255,255,0.55)', fontSize: 10, letterSpacing: 2.5 },
+  brand: { fontFamily: fonts.semi, color: 'rgba(255,255,255,0.55)', fontSize: 10, letterSpacing: 1.2 },
   watermark: { position: 'absolute', right: -8, top: '28%', fontFamily: fonts.display, color: 'rgba(255,255,255,0.10)', letterSpacing: -6 },
   bottom: { gap: 10 },
   title: { fontFamily: fonts.display, color: '#fff', letterSpacing: -1 },

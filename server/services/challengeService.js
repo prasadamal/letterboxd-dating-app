@@ -18,7 +18,7 @@ const ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789' // no 0/O, 1/I/L
 const CODE_LENGTH = 8
 const RESPONSES_SHOWN = 50
 
-const firstName = (name) => String(name || '').trim().split(/\s+/)[0] || 'A ReelMates member'
+const firstName = (name) => String(name || '').trim().split(/\s+/)[0] || 'A TwoTickets member'
 const dayNumberLabel = (day) => dailyNumber(new Date(`${day}T12:00:00Z`))
 
 export function newCode() {
@@ -33,12 +33,12 @@ export function normalizeCode(code) {
 }
 
 function publicUrl(code) {
-  const base = (env.APP_PUBLIC_URL || 'https://reelmates.app').replace(/\/$/, '')
+  const base = (env.APP_PUBLIC_URL || 'https://twotickets.app').replace(/\/$/, '')
   return `${base}/c/${code}`
 }
 
 export function shareText(name, number, url) {
-  return `I rated today's 10 films on ReelMates (Daily #${number}). Rate the same 10 and see how connected our film taste is 🎬\n${url}`
+  return `I rated today's 10 films on TwoTickets (Daily #${number}). Rate the same 10 and see how connected our film taste is 🎬\n${url}`
 }
 
 async function films(ids) {

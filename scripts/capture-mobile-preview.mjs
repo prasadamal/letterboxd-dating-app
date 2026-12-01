@@ -42,10 +42,10 @@ const android = await record('android', devices['Pixel 7'])
 const ios = await record('ios', devices['iPhone 14'])
 
 for (const { label, src } of [android, ios]) {
-  const webm = join(artifacts, `reelmates_mobile_${label}_preview.webm`)
+  const webm = join(artifacts, `twotickets_mobile_${label}_preview.webm`)
   copyFileSync(src, webm)
   execSync(
-    `ffmpeg -y -i "${webm}" -c:v libx264 -pix_fmt yuv420p "${join(artifacts, `reelmates_mobile_${label}_preview.mp4`)}"`,
+    `ffmpeg -y -i "${webm}" -c:v libx264 -pix_fmt yuv420p "${join(artifacts, `twotickets_mobile_${label}_preview.mp4`)}"`,
     { stdio: 'ignore' }
   )
   console.log('saved', label)

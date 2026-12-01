@@ -16,8 +16,8 @@ const BUTTON_PALETTE: Record<ButtonVariant, { bg: string; fg: string; border: st
   primary: { bg: colors.lime, fg: colors.onLime, border: colors.lime },
   secondary: { bg: colors.cardHigh, fg: colors.text, border: colors.borderStrong },
   ghost: { bg: 'transparent', fg: colors.text, border: 'transparent' },
-  love: { bg: colors.pink, fg: '#fff', border: colors.pink },
-  danger: { bg: 'transparent', fg: colors.red, border: 'rgba(255, 92, 108, 0.45)' }
+  love: { bg: colors.pink, fg: colors.onLime, border: colors.pink },
+  danger: { bg: 'transparent', fg: colors.red, border: 'rgba(255, 107, 129, 0.45)' }
 }
 
 export function Button({

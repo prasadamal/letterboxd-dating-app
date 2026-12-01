@@ -67,7 +67,7 @@ test('codes are 8 easy-to-read characters; bad codes read as not found', () => {
 })
 
 test('link previews carry the challenge title and escape names', () => {
-  const shell = '<html><head><meta name="description" content="x" /><title>ReelMates</title></head><body></body></html>'
+  const shell = '<html><head><meta name="description" content="x" /><title>TwoTickets</title></head><body></body></html>'
   const html = challengePreviewHtml(shell, { name: 'Anna <3', number: 52, films: ids }, 'https://x/c/ABCD2345')
   assert.match(html, /<title>Anna &lt;3&#39;s film challenge/)
   assert.match(html, /og:title/)

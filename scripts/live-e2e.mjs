@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// End-to-end check of a RUNNING ReelMates API with a real database. It creates two throwaway
+// End-to-end check of a RUNNING TwoTickets API with a real database. It creates two throwaway
 // accounts (films-only, so the dating launch gate is untouched) and deletes both at the end.
 //   LIVE_API_URL=https://your-api.onrender.com node scripts/live-e2e.mjs
 // From a sandbox that needs a proxy, add NODE_USE_ENV_PROXY=1.

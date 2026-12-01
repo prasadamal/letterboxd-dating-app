@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased — TwoTickets rebrand (1 Dec 2026)
+
+- ReelMates is now **TwoTickets** ("Good movies. Better company."): name everywhere in the app, web pages, emails,
+  notifications, share texts ("TwoTickets Daily #N", twotickets.app) and docs.
+- Android/iOS id `com.twotickets.app`; link scheme `twotickets://` (old `reelmates://` links still open the app).
+- New look: Midnight Cinema, Romantic Coral, Classic Cream and Dreamy Lilac; Space Grotesk headlines, Inter interface text;
+  dark text on coral and lilac for contrast.
+- Twin-ticket logo, app icon, adaptive icon, splash, favicons, Play feature graphic and identity sheet, all drawn by
+  `scripts/generate-brand-assets.mjs`. Brand book: `docs/brand/BRAND.md`.
+- Kept on purpose: saved-login keys, daily-film seeds, migrations, Render/Supabase/Expo project names.
+
 ## [Unreleased]
 
 ### Live-server fixes (18 November 2026)

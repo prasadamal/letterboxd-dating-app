@@ -1,36 +1,52 @@
 # Google Play — store listing
 
-## App name
-ReelMates
+> **Before you publish:** the title says "Movie Dating", but dating opens only per country once enough men and women
+> have joined (now 50 + 50; no country is open yet). If the listing goes live while dating is still closed, people install for
+> dating and find a waiting screen, and a reviewer may call the listing misleading. Either open dating for India first
+> (`/admin` → launch gate) or use the "film-first" short description below until it opens.
+
+## App name (30 chars max)
+TwoTickets: Movie Dating
 
 ## Short description (80 chars max)
-10 films a day, your film personality, and friends who get your taste.
+Good movies. Better company. Meet people through the films you love.
+
+Film-first alternative while dating is closed:
+Good movies. Better company. Rate 10 films a day and find your film people.
 
 ## Full description
-ReelMates is where your film taste finds its people.
+Your next favourite person might love your favourite movie.
 
-Every day everyone gets the same 10 films, from blockbusters to Malayalam gems and Korean thrillers. Swipe right if you loved it, left if you didn't, up if you haven't seen it. Each swipe shows how the crowd voted, and when you're done you get your daily results to share.
+TwoTickets is a dating and social discovery app built around a shared love of cinema. Discover people through their favourite films, explore shared cinematic tastes, start meaningful conversations and find someone to share your next movie night with.
 
-**Features**
-- The daily drop: 10 films, a crowd reveal on every swipe, a streak to keep
-- Your film personality: Hopeless Romantic? Midnight Thrill-Seeker? Hidden Gem Hunter?
-- Film friends: add friends by code, see your taste match and what to watch together
-- Explore: search 400+ films and the People's Chart, ranked by members
-- Taste card: share your film taste with a link
-- Dating, only if you want it: matches ranked by taste, not looks, with conversation starters from the films you share
+From casual moviegoers to serious cinephiles, there's a story waiting for everyone.
 
-ReelMates celebrates global cinema: Hollywood, Indian cinema, Korean, Japanese and European films, animation, documentaries and more.
+**What you can do**
+- Rate the daily ten: everyone gets the same 10 films a day, from blockbusters to Malayalam gems and Korean thrillers. Loved it, didn't, or haven't seen it, and see how the crowd voted.
+- Find your film personality: Hopeless Romantic? Midnight Thrill-Seeker? Hidden Gem Hunter?
+- See your taste compatibility: a match score with anyone, built from the films you both rated.
+- Make film friends: add people by code, compare your taste and challenge anyone with a link.
+- Meet people who share your taste: matches ranked by films, not selfies, with conversation starters from the films you both love. Dating opens country by country.
+- Keep a film diary and a watchlist.
 
-You must be 18+ to use ReelMates.
+TwoTickets celebrates global cinema: Hollywood, Indian cinema, Korean, Japanese and European films, animation, documentaries and more.
+
+Two tickets. One story. Yours.
+
+You must be 18+ to use TwoTickets.
 
 ## Category
-Social (dating is an optional mode; if you'd rather list under Dating, keep the 18+ rating)
+Dating (keep the 18+ / Mature rating). Use Social instead while dating is closed.
 
 ## Tags
-movies, film, cinema, friends, taste, personality, dating
+movies, film, cinema, dating, friends, taste, personality
 
 ## Contact
-amalprasadappu@gmail.com
+amalprasadappu@gmail.com (switch to a support@ address once the twotickets.app domain, or another, is bought)
 
 ## Privacy policy
 Link to hosted `PRIVACY_POLICY.md` (see SUBMISSION_CHECKLIST.md)
+
+## Graphics
+- Icon and feature graphic: `docs/store/assets/` (made by `node scripts/generate-brand-assets.mjs`)
+- Screenshot headlines: `docs/store/assets/README.md`

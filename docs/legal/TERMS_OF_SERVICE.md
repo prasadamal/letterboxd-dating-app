@@ -1,8 +1,8 @@
-# Terms of Service — ReelMates
+# Terms of Service — TwoTickets
 
 **Effective date:** October 3, 2026
 
-By using ReelMates you agree to these terms.
+By using TwoTickets you agree to these terms.
 
 ## Eligibility
 
@@ -10,7 +10,7 @@ You must be at least **18** years old and able to form a binding contract.
 
 ## Acceptable use — zero tolerance
 
-ReelMates has **zero tolerance for objectionable content and abusive users**. You must not:
+TwoTickets has **zero tolerance for objectionable content and abusive users**. You must not:
 
 - harass, threaten, bully or demean anyone, including hate speech of any kind;
 - post sexual, violent or otherwise objectionable photos or messages;

@@ -38,7 +38,7 @@ export async function setTasteCardPublic(userId, isPublic) {
 }
 
 function firstName(name) {
-  return String(name || '').trim().split(/\s+/)[0] || 'A ReelMates member'
+  return String(name || '').trim().split(/\s+/)[0] || 'A TwoTickets member'
 }
 
 async function getFilmSummaries(ids) {

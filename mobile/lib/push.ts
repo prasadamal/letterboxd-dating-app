@@ -14,6 +14,7 @@ Notifications.setNotificationHandler({
   })
 })
 
+// Old-name key kept on purpose (ReelMates): renaming it would forget the registered device.
 const PUSH_TOKEN_KEY = 'reelmates_push_token'
 
 export async function getRegisteredPushToken() {

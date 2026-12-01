@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="400" viewBox="0 0 1200 400"><rect width="1200" height="400" fill="#17151D"/><g transform="translate(40 40) scale(0.625)">
+  <defs>
+    <mask id="lk-gap" maskUnits="userSpaceOnUse" x="0" y="0" width="512" height="512">
+      <rect width="512" height="512" fill="#fff"/>
+      <path d="M -126 -88 H 126 A 24 24 0 0 1 150 -64 V -24 A 24 24 0 0 0 150 24 V 64 A 24 24 0 0 1 126 88 H -126 A 24 24 0 0 1 -150 64 V 24 A 24 24 0 0 0 -150 -24 V -64 A 24 24 0 0 1 -126 -88 Z" transform="translate(298 292) rotate(9)" fill="#000" stroke="#000" stroke-width="30" stroke-linejoin="round"/>
+      <g transform="translate(214 222) rotate(-13)"><line x1="-72" y1="-62" x2="-72" y2="62" stroke="#000" stroke-width="11" stroke-linecap="round" stroke-dasharray="0 21"/></g>
+    </mask>
+    <mask id="lk-front" maskUnits="userSpaceOnUse" x="0" y="0" width="512" height="512">
+      <rect width="512" height="512" fill="#fff"/>
+      <g transform="translate(298 292) rotate(9)"><line x1="72" y1="-62" x2="72" y2="62" stroke="#000" stroke-width="11" stroke-linecap="round" stroke-dasharray="0 21"/></g>
+    </mask>
+  </defs>
+  <g mask="url(#lk-gap)">
+    <path d="M -126 -88 H 126 A 24 24 0 0 1 150 -64 V -24 A 24 24 0 0 0 150 24 V 64 A 24 24 0 0 1 126 88 H -126 A 24 24 0 0 1 -150 64 V 24 A 24 24 0 0 0 -150 -24 V -64 A 24 24 0 0 1 -126 -88 Z" transform="translate(214 222) rotate(-13)" fill="#AC9BEE"/>
+    
+  </g>
+  <g mask="url(#lk-front)">
+    <path d="M -126 -88 H 126 A 24 24 0 0 1 150 -64 V -24 A 24 24 0 0 0 150 24 V 64 A 24 24 0 0 1 126 88 H -126 A 24 24 0 0 1 -150 64 V 24 A 24 24 0 0 0 -150 -24 V -64 A 24 24 0 0 1 -126 -88 Z" transform="translate(298 292) rotate(9)" fill="#FF715B"/>
+    
+  </g></g><text x="400" y="236" fill="#F7EBDD" text-anchor="start" font-family="Space Grotesk" font-weight="700" font-size="132" letter-spacing="-5.28">twotickets</text></svg>

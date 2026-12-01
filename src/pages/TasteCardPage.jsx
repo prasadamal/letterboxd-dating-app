@@ -18,7 +18,7 @@ export default function TasteCardPage({ signedIn }) {
         const data = await res.json().catch(() => ({}))
         if (!res.ok) throw new Error(data.message || 'Taste card not found')
         setCard(data.card)
-        document.title = `${data.card.name}'s film taste · ReelMates`
+        document.title = `${data.card.name}'s film taste · TwoTickets`
       })
       .catch((err) => setError(err.message))
   }, [code])
@@ -48,7 +48,7 @@ export default function TasteCardPage({ signedIn }) {
             <h1 className="panel-title">This taste card isn't available</h1>
             <p className="muted-text">It may have been made private. You can still join and build your own.</p>
             <Link className="primary-button" to="/">
-              Join ReelMates
+              Join TwoTickets
             </Link>
           </section>
         )}
@@ -138,7 +138,7 @@ export default function TasteCardPage({ signedIn }) {
             <section className="cta-card">
               <h2>How well do your tastes match?</h2>
               <p>
-                Swipe today's 10 films on ReelMates, then add {card.name}'s friend code in Film friends to see your match.
+                Swipe today's 10 films on TwoTickets, then add {card.name}'s friend code in Film friends to see your match.
               </p>
               <div className="code-pill">
                 <span>{card.code}</span>
@@ -147,7 +147,7 @@ export default function TasteCardPage({ signedIn }) {
                 </button>
               </div>
               <Link className="dark-button" to="/">
-                {signedIn ? 'Open ReelMates' : 'Join ReelMates'}
+                {signedIn ? 'Open TwoTickets' : 'Join TwoTickets'}
               </Link>
             </section>
             <p className="fine-print">Only what {card.name} chose to share. No photo, age or location.</p>

@@ -1,5 +1,5 @@
 {
-  "name": "reelmates-mobile",
+  "name": "twotickets-mobile",
   "packageManager": "npm@11.9.0",
   "version": "1.2.0",
   "main": "expo-router/entry",
@@ -15,12 +15,13 @@
     "submit:ios": "eas submit -p ios --profile production",
     "test": "node --test tests/*.test.cjs",
     "lint": "expo lint",
-    "check:release": "REELMATES_RELEASE_CHECK=1 expo config --type public",
+    "check:release": "TWOTICKETS_RELEASE_CHECK=1 expo config --type public",
     "bundle:android": "expo export --platform android",
     "bundle:ios": "expo export --platform ios"
   },
   "dependencies": {
-    "@expo-google-fonts/bricolage-grotesque": "^0.4.1",
+    "@expo-google-fonts/inter": "^0.4.2",
+    "@expo-google-fonts/space-grotesk": "^0.4.1",
     "@expo/metro-runtime": "~57.0.16",
     "@expo/vector-icons": "^15.1.1",
     "@supabase/supabase-js": "^2.117.2",

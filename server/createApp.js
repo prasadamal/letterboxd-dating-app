@@ -84,9 +84,9 @@ export function createApp() {
     res.json(openApiDocument)
   })
 
-  app.use('/api/v1/docs', swaggerUi.serve, swaggerUi.setup(openApiDocument, { customSiteTitle: 'ReelMates API' }))
+  app.use('/api/v1/docs', swaggerUi.serve, swaggerUi.setup(openApiDocument, { customSiteTitle: 'TwoTickets API' }))
   app.get('/api/openapi.json', (req, res) => res.json(openApiDocument))
-  app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(openApiDocument, { customSiteTitle: 'ReelMates API' }))
+  app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(openApiDocument, { customSiteTitle: 'TwoTickets API' }))
 
   const mount = (prefix) => {
     app.use(`${prefix}/auth`, authRoutes)
