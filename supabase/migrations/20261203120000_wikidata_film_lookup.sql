@@ -101,7 +101,7 @@ BEGIN
         ARRAY(SELECT jsonb_array_elements_text(coalesce(film->'genres', '[]'::jsonb))),
         least(greatest(coalesce((film->>'popularity')::integer, 10), 1), 60),
         false,
-        nullif(film->>'origin_language', ''),
+        coalesce(film->>'origin_language', ''), -- NOT NULL column; the apps hide an empty language
         '{}',
         film_qid,
         film->>'imdb_id',

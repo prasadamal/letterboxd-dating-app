@@ -208,8 +208,10 @@ test('migration: imported films get one row each, catalog films are linked not d
   try {
     await db.exec(`
       CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role;
-      CREATE TABLE movies(id integer PRIMARY KEY, title text NOT NULL, year integer, genres text[], popularity integer,
-        in_deck boolean DEFAULT true, origin_language text, tags text[] NOT NULL DEFAULT '{}', franchise text);
+      -- Same columns and constraints as production.
+      CREATE TABLE movies(id integer PRIMARY KEY, title text NOT NULL, year integer, genres text[] NOT NULL DEFAULT '{}',
+        franchise text, popularity integer NOT NULL DEFAULT 1, in_deck boolean NOT NULL DEFAULT false,
+        origin_language text NOT NULL DEFAULT 'English', tags text[] NOT NULL DEFAULT '{}');
       INSERT INTO movies(id, title, year, genres, popularity, origin_language) VALUES
         (1, 'Drishyam', 2013, '{Thriller}', 70, 'Malayalam'), (2, 'Premam', 2015, '{Romance}', 65, 'Malayalam');
     `)
@@ -238,10 +240,17 @@ test('migration: imported films get one row each, catalog films are linked not d
     assert.equal(imported.source, 'wikidata')
     assert.deepEqual(imported.genres, ['Drama'])
 
+    // Wikidata often has no language or genre; the film is still stored (no language shown).
+    const [bare] = await importFilms([{ wikidata_id: 'Q112665700', title: 'Drishyam 2', year: 2022, origin_language: null, genres: [], imdb_id: null }])
+    const bareRow = (await rows('SELECT origin_language, genres, search_terms FROM movies WHERE id = $1', [bare.movie_id]))[0]
+    assert.equal(bareRow.origin_language, '')
+    assert.deepEqual(bareRow.genres, [])
+    assert.equal(bareRow.search_terms, 'drishyam 2')
+
     // Importing again (a later search) reuses the rows.
     const again = await importFilms([hindi, malayalam])
     assert.deepEqual(again.map((r) => r.movie_id), [first[1].movie_id, 1])
-    assert.equal((await rows('SELECT count(*)::int AS n FROM movies'))[0].n, 3)
+    assert.equal((await rows('SELECT count(*)::int AS n FROM movies'))[0].n, 4)
 
     // Bad entries are skipped; oversized batches are refused.
     assert.equal((await importFilms([{ wikidata_id: 'bad', title: 'x', year: 2000 }, { wikidata_id: 'Q5', title: '', year: 2000 }])).length, 0)
