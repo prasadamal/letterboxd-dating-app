@@ -23,6 +23,8 @@ function fakeDatabase() {
     ],
     user_ratings: [{ user_id: 'u1', movie_id: 2, rating: 'love' }]
   }
+  // The database fills search_terms from the title (migration 20261203120000_wikidata_film_lookup.sql).
+  for (const movie of db.movies) movie.search_terms = movie.title.toLowerCase()
   const from = (table) => {
     const tests = []
     let order = null

@@ -21,6 +21,11 @@ const posters = (() => {
   }
 })()
 
+/** The Wikidata facts imported for a catalog film (qid, imdb, directors, cast...), or null. */
+export function wikidataFacts(film) {
+  return wikidata[`${film?.title}|${film?.year}`] || null
+}
+
 /** A real poster image for this film, or null (the apps then draw the typographic poster). */
 export function posterUrl(film) {
   return posters[`${film?.title}|${film?.year}`]?.image || null
