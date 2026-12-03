@@ -2,6 +2,12 @@
 
 ## Unreleased — TwoTickets rebrand (1 Dec 2026)
 
+- **Catalog 543 → 887 films**: the films most of the audience has seen. 44 global favourites (Star Wars, Harry Potter,
+  The Incredibles...) and 300 Indian films: Hindi, Malayalam, Tamil, Telugu, Kannada, Bengali, Marathi, Punjabi,
+  Gujarati and Assamese. Every title and year was checked against Wikidata; titles where Wikidata's best match was a
+  different film were left out. All join the daily ten; the server tops the database up on start. Year simulation: no
+  rule breaks, more genres (8.5 vs 7.9) and languages (6.1 vs 5.6) a day, 657 films used instead of 439.
+
 - **Any film, on demand** (API): film search looks at every name of a film (Drishyam and ദൃശ്യം find the same films,
   and the Malayalam 2013 and Hindi 2015 versions stay separate). When fewer than three stored films match, the API asks
   Wikidata (CC0, free for commercial use) once, stores what it finds, and answers from the database; later searches never
