@@ -1,7 +1,7 @@
 # Privacy Policy — TwoTickets
 
 **Effective date:** December 1, 2026  
-**Contact:** amalprasadappu@gmail.com
+**Contact:** support@ariyoo.app
 
 TwoTickets is an app from Ariyoo, made and run by **Amal Prasad**, India (“we”, “us”). Amal Prasad operates the TwoTickets mobile app and related services (formerly called ReelMates) and is responsible for your data. (Ariyoo is the name the apps are published under, not a registered company.) This policy explains what we collect, why, and your choices.
 
@@ -45,7 +45,7 @@ We keep your data while your account exists. **Delete your account in the app (P
 
 ## Your rights
 
-You may request access, correction, or deletion by emailing **amalprasadappu@gmail.com**.
+You may request access, correction, or deletion by emailing **support@ariyoo.app**.
 
 ## Children
 

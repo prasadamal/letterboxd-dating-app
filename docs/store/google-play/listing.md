@@ -49,7 +49,7 @@ Dating (keep the 18+ / Mature rating). Use Social instead while dating is closed
 movies, film, cinema, dating, friends, taste, personality
 
 ## Contact
-amalprasadappu@gmail.com (switch to a support@ address once the twotickets.app domain, or another, is bought)
+support@ariyoo.app (switch to a support@ address once the twotickets.app domain, or another, is bought)
 
 ## Privacy policy
 Link to hosted `PRIVACY_POLICY.md` (see SUBMISSION_CHECKLIST.md)
