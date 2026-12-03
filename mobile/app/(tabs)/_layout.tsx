@@ -4,7 +4,8 @@ import type { ComponentProps } from 'react'
 import type { ColorValue } from 'react-native'
 import { useAuth } from '../../lib/auth'
 import { usePlatform } from '../../lib/platform'
-import { colors, fonts } from '../../lib/theme'
+import { FloatingTabBar } from '../../components/ui'
+import { colors } from '../../lib/theme'
 
 type IconName = ComponentProps<typeof Ionicons>['name']
 const icon =
@@ -23,13 +24,14 @@ export default function TabsLayout() {
 
   return (
     <Tabs
+      // The bar floats over the content as a pill (the Ariyoo family look, shared with Wayfare); tab
+      // screens leave TAB_BAR_SPACE at the bottom.
+      tabBar={(props) => <FloatingTabBar {...props} />}
       screenOptions={{
         headerShown: false,
-        tabBarStyle: { backgroundColor: colors.bg, borderTopColor: colors.border, borderTopWidth: 1, height: 64, paddingTop: 6 },
-        tabBarItemStyle: { paddingBottom: 6 },
-        tabBarLabelStyle: { fontFamily: fonts.semi, fontSize: 11 },
+        tabBarStyle: { position: 'absolute' },
         tabBarActiveTintColor: colors.lime,
-        tabBarInactiveTintColor: colors.faint,
+        tabBarInactiveTintColor: colors.muted,
         sceneStyle: { backgroundColor: colors.bg }
       }}
     >

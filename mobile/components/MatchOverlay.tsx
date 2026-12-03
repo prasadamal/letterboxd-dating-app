@@ -29,7 +29,10 @@ export function MatchOverlay({ match, me, onChat, onClose }: Props) {
     ]).start()
   }, [match, scale, opacity])
 
+  // The best opener: a film in both Top Fives, else a film you both loved.
+  const sharedFavourite = match?.topFilms?.find((film) => match.sharedTopIds?.includes(film.id))?.title
   const firstShared = match?.sharedLoved?.[0]
+  const short = (title: string) => title.replace(/\s*\(\d{4}\)$/, '')
   return (
     <Modal visible={Boolean(match)} animationType="fade" transparent onRequestClose={onClose}>
       <LinearGradient colors={['#2B2342', colors.bg, '#3B1F2A']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.screen, { paddingTop: insets.top + 40, paddingBottom: insets.bottom + 24 }]}>
@@ -47,7 +50,11 @@ export function MatchOverlay({ match, me, onChat, onClose }: Props) {
             </View>
             <Text style={styles.score}>{Math.round(match.score)}% film-compatible</Text>
             <Text style={[type.body, styles.sub]}>
-              {firstShared ? `You both loved ${firstShared.replace(/\s*\(\d{4}\)$/, '')}. Start there.` : `You and ${match.name} liked each other.`}
+              {sharedFavourite
+                ? `${short(sharedFavourite)} is in both your Top Fives. Start there.`
+                : firstShared
+                  ? `You both loved ${short(firstShared)}. Start there.`
+                  : `You and ${match.name} liked each other.`}
             </Text>
           </Animated.View>
         )}

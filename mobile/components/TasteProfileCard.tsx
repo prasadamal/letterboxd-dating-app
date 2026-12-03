@@ -4,8 +4,9 @@ import { useState, type ReactNode } from 'react'
 import { Image, StyleSheet, Text, useWindowDimensions, View } from 'react-native'
 import { colors, fonts, radii, type } from '../lib/theme'
 import type { DatingProfile } from '../lib/types'
-import { Avatar, MatchPill, PersonalityBadge, Tag } from './ui'
-import { TopFourRow } from './TopFourRow'
+import { Avatar, FavouritesChip, MatchPill, PersonalityBadge, Tag } from './ui'
+import { TopFiveRow } from './TopFiveRow'
+import { WhyYouMatch } from './WhyYouMatch'
 
 type Props = {
   profile: Pick<
@@ -23,6 +24,9 @@ type Props = {
     | 'sharedHated'
     | 'favorite'
     | 'topFilms'
+    | 'sharedTopIds'
+    | 'sharedTopCount'
+    | 'reasons'
     | 'prompts'
     | 'personality'
     | 'verification_status'
@@ -33,11 +37,13 @@ type Props = {
 }
 
 const FAVORITE_NOTE = {
-  same: { text: 'Same as yours!', tone: 'lime' as const },
+  same: { text: 'In your Top Five too!', tone: 'lime' as const },
   you_liked: { text: 'You liked it too', tone: 'green' as const },
   you_disliked: { text: "You didn't like it", tone: 'red' as const },
   not_rated: null
 }
+
+const firstName = (name: string) => name.trim().split(/\s+/)[0] || name
 
 function placeOf(profile: Props['profile']) {
   return [profile.city, profile.country].filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).join(', ')
@@ -56,25 +62,34 @@ function FilmTags({ titles, tone, max }: { titles: string[]; tone: 'pink' | 'red
   )
 }
 
-// Why you two match: films in common first, then the favourite, then their own words.
+// Why you two match: favourites in common and the reasons first, then their Top Five, films in common,
+// then their own words.
 function TasteDetails({ profile, compact, actions }: Props) {
   const loved = profile.sharedLoved || []
   const hated = profile.sharedHated || []
   const common = profile.sharedCount ?? loved.length + hated.length
   const note = profile.favorite ? FAVORITE_NOTE[profile.favorite.relation] : null
   const max = compact ? 2 : 6
+  const sharedTop = profile.sharedTopCount ?? profile.sharedTopIds?.length ?? 0
   return (
     <View style={[styles.details, compact && styles.detailsCompact, Boolean(actions) && { paddingTop: 52 }]}>
+      {compact && sharedTop > 0 && <FavouritesChip count={sharedTop} />}
+      {!compact && <WhyYouMatch reasons={profile.reasons || []} max={3} />}
+      {!compact && !!profile.topFilms?.length && (
+        <View style={styles.favorite}>
+          <View style={styles.favoriteHead}>
+            <Text style={styles.favoriteLabel}>{`${firstName(profile.name).toUpperCase()}'S TOP FIVE`}</Text>
+            {sharedTop > 0 && <Text style={styles.favoriteBoth}>{sharedTop >= 5 ? 'all five shared' : `${sharedTop} shared`}</Text>}
+          </View>
+          <TopFiveRow films={profile.topFilms} size="sm" highlightIds={profile.sharedTopIds} />
+          {note && profile.favorite?.relation !== 'same' && (
+            <Tag label={`Number one: ${note.text.charAt(0).toLowerCase()}${note.text.slice(1)}`} tone={note.tone} />
+          )}
+        </View>
+      )}
       <Text style={type.label}>{common ? `${common} ${common === 1 ? 'film' : 'films'} in common` : 'No films in common yet'}</Text>
       {loved.length > 0 && <FilmTags titles={loved} tone="pink" max={max} />}
       {hated.length > 0 && <FilmTags titles={hated} tone="red" max={compact ? 1 : 4} />}
-      {!compact && !!profile.topFilms?.length && (
-        <View style={styles.favorite}>
-          <Text style={styles.favoriteLabel}>TOP FOUR</Text>
-          <TopFourRow films={profile.topFilms} size="sm" />
-          {note && <Tag label={`Number one: ${note.text.charAt(0).toLowerCase()}${note.text.slice(1)}`} tone={note.tone} />}
-        </View>
-      )}
       {profile.favorite && (compact || !profile.topFilms?.length) && (
         <View style={styles.favorite}>
           <Text style={styles.favoriteLabel}>ALL-TIME FAVOURITE</Text>
@@ -93,7 +108,7 @@ function TasteDetails({ profile, compact, actions }: Props) {
         ))}
       {!compact && !!profile.bio && <Text style={styles.bio}>“{profile.bio}”</Text>}
       {!compact && !loved.length && !hated.length && (
-        <Text style={type.small}>Keep playing the daily films. Shared favourites show up here.</Text>
+        <Text style={type.small}>Keep playing the daily films. Films you both rated show up here.</Text>
       )}
     </View>
   )
@@ -130,7 +145,10 @@ export function TasteProfileCard({ profile, compact = false, actions }: Props) {
         <PhotoFill uri={profile.photo_url} name={profile.name} />
         <LinearGradient colors={['rgba(23,21,29,0)', 'rgba(23,21,29,0.25)', 'rgba(23,21,29,0.92)']} locations={[0.35, 0.6, 1]} style={StyleSheet.absoluteFill} />
         <View style={styles.topRow}>
-          <MatchPill score={profile.score} size="lg" />
+          <View style={styles.topLeft}>
+            <MatchPill score={profile.score} size="lg" />
+            <FavouritesChip count={profile.sharedTopCount ?? profile.sharedTopIds?.length ?? 0} onPhoto />
+          </View>
           {profile.verification_status === 'verified' && (
             <View style={styles.verified}>
               <Ionicons name="checkmark-circle" size={16} color={colors.cyan} />
@@ -173,7 +191,8 @@ function PhotoFill({ uri, name }: { uri?: string | null; name: string }) {
 
 const styles = StyleSheet.create({
   card: { backgroundColor: colors.card, borderRadius: radii.xl, borderWidth: 1, borderColor: colors.border, overflow: 'hidden' },
-  topRow: { position: 'absolute', top: 16, left: 16, right: 16, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  topRow: { position: 'absolute', top: 16, left: 16, right: 16, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
+  topLeft: { gap: 8, alignItems: 'flex-start' },
   verified: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: 'rgba(23,21,29,0.6)', borderRadius: radii.pill, paddingHorizontal: 10, paddingVertical: 5 },
   verifiedText: { fontFamily: fonts.semi, color: colors.text, fontSize: 12 },
   photoText: { position: 'absolute', left: 18, right: 18, bottom: 18, gap: 8 },
@@ -190,6 +209,8 @@ const styles = StyleSheet.create({
   more: { color: colors.muted, fontSize: 12 },
   favorite: { backgroundColor: colors.cardHigh, borderRadius: radii.md, padding: 14, gap: 10 },
   favoriteLabel: { fontFamily: fonts.semi, color: colors.pink, fontSize: 11, letterSpacing: 1.4 },
+  favoriteHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  favoriteBoth: { fontFamily: fonts.semi, color: colors.lime, fontSize: 12 },
   favoriteTitle: { fontFamily: fonts.bold, color: colors.text, fontSize: 18 },
   prompt: { backgroundColor: colors.cardHigh, borderRadius: radii.md, padding: 16, gap: 6 },
   promptQuestion: { fontFamily: fonts.semi, color: colors.lime, fontSize: 13 },

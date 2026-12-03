@@ -5,10 +5,7 @@
     "version": "1.3.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "scheme": [
-      "twotickets",
-      "reelmates"
-    ],
+    "scheme": "twotickets",
     "userInterfaceStyle": "dark",
     "newArchEnabled": true,
     "splash": {

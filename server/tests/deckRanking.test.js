@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { betaSample, rankDeck, replyChance } from '../lib/deckRanking.js'
+import { betaSample, favouritesBoost, rankDeck, replyChance } from '../lib/deckRanking.js'
 import { seededRandom } from '../lib/films/dailyPicker.js'
 
 const card = (id, extra = {}) => ({ id, score: 70, alpha: 14, beta: 6, likes: 20, swipes: 40, daysSinceActive: 1, daysSinceJoined: 60, pendingLikes: 0, ...extra })
@@ -50,4 +50,17 @@ test('people flooded with likes, inactive for weeks, are shown less; newcomers g
   assert.equal(ranked[0].id, 'normal')
   const lift = rankDeck([card('old', { alpha: 70, beta: 30 }), card('new', { alpha: 70, beta: 30, daysSinceJoined: 2 })], 'v')
   assert.ok(lift.find((c) => c.id === 'new').rankValue > 0)
+})
+
+test('people who share your favourite films come first unless the rest is far apart', () => {
+  assert.equal(favouritesBoost({}), 1)
+  assert.ok(favouritesBoost({ sharedTop: 2 }) > favouritesBoost({ sharedTop: 1, topLinks: 3 }))
+  let favouritesFirst = 0
+  for (let d = 0; d < 200; d += 1) {
+    const ranked = rankDeck([card('high', { score: 85, alpha: 85, beta: 15 }), card('shares', { score: 76, alpha: 76, beta: 24, sharedTop: 1 })], `me:${d}`)
+    if (ranked[0].id === 'shares') favouritesFirst += 1
+  }
+  assert.ok(favouritesFirst > 150, `shares a favourite first on ${favouritesFirst}/200 days`)
+  const far = rankDeck([card('great', { score: 95, alpha: 190, beta: 10 }), card('poor', { score: 30, alpha: 30, beta: 70, sharedTop: 1 })], 'me:x')
+  assert.equal(far[0].id, 'great')
 })

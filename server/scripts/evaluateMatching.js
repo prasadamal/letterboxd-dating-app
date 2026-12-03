@@ -1,26 +1,32 @@
 // Offline check of the match formula: does it find people whose taste really is alike?
 //
 // Builds a world of simulated film fans in six taste groups (each group leans towards some genres,
-// languages, eras and styles; each fan is their group plus personal noise). Fans play the real daily
-// ten for N days, answering liked / didn't like / haven't seen from their own taste, and log stars in a
+// languages, eras and styles; each fan is their group plus personal noise). Each fan picks a Top Five
+// from films they have seen (most fans pick all five, some fewer, some none), then plays the real daily
+// ten for N days, answering liked / didn't like / haven't seen from their own taste, and logs stars in a
 // diary for some films. Then each formula ranks everyone for everyone, and we measure:
 //   AUC          chance a same-group pair scores above a different-group pair (0.5 = coin flip)
 //   top-5        share of each fan's five best matches who are really in their group
 //   correlation  Spearman rank correlation between the score and true taste similarity
 //
-//   node server/scripts/evaluateMatching.js [days ...]     default: 3 7 14 30
+//   node server/scripts/evaluateMatching.js [days ...]     default: 0 3 7 14 30
+//
+// v1 = before November 2026, v2 = until 3 Dec 2026 (one favourite), v3 = now (Top Five leads).
 import { movieCatalog } from '../movieCatalog.js'
 import { enrichFilm, featureTokens } from '../lib/films/filmFeatures.js'
 import { filmOdds, oddsByFilm, seenPrior, lovePrior } from '../lib/films/filmStats.js'
 import { pickDailySet, seededRandom } from '../lib/films/dailyPicker.js'
 import { compareTaste } from '../lib/tasteMatch.js'
 import { compareTaste as compareV1 } from './lib/tasteMatchV1.js'
+import { compareTaste as compareV2 } from './lib/tasteMatchV2.js'
 
 const GROUPS = 6
 const PER_GROUP = 60
 const PLAY_RATE = 0.7
 const DIARY_RATE = 0.3
 const START_DAY = 20800
+const TOP_FULL = 0.7 // share of fans who pick all five favourites; TOP_SOME pick one to four; the rest none
+const TOP_SOME = 0.15
 
 function gaussian(rng) {
   const u = Math.max(rng(), 1e-9)
@@ -56,10 +62,33 @@ function langAffinity(person, film) {
   return person.taste.get(t) || 0
 }
 
+// Each fan's Top Five: the films they like most among the ones they have seen, number one first.
+function pickTopFive(world, p) {
+  const roll = p.rng()
+  const size = roll < TOP_FULL ? 5 : roll < TOP_FULL + TOP_SOME ? 1 + Math.floor(p.rng() * 4) : 0
+  if (!size) return []
+  const seen = world.films.filter((f) => p.rng() < logistic(logit(seenPrior(f.popularity, f.language)) + 0.8 * langAffinity(p, f)))
+  return seen
+    .map((f) => ({ id: f.id, value: logit(lovePrior(f)) + 1.6 * affinity(p, world.filmTokens.get(f.id)) + 0.6 * gaussian(p.rng) }))
+    .sort((x, y) => y.value - x.value)
+    .slice(0, size)
+    .map((x) => x.id)
+}
+
 export function playDays(world, days) {
+  // Fresh person objects each run: the formulas cache taste profiles per object.
+  world.people = world.people.map((p) => ({ id: p.id, group: p.group, taste: p.taste, rng: p.rng, top: p.top }))
   const { films, filmTokens, people } = world
   const byId = new Map(films.map((f) => [f.id, f]))
-  for (const p of people) Object.assign(p, { love: new Set(), hate: new Set(), skip: new Set(), stars: new Map(), films: new Map(), titles: new Map() })
+  for (const p of people) {
+    Object.assign(p, { love: new Set(), hate: new Set(), skip: new Set(), stars: new Map(), films: new Map(), titles: new Map() })
+    p.top ??= pickTopFive(world, p)
+    p.favorite = p.top[0] ?? null
+    for (const id of p.top) {
+      p.films.set(id, byId.get(id))
+      p.titles.set(id, byId.get(id).title)
+    }
+  }
   const counts = new Map()
   const history = []
   const odds = oddsByFilm(films, new Map())
@@ -145,16 +174,18 @@ export function evaluate(world, odds, formula) {
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
-  const daysList = process.argv.slice(2).map(Number).filter(Boolean)
+  const daysList = process.argv.slice(2).map(Number).filter((n) => Number.isInteger(n) && n >= 0)
   const world = buildWorld()
   const fmt = (x) => x.toFixed(3)
   console.log('days | formula | AUC   | top-5 | correlation')
-  for (const days of daysList.length ? daysList : [3, 7, 14, 30]) {
+  for (const days of daysList.length ? daysList : [0, 3, 7, 14, 30]) {
     const odds = playDays(world, days)
-    const v1 = evaluate(world, odds, (a, b) => compareV1(a, b))
-    const v2 = evaluate(world, odds, (a, b, o) => compareTaste(a, b, { odds: o }))
-    console.log(`${String(days).padStart(4)} | before  | ${fmt(v1.auc)} | ${fmt(v1.top5)} | ${fmt(v1.rho)}`)
-    console.log(`${String(days).padStart(4)} | now     | ${fmt(v2.auc)} | ${fmt(v2.top5)} | ${fmt(v2.rho)}`)
+    const rows = [
+      ['v1', evaluate(world, odds, (a, b) => compareV1(a, b))],
+      ['v2', evaluate(world, odds, (a, b, o) => compareV2(a, b, { odds: o }))],
+      ['v3 now', evaluate(world, odds, (a, b, o) => compareTaste(a, b, { odds: o }))]
+    ]
+    for (const [name, r] of rows) console.log(`${String(days).padStart(4)} | ${name.padEnd(7)} | ${fmt(r.auc)} | ${fmt(r.top5)} | ${fmt(r.rho)}`)
   }
   console.log(`(${GROUPS * PER_GROUP} simulated fans in ${GROUPS} taste groups; chance level: AUC 0.5, top-5 ${(1 / GROUPS).toFixed(3)})`)
 }

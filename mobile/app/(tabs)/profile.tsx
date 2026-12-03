@@ -4,9 +4,9 @@ import { useCallback, useState } from 'react'
 import { Alert, Pressable, RefreshControl, ScrollView, Share, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { TasteStatsCard } from '../../components/TasteStatsCard'
-import { currentTopFilms } from '../../components/TopFourPicker'
-import { TopFourRow } from '../../components/TopFourRow'
-import { Avatar, Button, Card, IconButton, PersonalityCard, SectionTitle, StatTile } from '../../components/ui'
+import { currentTopFilms } from '../../components/TopFivePicker'
+import { TOP_FIVE, TopFiveRow } from '../../components/TopFiveRow'
+import { Avatar, Button, Card, IconButton, Notice, PersonalityCard, SectionTitle, StatTile, TAB_BAR_SPACE } from '../../components/ui'
 import { apiFetch } from '../../lib/api'
 import { useAuth } from '../../lib/auth'
 import { WEB_URL, genderLabel } from '../../lib/profileOptions'
@@ -103,17 +103,27 @@ export default function YouScreen() {
         <StatTile value={user.streak?.best ?? 0} label="Best 🔥" color={colors.orange} />
       </View>
 
-      <SectionTitle title="Your top four" action={topFilms.length ? 'Change' : undefined} onAction={() => router.push('/edit-profile')} />
+      <SectionTitle title="Your Top Five" action={topFilms.length ? 'Change' : undefined} onAction={() => router.push('/edit-profile')} />
       {topFilms.length ? (
         <Card onPress={() => router.push('/edit-profile')}>
-          <TopFourRow films={topFilms} />
-          <Text style={type.small}>Shown on your card. Number one counts extra in every match.</Text>
+          <TopFiveRow films={topFilms} />
+          <Text style={type.small}>Shown on your card. Favourites in common count most in every match.</Text>
         </Card>
       ) : (
         <Card onPress={() => router.push('/edit-profile')}>
-          <Text style={type.h3}>🎟️ What&apos;s your top four?</Text>
-          <Text style={type.small}>Your four favourite films say a lot. Number one counts extra in every match.</Text>
+          <Text style={type.h3}>🎟️ What&apos;s your Top Five?</Text>
+          <Text style={type.small}>
+            Your five favourite films say the most about you. People who share them are shown to you first.
+          </Text>
         </Card>
+      )}
+      {topFilms.length > 0 && topFilms.length < TOP_FIVE && (
+        <Notice
+          tone="brand"
+          text={`Add ${TOP_FIVE - topFilms.length} more ${TOP_FIVE - topFilms.length === 1 ? 'film' : 'films'}: each favourite you share with someone lifts your match.`}
+          action="Add"
+          onAction={() => router.push('/edit-profile')}
+        />
       )}
 
       <SectionTitle title="Film prompts" action="Edit" onAction={() => router.push('/edit-profile')} />
@@ -168,7 +178,7 @@ export default function YouScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
-  content: { paddingHorizontal: 20, gap: 14, paddingBottom: 40 },
+  content: { paddingHorizontal: 20, gap: 14, paddingBottom: TAB_BAR_SPACE },
   topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   topActions: { flexDirection: 'row', gap: 8 },
   hero: { alignItems: 'center', gap: 8, marginTop: 4 },

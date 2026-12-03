@@ -5,7 +5,7 @@ import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Share, StyleS
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { DailyResultsCard } from '../../components/DailyResultsCard'
 import { FilmSwipeDeck } from '../../components/FilmSwipeDeck'
-import { Avatar, Button, Card, MatchPill, ProgressBar, SectionTitle } from '../../components/ui'
+import { Avatar, Button, Card, MatchPill, ProgressBar, SectionTitle, TAB_BAR_SPACE } from '../../components/ui'
 import { apiFetch } from '../../lib/api'
 import { restoreFailed } from '../../lib/deckQueue'
 import { useAuth } from '../../lib/auth'
@@ -140,7 +140,7 @@ export default function TodayScreen() {
 
   if (playing) {
     return (
-      <View style={[styles.screen, { paddingTop: insets.top + 8 }]}>
+      <View style={[styles.screen, { paddingTop: insets.top + 8, paddingBottom: TAB_BAR_SPACE - 8 }]}>
         <View style={[styles.playHeader, { paddingHorizontal: 20 }]}>
           <View style={{ flex: 1 }}>
             <Text style={type.label}>Daily #{number} · same films for everyone</Text>
@@ -159,7 +159,7 @@ export default function TodayScreen() {
   return (
     <ScrollView
       style={styles.screen}
-      contentContainerStyle={[styles.content, { paddingTop: insets.top + 8 }]}
+      contentContainerStyle={[styles.content, { paddingTop: insets.top + 8, paddingBottom: TAB_BAR_SPACE }]}
       refreshControl={
         <RefreshControl
           refreshing={refreshing}

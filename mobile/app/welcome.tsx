@@ -81,7 +81,7 @@ export default function Welcome() {
           <Text style={styles.heroAccent}>Better company.</Text>
         </Text>
         <Text style={[type.body, styles.sub]}>
-          Meet people through the films you love. Rate 10 films a day, find your film personality, and see who shares your taste: friends first, dates if you want.
+          Meet the people who love the films you love. Pick your Top Five, rate ten films a day and find your film soulmate: a date, or your next best friend.
         </Text>
         <Button title="Get started" icon="sparkles" onPress={() => router.push('/signup')} />
         <Button title="I already have an account" variant="ghost" onPress={() => router.push('/login')} />

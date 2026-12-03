@@ -1,7 +1,6 @@
 const API_BASE = '/api'
-// Kept from the app's old name (ReelMates) on purpose: renaming this key would sign everyone out.
-const TOKEN_KEY = 'reelmates_token'
-const REFRESH_KEY = 'reelmates_refresh'
+const TOKEN_KEY = 'twotickets_token'
+const REFRESH_KEY = 'twotickets_refresh'
 
 export function getToken() {
   return localStorage.getItem(TOKEN_KEY)

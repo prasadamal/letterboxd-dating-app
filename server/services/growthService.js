@@ -117,6 +117,7 @@ export async function getIcebreakers(userId, peerId) {
     sharedLoved: stats.sharedLovedTitles,
     sharedHated: stats.sharedHatedTitles,
     favorite: stats.favorite,
+    sharedTop: stats.sharedTopTitles,
     myFavorite: mine?.favorite != null ? mine.titles.get(mine.favorite) : null,
     bothWatchlist: bothIds.map((id) => bothFilms.get(id)?.title).filter(Boolean),
     prompts: publicPrompts(peer?.prompts),

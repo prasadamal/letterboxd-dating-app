@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 
-const ADMIN_KEY_STORAGE = 'reelmates_admin_key'
+const ADMIN_KEY_STORAGE = 'twotickets_admin_key'
 
 export default function AdminPage() {
   const [adminKey, setAdminKey] = useState(localStorage.getItem(ADMIN_KEY_STORAGE) || '')

@@ -10,6 +10,7 @@ export { Avatar } from './Avatar'
 export { FromAriyoo } from './FromAriyoo'
 export { Poster } from './Poster'
 export { PersonalityBadge, PersonalityCard } from './Personality'
+export { FloatingTabBar, TAB_BAR_SPACE } from './FloatingTabBar'
 
 type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'love' | 'danger'
 
@@ -196,10 +197,13 @@ export function Card({ children, style, onPress }: { children: ReactNode; style?
   return <View style={[styles.card, style]}>{children}</View>
 }
 
-export function SectionTitle({ title, action, onAction }: { title: string; action?: string; onAction?: () => void }) {
+export function SectionTitle({ title, subtitle, action, onAction }: { title: string; subtitle?: string; action?: string; onAction?: () => void }) {
   return (
     <View style={styles.sectionRow}>
-      <Text style={type.label}>{title}</Text>
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text style={type.label}>{title}</Text>
+        {!!subtitle && <Text style={type.small}>{subtitle}</Text>}
+      </View>
       {action && onAction && (
         <Pressable onPress={onAction} hitSlop={8} accessibilityRole="button">
           <Text style={styles.sectionAction}>{action}</Text>
@@ -240,6 +244,55 @@ export function MatchPill({ score, size = 'md' }: { score: number; size?: 'sm' |
     <View style={[styles.matchPill, big && styles.matchPillLg, size === 'sm' && styles.matchPillSm]}>
       <Text style={[styles.matchValue, big && styles.matchValueLg, size === 'sm' && styles.matchValueSm]}>{Math.round(score)}%</Text>
       <Text style={[styles.matchLabel, size === 'sm' && { fontSize: 10 }]}>match</Text>
+    </View>
+  )
+}
+
+// Inline status line (a nudge, an error, a confirmation): the same pattern as Wayfare's, in TwoTickets colours.
+const NOTICE_TONES = {
+  info: { color: colors.cyan, icon: 'information-circle' as IconName },
+  success: { color: colors.green, icon: 'checkmark-circle' as IconName },
+  warning: { color: colors.gold, icon: 'alert-circle' as IconName },
+  error: { color: colors.red, icon: 'alert-circle' as IconName },
+  brand: { color: colors.lime, icon: 'ticket' as IconName }
+}
+export function Notice({
+  text,
+  tone = 'info',
+  icon,
+  action,
+  onAction
+}: {
+  text: string
+  tone?: keyof typeof NOTICE_TONES
+  icon?: IconName
+  action?: string
+  onAction?: () => void
+}) {
+  const { color, icon: toneIcon } = NOTICE_TONES[tone]
+  return (
+    <View style={[styles.notice, { borderColor: `${color}66`, backgroundColor: `${color}14` }]} accessibilityRole={tone === 'error' ? 'alert' : undefined}>
+      <Ionicons name={icon ?? toneIcon} size={18} color={color} />
+      <Text style={styles.noticeText}>{text}</Text>
+      {action && onAction && (
+        <Pressable onPress={onAction} hitSlop={8} accessibilityRole="button" style={({ pressed }) => [styles.noticeAction, { borderColor: `${color}66` }, pressed && styles.pressed]}>
+          <Text style={[styles.noticeActionText, { color }]}>{action}</Text>
+        </Pressable>
+      )}
+    </View>
+  )
+}
+
+// "2 favourites in common": films in both Top Fives, the strongest sign two people will click.
+export function FavouritesChip({ count, onPhoto = false }: { count: number; onPhoto?: boolean }) {
+  if (!count) return null
+  const label = count >= 5 ? 'Same Top Five' : `${count} ${count === 1 ? 'favourite' : 'favourites'} in common`
+  return (
+    <View style={[styles.favChip, onPhoto && styles.favChipPhoto]} accessibilityLabel={label}>
+      <Ionicons name="ticket" size={13} color={onPhoto ? colors.lime : colors.onLime} />
+      <Text style={[styles.favChipText, onPhoto && { color: colors.text }]} numberOfLines={1}>
+        {label}
+      </Text>
     </View>
   )
 }
@@ -308,7 +361,14 @@ const styles = StyleSheet.create({
   },
   tagText: { fontFamily: fonts.semi, fontSize: 12 },
   card: { backgroundColor: colors.card, borderRadius: radii.lg, borderWidth: 1, borderColor: colors.border, padding: 16, gap: 10 },
-  sectionRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 8 },
+  sectionRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginTop: 8 },
+  notice: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: radii.md, borderWidth: 1, paddingHorizontal: 14, paddingVertical: 12 },
+  noticeText: { flex: 1, fontFamily: fonts.body, fontSize: 13, lineHeight: 19, color: colors.text },
+  noticeAction: { borderWidth: 1, borderRadius: radii.pill, paddingHorizontal: 12, paddingVertical: 6 },
+  noticeActionText: { fontFamily: fonts.semi, fontSize: 13 },
+  favChip: { flexDirection: 'row', alignItems: 'center', gap: 5, alignSelf: 'flex-start', backgroundColor: colors.lime, borderRadius: radii.pill, paddingHorizontal: 10, paddingVertical: 5 },
+  favChipPhoto: { backgroundColor: 'rgba(23,21,29,0.66)', borderWidth: 1, borderColor: 'rgba(255,113,91,0.55)' },
+  favChipText: { fontFamily: fonts.semi, fontSize: 12, color: colors.onLime },
   sectionAction: { fontFamily: fonts.semi, color: colors.lime, fontSize: 14 },
   header: { flexDirection: 'row', alignItems: 'flex-end', gap: 12, paddingHorizontal: 20, paddingBottom: 12 },
   track: { backgroundColor: 'rgba(255, 255, 255, 0.08)', overflow: 'hidden', width: '100%' },

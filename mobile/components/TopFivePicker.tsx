@@ -6,21 +6,21 @@ import { apiFetch } from '../lib/api'
 import { colors, radii, type } from '../lib/theme'
 import type { FilmItem, TopFilm, User } from '../lib/types'
 import { FilmRow } from './FilmRow'
-import { TOP_FOUR, TopFourRow } from './TopFourRow'
+import { TOP_FIVE, TopFiveRow } from './TopFiveRow'
 import { Button } from './ui'
 
 type Props = { user: User; onSaved: () => Promise<void> | void }
 
-// The films a member's row shows. Before top four, a profile only had one favourite.
+// The films a member's row shows. Before the top list, a profile only had one favourite.
 export function currentTopFilms(user: User): TopFilm[] {
   if (user.topFilms?.length) return user.topFilms
   const fav = user.favorite
   return fav?.id ? [{ id: fav.id, title: fav.name || fav.title || '', year: fav.year, genres: fav.genres }] : []
 }
 
-// "Your top four": pick up to four favourite films. Number one is also your all-time favourite and counts
-// extra in matching. Each change saves the whole list; a failed save keeps the list you had.
-export function TopFourPicker({ user, onSaved }: Props) {
+// "Your Top Five": pick up to five favourite films, number one first. Favourites in common count most in
+// matching. Each change saves the whole list; a failed save keeps the list you had.
+export function TopFivePicker({ user, onSaved }: Props) {
   const insets = useSafeAreaInsets()
   const films = currentTopFilms(user)
   const [slot, setSlot] = useState<number | null>(null)
@@ -58,7 +58,7 @@ export function TopFourPicker({ user, onSaved }: Props) {
       await onSaved()
       return true
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not save your top four. Try again.')
+      setError(err instanceof Error ? err.message : 'Could not save your Top Five. Try again.')
       return false
     } finally {
       busy.current = false
@@ -80,21 +80,27 @@ export function TopFourPicker({ user, onSaved }: Props) {
     const at = Math.min(slot, ids.length)
     if (at < ids.length && existing === -1) ids[at] = film.id
     else ids.splice(at, 0, film.id)
-    if (await save(ids.slice(0, TOP_FOUR))) closeSearch()
+    if (await save(ids.slice(0, TOP_FIVE))) closeSearch()
   }
 
   const remove = (index: number) => save(films.filter((_, i) => i !== index).map((f) => f.id))
 
   return (
     <View style={styles.block}>
-      <TopFourRow films={films} slots onPressSlot={(index) => setSlot(Math.min(index, films.length))} onRemove={remove} disabled={saving} />
-      <Text style={type.small}>Tap a poster to change it. Number one is your all-time favourite and counts extra in every match.</Text>
+      <TopFiveRow films={films} slots onPressSlot={(index) => setSlot(Math.min(index, films.length))} onRemove={remove} disabled={saving} />
+      <Text style={type.small}>
+        Tap a poster to change it. Your Top Five counts most in every match: people who share your favourites are shown to you first.
+      </Text>
       {!!error && slot === null && <Text style={styles.error}>{error}</Text>}
 
       <Modal visible={slot !== null} animationType="slide" onRequestClose={closeSearch}>
         <View style={[styles.modal, { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 8 }]}>
           <Text style={type.h1}>{slot === 0 ? 'Your number one' : `Film number ${(slot ?? 0) + 1}`}</Text>
-          <Text style={type.small}>{slot === 0 ? 'Your all-time favourite. Sharing it with someone is a big match boost.' : 'One of your top four favourite films.'}</Text>
+          <Text style={type.small}>
+            {slot === 0
+              ? 'Your all-time favourite. Sharing it with someone counts most of all.'
+              : 'One of your five favourite films. Every one you share with someone lifts your match.'}
+          </Text>
           <View style={styles.searchBox}>
             <Ionicons name="search" size={18} color={colors.muted} />
             <TextInput

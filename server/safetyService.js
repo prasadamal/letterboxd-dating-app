@@ -113,7 +113,7 @@ export async function deleteUserAccount(userId) {
     .from('users')
     .update({
       deleted_at: now,
-      email: `deleted+${userId}@reelmates.invalid`,
+      email: `deleted+${userId}@twotickets.invalid`,
       password_hash: 'deleted',
       display_name: 'Deleted user',
       bio: '',

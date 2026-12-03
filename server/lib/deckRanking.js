@@ -2,6 +2,9 @@
 //
 // Dating is two-sided, so a good card is one you'd like AND who would like you back. Each candidate
 // gets a value from:
+//   favourites  films in both your Top Fives lead: each one multiplies the value (1 → ×1.15, 3 → ×1.45),
+//             and Top Fives that share a director or franchise, or loved each other's favourites, a
+//             little. So people who share your favourite films come first unless the rest is far apart.
 //   taste     a draw from the connection belief (lib/tasteMatch.js alpha/beta). Thompson sampling:
 //             a proven 85% usually wins, but a promising 70% with little evidence sometimes jumps
 //             ahead, so new members and quiet raters still get seen and the score learns. The draw
@@ -12,10 +15,18 @@
 //   fairness  people already flooded with unanswered likes are shown a little less, which spreads
 //             attention instead of sending everyone to the same few profiles.
 //   newcomer  a small lift in someone's first week, so they get a first match before they leave.
-// Combined as a weighted geometric mean, so a weak factor pulls the value down but cannot zero it.
+// Combined as a weighted geometric mean, so a weak factor pulls the value down but cannot zero it;
+// favourites and newcomer multiply on top.
 import { seededRandom } from './films/dailyPicker.js'
 
 const W = { taste: 0.6, reply: 0.25, fresh: 0.1, fairness: 0.05 }
+const PER_SHARED_FAVOURITE = 0.15
+const PER_TOP_LINK = 0.04
+
+/** How much favourites in common lift a card: { sharedTop: films in both Top Fives, topLinks: other links }. */
+export function favouritesBoost({ sharedTop = 0, topLinks = 0 } = {}) {
+  return 1 + PER_SHARED_FAVOURITE * Math.min(sharedTop, 5) + PER_TOP_LINK * Math.min(topLinks, 3)
+}
 
 // Gamma(k, 1) sample (Marsaglia–Tsang), then Beta(a, b) = X / (X + Y).
 function gamma(k, rng) {
@@ -49,8 +60,8 @@ export function replyChance({ likedYou, likes = 0, swipes = 0 }) {
 }
 
 /**
- * @param {Array} cards  each: { id, alpha, beta, score, likedYou?, likes?, swipes?, daysSinceActive?,
- *                       pendingLikes?, daysSinceJoined? }
+ * @param {Array} cards  each: { id, alpha, beta, score, sharedTop?, topLinks?, likedYou?, likes?, swipes?,
+ *                       daysSinceActive?, pendingLikes?, daysSinceJoined? }
  * @param {string} seed  viewer id + day: the same deck all day, a new draw tomorrow
  * @returns cards sorted best first, each with `rankValue`
  */
@@ -63,8 +74,8 @@ export function rankDeck(cards, seed) {
     const fairness = 1 / Math.sqrt(1 + (card.pendingLikes || 0) / 10)
     const newcomer = (card.daysSinceJoined ?? 99) < 7 ? 1.05 : 1
     const value =
-      Math.pow(taste, W.taste) * Math.pow(reply, W.reply) * Math.pow(fresh, W.fresh) * Math.pow(fairness, W.fairness) * newcomer
+      Math.pow(taste, W.taste) * Math.pow(reply, W.reply) * Math.pow(fresh, W.fresh) * Math.pow(fairness, W.fairness) * newcomer * favouritesBoost(card)
     return { ...card, rankValue: value }
   })
-  return ranked.sort((a, b) => b.rankValue - a.rankValue || b.score - a.score)
+  return ranked.sort((a, b) => b.rankValue - a.rankValue || (b.sharedTop || 0) - (a.sharedTop || 0) || b.score - a.score)
 }

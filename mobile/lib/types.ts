@@ -61,11 +61,11 @@ export type User = {
   loved: string[]
   hated: string[]
   favorite?: { id: number; title: string | null; name?: string | null; year?: number | null; genres?: string[] } | null
-  // Up to four favourite films, number one first (number one is also `favorite`).
+  // Top Five: up to five favourite films, number one first (number one is also `favorite`).
   topFilms?: TopFilm[]
 }
 
-// A film in someone's top four, or on both watchlists: enough to draw a poster.
+// A film in someone's Top Five, or on both watchlists: enough to draw a poster.
 export type TopFilm = { id: number; title: string; year?: number | null; genres?: string[]; origin_language?: string | null; poster_url?: string | null }
 
 export type Reaction = 'love' | 'hate' | 'skip'
@@ -87,9 +87,17 @@ export type Movie = {
   slot?: { slot: string; label: string; note?: string; faceOff?: string }
 }
 
+export type MatchConfidence = 'none' | 'low' | 'medium' | 'high'
+
 export type DatingProfile = User & {
   score: number
-  // Films you both rated the same way, rarest first (the core of the match).
+  // Films in both your Top Fives (their ids): the strongest part of the match.
+  sharedTopIds?: number[]
+  sharedTopCount?: number
+  // Why you match, in plain words, most telling first; and how sure the score is.
+  reasons?: string[]
+  confidence?: MatchConfidence
+  // Films you both rated the same way, rarest first.
   sharedCount?: number
   sharedLoved?: string[]
   sharedHated?: string[]
@@ -157,6 +165,10 @@ export type TasteComparison = {
   sharedHated: string[]
   theirFavorite: FavoriteRelation | null
   myFavorite: string | null
+  // Films in both Top Fives (ids) and why you match.
+  sharedTopIds?: number[]
+  reasons?: string[]
+  confidence?: MatchConfidence
   isMatch?: boolean
   theirTopFilms?: TopFilm[]
   myTopFilms?: TopFilm[]

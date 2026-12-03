@@ -155,7 +155,7 @@ router.post(
   })
 )
 
-// One all-time favourite film (or null to clear): the number one of the top four. Kept for older app
+// One all-time favourite film (or null to clear): the number one of the Top Five. Kept for older app
 // versions; the film moves to number one and the others move down.
 const favoriteSchema = z.object({ movieId: z.number().int().positive().nullable() })
 
@@ -170,7 +170,7 @@ router.put(
   })
 )
 
-// The whole top four at once, number one first (0-4 distinct films). Number one counts extra in matching.
+// The whole Top Five at once, number one first (0-5 distinct films). Favourites in common lead matching.
 const topFilmsSchema = z.object({ movieIds: z.array(z.number().int().positive()).max(MAX_TOP_FILMS) })
 
 router.put(

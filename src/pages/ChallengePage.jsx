@@ -11,7 +11,7 @@ const CHOICES = [
   { value: 'skip', label: "Haven't seen", icon: '–' }
 ]
 const WORD = { love: 'Liked', hate: "Didn't like", skip: "Haven't seen" }
-const storageKey = (code) => `reelmates_challenge_${code}`
+const storageKey = (code) => `twotickets_challenge_${code}`
 
 function remembered(code) {
   try {

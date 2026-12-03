@@ -20,7 +20,7 @@ const PROMPT_OPENERS = {
 }
 
 export function buildIcebreakers(
-  { sharedLoved = [], sharedHated = [], favorite = null, myFavorite = null, watchForBoth = [], bothWatchlist = [], prompts = [], sharedPersonality = null } = {},
+  { sharedLoved = [], sharedHated = [], favorite = null, sharedTop = [], myFavorite = null, watchForBoth = [], bothWatchlist = [], prompts = [], sharedPersonality = null } = {},
   limit = 4
 ) {
   const ideas = []
@@ -28,7 +28,10 @@ export function buildIcebreakers(
     if (text && !ideas.includes(text)) ideas.push(text)
   }
 
-  if (favorite?.relation === 'same') add(`We have the same all-time favourite! What got you hooked on ${shortTitle(favorite.title)}?`)
+  // A film in both Top Fives is the best opener there is.
+  if (sharedTop.length > 1) add(`${shortTitle(sharedTop[0])} and ${shortTitle(sharedTop[1])} are in both our Top Fives. Which one would you rewatch tonight?`)
+  if (sharedTop[0]) add(`${shortTitle(sharedTop[0])} is in both our Top Fives! What's the scene that got you?`)
+  if (favorite?.relation === 'same' && !sharedTop.length) add(`We have the same all-time favourite! What got you hooked on ${shortTitle(favorite.title)}?`)
   // A film you both saved to watch is the easiest movie-night invite there is.
   if (bothWatchlist[0]) add(`We both have ${shortTitle(bothWatchlist[0])} on our watchlists. Movie night?`)
   if (sharedPersonality) add(`Apparently we're both ${sharedPersonality}s. Which film made you one?`)

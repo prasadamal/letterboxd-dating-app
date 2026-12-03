@@ -1,10 +1,8 @@
 import * as SecureStore from 'expo-secure-store'
 import { Platform } from 'react-native'
 
-// Kept from the app's old name (ReelMates) on purpose: renaming this key would sign everyone out.
-const TOKEN_KEY = 'reelmates_token'
-const REFRESH_KEY = 'reelmates_refresh_token'
-const SESSION_KEY = 'reelmates_session_v2'
+// The saved sign-in: the access and refresh tokens stored together, so they never disagree.
+const SESSION_KEY = 'twotickets_session'
 
 async function readSession(): Promise<{ accessToken: string; refreshToken: string | null } | null> {
   const raw = await secureStorage.getItem(SESSION_KEY)
@@ -23,21 +21,17 @@ export const secureStorage = {
 }
 
 export async function getAccessToken() {
-  return (await readSession())?.accessToken ?? secureStorage.getItem(TOKEN_KEY)
+  return (await readSession())?.accessToken ?? null
 }
 
 export async function getRefreshToken() {
-  return (await readSession())?.refreshToken ?? secureStorage.getItem(REFRESH_KEY)
+  return (await readSession())?.refreshToken ?? null
 }
 
 export async function saveTokens(accessToken: string, refreshToken?: string | null) {
   await secureStorage.setItem(SESSION_KEY, JSON.stringify({ accessToken, refreshToken: refreshToken ?? null }))
-  await secureStorage.removeItem(TOKEN_KEY)
-  await secureStorage.removeItem(REFRESH_KEY)
 }
 
 export async function clearTokens() {
   await secureStorage.removeItem(SESSION_KEY)
-  await secureStorage.removeItem(TOKEN_KEY)
-  await secureStorage.removeItem(REFRESH_KEY)
 }

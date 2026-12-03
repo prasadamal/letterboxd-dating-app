@@ -1,7 +1,7 @@
 import { useFocusEffect, useRouter } from 'expo-router'
 import { useCallback, useState } from 'react'
 import { Alert, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from 'react-native'
-import { Avatar, Button, Card, EmptyState, MatchPill, PersonalityBadge, SectionTitle } from '../components/ui'
+import { Avatar, Button, Card, EmptyState, FavouritesChip, MatchPill, PersonalityBadge, SectionTitle } from '../components/ui'
 import { apiFetch } from '../lib/api'
 import { haptic } from '../lib/haptics'
 import { WEB_URL } from '../lib/profileOptions'
@@ -99,7 +99,7 @@ export default function FriendsScreen() {
 
       <SectionTitle title={friends?.length ? `Your film people · ${friends.length}` : 'Your film people'} />
       {friends && friends.length === 0 && (
-        <EmptyState emoji="👯" title="No film friends yet" body="Share your code, or add someone's. You'll see your match %, both favourites and films to watch together." />
+        <EmptyState emoji="👯" title="No film friends yet" body="Share your code, or add someone's. You'll see your match %, both Top Fives and films to watch together." />
       )}
       {(friends || []).map((friend) => (
         <Pressable
@@ -114,6 +114,7 @@ export default function FriendsScreen() {
           <View style={{ flex: 1, gap: 4 }}>
             <Text style={styles.name}>{friend.name}</Text>
             <PersonalityBadge personality={friend.personality} size="sm" />
+            <FavouritesChip count={friend.sharedTopCount ?? 0} />
             <Text style={type.small}>
               {friend.sharedCount ? `${friend.sharedCount} ${friend.sharedCount === 1 ? 'film' : 'films'} in common` : 'No films in common yet'}
               {friend.favorite ? ` · ❤ ${friend.favorite.title}` : ''}

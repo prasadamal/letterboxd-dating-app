@@ -14,8 +14,8 @@ Notifications.setNotificationHandler({
   })
 })
 
-// Old-name key kept on purpose (ReelMates): renaming it would forget the registered device.
-const PUSH_TOKEN_KEY = 'reelmates_push_token'
+// The device's push token as last registered, so signing out can unregister it.
+const PUSH_TOKEN_KEY = 'twotickets_push_token'
 
 export async function getRegisteredPushToken() {
   return secureStorage.getItem(PUSH_TOKEN_KEY)

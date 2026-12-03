@@ -3,7 +3,7 @@ import { useFocusEffect, useRouter } from 'expo-router'
 import { useCallback, useState } from 'react'
 import { Alert, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { TasteProfileCard } from '../../components/TasteProfileCard'
-import { Avatar, Button, Card, EmptyState, ScreenHeader, SectionTitle, Tag } from '../../components/ui'
+import { Avatar, Button, Card, EmptyState, ScreenHeader, SectionTitle, TAB_BAR_SPACE, Tag } from '../../components/ui'
 import { apiFetch } from '../../lib/api'
 import { nextInbox, showEmptyInbox, type InboxView } from '../../lib/inboxState'
 import { shortTime } from '../../lib/format'
@@ -57,7 +57,7 @@ export default function ChatsScreen() {
   return (
     <ScrollView
       style={styles.screen}
-      contentContainerStyle={{ paddingBottom: 40 }}
+      contentContainerStyle={{ paddingBottom: TAB_BAR_SPACE + 16 }}
       refreshControl={
         <RefreshControl
           refreshing={refreshing}

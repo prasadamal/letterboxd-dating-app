@@ -40,6 +40,5 @@ export function sharedDailySet(pool, dayNumber, count) {
   const daysPerCycle = Math.max(1, Math.floor(ordered.length / count))
   const cycle = Math.floor(dayNumber / daysPerCycle)
   const slot = dayNumber % daysPerCycle
-  // Seed keeps the old app name on purpose: changing it would reshuffle the films.
-  return seededShuffle(ordered, `reelmates-cycle:${cycle}`).slice(slot * count, slot * count + count)
+  return seededShuffle(ordered, `twotickets-cycle:${cycle}`).slice(slot * count, slot * count + count)
 }

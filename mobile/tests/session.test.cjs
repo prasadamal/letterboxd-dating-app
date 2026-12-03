@@ -14,20 +14,24 @@ function session(store, failWrite = false) {
   vm.runInNewContext(code, { exports, require: name => name === 'react-native' ? { Platform: { OS: 'ios' } } : native })
   return exports
 }
-test('legacy tokens migrate to one stored pair and logout removes all tokens', async () => {
-  const store = new Map([['reelmates_token', 'old'], ['reelmates_refresh_token', 'old-refresh']])
+test('one stored pair: saved together, read back, and logout removes it', async () => {
+  const store = new Map()
   const s = session(store)
-  assert.equal(await s.getAccessToken(), 'old')
+  assert.equal(await s.getAccessToken(), null)
   await s.saveTokens('new', 'new-refresh')
   assert.equal(store.size, 1)
+  assert.deepEqual([...store.keys()], ['twotickets_session'])
   assert.equal(await s.getAccessToken(), 'new')
   assert.equal(await s.getRefreshToken(), 'new-refresh')
+  await s.saveTokens('newer')
+  assert.equal(await s.getRefreshToken(), null, 'a save without a refresh token never keeps an old one')
   await s.clearTokens()
+  assert.equal(store.size, 0)
   assert.equal(await s.getAccessToken(), null)
   assert.equal(await s.getRefreshToken(), null)
 })
 test('failed pair persistence leaves previous tokens intact', async () => {
-  const store = new Map([['reelmates_token', 'old'], ['reelmates_refresh_token', 'old-refresh']])
+  const store = new Map([['twotickets_session', JSON.stringify({ accessToken: 'old', refreshToken: 'old-refresh' })]])
   const s = session(store, true)
   await assert.rejects(s.saveTokens('new', 'new-refresh'), /storage failed/)
   assert.equal(await s.getAccessToken(), 'old')

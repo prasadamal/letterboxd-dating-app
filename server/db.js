@@ -5,7 +5,7 @@ import { movieCatalog } from './movieCatalog.js'
 import { pendingDailyMovies } from './lib/dailyMovies.js'
 import { getDailySet, slotInfo } from './services/dailySetService.js'
 import { filmDetails, posterUrl } from './lib/films/filmFeatures.js'
-import { getTopFilmsForUsers } from './services/topFilmsService.js'
+import { getTopFilmsForUsers, readTopRows, topIdsOf } from './services/topFilmsService.js'
 import { mapLimit, selectAll, selectAllIn } from './lib/paging.js'
 import { compareTaste } from './lib/tasteMatch.js'
 import { normalizeInterestedIn } from './lib/datingEligibility.js'
@@ -80,21 +80,36 @@ export async function getRatingsForUsers(userIds) {
   )
   for (const row of diary) bucketFor(row.user_id).stars.set(row.movie_id, row.stars)
 
-  // Each person's single all-time favourite also feeds the match (see lib/tasteMatch.js).
-  const favorites = await selectAllIn(userIds, (ids) =>
-    supabase
-      .from('users')
-      .select('id, favorite_movie_id, favorite:movies!users_favorite_movie_id_fkey(title, year, popularity)')
-      .in('id', ids)
-      .not('favorite_movie_id', 'is', null)
-      .order('id')
-  )
-  for (const row of favorites) {
+  // Each person's Top Five (number one first) leads the match (see lib/tasteMatch.js). Rows from before
+  // Top Five only have the favourite, which then counts as number one.
+  const tops = await readTopRows(userIds)
+  const topIds = new Set()
+  for (const row of tops) {
+    const ids = topIdsOf(row)
+    if (!ids.length) continue
     const bucket = bucketFor(row.id)
-    bucket.favorite = row.favorite_movie_id
-    if (row.favorite) {
-      bucket.titles.set(row.favorite_movie_id, formatMovieLabel(row.favorite))
-      if (row.favorite.popularity != null) bucket.popularity.set(row.favorite_movie_id, row.favorite.popularity)
+    bucket.top = ids
+    bucket.favorite = ids[0]
+    for (const id of ids) topIds.add(id)
+  }
+  if (topIds.size) {
+    const films = await selectAllIn([...topIds], (ids) =>
+      supabase.from('movies').select('id, title, year, popularity, genres, origin_language, tags').in('id', ids).order('id')
+    )
+    const byId = new Map(films.map((film) => [film.id, film]))
+    for (const bucket of byUser.values()) {
+      for (const id of bucket.top || []) {
+        const film = byId.get(id)
+        if (!film) continue
+        bucket.titles.set(id, formatMovieLabel(film))
+        if (!bucket.films.has(id)) bucket.films.set(id, { ...film })
+        if (film.popularity != null) bucket.popularity.set(id, film.popularity)
+      }
+      // Films removed from the catalog drop out of the Top Five.
+      if (bucket.top) {
+        bucket.top = bucket.top.filter((id) => byId.has(id))
+        bucket.favorite = bucket.top[0] ?? null
+      }
     }
   }
 

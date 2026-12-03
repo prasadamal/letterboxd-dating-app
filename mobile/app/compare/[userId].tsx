@@ -1,15 +1,16 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { ActivityIndicator, ScrollView, Share, StyleSheet, Text, View } from 'react-native'
-import { TopFourRow } from '../../components/TopFourRow'
-import { Avatar, Button, Card, PersonalityBadge, SectionTitle, Tag } from '../../components/ui'
+import { TopFiveRow } from '../../components/TopFiveRow'
+import { WhyYouMatch } from '../../components/WhyYouMatch'
+import { Avatar, Button, Card, FavouritesChip, PersonalityBadge, SectionTitle, Tag } from '../../components/ui'
 import { apiFetch } from '../../lib/api'
 import { useAuth } from '../../lib/auth'
 import { colors, fonts, radii, type } from '../../lib/theme'
 import type { TasteComparison } from '../../lib/types'
 
 const RELATION = {
-  same: { text: 'Same as yours!', tone: 'lime' as const },
+  same: { text: 'In your Top Five too!', tone: 'lime' as const },
   you_liked: { text: 'You liked it too', tone: 'green' as const },
   you_disliked: { text: "You didn't like it", tone: 'red' as const },
   not_rated: { text: "You haven't rated it", tone: 'neutral' as const }
@@ -18,8 +19,8 @@ const RELATION = {
 // The invite for a film you both want to see.
 const movieNight = (title: string) => `We both have ${title.replace(/\s*\(\d{4}\)$/, '')} on our watchlists. Movie night? 🎟️🎟️`
 
-function verdict(score: number) {
-  if (score >= 85) return 'Film soulmates 🎬'
+function verdict(score: number, sharedTop: number) {
+  if (sharedTop >= 3 || score >= 85) return 'Film soulmates 🎬'
   if (score >= 70) return 'Seriously compatible'
   if (score >= 55) return 'Good overlap'
   if (score >= 45) return 'Still figuring it out'
@@ -41,6 +42,7 @@ export default function CompareScreen() {
   }, [userId])
 
   const title = data?.person.name || name || 'Compare'
+  const sharedTop = data?.sharedTopIds || []
   const samePersonality = data?.person.personality && data.myPersonality && data.person.personality.key === data.myPersonality.key
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
@@ -57,11 +59,31 @@ export default function CompareScreen() {
               </View>
             </View>
             <Text style={styles.score}>{data.score}%</Text>
-            <Text style={type.h3}>{verdict(data.score)}</Text>
+            <Text style={type.h3}>{verdict(data.score, sharedTop.length)}</Text>
+            <FavouritesChip count={sharedTop.length} />
             <Text style={type.small}>
-              {data.sharedCount} {data.sharedCount === 1 ? 'film' : 'films'} in common{data.conflicts ? ` · ${data.conflicts} you disagree on` : ''}
+              {data.sharedCount} {data.sharedCount === 1 ? 'film' : 'films'} rated alike{data.conflicts ? ` · ${data.conflicts} you disagree on` : ''}
             </Text>
           </View>
+
+          <WhyYouMatch reasons={data.reasons || []} surface={colors.bg} />
+
+          {!!(data.theirTopFilms?.length || data.myTopFilms?.length) && (
+            <Card>
+              <SectionTitle
+                title="Top Fives"
+                subtitle={sharedTop.length ? 'Films in both are ringed. They count most in your match.' : 'Favourites in common count most in a match.'}
+              />
+              <Text style={styles.favWho}>{data.person.name}</Text>
+              {data.theirTopFilms?.length ? <TopFiveRow films={data.theirTopFilms} size="sm" highlightIds={sharedTop} /> : <Text style={type.small}>Not chosen yet</Text>}
+              <Text style={styles.favWho}>You</Text>
+              {data.myTopFilms?.length ? (
+                <TopFiveRow films={data.myTopFilms} size="sm" highlightIds={sharedTop} />
+              ) : (
+                <Button title="Pick your Top Five" icon="ticket" variant="secondary" size="sm" onPress={() => router.push('/edit-profile')} />
+              )}
+            </Card>
+          )}
 
           {(data.person.personality || data.myPersonality) && (
             <Card>
@@ -81,30 +103,25 @@ export default function CompareScreen() {
             </Card>
           )}
 
-          {!!(data.theirTopFilms?.length || data.myTopFilms?.length) && (
+          {/* Older profiles with only an all-time favourite and no Top Five. */}
+          {!data.theirTopFilms?.length && !data.myTopFilms?.length && (
             <Card>
-              <Text style={type.label}>Top fours</Text>
-              <Text style={styles.favWho}>{data.person.name}</Text>
-              {data.theirTopFilms?.length ? <TopFourRow films={data.theirTopFilms} size="sm" /> : <Text style={type.small}>Not chosen yet</Text>}
-              <Text style={styles.favWho}>You</Text>
-              {data.myTopFilms?.length ? <TopFourRow films={data.myTopFilms} size="sm" /> : <Text style={type.small}>Not chosen yet (You → Edit profile)</Text>}
+              <Text style={type.label}>All-time favourites</Text>
+              <View style={{ gap: 6 }}>
+                <Text style={styles.favLine}>
+                  <Text style={styles.favWho}>{data.person.name}: </Text>
+                  {data.theirFavorite ? data.theirFavorite.title : 'not chosen yet'}
+                </Text>
+                {data.theirFavorite && RELATION[data.theirFavorite.relation] && (
+                  <Tag label={RELATION[data.theirFavorite.relation].text} tone={RELATION[data.theirFavorite.relation].tone} />
+                )}
+                <Text style={styles.favLine}>
+                  <Text style={styles.favWho}>You: </Text>
+                  {data.myFavorite || 'not chosen yet (You → Edit profile)'}
+                </Text>
+              </View>
             </Card>
           )}
-
-          <Card>
-            <Text style={type.label}>All-time favourites</Text>
-            <View style={{ gap: 6 }}>
-              <Text style={styles.favLine}>
-                <Text style={styles.favWho}>{data.person.name}: </Text>
-                {data.theirFavorite ? data.theirFavorite.title : 'not chosen yet'}
-              </Text>
-              {data.theirFavorite && <Tag label={RELATION[data.theirFavorite.relation].text} tone={RELATION[data.theirFavorite.relation].tone} />}
-              <Text style={styles.favLine}>
-                <Text style={styles.favWho}>You: </Text>
-                {data.myFavorite || 'not chosen yet (You → Edit profile)'}
-              </Text>
-            </View>
-          </Card>
 
           {data.sharedLoved.length > 0 && (
             <>

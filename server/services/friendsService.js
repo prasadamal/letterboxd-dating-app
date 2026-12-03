@@ -72,6 +72,8 @@ export async function listFriends(userId) {
         ...mapPublicUser(p),
         score: stats.score,
         sharedCount: stats.sharedCount,
+        sharedTopIds: stats.sharedTopIds,
+        sharedTopCount: stats.sharedTopCount,
         favorite: stats.favorite
       }
     })
@@ -135,6 +137,10 @@ export async function compareWith(userId, otherId) {
     sharedHated: stats.sharedHatedTitles,
     theirFavorite: stats.favorite,
     myFavorite,
+    // Favourites in common (ids in both Top Fives) and why you match, in plain words.
+    sharedTopIds: stats.sharedTopIds,
+    reasons: stats.reasons,
+    confidence: stats.confidence,
     // A match can turn a shared film into a chat invite; a film friend can share it another way.
     isMatch: Boolean(matchRow),
     theirTopFilms: topFilms.get(otherId) || [],

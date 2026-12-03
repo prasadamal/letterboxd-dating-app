@@ -24,10 +24,11 @@ import { sameCountry } from './lib/regionLaunch.js'
 import { isPlusActive } from './lib/plus.js'
 import { publicPrompts } from './lib/profilePrompts.js'
 import { withPersonalities } from './services/personalityService.js'
-import { withTopFilms } from './services/topFilmsService.js'
+import { topIdsOf, withTopFilms } from './services/topFilmsService.js'
 import { withFreshFriendCode } from './lib/friendCode.js'
 
 const CARD_COLUMNS = 'id, display_name, bio, hobbies, city, age, country, gender, photo_url, verification_status, prompts'
+const POOL_COLUMNS = 'id, age, country, gender, interested_in, last_active_at, created_at'
 
 function datingOff() {
   const error = new Error('Dating is switched off. Turn it on in Settings to meet people.')
@@ -203,9 +204,34 @@ function tasteCardFields(candidate, stats) {
     tasteSummary: stats.summary,
     likedLine: lines.likedLine,
     dislikedLine: lines.dislikedLine,
-    // Why you match (from both taste profiles) and how sure the score is: 'low' | 'medium' | 'high'.
+    // Favourites in common (ids of films in both Top Fives, your order first) lead the match.
+    sharedTopIds: stats.sharedTopIds || [],
+    sharedTopCount: stats.sharedTopCount || 0,
+    // Why you match, in plain words (Top Five first), and how sure the score is: 'low' | 'medium' | 'high'.
     reasons: stats.reasons || [],
     confidence: stats.confidence || 'low'
+  }
+}
+
+// Everyone who could appear in the deck, light columns only. With each Top Five when the column exists.
+async function readDeckPool(userId, self) {
+  const build = (columns) => () =>
+    supabase
+      .from('users')
+      .select(columns)
+      .neq('id', userId)
+      .is('deleted_at', null)
+      // Only complete, active profiles (photo, bio, country) that the inactivity job has not paused.
+      .eq('matchmaking_enabled', true)
+      .eq('dating_enabled', true)
+      .eq('is_active', true)
+      .in('gender', genderQueryValues(self))
+      .order('id')
+  try {
+    return await selectAll(build(`${POOL_COLUMNS}, top_movie_ids, favorite_movie_id`))
+  } catch (error) {
+    if (error?.code !== '42703') throw error
+    return selectAll(build(POOL_COLUMNS))
   }
 }
 
@@ -226,20 +252,7 @@ export async function getDatingDeckWithMeta(userId, limit = 1) {
   const minScore = plus ? Number(prefs.minScore) || 0 : 0
 
   // Light columns for the whole pool; full profiles only for the people we actually score.
-  const candidates = await selectAll(() => {
-    let query = supabase
-      .from('users')
-      .select('id, age, country, gender, interested_in, last_active_at, created_at')
-      .neq('id', userId)
-      .is('deleted_at', null)
-      // Only complete, active profiles (photo, bio, country) that the inactivity job has not paused.
-      .eq('matchmaking_enabled', true)
-      .eq('dating_enabled', true)
-      .eq('is_active', true)
-      .in('gender', genderQueryValues(self))
-      .order('id')
-    return query
-  })
+  const candidates = await readDeckPool(userId, self)
 
   const eligible = candidates.filter(
     (candidate) =>
@@ -251,8 +264,17 @@ export async function getDatingDeckWithMeta(userId, limit = 1) {
   )
 
   const byId = new Map(eligible.map((candidate) => [candidate.id, candidate]))
+  // Who gets scored: people who share your favourite films first, then the most recently active.
+  const myTop = new Set(topIdsOf(self))
+  const favouritesInCommon = new Map(
+    eligible.map((candidate) => [candidate.id, myTop.size ? topIdsOf(candidate).filter((id) => myTop.has(id)).length : 0])
+  )
   const shortlistIds = [...eligible]
-    .sort((a, b) => String(b.last_active_at || '').localeCompare(String(a.last_active_at || '')))
+    .sort(
+      (a, b) =>
+        favouritesInCommon.get(b.id) - favouritesInCommon.get(a.id) ||
+        String(b.last_active_at || '').localeCompare(String(a.last_active_at || ''))
+    )
     .slice(0, DECK_SCORING_POOL)
     .map((candidate) => candidate.id)
 
@@ -290,6 +312,8 @@ export async function getDatingDeckWithMeta(userId, limit = 1) {
         score: match.score,
         alpha: match.alpha,
         beta: match.beta,
+        sharedTop: match.sharedTopCount || 0,
+        topLinks: match.topLinkCount || 0,
         likedYou: likedYou.has(candidate.id),
         likes: stats.get(candidate.id)?.likes_total || 0,
         swipes: stats.get(candidate.id)?.swipes_total || 0,
@@ -300,8 +324,9 @@ export async function getDatingDeckWithMeta(userId, limit = 1) {
     })
     .filter((entry) => entry.score >= minScore)
 
-  // Two-sided ranking: taste (sampled, so promising-but-unproven people get seen), likely to like you
-  // back, active lately, not already flooded with likes (lib/deckRanking.js). Same order all day.
+  // Two-sided ranking: favourites in common first, taste (sampled, so promising-but-unproven people get
+  // seen), likely to like you back, active lately, not already flooded with likes (lib/deckRanking.js).
+  // Same order all day.
   const ranked = rankDeck(scored, `${userId}:${new Date().toISOString().slice(0, 10)}`)
     .slice(0, limit)
     .map((entry) => entry.card)

@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { MatchOverlay } from '../../components/MatchOverlay'
 import { ReportSheet } from '../../components/ReportSheet'
 import { SwipeDatingCard } from '../../components/SwipeDatingCard'
-import { Button, Card, EmptyState, IconButton, ProgressBar, ScreenHeader } from '../../components/ui'
+import { Button, Card, EmptyState, IconButton, ProgressBar, ScreenHeader, TAB_BAR_SPACE } from '../../components/ui'
 import { ApiError, apiFetch } from '../../lib/api'
 import { useAuth } from '../../lib/auth'
 import { haptic } from '../../lib/haptics'
@@ -150,7 +150,7 @@ export default function MatchScreen() {
     const country = platform?.country
     const pct = country?.progressPercent ?? platform?.progressPercent ?? 0
     return (
-      <ScrollView style={styles.screen} contentContainerStyle={{ paddingBottom: 40 }}>
+      <ScrollView style={styles.screen} contentContainerStyle={{ paddingBottom: TAB_BAR_SPACE + 16 }}>
         {header}
         <View style={styles.body}>
           <Card style={styles.lockedCard}>
@@ -205,7 +205,7 @@ export default function MatchScreen() {
 
   return (
     <View style={styles.screen}>
-      <ScrollView scrollEnabled={!dragging} contentContainerStyle={{ paddingBottom: 40 }}>
+      <ScrollView scrollEnabled={!dragging} contentContainerStyle={{ paddingBottom: TAB_BAR_SPACE + 16 }}>
         {header}
         <View style={styles.body}>
           {profile ? (
