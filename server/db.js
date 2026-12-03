@@ -4,7 +4,7 @@ import { broadcastChatEvent, chatChannelName } from './services/realtimeService.
 import { movieCatalog } from './movieCatalog.js'
 import { pendingDailyMovies } from './lib/dailyMovies.js'
 import { getDailySet, slotInfo } from './services/dailySetService.js'
-import { filmDetails, posterUrl } from './lib/films/filmFeatures.js'
+import { filmDetails, posterUrl, wikidataFacts } from './lib/films/filmFeatures.js'
 import { getTopFilmsForUsers } from './services/topFilmsService.js'
 import { mapLimit, selectAll, selectAllIn } from './lib/paging.js'
 import { compareTaste } from './lib/tasteMatch.js'
@@ -640,9 +640,16 @@ export async function getConversationsForUser(userId) {
     .sort((a, b) => String(b.lastActivity).localeCompare(String(a.lastActivity)))
 }
 
+// Films imported from Wikidata are numbered from here (see the wikidata_film_lookup migration).
+export const IMPORTED_FILM_ID_START = 1_000_000
+
 export async function seedMoviesIfEmpty() {
   // Seeds an empty database; also tops up a database that is missing catalog films (e.g. newly added ones).
-  const { count, error: countError } = await supabase.from('movies').select('*', { count: 'exact', head: true })
+  // Only catalog films count: films imported from Wikidata (ids from one million) must not stop a top-up.
+  const { count, error: countError } = await supabase
+    .from('movies')
+    .select('*', { count: 'exact', head: true })
+    .lt('id', IMPORTED_FILM_ID_START)
   if (countError) throw countError
   if (count && count >= movieCatalog.length) return { seeded: 0, total: count }
 
@@ -655,7 +662,12 @@ export async function seedMoviesIfEmpty() {
     in_deck: movie.in_deck,
     origin_language: movie.origin_language,
     tags: movie.tags || [],
-    franchise: null
+    franchise: null,
+    // The Wikidata id itself is linked on the first Wikidata search that finds the film
+    // (import_wikidata_films matches title and year), so it can never clash with an imported row.
+    // search_terms is left out on purpose: a database trigger fills it from the title for new rows,
+    // and a top-up must not erase the extra names a Wikidata link added.
+    imdb_id: wikidataFacts(movie)?.imdb || null
   }))
 
   const chunkSize = 100

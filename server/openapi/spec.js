@@ -48,7 +48,7 @@ export const openApiDocument = {
     '/users/profile/completeness': { get: { summary: 'Profile completion gate' } },
     '/users/avatar': { post: { summary: 'Upload avatar (base64)' } },
     '/users/verification/request': { post: { summary: 'Request manual age/location verification' } },
-    '/movies/search': { get: { summary: 'Search films by title (?q=), with your rating' } },
+    '/movies/search': { get: { summary: 'Search films by any of their names (?q=), with your rating. Films not stored yet are looked up on Wikidata once and then kept' } },
     '/movies/top': { get: { summary: "People's chart: films ranked by community likes (?collection=)" } },
     '/movies/collections': { get: { summary: 'Film collections with counts' } },
     '/users/favorite': { put: { summary: 'Set or clear your all-time favourite film ({ movieId }); it becomes number one of your top four' } },
