@@ -3,6 +3,8 @@ mobile
 docs
 dist
 scripts
+# The web build imports the logo drawing.
+!scripts/brand
 supabase
 .git
 .github
