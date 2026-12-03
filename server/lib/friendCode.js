@@ -6,7 +6,9 @@ import crypto from 'crypto'
 // people friends without the other person confirming.
 const ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789' // no I, L, O, 0 or 1: easy to read aloud and type
 const CODE_LENGTH = 8
-const PREFIX = 'REEL'
+// New codes say TwoTickets ("TT…"). Codes made before the rebrand keep their REEL… prefix and keep
+// working: every lookup matches the whole code, never the prefix.
+const PREFIX = 'TT'
 
 export function newFriendCode(randomInt = crypto.randomInt) {
   let code = PREFIX

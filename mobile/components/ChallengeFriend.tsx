@@ -8,7 +8,7 @@ type Response = { id: string; name: string; score: number; same: number }
 type MyChallenge = { code: string; url: string; shareText: string; responses: Response[] }
 
 // After today's ten: send a link anyone can answer (no app needed) and see how connected you are.
-export function ChallengeFriend() {
+export function ChallengeFriend({ total = 10 }: { total?: number }) {
   const [challenge, setChallenge] = useState<MyChallenge | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -23,16 +23,23 @@ export function ChallengeFriend() {
   const share = async () => {
     setBusy(true)
     setError('')
+    let made: MyChallenge
     try {
-      const data = await apiFetch<{ challenge: MyChallenge }>('/challenges', { method: 'POST' })
-      setChallenge((prev) => ({ ...data.challenge, responses: prev?.responses || [] }))
-      await Share.share({ message: data.challenge.shareText })
-      load()
+      made = (await apiFetch<{ challenge: MyChallenge }>('/challenges', { method: 'POST' })).challenge
+      setChallenge((prev) => ({ ...made, responses: prev?.responses || [] }))
     } catch (e) {
       setError(e instanceof ApiError ? e.message : 'Could not make the link. Try again.')
-    } finally {
       setBusy(false)
+      return
     }
+    // The link exists now; if the share sheet can't open, say so and show the link to copy.
+    try {
+      await Share.share({ message: made.shareText })
+    } catch {
+      setError(`Couldn't open sharing. Your link: ${made.url}`)
+    }
+    setBusy(false)
+    load()
   }
 
   const responses = challenge?.responses || []
@@ -49,7 +56,7 @@ export function ChallengeFriend() {
         loading={busy}
         onPress={share}
       />
-      {error ? <Text style={styles.error}>{error}</Text> : null}
+      {error ? <Text style={styles.error} selectable>{error}</Text> : null}
       {responses.length > 0 && (
         <View style={styles.list} accessibilityLabel={`${responses.length} people answered your challenge`}>
           {responses.map((r) => (
@@ -57,7 +64,7 @@ export function ChallengeFriend() {
               <Text style={styles.name} numberOfLines={1}>
                 {r.name}
               </Text>
-              <Text style={styles.meta}>{r.same}/10 same</Text>
+              <Text style={styles.meta}>{r.same}/{total} same</Text>
               <Text style={styles.score}>{r.score}%</Text>
             </View>
           ))}

@@ -31,7 +31,16 @@ function Row({ icon, title, subtitle, right, onPress }: { icon: React.ComponentP
   )
 }
 
+// The form starts from the saved account, so it waits for it: opened from a link or a notification
+// before the account had loaded, the dating preferences showed (and saved back) the defaults
+// instead of what was saved. Same pattern as Edit profile.
 export default function SettingsScreen() {
+  const { user } = useAuth()
+  if (!user) return null
+  return <SettingsForm key={user.id} />
+}
+
+function SettingsForm() {
   const router = useRouter()
   const { user, refreshUser, signOut } = useAuth()
   const [gender, setGender] = useState<Gender | null>(user?.gender === 'other' ? 'nonbinary' : (user?.gender as Gender | null) ?? null)

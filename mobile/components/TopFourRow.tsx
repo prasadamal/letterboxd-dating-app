@@ -40,7 +40,7 @@ export function TopFourRow({ films, slots = false, onPressSlot, onRemove, size =
               style={({ pressed }) => [styles.posterWrap, pressed && { opacity: 0.85 }]}
             >
               {film ? (
-                <Poster film={{ ...film, origin_language: film.origin_language ?? undefined }} width={posterWidth} style={styles.poster} />
+                <Poster film={{ ...film, origin_language: film.origin_language ?? undefined }} width={posterWidth} style={styles.poster} yearInset={12} />
               ) : (
                 <View style={[styles.empty, size === 'sm' && styles.emptySmall, { width: posterWidth }]}>
                   <Ionicons name="add" size={22} color={colors.muted} />

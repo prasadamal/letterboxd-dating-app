@@ -90,7 +90,7 @@ export function DailyResultsCard({ results }: { results: DailyResults }) {
         </View>
       )}
 
-      {results.complete && <ChallengeFriend />}
+      {results.complete && <ChallengeFriend total={results.total} />}
 
       <Button
         title="Share my results"

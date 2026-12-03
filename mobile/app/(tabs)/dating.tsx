@@ -87,12 +87,18 @@ export default function MatchScreen() {
     }
   }
 
+  // One undo per tap: a quick double tap used to undo the last two swipes.
+  const undoingRef = useRef(false)
   async function undo() {
+    if (undoingRef.current || savingRef.current) return
+    undoingRef.current = true
     try {
       await apiFetch('/dating/undo', { method: 'POST' })
       await load()
     } catch (err) {
       setMessage(err instanceof Error ? err.message : 'Nothing to undo')
+    } finally {
+      undoingRef.current = false
     }
   }
 

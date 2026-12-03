@@ -12,13 +12,16 @@ export function Poster({
   width,
   height,
   variant = 'full',
-  style
+  style,
+  yearInset = 0
 }: {
   film: Film
   width: number
   height?: number
   variant?: 'full' | 'thumb'
   style?: StyleProp<ViewStyle>
+  // Room to leave before the year, for a badge pinned on the poster's top-left corner (the top-four number).
+  yearInset?: number
 }) {
   const art = posterArt(film)
   const h = height ?? Math.round(width * 1.45)
@@ -52,7 +55,7 @@ export function Poster({
   const meta = (small ? [film.genres?.[0]] : [film.genres?.[0], film.origin_language]).filter(Boolean).join(' · ')
   return (
     <LinearGradient colors={art.colors} start={art.start} end={art.end} style={[styles.poster, { width, height: h, padding }, style]}>
-      <View style={styles.topRow}>
+      <View style={[styles.topRow, yearInset ? { paddingLeft: yearInset } : null]}>
         <Text selectable={false} style={[styles.year, small && styles.yearSmall]}>{film.year || ''}</Text>
         {!small && <Text selectable={false} style={styles.brand}>twotickets</Text>}
       </View>

@@ -5,13 +5,13 @@ import { isUniqueViolation, newFriendCode, withFreshFriendCode } from '../lib/fr
 test('friend codes are random, readable and the right shape', () => {
   const codes = new Set(Array.from({ length: 500 }, () => newFriendCode()))
   assert.equal(codes.size, 500)
-  for (const code of codes) assert.match(code, /^REEL[A-HJ-KM-NP-Z2-9]{8}$/)
+  for (const code of codes) assert.match(code, /^TT[A-HJ-KM-NP-Z2-9]{8}$/)
 })
 
 test('a friend code does not depend on the email or user id', () => {
   let n = 0
   const code = newFriendCode(() => n++ % 31)
-  assert.equal(code, 'REELABCDEFGH')
+  assert.equal(code, 'TTABCDEFGH')
 })
 
 test('isUniqueViolation recognises only unique-constraint errors', () => {
