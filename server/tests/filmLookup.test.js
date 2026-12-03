@@ -201,6 +201,14 @@ test('search results: exact names first, then names that start with the search, 
   ]
   assert.deepEqual(rankSearchResults(films, 'Drishyam').map((f) => f.id), [3, 2, 1, 4])
   assert.equal(rankSearchResults(films, 'ദൃശ്യം')[0].id, 3, 'the Malayalam name finds the Malayalam film first')
+
+  // Imported before the catalog gained it: only the catalog copy is shown.
+  const twice = [
+    { id: 1_000_004, title: 'Kantara', year: 2022, popularity: 30, source: 'wikidata', search_terms: 'kantara' },
+    { id: 700, title: 'Kantara', year: 2022, popularity: 58, source: 'catalog', search_terms: 'kantara' },
+    { id: 1_000_005, title: 'Kantara: Chapter 1', year: 2025, popularity: 20, source: 'wikidata', search_terms: 'kantara: chapter 1' }
+  ]
+  assert.deepEqual(rankSearchResults(twice, 'kantara').map((f) => f.id), [700, 1_000_005])
 })
 
 test('migration: imported films get one row each, catalog films are linked not duplicated, members cannot call it', async () => {

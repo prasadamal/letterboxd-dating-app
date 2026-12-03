@@ -61,6 +61,12 @@ function escapeLike(term) {
   return term.replace(/[\\%_]/g, (c) => `\\${c}`)
 }
 
+// A film imported from Wikidata and later added to the catalog exists twice; show the catalog copy.
+function withoutImportedDuplicates(films) {
+  const catalogKeys = new Set(films.filter((f) => f.source !== 'wikidata').map((f) => `${String(f.title).toLowerCase()}|${f.year}`))
+  return films.filter((f) => f.source !== 'wikidata' || !catalogKeys.has(`${String(f.title).toLowerCase()}|${f.year}`))
+}
+
 // Exact name first, then names starting with the search, then anything containing it; ties by popularity.
 export function rankSearchResults(films, query) {
   const term = String(query || '').normalize('NFC').toLowerCase().trim()
@@ -71,7 +77,7 @@ export function rankSearchResults(films, query) {
     if (names.some((n) => n.startsWith(term) || n.startsWith(folded))) return 1
     return 2
   }
-  return films
+  return withoutImportedDuplicates(films)
     .map((film) => ({ film, rank: closeness(film) }))
     .sort((a, b) => a.rank - b.rank || (b.film.popularity || 0) - (a.film.popularity || 0) || (b.film.year || 0) - (a.film.year || 0))
     .map(({ film }) => film)
@@ -84,7 +90,7 @@ async function storedMatches(term) {
     patterns.map((pattern) =>
       supabase
         .from('movies')
-        .select(`${FILM_COLUMNS}, search_terms`)
+        .select(`${FILM_COLUMNS}, search_terms, source`)
         .ilike('search_terms', pattern)
         .order('popularity', { ascending: false })
         .limit(SEARCH_POOL)

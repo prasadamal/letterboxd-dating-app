@@ -9,7 +9,7 @@ Each catalog film has a genre, language, year, popularity estimate and a few tag
 - the franchise or studio "family": Marvel, DC, Studio Ghibli, Pixar, A24 and so on
 - whether the film is art-house
 
-Director, top cast, runtime, countries and IMDb id come from **Wikidata** (free to copy, no credit needed) via a one-time import, `node server/scripts/importWikidata.js`, saved in `server/data/wikidataFacts.json`. 525 of 543 films match, and every hand-written director agrees with it.
+Director, top cast, runtime, countries and IMDb id come from **Wikidata** (free to copy, no credit needed) via a one-time import, `node server/scripts/importWikidata.js`, saved in `server/data/wikidataFacts.json`. 525 of the first 543 films match, and every hand-written director agrees with it. The 344 films added in December 2026 (`server/data/catalogAdditions2026Dec.js`) were checked against Wikidata when added; re-run the import to fetch their facts.
 
 **Films on demand.** Search reads only the database. When fewer than three stored films match, the API runs one Wikidata search (labels and aliases in every script), keeps the films whose names contain the search, and stores them with title, year, original language, genres, IMDb id and every name (`server/lib/films/wikidataSearch.js`, `server/services/filmLookupService.js`). From then on those films come from the database like any other. Each search is sent at most once a month, identical searches share one request, and a rate limit pauses lookups. Imported films are numbered from one million, get a 5-60 popularity from how many Wikipedias cover them, and never join the daily ten. A catalog film found on Wikidata is linked to its Wikidata id rather than stored twice.
 
@@ -61,8 +61,9 @@ A small seeded random factor keeps the days varied. If a slot can't be filled, i
 
 **Checked by simulation** (`node server/scripts/simulateDaily.js 365 --show 3`). Over a year on the real catalog:
 - no rule was broken
-- a fan has likely seen 7.1 of the 10 on average (never under 6)
-- each day has about 8 genres, 6 languages and 6 decades
+- a fan has likely seen 7.2 of the 10 on average (never under 5.7)
+- each day has about 8.5 genres, 6 languages and 6 decades
+- 657 of the 887 films come up in a year
 
 Code: `server/lib/films/dailyPicker.js` and `server/services/dailySetService.js`.
 
