@@ -24,7 +24,7 @@ import { sameCountry } from './lib/regionLaunch.js'
 import { isPlusActive } from './lib/plus.js'
 import { publicPrompts } from './lib/profilePrompts.js'
 import { withPersonalities } from './services/personalityService.js'
-import { topIdsOf, withTopFilms } from './services/topFilmsService.js'
+import { hatedIdsOf, topIdsOf, withTopFilms } from './services/topFilmsService.js'
 import { withFreshFriendCode } from './lib/friendCode.js'
 
 const CARD_COLUMNS = 'id, display_name, bio, hobbies, city, age, country, gender, photo_url, verification_status, prompts'
@@ -204,16 +204,19 @@ function tasteCardFields(candidate, stats) {
     tasteSummary: stats.summary,
     likedLine: lines.likedLine,
     dislikedLine: lines.dislikedLine,
-    // Favourites in common (ids of films in both Top Fives, your order first) lead the match.
+    // Shared picks lead the match: films you both love most and films you both can't stand (ids, your
+    // order first), and how many in all.
     sharedTopIds: stats.sharedTopIds || [],
     sharedTopCount: stats.sharedTopCount || 0,
-    // Why you match, in plain words (Top Five first), and how sure the score is: 'low' | 'medium' | 'high'.
+    sharedBottomIds: stats.sharedBottomIds || [],
+    sharedPickCount: stats.sharedPickCount || 0,
+    // Why you match, in plain words (picks first), and how sure the score is: 'low' | 'medium' | 'high'.
     reasons: stats.reasons || [],
     confidence: stats.confidence || 'low'
   }
 }
 
-// Everyone who could appear in the deck, light columns only. With each Top Five when the column exists.
+// Everyone who could appear in the deck, light columns only. With each member's picks when the columns exist.
 async function readDeckPool(userId, self) {
   const build = (columns) => () =>
     supabase
@@ -227,12 +230,14 @@ async function readDeckPool(userId, self) {
       .eq('is_active', true)
       .in('gender', genderQueryValues(self))
       .order('id')
-  try {
-    return await selectAll(build(`${POOL_COLUMNS}, top_movie_ids, favorite_movie_id`))
-  } catch (error) {
-    if (error?.code !== '42703') throw error
-    return selectAll(build(POOL_COLUMNS))
+  for (const picks of [', top_movie_ids, hated_movie_ids, favorite_movie_id', ', top_movie_ids, favorite_movie_id']) {
+    try {
+      return await selectAll(build(`${POOL_COLUMNS}${picks}`))
+    } catch (error) {
+      if (error?.code !== '42703') throw error
+    }
   }
+  return selectAll(build(POOL_COLUMNS))
 }
 
 // Candidates scored per request. The rest of the pool is still counted, and swiping moves new people in.
@@ -264,10 +269,15 @@ export async function getDatingDeckWithMeta(userId, limit = 1) {
   )
 
   const byId = new Map(eligible.map((candidate) => [candidate.id, candidate]))
-  // Who gets scored: people who share your favourite films first, then the most recently active.
+  // Who gets scored: people who share your picks (films you both love most or both can't stand) first,
+  // then the most recently active.
   const myTop = new Set(topIdsOf(self))
+  const myBottom = new Set(hatedIdsOf(self))
   const favouritesInCommon = new Map(
-    eligible.map((candidate) => [candidate.id, myTop.size ? topIdsOf(candidate).filter((id) => myTop.has(id)).length : 0])
+    eligible.map((candidate) => [
+      candidate.id,
+      topIdsOf(candidate).filter((id) => myTop.has(id)).length + hatedIdsOf(candidate).filter((id) => myBottom.has(id)).length
+    ])
   )
   const shortlistIds = [...eligible]
     .sort(
@@ -312,7 +322,7 @@ export async function getDatingDeckWithMeta(userId, limit = 1) {
         score: match.score,
         alpha: match.alpha,
         beta: match.beta,
-        sharedTop: match.sharedTopCount || 0,
+        sharedTop: match.sharedPickCount || 0,
         topLinks: match.topLinkCount || 0,
         likedYou: likedYou.has(candidate.id),
         likes: stats.get(candidate.id)?.likes_total || 0,

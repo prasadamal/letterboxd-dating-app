@@ -61,11 +61,12 @@ export type User = {
   loved: string[]
   hated: string[]
   favorite?: { id: number; title: string | null; name?: string | null; year?: number | null; genres?: string[] } | null
-  // Top Five: up to five favourite films, number one first (number one is also `favorite`).
+  // Picks: the two films they love most (the first is also `favorite`) and the two they can't stand.
   topFilms?: TopFilm[]
+  hatedFilms?: TopFilm[]
 }
 
-// A film in someone's Top Five, or on both watchlists: enough to draw a poster.
+// A picked film, or one on both watchlists: enough to draw a poster.
 export type TopFilm = { id: number; title: string; year?: number | null; genres?: string[]; origin_language?: string | null; poster_url?: string | null }
 
 export type Reaction = 'love' | 'hate' | 'skip'
@@ -91,9 +92,12 @@ export type MatchConfidence = 'none' | 'low' | 'medium' | 'high'
 
 export type DatingProfile = User & {
   score: number
-  // Films in both your Top Fives (their ids): the strongest part of the match.
+  // Shared picks, the strongest part of the match: films you both love most and films you both can't
+  // stand (their ids), and how many in all.
   sharedTopIds?: number[]
   sharedTopCount?: number
+  sharedBottomIds?: number[]
+  sharedPickCount?: number
   // Why you match, in plain words, most telling first; and how sure the score is.
   reasons?: string[]
   confidence?: MatchConfidence
@@ -103,6 +107,7 @@ export type DatingProfile = User & {
   sharedHated?: string[]
   favorite?: FavoriteRelation | null
   topFilms?: TopFilm[]
+  hatedFilms?: TopFilm[]
   prompts?: ProfilePrompt[]
   personality?: PersonalityBadgeData | null
   tasteSummary?: string
@@ -165,13 +170,17 @@ export type TasteComparison = {
   sharedHated: string[]
   theirFavorite: FavoriteRelation | null
   myFavorite: string | null
-  // Films in both Top Fives (ids) and why you match.
+  // Shared picks (ids), films one of you loves and the other can't stand, and why you match.
   sharedTopIds?: number[]
+  sharedBottomIds?: number[]
+  pickClashes?: string[]
   reasons?: string[]
   confidence?: MatchConfidence
   isMatch?: boolean
   theirTopFilms?: TopFilm[]
   myTopFilms?: TopFilm[]
+  theirHatedFilms?: TopFilm[]
+  myHatedFilms?: TopFilm[]
   // Films on both watchlists (only the overlap is shared).
   bothWatchlist?: TopFilm[]
   watchTogether: { forYou: string[]; forThem: string[] }

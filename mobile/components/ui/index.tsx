@@ -283,10 +283,10 @@ export function Notice({
   )
 }
 
-// "2 favourites in common": films in both Top Fives, the strongest sign two people will click.
+// "2 picks in common": films you both love most or both can't stand, the strongest sign two people will click.
 export function FavouritesChip({ count, onPhoto = false }: { count: number; onPhoto?: boolean }) {
   if (!count) return null
-  const label = count >= 5 ? 'Same Top Five' : `${count} ${count === 1 ? 'favourite' : 'favourites'} in common`
+  const label = count >= 4 ? 'Same four picks' : `${count} ${count === 1 ? 'pick' : 'picks'} in common`
   return (
     <View style={[styles.favChip, onPhoto && styles.favChipPhoto]} accessibilityLabel={label}>
       <Ionicons name="ticket" size={13} color={onPhoto ? colors.lime : colors.onLime} />

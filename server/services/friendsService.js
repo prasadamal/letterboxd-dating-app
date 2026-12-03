@@ -6,7 +6,7 @@ import { selectAll, selectAllIn } from '../lib/paging.js'
 import { compareTaste, rarityWeight, rankByTaste } from '../lib/tasteMatch.js'
 import { personalityBadge } from '../lib/filmPersonality.js'
 import { getPersonalities, withPersonalities } from './personalityService.js'
-import { filmsById, getTopFilmsForUsers, withTopFilms } from './topFilmsService.js'
+import { filmsById, getFilmPicksForUsers, withTopFilms } from './topFilmsService.js'
 import { sharedWatchlistIds } from './watchlistService.js'
 import { getCommunityOdds } from './filmOddsService.js'
 
@@ -74,6 +74,8 @@ export async function listFriends(userId) {
         sharedCount: stats.sharedCount,
         sharedTopIds: stats.sharedTopIds,
         sharedTopCount: stats.sharedTopCount,
+        sharedBottomIds: stats.sharedBottomIds,
+        sharedPickCount: stats.sharedPickCount,
         favorite: stats.favorite
       }
     })
@@ -114,11 +116,11 @@ export async function compareWith(userId, otherId) {
   const other = await canCompare(userId, otherId)
   if (!other) throw new AppError('You can compare taste with your film friends and matches', 404, 'NOT_FOUND')
 
-  const [ratings, personalities, odds, topFilms, bothWatchlistIds] = await Promise.all([
+  const [ratings, personalities, odds, picks, bothWatchlistIds] = await Promise.all([
     getRatingsForUsers([userId, otherId]),
     getPersonalities([userId, otherId]),
     getCommunityOdds(),
-    getTopFilmsForUsers([userId, otherId]),
+    getFilmPicksForUsers([userId, otherId]),
     sharedWatchlistIds(userId, otherId)
   ])
   const [bothFilms, matchRow] = await Promise.all([filmsById(bothWatchlistIds), getMutualMatchRow(userId, otherId)])
@@ -137,14 +139,19 @@ export async function compareWith(userId, otherId) {
     sharedHated: stats.sharedHatedTitles,
     theirFavorite: stats.favorite,
     myFavorite,
-    // Favourites in common (ids in both Top Fives) and why you match, in plain words.
+    // Shared picks (films you both love most, films you both can't stand), films one loves and the other
+    // can't stand (something to argue about), and why you match, in plain words.
     sharedTopIds: stats.sharedTopIds,
+    sharedBottomIds: stats.sharedBottomIds,
+    pickClashes: stats.pickClashTitles,
     reasons: stats.reasons,
     confidence: stats.confidence,
     // A match can turn a shared film into a chat invite; a film friend can share it another way.
     isMatch: Boolean(matchRow),
-    theirTopFilms: topFilms.get(otherId) || [],
-    myTopFilms: topFilms.get(userId) || [],
+    theirTopFilms: picks.get(otherId)?.loved || [],
+    myTopFilms: picks.get(userId)?.loved || [],
+    theirHatedFilms: picks.get(otherId)?.hated || [],
+    myHatedFilms: picks.get(userId)?.hated || [],
     // "Turn your watchlist into a date": films you both saved to watch (only the overlap, never the rest).
     bothWatchlist: bothWatchlistIds.map((id) => bothFilms.get(id)).filter(Boolean),
     watchTogether: {

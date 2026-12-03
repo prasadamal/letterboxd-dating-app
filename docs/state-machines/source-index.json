@@ -628,6 +628,39 @@
       ]
     },
     {
+      "path": "mobile/components/FilmPicksPicker.tsx",
+      "evidence": [
+        {
+          "line": 2,
+          "text": "import { useEffect, useRef, useState } from 'react'"
+        },
+        {
+          "line": 44,
+          "text": "const [editing, setEditing] = useState<{ kind: PickKind; index: number } | null>(null)"
+        },
+        {
+          "line": 45,
+          "text": "const [query, setQuery] = useState('')"
+        },
+        {
+          "line": 46,
+          "text": "const [results, setResults] = useState<FilmItem[]>([])"
+        },
+        {
+          "line": 47,
+          "text": "const [error, setError] = useState('')"
+        },
+        {
+          "line": 48,
+          "text": "const [saving, setSaving] = useState(false)"
+        },
+        {
+          "line": 58,
+          "text": "const timer = setTimeout(() => {"
+        }
+      ]
+    },
+    {
       "path": "mobile/components/FilmRow.tsx",
       "evidence": [
         {
@@ -707,45 +740,12 @@
           "text": "import { useState, type ReactNode } from 'react'"
         },
         {
-          "line": 152,
+          "line": 157,
           "text": "{profile.verification_status === 'verified' && ("
         },
         {
-          "line": 181,
+          "line": 186,
           "text": "const [failed, setFailed] = useState(false)"
-        }
-      ]
-    },
-    {
-      "path": "mobile/components/TopFivePicker.tsx",
-      "evidence": [
-        {
-          "line": 2,
-          "text": "import { useEffect, useRef, useState } from 'react'"
-        },
-        {
-          "line": 26,
-          "text": "const [slot, setSlot] = useState<number | null>(null)"
-        },
-        {
-          "line": 27,
-          "text": "const [query, setQuery] = useState('')"
-        },
-        {
-          "line": 28,
-          "text": "const [results, setResults] = useState<FilmItem[]>([])"
-        },
-        {
-          "line": 29,
-          "text": "const [error, setError] = useState('')"
-        },
-        {
-          "line": 30,
-          "text": "const [saving, setSaving] = useState(false)"
-        },
-        {
-          "line": 40,
-          "text": "const timer = setTimeout(() => {"
         }
       ]
     },
@@ -963,15 +963,15 @@
           "text": "const status = await assertDatingLaunched(self)"
         },
         {
-          "line": 245,
+          "line": 250,
           "text": "const status = await assertDatingLaunched(self)"
         },
         {
-          "line": 300,
+          "line": 310,
           "text": "const pending = new Map()"
         },
         {
-          "line": 410,
+          "line": 420,
           "text": "const status = await assertDatingLaunched(self)"
         }
       ]
@@ -980,15 +980,15 @@
       "path": "server/db.js",
       "evidence": [
         {
-          "line": 132,
+          "line": 136,
           "text": "verification_status: row.verification_status === 'verified' ? 'verified' : 'unverified',"
         },
         {
-          "line": 165,
+          "line": 169,
           "text": "verification_status: row.verification_status || 'unverified',"
         },
         {
-          "line": 403,
+          "line": 407,
           "text": "if (!peer || peer.deleted_at || peer.is_active === false) return true"
         }
       ]
@@ -1084,7 +1084,7 @@
       "path": "server/openapi/spec.js",
       "evidence": [
         {
-          "line": 61,
+          "line": 62,
           "text": "'/admin/feedback': { get: { summary: 'Feedback inbox (x-admin-key, ?status=new|read|done)' } },"
         }
       ]
@@ -1367,7 +1367,7 @@
           "text": "if (!friend || friend.deleted_at || friend.is_active === false) throw new AppError('No one has that code', 404, 'NOT_FOUND')"
         },
         {
-          "line": 87,
+          "line": 89,
           "text": "if (!other || other.deleted_at || other.is_active === false) return false"
         }
       ]
@@ -1928,15 +1928,6 @@
       ]
     },
     {
-      "path": "supabase/migrations/20261203120000_top_five_films.sql",
-      "evidence": [
-        {
-          "line": 9,
-          "text": "ALTER TABLE public.users ADD CONSTRAINT users_top_movie_ids_max_five CHECK (coalesce(array_length(top_movie_ids, 1), 0) <= 5);"
-        }
-      ]
-    },
-    {
       "path": "supabase/migrations/20261203120000_wikidata_film_lookup.sql",
       "evidence": [
         {
@@ -1954,6 +1945,15 @@
         {
           "line": 50,
           "text": "found integer NOT NULL DEFAULT 0 CHECK (found >= 0),"
+        }
+      ]
+    },
+    {
+      "path": "supabase/migrations/20261203150000_film_picks_love_hate.sql",
+      "evidence": [
+        {
+          "line": 11,
+          "text": "ALTER TABLE public.users ADD CONSTRAINT users_hated_movie_ids_max_two CHECK (coalesce(array_length(hated_movie_ids, 1), 0) <= 2);"
         }
       ]
     }

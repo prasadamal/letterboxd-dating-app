@@ -9,15 +9,15 @@ const { supabase } = await import('../supabaseClient.js')
 const { getRatingsForUsers } = await import('../db.js')
 const { compareTaste } = await import('../lib/tasteMatch.js')
 
-// The tables matching reads, in memory. `legacy: true` behaves like a database without top_movie_ids.
+// The tables matching reads, in memory. `legacy: true` behaves like a database without the picks columns.
 function fakeDatabase({ legacy = false } = {}) {
   const film = (id, title, year, popularity) => ({ id, title, year, popularity, genres: ['Drama'], origin_language: 'English', tags: [] })
   const movies = [film(1, 'Paris, Texas', 1984, 50), film(2, 'Joji', 2021, 55), film(3, 'Interstellar', 2014, 95), film(4, 'Old Gone Film', 1950, 20)]
   const db = {
     users: [
-      { id: 'u1', favorite_movie_id: 1, top_movie_ids: [1, 2, 3] },
-      { id: 'u2', favorite_movie_id: 2, top_movie_ids: [2, 1, 4] },
-      { id: 'u3', favorite_movie_id: 3, top_movie_ids: [] }
+      { id: 'u1', favorite_movie_id: 1, top_movie_ids: [1, 2, 3], hated_movie_ids: [3] },
+      { id: 'u2', favorite_movie_id: 2, top_movie_ids: [4, 1], hated_movie_ids: [3, 2] },
+      { id: 'u3', favorite_movie_id: 3, top_movie_ids: [], hated_movie_ids: [] }
     ],
     movies,
     user_ratings: [{ user_id: 'u1', movie_id: 3, rating: 'love', movies: movies[2] }],
@@ -37,8 +37,9 @@ function fakeDatabase({ legacy = false } = {}) {
       order() { return builder },
       range(a, b) { range = [a, b]; return builder },
       then(resolve) {
-        if (legacy && table === 'users' && columns.includes('top_movie_ids')) {
-          return resolve({ data: null, error: { code: '42703', message: 'column users.top_movie_ids does not exist' } })
+        if (legacy && table === 'users' && /top_movie_ids|hated_movie_ids/.test(columns)) {
+          const column = columns.includes('hated_movie_ids') ? 'hated_movie_ids' : 'top_movie_ids'
+          return resolve({ data: null, error: { code: '42703', message: `column users.${column} does not exist` } })
         }
         const pick = (row) => (table === 'users' ? Object.fromEntries(columns.split(',').map((c) => c.trim()).map((c) => [c, row[c]])) : { ...row })
         let rows = db[table].filter((row) => tests.every((t) => t(row))).map(pick)
@@ -61,21 +62,25 @@ async function withFake(options, fn) {
   }
 }
 
-test('matching reads each Top Five with its films, and favourites in common lead the score', async () => {
+test('matching reads both picks lists with their films, and shared picks lead the score', async () => {
   await withFake({}, async () => {
     const ratings = await getRatingsForUsers(['u1', 'u2', 'u3'])
     const [one, two, three] = ['u1', 'u2', 'u3'].map((id) => ratings.get(id))
-    assert.deepEqual(one.top, [1, 2, 3])
-    assert.deepEqual(two.top, [2, 1], 'a film that left the catalog drops out')
-    assert.equal(two.favorite, 2)
-    assert.equal(one.titles.get(2), 'Joji (2021)')
-    assert.equal(one.films.get(1).title, 'Paris, Texas', 'Top Five films carry their details (director, franchise)')
-    assert.equal(three.favorite, 3, 'a row from before Top Five counts its favourite as number one')
+    assert.deepEqual(one.top, [1, 2], 'a Top Four from before keeps its first two')
+    assert.deepEqual(one.bottom, [3])
+    assert.deepEqual(two.top, [1], 'a film that left the catalog drops out')
+    assert.deepEqual(two.bottom, [3, 2])
+    assert.equal(two.favorite, 1)
+    assert.equal(one.titles.get(3), 'Interstellar (2014)')
+    assert.equal(one.films.get(1).title, 'Paris, Texas', 'picked films carry their details (director, franchise)')
+    assert.equal(three.favorite, 3, 'a row from before picks counts its favourite as the film loved most')
 
     const both = compareTaste(one, two)
-    assert.equal(both.sharedTopCount, 2)
-    assert.deepEqual(both.sharedTopTitles, ['Paris, Texas (1984)', 'Joji (2021)'])
-    assert.ok(both.score >= 84, `two rare favourites in common: ${both.score}`)
+    assert.deepEqual(both.sharedTopTitles, ['Paris, Texas (1984)'])
+    assert.deepEqual(both.sharedBottomTitles, ['Interstellar (2014)'])
+    assert.equal(both.sharedPickCount, 2)
+    assert.deepEqual(both.pickClashTitles, ['Joji (2021)'], 'u1 loves Joji, u2 can\'t stand it')
+    assert.ok(both.score >= 65, `two shared picks, one clash: ${both.score}`)
     assert.ok(both.score > compareTaste(one, three).score)
   })
 })

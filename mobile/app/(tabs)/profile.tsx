@@ -4,8 +4,8 @@ import { useCallback, useState } from 'react'
 import { Alert, Pressable, RefreshControl, ScrollView, Share, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { TasteStatsCard } from '../../components/TasteStatsCard'
-import { currentTopFilms } from '../../components/TopFivePicker'
-import { TOP_FIVE, TopFiveRow } from '../../components/TopFiveRow'
+import { currentPicks } from '../../components/FilmPicksPicker'
+import { FilmPicksRow, HATED_PICKS, LOVED_PICKS } from '../../components/FilmPicksRow'
 import { Avatar, Button, Card, IconButton, Notice, PersonalityCard, SectionTitle, StatTile, TAB_BAR_SPACE } from '../../components/ui'
 import { apiFetch } from '../../lib/api'
 import { useAuth } from '../../lib/auth'
@@ -49,7 +49,9 @@ export default function YouScreen() {
     }
   }
 
-  const topFilms = currentTopFilms(user)
+  const picks = currentPicks(user)
+  const pickCount = picks.loved.length + picks.hated.length
+  const picksLeft = LOVED_PICKS + HATED_PICKS - pickCount
   const place = [user.country || user.city, user.age ? String(user.age) : '', genderLabel(user.gender)].filter(Boolean).join(' · ')
   const personality = stats?.personality
 
@@ -103,24 +105,28 @@ export default function YouScreen() {
         <StatTile value={user.streak?.best ?? 0} label="Best 🔥" color={colors.orange} />
       </View>
 
-      <SectionTitle title="Your Top Five" action={topFilms.length ? 'Change' : undefined} onAction={() => router.push('/edit-profile')} />
-      {topFilms.length ? (
+      <SectionTitle title="Your picks" action={pickCount ? 'Change' : undefined} onAction={() => router.push('/edit-profile')} />
+      {pickCount ? (
         <Card onPress={() => router.push('/edit-profile')}>
-          <TopFiveRow films={topFilms} />
-          <Text style={type.small}>Shown on your card. Favourites in common count most in every match.</Text>
+          <FilmPicksRow loved={picks.loved} hated={picks.hated} />
+          <Text style={type.small}>Shown on your card. Shared picks count most in every match, loved or hated.</Text>
         </Card>
       ) : (
         <Card onPress={() => router.push('/edit-profile')}>
-          <Text style={type.h3}>🎟️ What&apos;s your Top Five?</Text>
+          <Text style={type.h3}>🎟️ Two you love, two you can&apos;t stand</Text>
           <Text style={type.small}>
-            Your five favourite films say the most about you. People who share them are shown to you first.
+            Pick the two films you love most and the two you can&apos;t stand. People who share them, either way, are shown to you first.
           </Text>
         </Card>
       )}
-      {topFilms.length > 0 && topFilms.length < TOP_FIVE && (
+      {pickCount > 0 && picksLeft > 0 && (
         <Notice
           tone="brand"
-          text={`Add ${TOP_FIVE - topFilms.length} more ${TOP_FIVE - topFilms.length === 1 ? 'film' : 'films'}: each favourite you share with someone lifts your match.`}
+          text={
+            picks.hated.length < HATED_PICKS
+              ? 'Add a film you can’t stand: hating the same film says as much as loving one.'
+              : `Add ${picksLeft === 1 ? 'one more film' : `${picksLeft} more films`} you love: each pick you share with someone lifts your match.`
+          }
           action="Add"
           onAction={() => router.push('/edit-profile')}
         />

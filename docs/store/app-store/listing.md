@@ -24,7 +24,7 @@ TwoTickets is a dating and social discovery app built around a shared love of ci
 From casual moviegoers to serious cinephiles, there's a story waiting for everyone.
 
 • Rate the daily ten: the same 10 films for everyone, every day, and how the crowd voted
-• Your top four: the four films that say the most about you
+• Your picks: two films you love most, two you can't stand. Sharing either counts most in a match
 • Your film personality: Hopeless Romantic? Midnight Thrill-Seeker? Hidden Gem Hunter?
 • Taste compatibility: a match score with anyone, from the films you both rated
 • Film friends and challenge links

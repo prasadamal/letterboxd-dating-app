@@ -26,7 +26,7 @@ From casual moviegoers to serious cinephiles, there's a story waiting for everyo
 
 **What you can do**
 - Rate the daily ten: everyone gets the same 10 films a day, from blockbusters to Malayalam gems and Korean thrillers. Loved it, didn't, or haven't seen it, and see how the crowd voted.
-- Show your top four: the four films that say the most about you.
+- Show your picks: the two films you love most and the two you can't stand. Sharing either counts most in a match.
 - Find your film personality: Hopeless Romantic? Midnight Thrill-Seeker? Hidden Gem Hunter?
 - See your taste compatibility: a match score with anyone, built from the films you both rated.
 - Make film friends: add people by code, compare your taste and challenge anyone with a link.

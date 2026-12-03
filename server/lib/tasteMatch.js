@@ -1,13 +1,14 @@
 // Connection: how alike two people's film taste is, as a percentage with a measure of how sure we are.
 //
-// 1. Top Five (leads everything). Each person picks five favourite films, number one first. Favourites
-//    in common are the strongest sign two people will click, so each one closes a big part of the gap
-//    to 100% (a rare film more than a film everyone loves; the same number one most), and the count sets
-//    a floor: 1 in common → at least 75%, 2 → 84%, 3 → 90%, 4 → 94%, 5 → 97% (a little lower when the
-//    shared films are ones nearly everybody loves). Favourites by the same director or from the same
-//    franchise or studio count partly, so do loving each other's favourites; disliking someone's
-//    favourite pulls the match down. The deck also puts people who share favourites first
-//    (lib/deckRanking.js).
+// 1. Picks (lead everything). Each person picks the two films they love most and the two they can't
+//    stand. Sharing either is the strongest sign two people will click: liking the same things is
+//    common, hating the same things is rarer and says more. Each shared pick closes a big part of the
+//    gap to 100% (a film you both can't stand a little more than one you both love; a rare loved film
+//    more than one everyone loves, a hated film more the more famous it is). The count sets a floor:
+//    1 shared pick → at least 75%, 2 → 85%, 3 → 91%, 4 → 95%. Picks by the same director or from the
+//    same franchise or studio count partly, so does rating the other's picks the same way they did;
+//    one person loving the film the other can't stand pulls the match down hard. The deck also puts
+//    people who share picks first (lib/deckRanking.js).
 // 2. Agreement, weighted by surprise. On each film both answered, the weight of agreeing or disagreeing
 //    is how unlikely that would be between two random film fans (−ln of its chance), using the
 //    community's smoothed odds (lib/films/filmStats.js). Both loving The Godfather barely counts; both
@@ -17,14 +18,14 @@
 //    agreement: 8 and 9 is close, 8 and 3 is not.
 // 4. Exposure. Both having seen a film few people have seen, or both not having seen one most people
 //    have, is a small sign of shared taste; one having seen it and the other not is a small sign against.
-// 5. Taste profile. Each person's likes, dislikes and Top Five become a profile over genre, language,
+// 5. Taste profile. Each person's likes, dislikes and picks become a profile over genre, language,
 //    decade, director, franchise and style. Two people with few films in common still match through it
 //    (Ghibli fan ↔ Shinkai fan). It matters less as real shared films pile up.
 //
 // Channels 2–4 give a Beta posterior that starts at 50% ("strangers"), blended with the profile by how
-// much direct evidence there is; the Top Five then lifts (or lowers) that. Result: score (the
-// percentage people see), low (a cautious estimate), alpha/beta for the dating deck, which samples from
-// that belief to give promising-but-unproven matches a fair chance, and plain-words reasons.
+// much direct evidence there is; the picks then lift (or lower) that. Result: score (the percentage
+// people see), low (a cautious estimate), alpha/beta for the dating deck, which samples from that
+// belief to give promising-but-unproven matches a fair chance, and plain-words reasons.
 import { featureTokens, enrichFilm } from './films/filmFeatures.js'
 import { filmOdds } from './films/filmStats.js'
 
@@ -36,20 +37,29 @@ const CAP = 3 // and at most this much
 const EXPOSURE = 0.15 // the "haven't seen" channel is weak
 const PROFILE_HALF = 6 // direct evidence at which the profile channel has half its say
 const MIN_PROFILE_FILMS = 3
-const TOP_FAVOURITE_WEIGHT = 1.5 // a Top Five film counts this much in the taste profile (a like counts ~1)
+const PICK_WEIGHT = 1.5 // a picked film counts this much in the taste profile (a like counts ~1)
 
-// Top Five. Each value is the share of the remaining gap to 100% that one link closes.
-export const TOP_MAX = 5
+// Picks: up to two loved (the one loved most first) and up to two hated.
+export const LOVED_MAX = 2
+export const HATED_MAX = 2
+// Each value is the share of the remaining gap to 100% that one link closes.
 const CLOSE = {
-  shared: 0.4, // a favourite in common (× how rare it is, 0.75–1)
-  sameNumberOne: 0.5, // the same number one
-  director: 0.15, // favourites by the same director (once per director)
-  family: 0.12, // favourites from the same franchise or studio (once per family)
-  loved: 0.1, // one loved a film from the other's Top Five
-  disliked: 0.12 // one disliked a film from the other's Top Five (pulls the score down instead)
+  sharedLove: 0.4, // a film you both love most (× how rare it is, 0.75–1)
+  sameNumberOne: 0.5, // the same film loved most
+  sharedHate: 0.45, // a film you both can't stand (× how famous it is, 0.8–1)
+  director: 0.15, // loved picks by the same director (once per director)
+  family: 0.12, // loved picks from the same franchise or studio (once per family)
+  hateDirector: 0.12, // hated picks by the same director
+  hateFamily: 0.1, // hated picks from the same franchise or studio
+  loved: 0.1, // one loved (in the daily ten or diary) a film the other loves most
+  alsoHated: 0.1, // one disliked a film the other can't stand
+  // These pull the score down instead (share of the score taken away):
+  disliked: 0.12, // one disliked a film the other loves most
+  lovedTheirHate: 0.08, // one loved a film the other can't stand
+  clash: 0.2 // one person's loved pick is the other's hated pick
 }
-// The least a match can show with this many favourites in common (index = how many).
-export const SHARED_FLOOR = [0, 0.75, 0.84, 0.9, 0.94, 0.97]
+// The least a match can show with this many shared picks (index = how many, loved and hated together).
+export const SHARED_FLOOR = [0, 0.75, 0.85, 0.91, 0.95]
 
 const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x))
 const surprise = (p) => clamp(BASE - Math.log(clamp(p, 1e-3, 1)), BASE, CAP)
@@ -62,11 +72,18 @@ export function rarityWeight(popularity) {
   return 1 + (POPULARITY_MOST - clamped) / (POPULARITY_MOST - POPULARITY_LEAST)
 }
 
-// How much a shared favourite says: 1 for a film few people love that much, down to 0.75 for one
+// How much a shared loved pick says: 1 for a film few people love that much, down to 0.75 for one
 // nearly everybody does (popularity 90+).
-function shareWeight(popularity) {
+function loveShareWeight(popularity) {
   if (!Number.isFinite(popularity)) return 0.9
   return 1 - 0.25 * clamp((popularity - 60) / 30, 0, 1)
+}
+
+// How much a shared hated pick says: both can't stand a film most people love (a famous one) says the
+// most (1); a film few people know says a little less (0.8).
+function hateShareWeight(popularity) {
+  if (!Number.isFinite(popularity)) return 0.9
+  return 0.8 + 0.2 * clamp((popularity - 50) / 40, 0, 1)
 }
 
 const stateOf = (p, id) => (p.love?.has(id) ? 'love' : p.hate?.has(id) ? 'hate' : p.skip?.has(id) ? 'skip' : null)
@@ -75,10 +92,17 @@ function filmInfo(a, b, id) {
   return a.films?.get(id) || b.films?.get(id) || { id, popularity: a.popularity?.get(id) ?? b.popularity?.get(id) }
 }
 
-/** A person's Top Five ids, number one first. People from before Top Five only have a favourite. */
+/** The films a person loves most, the one loved most first. People from before picks only have a favourite. */
 export function topOf(person) {
   const ids = Array.isArray(person?.top) && person.top.length ? person.top : person?.favorite != null ? [person.favorite] : []
-  return [...new Set(ids)].slice(0, TOP_MAX)
+  return [...new Set(ids)].slice(0, LOVED_MAX)
+}
+
+/** The films a person can't stand (never one of their loved picks). */
+export function bottomOf(person) {
+  const loved = new Set(topOf(person))
+  const ids = Array.isArray(person?.bottom) ? person.bottom : []
+  return [...new Set(ids)].filter((id) => !loved.has(id)).slice(0, HATED_MAX)
 }
 
 // Per-person taste profile over film features; cached on the person object.
@@ -102,11 +126,13 @@ function profileOf(person, oddsOf) {
       add(info, sign * (sign > 0 ? 0.5 + (1 - o.pLove) : 0.5 + o.pLove))
     }
   }
-  // The Top Five sharpens the profile. It doesn't make one on its own: five films are too few to judge
-  // style by (the simulation in scripts/evaluateMatching.js is clearly worse that way).
-  for (const id of topOf(person)) {
-    const info = person.films?.get(id)
-    if (info?.title) add(info, TOP_FAVOURITE_WEIGHT)
+  // Picks sharpen the profile. They don't make one on their own: four films are too few to judge style
+  // by (the simulation in scripts/evaluateMatching.js is clearly worse that way).
+  for (const [ids, sign] of [[topOf(person), 1], [bottomOf(person), -1]]) {
+    for (const id of ids) {
+      const info = person.films?.get(id)
+      if (info?.title) add(info, sign * PICK_WEIGHT)
+    }
   }
   const norm = Math.sqrt([...vector.values()].reduce((s, v) => s + v * v, 0))
   const profile = { vector, norm, films }
@@ -150,15 +176,20 @@ function profileSimilarity(pa, pb) {
   return { cos: clamp(cos, -1, 1), reasons }
 }
 
-// What links two Top Fives: favourites in common, the same director or franchise/studio, and how each
-// rated the other's favourites. `a` is the viewer.
-function topLinks(a, b, filmOf) {
+// What links two people's picks: films both love most or both can't stand, picks by the same director
+// or from the same franchise/studio, a film one loves that the other can't stand, and how each rated
+// the other's picks in the daily ten or diary. `a` is the viewer.
+function pickLinks(a, b, filmOf) {
   const topA = topOf(a)
   const topB = topOf(b)
-  const inB = new Set(topB)
-  const shared = topA.filter((id) => inB.has(id))
-  const sharedSet = new Set(shared)
+  const bottomA = bottomOf(a)
+  const bottomB = bottomOf(b)
+  const sharedLoved = topA.filter((id) => topB.includes(id))
+  const sharedHated = bottomA.filter((id) => bottomB.includes(id))
   const sameNumberOne = topA.length > 0 && topA[0] === topB[0]
+  // One's loved pick is the other's hated pick (viewer's loved first).
+  const clashes = [...topA.filter((id) => bottomB.includes(id)), ...bottomA.filter((id) => topB.includes(id))]
+  const picked = new Set([...sharedLoved, ...sharedHated, ...clashes])
 
   const featuresOf = (id) => {
     const info = filmOf(id)
@@ -166,23 +197,46 @@ function topLinks(a, b, filmOf) {
     const f = info.primaryGenre ? info : enrichFilm(info)
     return { director: f.director || null, family: f.family || null }
   }
-  const directors = []
-  const families = []
-  const restA = topA.filter((id) => !sharedSet.has(id)).map(featuresOf)
-  const restB = topB.filter((id) => !sharedSet.has(id)).map(featuresOf)
-  for (const fa of restA) {
-    for (const fb of restB) {
-      if (fa.director && fa.director === fb.director && !directors.includes(fa.director)) directors.push(fa.director)
-      if (fa.family && fa.family === fb.family && !families.includes(fa.family)) families.push(fa.family)
+  const sameMakers = (listA, listB) => {
+    const directors = []
+    const families = []
+    const restA = listA.filter((id) => !picked.has(id)).map(featuresOf)
+    const restB = listB.filter((id) => !picked.has(id)).map(featuresOf)
+    for (const fa of restA) {
+      for (const fb of restB) {
+        if (fa.director && fa.director === fb.director && !directors.includes(fa.director)) directors.push(fa.director)
+        if (fa.family && fa.family === fb.family && !families.includes(fa.family)) families.push(fa.family)
+      }
     }
+    return { directors, families }
   }
+  const loves = sameMakers(topA, topB)
+  const hates = sameMakers(bottomA, bottomB)
 
-  // Favourites the other person rated (only ones not already in both Top Fives).
-  const theyLoved = topA.filter((id) => !sharedSet.has(id) && b.love?.has(id))
-  const theyDisliked = topA.filter((id) => !sharedSet.has(id) && b.hate?.has(id))
-  const youLoved = topB.filter((id) => !sharedSet.has(id) && a.love?.has(id))
-  const youDisliked = topB.filter((id) => !sharedSet.has(id) && a.hate?.has(id))
-  return { topA, topB, shared, sameNumberOne, directors, families, theyLoved, theyDisliked, youLoved, youDisliked }
+  // How each rated the other's picks (only picks not already linked above).
+  const rest = (ids) => ids.filter((id) => !picked.has(id))
+  return {
+    topA,
+    topB,
+    bottomA,
+    bottomB,
+    sharedLoved,
+    sharedHated,
+    sameNumberOne,
+    clashes,
+    directors: loves.directors,
+    families: loves.families,
+    hateDirectors: hates.directors,
+    hateFamilies: hates.families,
+    theyLoved: rest(topA).filter((id) => b.love?.has(id)),
+    theyDisliked: rest(topA).filter((id) => b.hate?.has(id)),
+    youLoved: rest(topB).filter((id) => a.love?.has(id)),
+    youDisliked: rest(topB).filter((id) => a.hate?.has(id)),
+    theyAlsoHated: rest(bottomA).filter((id) => b.hate?.has(id)),
+    theyLovedYourHate: rest(bottomA).filter((id) => b.love?.has(id)),
+    youAlsoHated: rest(bottomB).filter((id) => a.hate?.has(id)),
+    youLovedTheirHate: rest(bottomB).filter((id) => a.love?.has(id))
+  }
 }
 
 // "Why you match", most telling first. Only good news: this is shown on cards and comparisons.
@@ -190,24 +244,27 @@ function buildReasons({ links, titleOf, sharedCount, conflicts, profile }) {
   const reasons = []
   const names = (ids) => ids.map((id) => shortTitle(titleOf(id)))
   const list = (items) => (items.length <= 1 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`)
+  const article = (word) => (/^[AEIOU]/i.test(word) ? 'an' : 'a')
   if (links) {
-    const shared = names(links.shared)
-    if (shared.length === TOP_MAX) reasons.push('Your Top Fives are the same five films')
-    else {
-      if (links.sameNumberOne) reasons.push(`Same number one: ${shared[0]}`)
-      const others = links.sameNumberOne ? shared.slice(1) : shared
-      const too = links.sameNumberOne ? ' too' : ''
-      if (others.length === 1) reasons.push(`${others[0]} is in both your Top Fives${too}`)
-      if (others.length === 2) reasons.push(`${others[0]} and ${others[1]} are in both your Top Fives${too}`)
-      if (others.length > 2) reasons.push(`${others.length} ${links.sameNumberOne ? 'more ' : ''}favourites in common: ${others.join(' · ')}`)
-    }
-    if (links.directors.length === 1) reasons.push(`Your Top Fives share a director: ${links.directors[0]}`)
-    if (links.directors.length > 1) reasons.push(`Your Top Fives share directors: ${list(links.directors.slice(0, 2))}`)
+    const loved = names(links.sharedLoved)
+    const hated = names(links.sharedHated)
+    const all = loved.length === LOVED_MAX && hated.length === HATED_MAX
+    if (all) reasons.push('Same two films you love most, and the same two you can’t stand')
+    // Hated first: the user-facing story is "you both can't stand it", the rarer bond.
+    if (!all && hated.length === 2) reasons.push(`You both can’t stand ${hated[0]} or ${hated[1]}`)
+    if (!all && hated.length === 1) reasons.push(`You both can’t stand ${hated[0]}`)
+    if (!all && loved.length === 2) reasons.push(`The same two films you love most: ${loved[0]} and ${loved[1]}`)
+    if (!all && loved.length === 1) reasons.push(links.sameNumberOne ? `You both love ${loved[0]} most` : `You both love ${loved[0]}, one of your top two`)
+    if (links.directors.length) reasons.push(`The films you love share a director: ${list(links.directors.slice(0, 2))}`)
+    if (links.hateDirectors.length) reasons.push(`You both can’t stand a ${list(links.hateDirectors.slice(0, 2))} film`)
     const families = links.families.slice(0, 2).map((name) => name.replace(/^The /, ''))
-    if (families.length === 1) reasons.push(`Both Top Fives have ${/^[AEIOU]/i.test(families[0]) ? 'an' : 'a'} ${families[0]} film`)
-    if (families.length > 1) reasons.push(`Both Top Fives have ${list(families)} films`)
-    if (links.theyLoved.length) reasons.push(`They loved ${names(links.theyLoved)[0]}, from your Top Five`)
-    if (links.youLoved.length) reasons.push(`You loved ${names(links.youLoved)[0]}, from their Top Five`)
+    if (families.length) reasons.push(`You both love ${families.length === 1 ? `${article(families[0])} ${families[0]}` : list(families)} film${families.length > 1 ? 's' : ''}`)
+    const hateFamilies = links.hateFamilies.slice(0, 2).map((name) => name.replace(/^The /, ''))
+    if (hateFamilies.length) reasons.push(`Neither of you can stand ${hateFamilies.length === 1 ? `${article(hateFamilies[0])} ${hateFamilies[0]}` : list(hateFamilies)} film${hateFamilies.length > 1 ? 's' : ''}`)
+    if (links.theyAlsoHated.length) reasons.push(`They didn’t like ${names(links.theyAlsoHated)[0]} either`)
+    if (links.youAlsoHated.length) reasons.push(`You didn’t like ${names(links.youAlsoHated)[0]} either, one they can’t stand`)
+    if (links.theyLoved.length) reasons.push(`They loved ${names(links.theyLoved)[0]}, one of your top two`)
+    if (links.youLoved.length) reasons.push(`You loved ${names(links.youLoved)[0]}, one of their top two`)
   }
   const rated = sharedCount + conflicts
   if (rated >= 5 && sharedCount / rated >= 0.6) reasons.push(`You agree on ${sharedCount} of the ${rated} films you've both rated`)
@@ -217,8 +274,8 @@ function buildReasons({ links, titleOf, sharedCount, conflicts, profile }) {
 
 /**
  * Compare two people.
- * Each person: { love: Set, hate: Set, skip?: Set, stars?: Map<id, 1..10>, top?: id[] (Top Five, number
- *                one first), favorite?: id, titles?: Map<id,label>, popularity?: Map<id,number>,
+ * Each person: { love: Set, hate: Set, skip?: Set, stars?: Map<id, 1..10>, top?: id[] (two films loved
+ *                most, first = loved most), bottom?: id[] (two films they can't stand), favorite?: id, titles?: Map<id,label>, popularity?: Map<id,number>,
  *                films?: Map<id, catalog row> }
  * ctx.odds: Map<id, {pSeen, pLove}> from the community; without it, catalog priors are used.
  */
@@ -227,7 +284,8 @@ export function compareTaste(a, b, ctx = {}) {
     score: 50, low: 50, alpha: PRIOR, beta: PRIOR, evidence: 0, confidence: 'none',
     sharedLove: 0, sharedHate: 0, conflicts: 0, sharedCount: 0, sharedUnseen: [],
     sharedLovedTitles: [], sharedHatedTitles: [], favorite: null, reasons: [],
-    sharedTopIds: [], sharedTopTitles: [], sharedTopCount: 0, topLinkCount: 0
+    sharedTopIds: [], sharedTopTitles: [], sharedTopCount: 0, sharedBottomIds: [], sharedBottomTitles: [],
+    sharedBottomCount: 0, sharedPickCount: 0, pickClashTitles: [], topLinkCount: 0
   }
   if (!a || !b) return empty
 
@@ -282,7 +340,7 @@ export function compareTaste(a, b, ctx = {}) {
   let favorite = null
   if (theirTop.length) {
     const id = theirTop[0]
-    // 'same' when it is anywhere in your Top Five (older apps say "Same as yours!").
+    // 'same' when it is one of the films you love most too (older apps say "Same as yours!").
     const relation = myTop.includes(id) ? 'same' : a.love?.has(id) ? 'you_liked' : a.hate?.has(id) ? 'you_disliked' : 'not_rated'
     favorite = { title: titleOf(id), relation }
   }
@@ -293,31 +351,44 @@ export function compareTaste(a, b, ctx = {}) {
   const lambda = evidence / (evidence + PROFILE_HALF)
   let mean = profile ? lambda * direct + (1 - lambda) * (0.5 + 0.35 * profile.cos) : direct
 
-  // Top Five: each link closes part of the gap to 100%; a dislike of someone's favourite opens it.
-  const links = myTop.length || theirTop.length ? topLinks(a, b, (id) => filmInfo(a, b, id)) : null
+  // Picks: each shared one closes part of the gap to 100%; a clash or a dislike of someone's pick opens it.
+  const links = myTop.length || theirTop.length || bottomOf(a).length || bottomOf(b).length ? pickLinks(a, b, (id) => filmInfo(a, b, id)) : null
   let topEvidence = 0
-  let sharedShare = 0
   if (links) {
     let gap = 1 - mean
-    links.shared.forEach((id, index) => {
-      const share = shareWeight(filmInfo(a, b, id).popularity)
-      sharedShare += share
-      const close = (links.sameNumberOne && index === 0 ? CLOSE.sameNumberOne : CLOSE.shared) * share
-      gap *= 1 - close
+    let shareSum = 0
+    links.sharedLoved.forEach((id, index) => {
+      const share = loveShareWeight(filmInfo(a, b, id).popularity)
+      shareSum += share
+      gap *= 1 - (links.sameNumberOne && index === 0 ? CLOSE.sameNumberOne : CLOSE.sharedLove) * share
     })
+    for (const id of links.sharedHated) {
+      const share = hateShareWeight(filmInfo(a, b, id).popularity)
+      shareSum += share
+      gap *= 1 - CLOSE.sharedHate * share
+    }
     gap *= (1 - CLOSE.director) ** links.directors.length
     gap *= (1 - CLOSE.family) ** links.families.length
+    gap *= (1 - CLOSE.hateDirector) ** links.hateDirectors.length
+    gap *= (1 - CLOSE.hateFamily) ** links.hateFamilies.length
     gap *= (1 - CLOSE.loved) ** (links.theyLoved.length + links.youLoved.length)
+    gap *= (1 - CLOSE.alsoHated) ** (links.theyAlsoHated.length + links.youAlsoHated.length)
     mean = 1 - gap
     mean *= (1 - CLOSE.disliked) ** (links.theyDisliked.length + links.youDisliked.length)
-    const k = links.shared.length
+    mean *= (1 - CLOSE.lovedTheirHate) ** (links.theyLovedYourHate.length + links.youLovedTheirHate.length)
+    mean *= (1 - CLOSE.clash) ** links.clashes.length
+    const k = links.sharedLoved.length + links.sharedHated.length
     if (k) {
-      // Favourites in common lead: the count sets a floor, a little lower for films nearly everyone loves.
-      const floor = 0.5 + (SHARED_FLOOR[Math.min(k, TOP_MAX)] - 0.5) * (sharedShare / k)
-      mean = Math.max(mean, floor)
+      // Shared picks lead: the count sets a floor, a little lower for less telling films, and lower
+      // again for each clash.
+      const floor = 0.5 + (SHARED_FLOOR[Math.min(k, SHARED_FLOOR.length - 1)] - 0.5) * (shareSum / k)
+      mean = Math.max(mean, floor * (1 - CLOSE.clash) ** links.clashes.length)
     }
+    const crossRated =
+      links.theyLoved.length + links.youLoved.length + links.theyDisliked.length + links.youDisliked.length +
+      links.theyAlsoHated.length + links.youAlsoHated.length + links.theyLovedYourHate.length + links.youLovedTheirHate.length
     topEvidence =
-      3 * k + links.directors.length + links.families.length + 0.5 * (links.theyLoved.length + links.youLoved.length + links.theyDisliked.length + links.youDisliked.length)
+      3 * k + 2 * links.clashes.length + links.directors.length + links.families.length + links.hateDirectors.length + links.hateFamilies.length + 0.5 * crossRated
   }
 
   // One belief to rank and explore with: mean as above, strength from all the evidence.
@@ -346,20 +417,29 @@ export function compareTaste(a, b, ctx = {}) {
     sharedLovedTitles: sharedLoved.sort(byRarity).map(titleOf),
     sharedHatedTitles: sharedHated.sort(byRarity).map(titleOf),
     favorite,
-    // Favourites in common (in the viewer's order) and the other Top Five links, for cards and the deck.
-    sharedTopIds: links?.shared || [],
-    sharedTopTitles: (links?.shared || []).map(titleOf),
-    sharedTopCount: links?.shared.length || 0,
-    topLinkCount: links ? links.directors.length + links.families.length + links.theyLoved.length + links.youLoved.length : 0,
+    // Shared picks (in the viewer's order) and the other links, for cards and the deck.
+    sharedTopIds: links?.sharedLoved || [],
+    sharedTopTitles: (links?.sharedLoved || []).map(titleOf),
+    sharedTopCount: links?.sharedLoved.length || 0,
+    sharedBottomIds: links?.sharedHated || [],
+    sharedBottomTitles: (links?.sharedHated || []).map(titleOf),
+    sharedBottomCount: links?.sharedHated.length || 0,
+    sharedPickCount: links ? links.sharedLoved.length + links.sharedHated.length : 0,
+    // One loves it, the other can't stand it: not a reason to match, but something to argue about.
+    pickClashTitles: (links?.clashes || []).map(titleOf),
+    topLinkCount: links
+      ? links.directors.length + links.families.length + links.hateDirectors.length + links.hateFamilies.length +
+        links.theyLoved.length + links.youLoved.length + links.theyAlsoHated.length + links.youAlsoHated.length
+      : 0,
     reasons: buildReasons({ links, titleOf, sharedCount, conflicts, profile })
   }
 }
 
-// Lists of people (friends, likes): match % first, then favourites in common, then evidence.
+// Lists of people (friends, likes): match % first, then shared picks, then evidence.
 export function rankByTaste(a, b) {
   return (
     b.score - a.score ||
-    (b.sharedTopCount || 0) - (a.sharedTopCount || 0) ||
+    (b.sharedPickCount ?? b.sharedTopCount ?? 0) - (a.sharedPickCount ?? a.sharedTopCount ?? 0) ||
     (b.evidence || 0) - (a.evidence || 0) ||
     (b.sharedCount || 0) - (a.sharedCount || 0)
   )

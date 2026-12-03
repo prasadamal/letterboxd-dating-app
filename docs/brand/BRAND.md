@@ -181,7 +181,7 @@ Marketing must match what the app does on the day it ships:
 | Match through films, taste compatibility | ✅ Daily ten, film personality, taste-match score, film friends, challenge links |
 | Watchlists, ratings, film diary | ✅ |
 | Dating | ⚠️ Built, but opens per country only after 50 men + 50 women join (no country open yet) |
-| "Your favourite four" / "What's your top four?" | ✅ Top four on every profile, dating card, comparison and taste card (from app 1.3.0) |
+| "Your favourite four" / "What's your top four?" | ✅ Now "your picks": two films you love most and two you can't stand, on every profile, dating card, comparison and taste card (Top Four from app 1.3.0; picks from Dec 2026) |
 | Shared watchlists, "turn your watchlist into a date" | ✅ Films on both watchlists show when you compare with a friend or match; a match gets "Plan a movie night" (a ready-to-send chat message) |
 
 Concept mockups (ratings, follower counts, QR codes, app screens, store badges) are illustrative and must not be

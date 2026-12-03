@@ -1,7 +1,7 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { ActivityIndicator, ScrollView, Share, StyleSheet, Text, View } from 'react-native'
-import { TopFiveRow } from '../../components/TopFiveRow'
+import { FilmPicksRow } from '../../components/FilmPicksRow'
 import { WhyYouMatch } from '../../components/WhyYouMatch'
 import { Avatar, Button, Card, FavouritesChip, PersonalityBadge, SectionTitle, Tag } from '../../components/ui'
 import { apiFetch } from '../../lib/api'
@@ -10,7 +10,7 @@ import { colors, fonts, radii, type } from '../../lib/theme'
 import type { TasteComparison } from '../../lib/types'
 
 const RELATION = {
-  same: { text: 'In your Top Five too!', tone: 'lime' as const },
+  same: { text: 'You love it most too!', tone: 'lime' as const },
   you_liked: { text: 'You liked it too', tone: 'green' as const },
   you_disliked: { text: "You didn't like it", tone: 'red' as const },
   not_rated: { text: "You haven't rated it", tone: 'neutral' as const }
@@ -19,8 +19,8 @@ const RELATION = {
 // The invite for a film you both want to see.
 const movieNight = (title: string) => `We both have ${title.replace(/\s*\(\d{4}\)$/, '')} on our watchlists. Movie night? 🎟️🎟️`
 
-function verdict(score: number, sharedTop: number) {
-  if (sharedTop >= 3 || score >= 85) return 'Film soulmates 🎬'
+function verdict(score: number, sharedPicks: number) {
+  if (sharedPicks >= 3 || score >= 85) return 'Film soulmates 🎬'
   if (score >= 70) return 'Seriously compatible'
   if (score >= 55) return 'Good overlap'
   if (score >= 45) return 'Still figuring it out'
@@ -42,7 +42,10 @@ export default function CompareScreen() {
   }, [userId])
 
   const title = data?.person.name || name || 'Compare'
-  const sharedTop = data?.sharedTopIds || []
+  const sharedPicks = [...(data?.sharedTopIds || []), ...(data?.sharedBottomIds || [])]
+  const hasPicks = (list?: unknown[]) => Boolean(list?.length)
+  const theyPicked = hasPicks(data?.theirTopFilms) || hasPicks(data?.theirHatedFilms)
+  const iPicked = hasPicks(data?.myTopFilms) || hasPicks(data?.myHatedFilms)
   const samePersonality = data?.person.personality && data.myPersonality && data.person.personality.key === data.myPersonality.key
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
@@ -59,8 +62,8 @@ export default function CompareScreen() {
               </View>
             </View>
             <Text style={styles.score}>{data.score}%</Text>
-            <Text style={type.h3}>{verdict(data.score, sharedTop.length)}</Text>
-            <FavouritesChip count={sharedTop.length} />
+            <Text style={type.h3}>{verdict(data.score, sharedPicks.length)}</Text>
+            <FavouritesChip count={sharedPicks.length} />
             <Text style={type.small}>
               {data.sharedCount} {data.sharedCount === 1 ? 'film' : 'films'} rated alike{data.conflicts ? ` · ${data.conflicts} you disagree on` : ''}
             </Text>
@@ -68,19 +71,31 @@ export default function CompareScreen() {
 
           <WhyYouMatch reasons={data.reasons || []} surface={colors.bg} />
 
-          {!!(data.theirTopFilms?.length || data.myTopFilms?.length) && (
+          {(theyPicked || iPicked) && (
             <Card>
               <SectionTitle
-                title="Top Fives"
-                subtitle={sharedTop.length ? 'Films in both are ringed. They count most in your match.' : 'Favourites in common count most in a match.'}
+                title="Picks"
+                subtitle={sharedPicks.length ? 'Shared picks are ringed. They count most in your match.' : 'A film you both love, or both can’t stand, counts most in a match.'}
               />
               <Text style={styles.favWho}>{data.person.name}</Text>
-              {data.theirTopFilms?.length ? <TopFiveRow films={data.theirTopFilms} size="sm" highlightIds={sharedTop} /> : <Text style={type.small}>Not chosen yet</Text>}
-              <Text style={styles.favWho}>You</Text>
-              {data.myTopFilms?.length ? (
-                <TopFiveRow films={data.myTopFilms} size="sm" highlightIds={sharedTop} />
+              {theyPicked ? (
+                <FilmPicksRow loved={data.theirTopFilms || []} hated={data.theirHatedFilms || []} size="sm" highlightIds={sharedPicks} />
               ) : (
-                <Button title="Pick your Top Five" icon="ticket" variant="secondary" size="sm" onPress={() => router.push('/edit-profile')} />
+                <Text style={type.small}>Not picked yet</Text>
+              )}
+              <Text style={styles.favWho}>You</Text>
+              {iPicked ? (
+                <FilmPicksRow loved={data.myTopFilms || []} hated={data.myHatedFilms || []} size="sm" highlightIds={sharedPicks} />
+              ) : (
+                <Button title="Pick your films" icon="ticket" variant="secondary" size="sm" onPress={() => router.push('/edit-profile')} />
+              )}
+              {!!data.pickClashes?.length && (
+                <View style={styles.clash}>
+                  <Text style={styles.clashLabel}>SOMETHING TO ARGUE ABOUT</Text>
+                  <Text style={styles.clashText}>
+                    {data.pickClashes.map((t) => t.replace(/\s*\(\d{4}\)$/, '')).join(' and ')}: one of you loves {data.pickClashes.length > 1 ? 'them' : 'it'}, the other can’t stand {data.pickClashes.length > 1 ? 'them' : 'it'}.
+                  </Text>
+                </View>
               )}
             </Card>
           )}
@@ -103,8 +118,8 @@ export default function CompareScreen() {
             </Card>
           )}
 
-          {/* Older profiles with only an all-time favourite and no Top Five. */}
-          {!data.theirTopFilms?.length && !data.myTopFilms?.length && (
+          {/* Older profiles with only an all-time favourite and no picks. */}
+          {!theyPicked && !iPicked && (
             <Card>
               <Text style={type.label}>All-time favourites</Text>
               <View style={{ gap: 6 }}>
@@ -222,6 +237,9 @@ const styles = StyleSheet.create({
   personality: { flex: 1, gap: 6 },
   favLine: { color: colors.text, fontSize: 15, lineHeight: 21 },
   favWho: { color: colors.muted },
+  clash: { gap: 4, paddingTop: 12, borderTopWidth: 1, borderTopColor: colors.border },
+  clashLabel: { fontFamily: fonts.semi, color: colors.violet, fontSize: 11, letterSpacing: 1.3 },
+  clashText: { color: colors.soft, fontSize: 14, lineHeight: 20 },
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   card: { borderRadius: radii.lg }
 })

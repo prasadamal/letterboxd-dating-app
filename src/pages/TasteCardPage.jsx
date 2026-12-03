@@ -91,22 +91,34 @@ export default function TasteCardPage({ signedIn }) {
               )}
             </section>
 
-            {card.topFilms?.length > 1 && (
+            {(card.topFilms?.length > 1 || card.hatedFilms?.length > 0) && (
               <section className="panel">
-                <p className="panel-label">{card.name}&apos;s top four</p>
-                <ol className="top-four">
-                  {card.topFilms.map((film, index) => (
-                    <li key={film.id}>
-                      <span className="top-four-rank" aria-hidden="true">{index + 1}</span>
-                      <Poster film={film} width={104} />
-                      <span className="top-four-title">{film.title}</span>
-                    </li>
-                  ))}
-                </ol>
+                <p className="panel-label">{card.name}&apos;s picks</p>
+                <div className="film-picks">
+                  {[
+                    ['Loves most', 'loved', '♥', card.topFilms || []],
+                    ['Can’t stand', 'hated', '👎', card.hatedFilms || []]
+                  ].map(([label, kind, mark, films]) =>
+                    films.length ? (
+                      <div key={kind} className={`film-picks-group film-picks-${kind}`}>
+                        <p className="film-picks-label">{label}</p>
+                        <ol className="top-four">
+                          {films.map((film) => (
+                            <li key={film.id}>
+                              <span className="top-four-rank" aria-hidden="true">{mark}</span>
+                              <Poster film={film} width={104} />
+                              <span className="top-four-title">{film.title}</span>
+                            </li>
+                          ))}
+                        </ol>
+                      </div>
+                    ) : null
+                  )}
+                </div>
               </section>
             )}
 
-            {card.favoriteFilm && !(card.topFilms?.length > 1) && (
+            {card.favoriteFilm && !(card.topFilms?.length > 1 || card.hatedFilms?.length > 0) && (
               <section className="panel favorite-row">
                 <Poster film={card.favoriteFilm} width={92} />
                 <div>

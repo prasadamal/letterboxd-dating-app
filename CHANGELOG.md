@@ -2,6 +2,18 @@
 
 ## Unreleased — TwoTickets rebrand (1 Dec 2026)
 
+- **Picks: two films you love most, two you can't stand** (replaces Top Four). Sharing a film you both can't stand
+  counts as much as sharing one you love (a little more for a famous film), and every shared pick sets a floor on the
+  match: 1 → 75%, 2 → 85%, 3 → 91%, 4 → 95%. One person loving a film the other can't stand pulls the match down and
+  shows on the comparison as "Something to argue about". The deck scores and shows people who share your picks first.
+  Simulation (360 fans, `server/scripts/evaluateMatching.js`): adding the two hated picks lifts top-5 accuracy from 70%
+  to 77% after 3 days and 79% to 85% after 14 days, against two loved picks alone. New `PUT /users/film-picks`; the old
+  Top Four calls still work (the first two films stay as loved picks). Needs migration
+  `20261203150000_film_picks_love_hate.sql`; until then loved picks save and hated ones ask to wait for the update.
+- **Search also finds films by director, actor, language or genre** ("Nolan", "Fahadh", "mal", "horror"), alongside
+  every name a film has; Wikidata is asked only when a search names no person, language or genre.
+- **Floating tab bar** (the Ariyoo family's pill bar, in TwoTickets colours) and a ticket-stub "Why you match" card.
+
 - **Catalog 543 → 887 films**: the films most of the audience has seen. 44 global favourites (Star Wars, Harry Potter,
   The Incredibles...) and 300 Indian films: Hindi, Malayalam, Tamil, Telugu, Kannada, Bengali, Marathi, Punjabi,
   Gujarati and Assamese. Every title and year was checked against Wikidata; titles where Wikidata's best match was a

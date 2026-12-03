@@ -4,7 +4,7 @@ import { useRouter } from 'expo-router'
 import { useState } from 'react'
 import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { TopFivePicker } from '../components/TopFivePicker'
+import { FilmPicksPicker } from '../components/FilmPicksPicker'
 import { PromptsEditor } from '../components/PromptsEditor'
 import { Avatar, Button, SectionTitle } from '../components/ui'
 import { apiFetch } from '../lib/api'
@@ -90,8 +90,8 @@ function EditProfileForm() {
         <TextInput style={styles.input} value={country} onChangeText={setCountry} placeholder="Country" placeholderTextColor={colors.faint} maxLength={80} />
         <TextInput style={[styles.input, styles.multiline]} value={bio} onChangeText={setBio} placeholder="One line about you and films" placeholderTextColor={colors.faint} multiline maxLength={280} />
 
-        <SectionTitle title="Your Top Five" />
-        <TopFivePicker user={user} onSaved={refreshUser} />
+        <SectionTitle title="Your picks" subtitle="Two films you love most, two you can’t stand" />
+        <FilmPicksPicker user={user} onSaved={refreshUser} />
 
         <SectionTitle title="Film prompts" />
         <PromptsEditor prompts={prompts} onChange={setPrompts} />

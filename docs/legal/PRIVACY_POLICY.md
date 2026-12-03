@@ -17,7 +17,7 @@ TwoTickets is an app from Ariyoo, made and run by **Amal Prasad**, India (â€œweâ
 
 ## What other members see
 
-Other members see your name, age, country, bio, photo, your top four favourite films, and the films you liked or disliked. Film friends and matches also see which films are on **both** your watchlists (never the rest of your watchlist). They **never** see your email address.
+Other members see your name, age, country, bio, photo, the two films you love most and the two you can't stand (your picks), and the films you liked or disliked. Film friends and matches also see which films are on **both** your watchlists (never the rest of your watchlist). They **never** see your email address.
 
 We do **not** sell personal data.
 

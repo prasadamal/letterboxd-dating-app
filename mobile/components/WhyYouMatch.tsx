@@ -15,15 +15,17 @@ type Props = {
 
 // Which icon goes with a reason the server wrote (server/lib/tasteMatch.js buildReasons).
 export function reasonIcon(reason: string): IconName {
+  if (/^Same two films you love most, and/.test(reason)) return 'ticket'
+  if (/can.t stand|can stand|didn.t like .* either/i.test(reason)) return 'thumbs-down'
   if (/director/i.test(reason)) return 'videocam'
-  if (/^Both Top Fives have/.test(reason)) return 'albums'
+  if (/ film$|films$/.test(reason) && /^You both love an? /.test(reason)) return 'albums'
+  if (/^Same two films|love most|one of (your|their) top two|both love/i.test(reason)) return 'heart'
   if (/ loved /i.test(reason)) return 'heart'
-  if (/Top Five|number one|favourites in common/i.test(reason)) return 'ticket'
   if (/agree on/i.test(reason)) return 'checkmark-done'
   return 'sparkles'
 }
 
-// "Why you match": the reasons behind a match %, Top Five first, on a ticket stub (TwoTickets' own shape).
+// "Why you match": the reasons behind a match %, shared picks first, on a ticket stub (TwoTickets' own shape).
 export function WhyYouMatch({ reasons, max = 5, bare = false, surface = colors.card }: Props) {
   const shown = reasons.slice(0, max)
   if (!shown.length) return null

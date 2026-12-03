@@ -5,7 +5,7 @@ import { Image, StyleSheet, Text, useWindowDimensions, View } from 'react-native
 import { colors, fonts, radii, type } from '../lib/theme'
 import type { DatingProfile } from '../lib/types'
 import { Avatar, FavouritesChip, MatchPill, PersonalityBadge, Tag } from './ui'
-import { TopFiveRow } from './TopFiveRow'
+import { FilmPicksRow } from './FilmPicksRow'
 import { WhyYouMatch } from './WhyYouMatch'
 
 type Props = {
@@ -24,8 +24,11 @@ type Props = {
     | 'sharedHated'
     | 'favorite'
     | 'topFilms'
+    | 'hatedFilms'
     | 'sharedTopIds'
     | 'sharedTopCount'
+    | 'sharedBottomIds'
+    | 'sharedPickCount'
     | 'reasons'
     | 'prompts'
     | 'personality'
@@ -37,7 +40,7 @@ type Props = {
 }
 
 const FAVORITE_NOTE = {
-  same: { text: 'In your Top Five too!', tone: 'lime' as const },
+  same: { text: 'You love it most too!', tone: 'lime' as const },
   you_liked: { text: 'You liked it too', tone: 'green' as const },
   you_disliked: { text: "You didn't like it", tone: 'red' as const },
   not_rated: null
@@ -62,35 +65,37 @@ function FilmTags({ titles, tone, max }: { titles: string[]; tone: 'pink' | 'red
   )
 }
 
-// Why you two match: favourites in common and the reasons first, then their Top Five, films in common,
-// then their own words.
+// Why you two match: shared picks and the reasons first, then their picks, films in common, then their
+// own words.
 function TasteDetails({ profile, compact, actions }: Props) {
   const loved = profile.sharedLoved || []
   const hated = profile.sharedHated || []
   const common = profile.sharedCount ?? loved.length + hated.length
   const note = profile.favorite ? FAVORITE_NOTE[profile.favorite.relation] : null
   const max = compact ? 2 : 6
-  const sharedTop = profile.sharedTopCount ?? profile.sharedTopIds?.length ?? 0
+  const sharedIds = [...(profile.sharedTopIds || []), ...(profile.sharedBottomIds || [])]
+  const sharedTop = profile.sharedPickCount ?? profile.sharedTopCount ?? sharedIds.length
+  const hasPicks = Boolean(profile.topFilms?.length || profile.hatedFilms?.length)
   return (
     <View style={[styles.details, compact && styles.detailsCompact, Boolean(actions) && { paddingTop: 52 }]}>
       {compact && sharedTop > 0 && <FavouritesChip count={sharedTop} />}
       {!compact && <WhyYouMatch reasons={profile.reasons || []} max={3} />}
-      {!compact && !!profile.topFilms?.length && (
+      {!compact && hasPicks && (
         <View style={styles.favorite}>
           <View style={styles.favoriteHead}>
-            <Text style={styles.favoriteLabel}>{`${firstName(profile.name).toUpperCase()}'S TOP FIVE`}</Text>
-            {sharedTop > 0 && <Text style={styles.favoriteBoth}>{sharedTop >= 5 ? 'all five shared' : `${sharedTop} shared`}</Text>}
+            <Text style={styles.favoriteLabel}>{`${firstName(profile.name).toUpperCase()}'S PICKS`}</Text>
+            {sharedTop > 0 && <Text style={styles.favoriteBoth}>{sharedTop >= 4 ? 'all four shared' : `${sharedTop} shared`}</Text>}
           </View>
-          <TopFiveRow films={profile.topFilms} size="sm" highlightIds={profile.sharedTopIds} />
+          <FilmPicksRow loved={profile.topFilms || []} hated={profile.hatedFilms || []} size="sm" highlightIds={sharedIds} />
           {note && profile.favorite?.relation !== 'same' && (
-            <Tag label={`Number one: ${note.text.charAt(0).toLowerCase()}${note.text.slice(1)}`} tone={note.tone} />
+            <Tag label={`The film they love most: ${note.text.charAt(0).toLowerCase()}${note.text.slice(1)}`} tone={note.tone} />
           )}
         </View>
       )}
       <Text style={type.label}>{common ? `${common} ${common === 1 ? 'film' : 'films'} in common` : 'No films in common yet'}</Text>
       {loved.length > 0 && <FilmTags titles={loved} tone="pink" max={max} />}
       {hated.length > 0 && <FilmTags titles={hated} tone="red" max={compact ? 1 : 4} />}
-      {profile.favorite && (compact || !profile.topFilms?.length) && (
+      {profile.favorite && (compact || !hasPicks) && (
         <View style={styles.favorite}>
           <Text style={styles.favoriteLabel}>ALL-TIME FAVOURITE</Text>
           <Text style={styles.favoriteTitle} numberOfLines={2}>
@@ -147,7 +152,7 @@ export function TasteProfileCard({ profile, compact = false, actions }: Props) {
         <View style={styles.topRow}>
           <View style={styles.topLeft}>
             <MatchPill score={profile.score} size="lg" />
-            <FavouritesChip count={profile.sharedTopCount ?? profile.sharedTopIds?.length ?? 0} onPhoto />
+            <FavouritesChip count={profile.sharedPickCount ?? profile.sharedTopCount ?? profile.sharedTopIds?.length ?? 0} onPhoto />
           </View>
           {profile.verification_status === 'verified' && (
             <View style={styles.verified}>

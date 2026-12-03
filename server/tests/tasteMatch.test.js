@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { compareTaste, rankByTaste, rarityWeight, SHARED_FLOOR, topOf } from '../lib/tasteMatch.js'
+import { bottomOf, compareTaste, rankByTaste, rarityWeight, SHARED_FLOOR, topOf } from '../lib/tasteMatch.js'
 
 const person = (love, hate, popularity = {}) => ({
   love: new Set(love),
@@ -99,12 +99,12 @@ test('agreeing on an obscure film counts more than on a blockbuster, and is list
   assert.equal(rarityWeight(35), 2)
 })
 
-test('ranking: match % first, then favourites in common, then films in common', () => {
+test('ranking: match % first, then shared picks, then films in common', () => {
   const cards = [
     { id: 'a', score: 70, sharedCount: 9 },
     { id: 'b', score: 80, sharedCount: 2 },
     { id: 'c', score: 70, sharedCount: 12 },
-    { id: 'd', score: 70, sharedCount: 1, sharedTopCount: 1 }
+    { id: 'd', score: 70, sharedCount: 1, sharedPickCount: 1 }
   ].sort(rankByTaste)
   assert.deepEqual(cards.map((c) => c.id), ['b', 'd', 'c', 'a'])
 })
@@ -129,7 +129,7 @@ test('liking or disliking the other person\'s favourite moves the match', () => 
   assert.ok(disliked.score < unrated.score)
 })
 
-// Top Five ------------------------------------------------------------------------------------------
+// Picks: two films you love most, two you can't stand ----------------------------------------------
 const catalog = new Map(
   [
     [1, 'Interstellar', 2014, ['Sci-Fi'], 'English', 95],
@@ -146,8 +146,9 @@ const catalog = new Map(
     [12, 'Amélie', 2001, ['Romance'], 'French', 76]
   ].map(([id, title, year, genres, origin_language, popularity]) => [id, { id, title, year, genres, origin_language, popularity }])
 )
-const fan = (top, love = [], hate = []) => ({
+const fan = (top, love = [], hate = [], bottom = []) => ({
   top,
+  bottom,
   love: new Set(love),
   hate: new Set(hate),
   skip: new Set(),
@@ -156,69 +157,102 @@ const fan = (top, love = [], hate = []) => ({
   popularity: new Map([...catalog].map(([id, f]) => [id, f.popularity]))
 })
 
-test('Top Five: every favourite in common raises the match, with a floor for each count', () => {
-  const me = fan([3, 6, 8, 11, 12])
+test('picks: every shared pick, loved or hated, raises the match, with a floor for each count', () => {
+  const me = fan([3, 6], [], [], [9, 1])
   const scores = [
-    compareTaste(me, fan([9, 10, 1, 2, 7])),
-    compareTaste(me, fan([9, 10, 1, 2, 3])),
-    compareTaste(me, fan([9, 10, 1, 6, 3])),
-    compareTaste(me, fan([9, 10, 8, 6, 3])),
-    compareTaste(me, fan([9, 11, 8, 6, 3])),
-    compareTaste(me, fan([12, 11, 8, 6, 3]))
+    compareTaste(me, fan([8, 12], [], [], [10, 2])),
+    compareTaste(me, fan([8, 12], [], [], [10, 9])),
+    compareTaste(me, fan([8, 6], [], [], [10, 9])),
+    compareTaste(me, fan([8, 6], [], [], [1, 9])),
+    compareTaste(me, fan([3, 6], [], [], [1, 9]))
   ]
   scores.forEach((r, k) => {
-    assert.equal(r.sharedTopCount, k)
-    // The floor is a little lower when the shared films are ones nearly everyone loves (never below 3/4 of it).
-    if (k) assert.ok(r.score >= Math.round((0.5 + (SHARED_FLOOR[k] - 0.5) * 0.75) * 100), `${k} in common: ${r.score}`)
-    if (k) assert.ok(r.score > scores[k - 1].score, `${k} in common beats ${k - 1}: ${r.score} vs ${scores[k - 1].score}`)
+    assert.equal(r.sharedPickCount, k)
+    // The floor is a little lower for less telling films (never below 3/4 of it).
+    if (k) assert.ok(r.score >= Math.round((0.5 + (SHARED_FLOOR[k] - 0.5) * 0.75) * 100), `${k} shared: ${r.score}`)
+    if (k) assert.ok(r.score > scores[k - 1].score, `${k} shared beats ${k - 1}: ${r.score} vs ${scores[k - 1].score}`)
   })
-  assert.equal(scores[5].reasons[0], 'Your Top Fives are the same five films')
-  assert.ok(scores[1].score >= 75, 'one rare favourite in common: at least 75%')
-  assert.deepEqual(scores[2].sharedTopTitles, ['Paris, Texas (1984)', 'Joji (2021)'], 'in the viewer\'s order')
+  assert.equal(scores[4].reasons[0], 'Same two films you love most, and the same two you can’t stand')
+  assert.deepEqual(scores[3].sharedBottomTitles, ['The Avengers (2012)', 'Interstellar (2014)'], "hated picks in the viewer's order")
+  assert.deepEqual(scores[3].sharedTopTitles, ['Joji (2021)'])
 })
 
-test('Top Five: two favourites in common outrank a long run of agreeing on daily films', () => {
+test('picks: a film you both can\'t stand counts at least as much as one you both love', () => {
+  const hated = compareTaste(fan([3], [], [], [9]), fan([12], [], [], [9]))
+  const loved = compareTaste(fan([3, 6]), fan([12, 6]))
+  assert.equal(hated.sharedBottomCount, 1)
+  assert.ok(hated.score >= loved.score, `hated ${hated.score} vs loved ${loved.score}`)
+  assert.ok(hated.score >= 75)
+  assert.equal(hated.reasons[0], 'You both can’t stand The Avengers')
+  // Both hating a famous film says more than both hating one few people know.
+  const famous = compareTaste(fan([3], [], [], [1]), fan([12], [], [], [1]))
+  const obscure = compareTaste(fan([3], [], [], [11]), fan([12], [], [], [11]))
+  assert.ok(famous.score >= obscure.score, `famous ${famous.score} vs obscure ${obscure.score}`)
+})
+
+test('picks: two shared picks outrank a long run of agreeing on daily films', () => {
   const daily = [20, 21, 22, 23, 24, 25, 26, 27]
-  const favourites = compareTaste(fan([3, 6, 12], daily.slice(0, 2)), fan([6, 3, 9]))
-  const ratingsOnly = compareTaste(fan([3, 6, 12], daily), fan([9, 10], daily))
-  assert.ok(favourites.score > ratingsOnly.score, `${favourites.score} vs ${ratingsOnly.score}`)
+  const picks = compareTaste(fan([3, 6], daily.slice(0, 2), [], [9]), fan([6, 12], [], [], [9]))
+  const ratingsOnly = compareTaste(fan([3, 6], daily), fan([9, 10], daily))
+  assert.ok(picks.score > ratingsOnly.score, `${picks.score} vs ${ratingsOnly.score}`)
 })
 
-test('Top Five: a shared number one counts most; a favourite everyone loves counts less than a rare one', () => {
+test('picks: the same film loved most counts most; a film everyone loves counts less than a rare one', () => {
   const sameNumberOne = compareTaste(fan([3, 9]), fan([3, 10]))
   const sharedLower = compareTaste(fan([9, 3]), fan([10, 3]))
   assert.ok(sameNumberOne.score > sharedLower.score)
-  assert.equal(sameNumberOne.reasons[0], 'Same number one: Paris, Texas')
-  assert.equal(sharedLower.reasons[0], 'Paris, Texas is in both your Top Fives')
+  assert.equal(sameNumberOne.reasons[0], 'You both love Paris, Texas most')
+  assert.equal(sharedLower.reasons[0], 'You both love Paris, Texas, one of your top two')
   const rare = compareTaste(fan([9, 3]), fan([10, 3]))
   const popular = compareTaste(fan([9, 1]), fan([10, 1]))
   assert.ok(rare.score > popular.score, `rare ${rare.score} vs popular ${popular.score}`)
   assert.equal(sameNumberOne.favorite.relation, 'same')
 })
 
-test('Top Five: the same director or franchise counts partly, and says so', () => {
+test('picks: the same director or franchise counts partly, loved or hated, and says so', () => {
   const nolan = compareTaste(fan([1, 6]), fan([7, 12]))
   const nobody = compareTaste(fan([11, 6]), fan([7, 12]))
   assert.ok(nolan.score > nobody.score)
-  assert.equal(nolan.sharedTopCount, 0)
-  assert.ok(nolan.reasons.includes('Your Top Fives share a director: Christopher Nolan'), nolan.reasons.join('; '))
+  assert.equal(nolan.sharedPickCount, 0)
+  assert.ok(nolan.reasons.includes('The films you love share a director: Christopher Nolan'), nolan.reasons.join('; '))
   const ghibli = compareTaste(fan([4]), fan([5]))
   assert.ok(ghibli.reasons.some((r) => /Studio Ghibli film/.test(r)), ghibli.reasons.join('; '))
+  const hateNolan = compareTaste(fan([3], [], [], [1]), fan([12], [], [], [7]))
+  const hateNobody = compareTaste(fan([3], [], [], [11]), fan([12], [], [], [7]))
+  assert.ok(hateNolan.score > hateNobody.score)
+  assert.ok(hateNolan.reasons.includes('You both can’t stand a Christopher Nolan film'), hateNolan.reasons.join('; '))
 })
 
-test('Top Five: loving the other\'s favourite lifts, disliking it lowers, and only good news is a reason', () => {
+test('picks: one loving the film the other can\'t stand pulls the match down, and is kept apart from the reasons', () => {
+  const base = compareTaste(fan([3, 6]), fan([12], [], [], [11]))
+  const clash = compareTaste(fan([3, 6]), fan([12], [], [], [6]))
+  assert.ok(clash.score < base.score, `${clash.score} vs ${base.score}`)
+  assert.deepEqual(clash.pickClashTitles, ['Joji (2021)'])
+  assert.ok(!clash.reasons.some((r) => /Joji/.test(r)))
+  // A shared pick still sets a floor, lowered by the clash.
+  const both = compareTaste(fan([3, 6], [], [], [9]), fan([12], [], [], [9, 6]))
+  assert.ok(both.score >= 55 && both.score < compareTaste(fan([3, 6], [], [], [9]), fan([12], [], [], [9])).score)
+})
+
+test('picks: rating the other\'s picks the same way lifts, the other way lowers; only good news is a reason', () => {
   const base = compareTaste(fan([6, 3]), fan([9]))
   const loved = compareTaste(fan([6, 3]), fan([9], [6]))
   const disliked = compareTaste(fan([6, 3]), fan([9], [], [6]))
   assert.ok(loved.score > base.score && disliked.score < base.score)
-  assert.deepEqual(loved.reasons, ['They loved Joji, from your Top Five'])
+  assert.deepEqual(loved.reasons, ['They loved Joji, one of your top two'])
   assert.deepEqual(disliked.reasons, [])
+  const hatedBase = compareTaste(fan([3], [], [], [9]), fan([12]))
+  const alsoHated = compareTaste(fan([3], [], [], [9]), fan([12], [], [9]))
+  const lovedMyHate = compareTaste(fan([3], [], [], [9]), fan([12], [9]))
+  assert.ok(alsoHated.score > hatedBase.score && lovedMyHate.score < hatedBase.score)
+  assert.deepEqual(alsoHated.reasons, ['They didn’t like The Avengers either'])
 })
 
-test('Top Five: people from before it count their favourite as number one', () => {
+test('picks: people from before them count their favourite as the film they love most; lists are cleaned', () => {
   assert.deepEqual(topOf({ favorite: 7 }), [7])
-  assert.deepEqual(topOf({ top: [3, 3, 4], favorite: 9 }), [3, 4])
+  assert.deepEqual(topOf({ top: [3, 3, 4, 5], favorite: 9 }), [3, 4], 'only two loved picks count')
   assert.deepEqual(topOf({}), [])
+  assert.deepEqual(bottomOf({ top: [3], bottom: [3, 8, 8, 9, 10] }), [8, 9], 'never a loved pick; two at most')
   const r = compareTaste({ ...fan([]), favorite: 3 }, { ...fan([]), top: [3, 4] })
   assert.equal(r.sharedTopCount, 1)
 })

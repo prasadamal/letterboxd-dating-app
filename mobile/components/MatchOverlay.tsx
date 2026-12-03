@@ -29,7 +29,8 @@ export function MatchOverlay({ match, me, onChat, onClose }: Props) {
     ]).start()
   }, [match, scale, opacity])
 
-  // The best opener: a film in both Top Fives, else a film you both loved.
+  // The best opener: a film you both can't stand or both love most, else a film you both loved.
+  const sharedHate = match?.hatedFilms?.find((film) => match.sharedBottomIds?.includes(film.id))?.title
   const sharedFavourite = match?.topFilms?.find((film) => match.sharedTopIds?.includes(film.id))?.title
   const firstShared = match?.sharedLoved?.[0]
   const short = (title: string) => title.replace(/\s*\(\d{4}\)$/, '')
@@ -50,8 +51,10 @@ export function MatchOverlay({ match, me, onChat, onClose }: Props) {
             </View>
             <Text style={styles.score}>{Math.round(match.score)}% film-compatible</Text>
             <Text style={[type.body, styles.sub]}>
-              {sharedFavourite
-                ? `${short(sharedFavourite)} is in both your Top Fives. Start there.`
+              {sharedHate
+                ? `You both can’t stand ${short(sharedHate)}. Start there.`
+                : sharedFavourite
+                ? `You both love ${short(sharedFavourite)} most. Start there.`
                 : firstShared
                   ? `You both loved ${short(firstShared)}. Start there.`
                   : `You and ${match.name} liked each other.`}

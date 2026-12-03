@@ -92,7 +92,7 @@
     {
       "id": "R12",
       "flow": "Film exploration / search",
-      "sources": "`mobile/components/FilmExplorer.tsx`, `mobile/components/TopFourPicker.tsx`, `server/routes/movies.js`, `server/services/filmService.js:searchFilms`, `server/services/filmLookupService.js`, `server/lib/films/wikidataSearch.js`, `supabase/migrations/20261203120000_wikidata_film_lookup.sql`",
+      "sources": "`mobile/components/FilmExplorer.tsx`, `mobile/components/FilmPicksPicker.tsx`, `server/routes/movies.js`, `server/services/filmService.js:searchFilms`, `server/services/filmLookupService.js`, `server/lib/films/wikidataSearch.js`, `supabase/migrations/20261203120000_wikidata_film_lookup.sql`",
       "transitions": "collection/query selected → loading → results / empty / error. Server: stored search → enough (3+) → answer; too few → Wikidata lookup (skipped / paused / cached / limited / unavailable / imported) → stored search again → answer",
       "decision": "Latest query should own results. Follow-up: request generation or abort to prevent old search replacement. The database is the only source of results; Wikidata only adds rows, in one transaction (`import_wikidata_films`: one row per Wikidata id, a catalog film with the same title and year is linked instead of duplicated, imported films never join the daily deck). Identical searches share one request (map set before any await); a search key is sent at most once per 30 days (`movie_search_lookups`, written only after the films are stored); caps of 20 requests a minute per server and 6 per member; a 429 or outage pauses lookups (Retry-After, else one minute); a 6-second timeout. Any failure answers with the stored films and is not remembered. Covered by `server/tests/filmLookup.test.js`.",
       "inventory": "README.md"
@@ -101,7 +101,7 @@
       "id": "R13",
       "flow": "Rating / favourite / taste personality",
       "sources": "`server/db.js`, `server/lib/filmPersonality.js`, `server/lib/tasteMatch.js`, `server/services/topFilmsService.js`",
-      "transitions": "unrated → love / hate / skip; favourite selected / cleared (now number one of the top four, R30); fresh → derived personality",
+      "transitions": "unrated → love / hate / skip; favourite selected / cleared (now the first of the films you love most, R30); fresh → derived personality",
       "decision": "Server ratings are canonical; personality and compatibility remain derived, not writable lifecycle fields. Keep.",
       "inventory": "README.md"
     },
@@ -235,10 +235,10 @@
     },
     {
       "id": "R30",
-      "flow": "Top four favourite films",
-      "sources": "`mobile/components/TopFourPicker.tsx`, `mobile/components/TopFourRow.tsx`, `server/services/topFilmsService.js`, `server/routes/users.js`, `supabase/migrations/20261201120000_top_four_films.sql`",
-      "transitions": "slot chosen → searching → saving → saved (list from server) / error with the old list kept; filled slot → removed",
-      "decision": "The whole list (0-4 distinct films) is saved in one call; number one is also `favorite_movie_id`, so matching and older apps (`PUT /users/favorite`, which moves a film to number one) agree. A ref blocks same-tick double saves; nothing is shown as saved until the server answers. Films removed from the catalog are skipped when shown. Covered by `server/tests/topFilms.test.js`.",
+      "flow": "Film picks (two loved, two hated)",
+      "sources": "`mobile/components/FilmPicksPicker.tsx`, `mobile/components/FilmPicksRow.tsx`, `server/services/topFilmsService.js`, `server/routes/users.js`, `supabase/migrations/20261201120000_top_four_films.sql`, `supabase/migrations/20261203150000_film_picks_love_hate.sql`",
+      "transitions": "slot chosen (loved or hated) → searching → saving → saved (picks from server) / error with the old picks kept; filled slot → removed; before the hated column exists → hated pick refused (409 HATED_PICKS_PENDING), loved picks still save",
+      "decision": "Both lists (0-2 loved, 0-2 hated, never the same film in both) are saved in one call (`PUT /users/film-picks`); picking a film into one list takes it out of the other. The first loved pick is also `favorite_movie_id`, so matching and older apps agree (`PUT /users/favorite` moves a film first; `PUT /users/top-films` keeps the first two and leaves hated picks alone). A ref blocks same-tick double saves; nothing is shown as saved until the server answers. Films removed from the catalog are skipped when shown. Covered by `server/tests/topFilms.test.js`.",
       "inventory": "README.md"
     },
     {

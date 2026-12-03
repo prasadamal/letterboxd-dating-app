@@ -2,9 +2,10 @@
 //
 // Dating is two-sided, so a good card is one you'd like AND who would like you back. Each candidate
 // gets a value from:
-//   favourites  films in both your Top Fives lead: each one multiplies the value (1 → ×1.15, 3 → ×1.45),
-//             and Top Fives that share a director or franchise, or loved each other's favourites, a
-//             little. So people who share your favourite films come first unless the rest is far apart.
+//   picks     shared picks lead (films you both love most or both can't stand): each one multiplies the
+//             value (1 → ×1.15, 3 → ×1.45), and picks that share a director or franchise, or rating each
+//             other's picks the same way, a little. So people who share your picks come first unless
+//             the rest is far apart.
 //   taste     a draw from the connection belief (lib/tasteMatch.js alpha/beta). Thompson sampling:
 //             a proven 85% usually wins, but a promising 70% with little evidence sometimes jumps
 //             ahead, so new members and quiet raters still get seen and the score learns. The draw
@@ -23,9 +24,12 @@ const W = { taste: 0.6, reply: 0.25, fresh: 0.1, fairness: 0.05 }
 const PER_SHARED_FAVOURITE = 0.15
 const PER_TOP_LINK = 0.04
 
-/** How much favourites in common lift a card: { sharedTop: films in both Top Fives, topLinks: other links }. */
+/**
+ * How much shared picks lift a card: { sharedTop: picks you share (films you both love most or both
+ * can't stand), topLinks: other links between your picks }.
+ */
 export function favouritesBoost({ sharedTop = 0, topLinks = 0 } = {}) {
-  return 1 + PER_SHARED_FAVOURITE * Math.min(sharedTop, 5) + PER_TOP_LINK * Math.min(topLinks, 3)
+  return 1 + PER_SHARED_FAVOURITE * Math.min(sharedTop, 4) + PER_TOP_LINK * Math.min(topLinks, 3)
 }
 
 // Gamma(k, 1) sample (Marsaglia–Tsang), then Beta(a, b) = X / (X + Y).

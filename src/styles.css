@@ -1200,7 +1200,12 @@ h1, h2, h3, h4 { font-family: var(--font-display); font-weight: 800; letter-spac
 .landing-from { justify-content: flex-start; margin-top: 18px; }
 
 /* "Top four" on the public taste card: four posters, number one first. */
-.top-four { list-style: none; margin: 0; padding: 4px 0 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.film-picks { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 18px; }
+.film-picks-label { margin: 0 0 6px; font-size: 11px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; }
+.film-picks-loved .film-picks-label { color: var(--coral); }
+.film-picks-hated .film-picks-label { color: #ac9bee; }
+.film-picks-hated .top-four li:first-child .top-four-rank { background: #ac9bee; }
+.top-four { list-style: none; margin: 0; padding: 4px 0 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .top-four li { position: relative; display: grid; gap: 8px; min-width: 0; }
 .top-four .poster { width: 100% !important; height: auto !important; aspect-ratio: 1 / 1.45; }
 .top-four-rank {

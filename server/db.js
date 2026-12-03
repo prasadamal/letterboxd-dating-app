@@ -5,7 +5,7 @@ import { movieCatalog } from './movieCatalog.js'
 import { pendingDailyMovies } from './lib/dailyMovies.js'
 import { getDailySet, slotInfo } from './services/dailySetService.js'
 import { filmDetails, posterUrl, wikidataFacts } from './lib/films/filmFeatures.js'
-import { getTopFilmsForUsers, readTopRows, topIdsOf } from './services/topFilmsService.js'
+import { getFilmPicksForUsers, hatedIdsOf, readTopRows, topIdsOf } from './services/topFilmsService.js'
 import { mapLimit, selectAll, selectAllIn } from './lib/paging.js'
 import { compareTaste } from './lib/tasteMatch.js'
 import { normalizeInterestedIn } from './lib/datingEligibility.js'
@@ -80,36 +80,40 @@ export async function getRatingsForUsers(userIds) {
   )
   for (const row of diary) bucketFor(row.user_id).stars.set(row.movie_id, row.stars)
 
-  // Each person's Top Five (number one first) leads the match (see lib/tasteMatch.js). Rows from before
-  // Top Five only have the favourite, which then counts as number one.
-  const tops = await readTopRows(userIds)
-  const topIds = new Set()
-  for (const row of tops) {
-    const ids = topIdsOf(row)
-    if (!ids.length) continue
+  // Each person's picks lead the match (see lib/tasteMatch.js): the two films they love most (`top`, the
+  // first also their favourite) and the two they can't stand (`bottom`). Rows from before the picks
+  // only have the favourite, which then counts as the film they love most.
+  const rows = await readTopRows(userIds)
+  const pickIds = new Set()
+  for (const row of rows) {
+    const top = topIdsOf(row)
+    const bottom = hatedIdsOf(row)
+    if (!top.length && !bottom.length) continue
     const bucket = bucketFor(row.id)
-    bucket.top = ids
-    bucket.favorite = ids[0]
-    for (const id of ids) topIds.add(id)
+    bucket.top = top
+    bucket.bottom = bottom
+    bucket.favorite = top[0] ?? null
+    for (const id of [...top, ...bottom]) pickIds.add(id)
   }
-  if (topIds.size) {
-    const films = await selectAllIn([...topIds], (ids) =>
+  if (pickIds.size) {
+    const films = await selectAllIn([...pickIds], (ids) =>
       supabase.from('movies').select('id, title, year, popularity, genres, origin_language, tags').in('id', ids).order('id')
     )
     const byId = new Map(films.map((film) => [film.id, film]))
     for (const bucket of byUser.values()) {
-      for (const id of bucket.top || []) {
+      for (const id of [...(bucket.top || []), ...(bucket.bottom || [])]) {
         const film = byId.get(id)
         if (!film) continue
         bucket.titles.set(id, formatMovieLabel(film))
         if (!bucket.films.has(id)) bucket.films.set(id, { ...film })
         if (film.popularity != null) bucket.popularity.set(id, film.popularity)
       }
-      // Films removed from the catalog drop out of the Top Five.
+      // Films removed from the catalog drop out of the picks.
       if (bucket.top) {
         bucket.top = bucket.top.filter((id) => byId.has(id))
         bucket.favorite = bucket.top[0] ?? null
       }
+      if (bucket.bottom) bucket.bottom = bucket.bottom.filter((id) => byId.has(id))
     }
   }
 
@@ -222,8 +226,8 @@ export async function getUserProfile(userId) {
         genres: canonicalGenres(movie?.genres)
       }
     : null
-  const topFilms = (await getTopFilmsForUsers([userId])).get(userId) || []
-  return { ...mapUserRow(user, { loved: taste.love, hated: taste.hate }), favorite, topFilms }
+  const picks = (await getFilmPicksForUsers([userId])).get(userId)
+  return { ...mapUserRow(user, { loved: taste.love, hated: taste.hate }), favorite, topFilms: picks?.loved || [], hatedFilms: picks?.hated || [] }
 }
 
 export async function createUser(payload) {

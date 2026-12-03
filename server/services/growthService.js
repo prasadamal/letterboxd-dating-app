@@ -11,7 +11,7 @@ import { getPersonalities } from './personalityService.js'
 import { getCommunityOdds } from './filmOddsService.js'
 import { canonicalGenres } from '../lib/genres.js'
 import { posterUrl } from '../lib/films/filmFeatures.js'
-import { getTopFilmsForUsers } from './topFilmsService.js'
+import { getFilmPicksForUsers } from './topFilmsService.js'
 import { sharedWatchlistIds } from './watchlistService.js'
 
 // Called after every rating; writes only on the first rating of a UTC day.
@@ -71,9 +71,9 @@ export async function getPublicTasteCard(code) {
   const rarestIds = [...(mine?.love || [])]
     .sort((a, b) => rarityWeight(mine.popularity?.get(b)) - rarityWeight(mine.popularity?.get(a)))
     .slice(0, 6)
-  const [films, topFilms] = await Promise.all([
+  const [films, picks] = await Promise.all([
     getFilmSummaries([...rarestIds, ...(mine?.favorite != null ? [mine.favorite] : [])]),
-    getTopFilmsForUsers([user.id])
+    getFilmPicksForUsers([user.id])
   ])
 
   return {
@@ -84,7 +84,9 @@ export async function getPublicTasteCard(code) {
     // Structured versions of the two above, for drawing posters.
     favoriteFilm: mine?.favorite != null ? films.get(mine.favorite) || null : null,
     rarestFilms: rarestIds.map((id) => films.get(id)).filter(Boolean),
-    topFilms: topFilms.get(user.id) || [],
+    // Their picks: the two films they love most and the two they can't stand.
+    topFilms: picks.get(user.id)?.loved || [],
+    hatedFilms: picks.get(user.id)?.hated || [],
     topGenres: (stats.topGenres || []).slice(0, 3).map((g) => g.name),
     liked: stats.liked,
     disliked: stats.disliked,
@@ -118,6 +120,7 @@ export async function getIcebreakers(userId, peerId) {
     sharedHated: stats.sharedHatedTitles,
     favorite: stats.favorite,
     sharedTop: stats.sharedTopTitles,
+    sharedBottom: stats.sharedBottomTitles,
     myFavorite: mine?.favorite != null ? mine.titles.get(mine.favorite) : null,
     bothWatchlist: bothIds.map((id) => bothFilms.get(id)?.title).filter(Boolean),
     prompts: publicPrompts(peer?.prompts),

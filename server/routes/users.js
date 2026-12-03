@@ -11,7 +11,7 @@ import { saveProfilePhotoRecord, syncProfileCompletion } from '../services/profi
 import { setUserVerification } from '../services/verificationService.js'
 import { getTasteStats } from '../services/filmService.js'
 import { setTasteCardPublic } from '../services/growthService.js'
-import { MAX_TOP_FILMS, setFavoriteFilm, setTopFilms } from '../services/topFilmsService.js'
+import { MAX_HATED_PICKS, MAX_LEGACY_TOP, MAX_LOVED_PICKS, setFavoriteFilm, setFilmPicks, setTopFilms } from '../services/topFilmsService.js'
 import { normalizeInterestedIn } from '../lib/datingEligibility.js'
 import { MAX_PROMPT_ANSWER, MAX_PROMPTS, PROFILE_PROMPTS, normalizePrompts } from '../lib/profilePrompts.js'
 
@@ -155,8 +155,8 @@ router.post(
   })
 )
 
-// One all-time favourite film (or null to clear): the number one of the Top Five. Kept for older app
-// versions; the film moves to number one and the others move down.
+// One all-time favourite film (or null to clear): the film loved most. Kept for older app versions; the
+// film moves to first and the other loved pick moves down.
 const favoriteSchema = z.object({ movieId: z.number().int().positive().nullable() })
 
 router.put(
@@ -170,8 +170,8 @@ router.put(
   })
 )
 
-// The whole Top Five at once, number one first (0-5 distinct films). Favourites in common lead matching.
-const topFilmsSchema = z.object({ movieIds: z.array(z.number().int().positive()).max(MAX_TOP_FILMS) })
+// Older app versions' Top Four/Five, number one first: the first two become the loved picks.
+const topFilmsSchema = z.object({ movieIds: z.array(z.number().int().positive()).max(MAX_LEGACY_TOP) })
 
 router.put(
   '/top-films',
@@ -179,6 +179,25 @@ router.put(
   validateBody(topFilmsSchema),
   asyncHandler(async (req, res) => {
     await setTopFilms(req.user.id, req.body.movieIds)
+    const user = await getUserProfile(req.user.id)
+    return res.json({ user: ensureUserProfile(user) })
+  })
+)
+
+// Picks: the two films you love most (the one loved most first) and the two you can't stand. Both
+// lead matching. A film can't be in both lists.
+const filmId = z.number().int().positive()
+const filmPicksSchema = z.object({
+  loved: z.array(filmId).max(MAX_LOVED_PICKS),
+  hated: z.array(filmId).max(MAX_HATED_PICKS)
+})
+
+router.put(
+  '/film-picks',
+  authMiddleware,
+  validateBody(filmPicksSchema),
+  asyncHandler(async (req, res) => {
+    await setFilmPicks(req.user.id, req.body)
     const user = await getUserProfile(req.user.id)
     return res.json({ user: ensureUserProfile(user) })
   })
