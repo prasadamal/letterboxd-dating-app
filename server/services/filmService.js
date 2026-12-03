@@ -4,6 +4,9 @@ import { COLLECTIONS } from '../data/curatedFilmsMeta.js'
 import { canonicalGenres } from '../lib/genres.js'
 import { filmPersonality } from '../lib/filmPersonality.js'
 import { posterUrl } from '../lib/films/filmFeatures.js'
+import { env } from '../config/env.js'
+import { DEFAULT_USER_AGENT, fetchWikidataFilms, foldName } from '../lib/films/wikidataSearch.js'
+import { createFilmLookup } from './filmLookupService.js'
 
 const FILM_COLUMNS = 'id, title, year, genres, origin_language, tags, popularity'
 const CHART_TTL_MS = 5 * 60_000
@@ -29,20 +32,85 @@ async function myRatings(userId, movieIds) {
   return new Map(rows.map((row) => [row.movie_id, row.rating]))
 }
 
-// Title search for rating any film and picking an all-time favourite.
-export async function searchFilms(userId, query, limit = 20) {
-  const term = String(query || '').trim().slice(0, 60)
-  if (term.length < 2) return []
-  const pattern = `%${term.replace(/[\\%_]/g, (c) => `\\${c}`)}%`
-  const { data, error } = await supabase
-    .from('movies')
-    .select(FILM_COLUMNS)
-    .ilike('title', pattern)
-    .order('popularity', { ascending: false })
-    .limit(limit)
-  if (error) throw error
-  const ratings = await myRatings(userId, (data || []).map((m) => m.id))
-  return (data || []).map((m) => ({ ...publicFilm(m), myRating: ratings.get(m.id) || null }))
+// Fewer stored matches than this and the search also asks Wikidata (once per search, see filmLookupService).
+export const REMOTE_LOOKUP_BELOW = 3
+const SEARCH_POOL = 60
+
+const filmLookup = createFilmLookup({
+  enabled: env.WIKIDATA_LOOKUP !== 'off' && env.NODE_ENV !== 'test',
+  fetchFilms: (key) => fetchWikidataFilms(key, { userAgent: env.WIKIDATA_USER_AGENT || DEFAULT_USER_AGENT }),
+  importFilms: async (films) => {
+    const { data, error } = await supabase.rpc('import_wikidata_films', { films })
+    if (error) throw error
+    return (data || []).map((row) => row.movie_id)
+  },
+  getLookup: async (term) => {
+    const { data, error } = await supabase.from('movie_search_lookups').select('looked_up_at').eq('term', term).maybeSingle()
+    if (error) throw error
+    return data
+  },
+  saveLookup: async (term, found) => {
+    const { error } = await supabase
+      .from('movie_search_lookups')
+      .upsert({ term, found, looked_up_at: new Date().toISOString() }, { onConflict: 'term' })
+    if (error) throw error
+  }
+})
+
+function escapeLike(term) {
+  return term.replace(/[\\%_]/g, (c) => `\\${c}`)
+}
+
+// Exact name first, then names starting with the search, then anything containing it; ties by popularity.
+export function rankSearchResults(films, query) {
+  const term = String(query || '').normalize('NFC').toLowerCase().trim()
+  const folded = foldName(term)
+  const closeness = (film) => {
+    const names = String(film.search_terms || film.title || '').toLowerCase().split(' | ')
+    if (names.some((n) => n === term || n === folded)) return 0
+    if (names.some((n) => n.startsWith(term) || n.startsWith(folded))) return 1
+    return 2
+  }
+  return films
+    .map((film) => ({ film, rank: closeness(film) }))
+    .sort((a, b) => a.rank - b.rank || (b.film.popularity || 0) - (a.film.popularity || 0) || (b.film.year || 0) - (a.film.year || 0))
+    .map(({ film }) => film)
+}
+
+async function storedMatches(term) {
+  const folded = foldName(term)
+  const patterns = [...new Set([term, folded])].map((t) => `%${escapeLike(t)}%`)
+  const results = await Promise.all(
+    patterns.map((pattern) =>
+      supabase
+        .from('movies')
+        .select(`${FILM_COLUMNS}, search_terms`)
+        .ilike('search_terms', pattern)
+        .order('popularity', { ascending: false })
+        .limit(SEARCH_POOL)
+    )
+  )
+  const byId = new Map()
+  for (const { data, error } of results) {
+    if (error) throw error
+    for (const film of data || []) byId.set(film.id, film)
+  }
+  return [...byId.values()]
+}
+
+// Title search for rating any film and picking an all-time favourite. Every name of a film counts
+// (Drishyam and ദൃശ്യം find the same films). Stored films answer first; Wikidata only fills gaps.
+export async function searchFilms(userId, query, limit = 20, { lookup = filmLookup } = {}) {
+  const term = String(query || '').normalize('NFC').trim().slice(0, 60)
+  if ([...term].length < 2) return []
+  let films = await storedMatches(term)
+  if (films.length < REMOTE_LOOKUP_BELOW && lookup) {
+    const result = await lookup.lookup(term, userId)
+    if (result.imported > 0) films = await storedMatches(term)
+  }
+  const ranked = rankSearchResults(films, term).slice(0, limit)
+  const ratings = await myRatings(userId, ranked.map((m) => m.id))
+  return ranked.map((m) => ({ ...publicFilm(m), myRating: ratings.get(m.id) || null }))
 }
 
 // People's chart score: share of likes among people who rated it, pulled toward 50% until enough

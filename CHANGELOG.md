@@ -2,6 +2,13 @@
 
 ## Unreleased — TwoTickets rebrand (1 Dec 2026)
 
+- **Any film, on demand** (API): film search looks at every name of a film (Drishyam and ദൃശ്യം find the same films,
+  and the Malayalam 2013 and Hindi 2015 versions stay separate). When fewer than three stored films match, the API asks
+  Wikidata (CC0, free for commercial use) once, stores what it finds, and answers from the database; later searches never
+  leave it. Lookups are shared, remembered for 30 days, capped and paused on rate limits; a failure just shows stored films.
+  Imported films never join the daily ten. Needs migration `20261203120000_wikidata_film_lookup.sql`; `WIKIDATA_LOOKUP=off`
+  turns lookups off.
+
 - ReelMates is now **TwoTickets** ("Good movies. Better company."): name everywhere in the app, web pages, emails,
   notifications, share texts ("TwoTickets Daily #N", twotickets.app) and docs.
 - Android/iOS id `com.twotickets.app`; link scheme `twotickets://` (old `reelmates://` links still open the app).

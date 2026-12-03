@@ -42,7 +42,11 @@ const envSchema = z.object({
   POSTHOG_HOST: optional(z.string().url()),
   // RevenueCat → Project settings → Integrations → Webhooks → Authorization header value (sent verbatim).
   REVENUECAT_WEBHOOK_AUTH: optional(z.string().min(16)),
-  INACTIVE_USER_DAYS: optional(z.coerce.number().int().min(30).max(730)).default(180)
+  INACTIVE_USER_DAYS: optional(z.coerce.number().int().min(30).max(730)).default(180),
+  // Search falls back to Wikidata (CC0) for films not stored yet; "off" keeps search to stored films only.
+  WIKIDATA_LOOKUP: optional(z.enum(['on', 'off'])).default('on'),
+  // Wikimedia asks automated clients to identify themselves; put a contact URL or address here if you like.
+  WIKIDATA_USER_AGENT: optional(z.string().min(10).max(200))
 })
 
 function looksLikePlaceholder(secret) {

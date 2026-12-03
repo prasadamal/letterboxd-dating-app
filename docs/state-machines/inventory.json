@@ -92,9 +92,9 @@
     {
       "id": "R12",
       "flow": "Film exploration / search",
-      "sources": "`mobile/components/FilmExplorer.tsx`, `mobile/components/TopFourPicker.tsx`, `server/routes/movies.js`",
-      "transitions": "collection/query selected → loading → results / empty / error",
-      "decision": "Latest query should own results. Follow-up: request generation or abort to prevent old search replacement.",
+      "sources": "`mobile/components/FilmExplorer.tsx`, `mobile/components/TopFourPicker.tsx`, `server/routes/movies.js`, `server/services/filmService.js:searchFilms`, `server/services/filmLookupService.js`, `server/lib/films/wikidataSearch.js`, `supabase/migrations/20261203120000_wikidata_film_lookup.sql`",
+      "transitions": "collection/query selected → loading → results / empty / error. Server: stored search → enough (3+) → answer; too few → Wikidata lookup (skipped / paused / cached / limited / unavailable / imported) → stored search again → answer",
+      "decision": "Latest query should own results. Follow-up: request generation or abort to prevent old search replacement. The database is the only source of results; Wikidata only adds rows, in one transaction (`import_wikidata_films`: one row per Wikidata id, a catalog film with the same title and year is linked instead of duplicated, imported films never join the daily deck). Identical searches share one request (map set before any await); a search key is sent at most once per 30 days (`movie_search_lookups`, written only after the films are stored); caps of 20 requests a minute per server and 6 per member; a 429 or outage pauses lookups (Retry-After, else one minute); a 6-second timeout. Any failure answers with the stored films and is not remembered. Covered by `server/tests/filmLookup.test.js`.",
       "inventory": "README.md"
     },
     {

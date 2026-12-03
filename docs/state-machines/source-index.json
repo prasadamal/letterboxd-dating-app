@@ -1017,6 +1017,27 @@
       ]
     },
     {
+      "path": "server/lib/films/wikidataSearch.js",
+      "evidence": [
+        {
+          "line": 12,
+          "text": "constructor(message, { status = 0, retryAfterMs = 0 } = {}) {"
+        },
+        {
+          "line": 15,
+          "text": "this.status = status"
+        },
+        {
+          "line": 160,
+          "text": "if (!res.ok) throw new WikidataError(`Wikidata ${res.status}`, { status: res.status, retryAfterMs: retryAfterMs(res.headers?.get?.('retry-after')) })"
+        },
+        {
+          "line": 165,
+          "text": "throw new WikidataError('Wikidata sent an unreadable answer', { status: res.status })"
+        }
+      ]
+    },
+    {
       "path": "server/lib/plus.js",
       "evidence": [
         {
@@ -1257,6 +1278,55 @@
         {
           "line": 58,
           "text": "if (!data || data.owner?.deleted_at || data.owner?.is_active === false) throw new AppError('Challenge not found', 404, 'NOT_FOUND')"
+        }
+      ]
+    },
+    {
+      "path": "server/services/filmLookupService.js",
+      "evidence": [
+        {
+          "line": 53,
+          "text": "return { status: 'unavailable', imported: 0 }"
+        },
+        {
+          "line": 56,
+          "text": "if (Number.isFinite(lookedUpAt) && now() - lookedUpAt < refreshDays * DAY) return { status: 'cached', imported: 0 }"
+        },
+        {
+          "line": 57,
+          "text": "if (!withinLimits(userId)) return { status: 'limited', imported: 0 }"
+        },
+        {
+          "line": 63,
+          "text": "if (error?.status === 429 || error?.status >= 500 || !error?.status) {"
+        },
+        {
+          "line": 67,
+          "text": "return { status: 'unavailable', imported: 0 }"
+        },
+        {
+          "line": 75,
+          "text": "return { status: 'unavailable', imported: 0 }"
+        },
+        {
+          "line": 81,
+          "text": "return { status: 'imported', imported: ids.length }"
+        },
+        {
+          "line": 84,
+          "text": "// Returns { status: 'skipped' | 'paused' | 'cached' | 'limited' | 'unavailable' | 'imported', imported }."
+        },
+        {
+          "line": 87,
+          "text": "if (!enabled || !key) return Promise.resolve({ status: 'skipped', imported: 0 })"
+        },
+        {
+          "line": 88,
+          "text": "const pending = inFlight.get(key)"
+        },
+        {
+          "line": 90,
+          "text": "if (now() < pausedUntil) return Promise.resolve({ status: 'paused', imported: 0 })"
         }
       ]
     },
@@ -1846,6 +1916,27 @@
         {
           "line": 9,
           "text": "ALTER TABLE public.users ADD CONSTRAINT users_top_movie_ids_max_four CHECK (coalesce(array_length(top_movie_ids, 1), 0) <= 4);"
+        }
+      ]
+    },
+    {
+      "path": "supabase/migrations/20261203120000_wikidata_film_lookup.sql",
+      "evidence": [
+        {
+          "line": 14,
+          "text": "ALTER TABLE public.movies ADD CONSTRAINT movies_source_check CHECK (source IN ('catalog', 'wikidata'));"
+        },
+        {
+          "line": 17,
+          "text": "ALTER TABLE public.movies ADD CONSTRAINT movies_wikidata_id_format CHECK (wikidata_id IS NULL OR wikidata_id ~ '^Q[0-9]{1,12}$');"
+        },
+        {
+          "line": 49,
+          "text": "term text PRIMARY KEY CHECK (char_length(term) BETWEEN 1 AND 60),"
+        },
+        {
+          "line": 50,
+          "text": "found integer NOT NULL DEFAULT 0 CHECK (found >= 0),"
         }
       ]
     }
