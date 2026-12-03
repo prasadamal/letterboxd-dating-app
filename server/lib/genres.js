@@ -1,5 +1,6 @@
 // One spelling per genre, whatever the catalog or an older database row says.
 const ALIASES = { 'Science Fiction': 'Sci-Fi', 'Sci Fi': 'Sci-Fi', SciFi: 'Sci-Fi', Music: 'Musical' }
+export const GENRE_ALIASES = ALIASES
 
 export function canonicalGenre(genre) {
   return ALIASES[genre] || genre

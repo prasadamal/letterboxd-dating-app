@@ -35,6 +35,11 @@ export function FilmRow({ film, onRate, onPick, pickLabel = 'Pick', showSave = f
           {film.title} <Text style={styles.year}>{film.year}</Text>
         </Text>
         {!!meta && <Text style={styles.meta}>{meta}</Text>}
+        {!!film.matchNote && (
+          <Text style={styles.matchNote} numberOfLines={1}>
+            {film.matchNote}
+          </Text>
+        )}
         {film.votes ? (
           <View style={styles.crowd}>
             <View style={styles.crowdTrack}>
@@ -82,6 +87,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.card, borderRadius: radii.lg, borderWidth: 1, borderColor: colors.border, padding: 12 },
   rank: { fontFamily: fonts.display, color: colors.faint, fontSize: 22, minWidth: 30, textAlign: 'center', letterSpacing: -1 },
   rankTop: { color: colors.lime },
+  matchNote: { color: colors.lime, fontSize: 12, fontFamily: fonts.semi },
   info: { flex: 1, gap: 4 },
   title: { fontFamily: fonts.bold, color: colors.text, fontSize: 16, lineHeight: 20 },
   year: { fontFamily: fonts.medium, color: colors.faint, fontSize: 14 },

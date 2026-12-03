@@ -101,7 +101,7 @@ export function TopFourPicker({ user, onSaved }: Props) {
               style={styles.search}
               value={query}
               onChangeText={setQuery}
-              placeholder="Search for the film"
+              placeholder="Search a film, director or actor"
               placeholderTextColor={colors.faint}
               autoFocus
               autoCorrect={false}

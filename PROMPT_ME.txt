@@ -61,6 +61,11 @@ Hindi, Telugu cinema are an edge) with:
 - Film diary (log watched films with date, half-star rating, note, rewatch), watchlist,
   explore/search, collections, friend codes (random, rate-limited), personality card sharing,
   report/block, account deletion, admin page.
+- Search (3 Dec): Explore, Log a film and the top-four picker find films by title, director or actor
+  ("Nolan", "Fahadh"), language ("Malayalam" or just "mal") and genre ("horror", "sci-fi"); a film
+  found through a person says why ("Directed by Christopher Nolan"). server/lib/filmSearch.js.
+- Undo on the daily ten (3 Dec): after each answer, "Undo · <film>" for 12 s puts the film back to
+  answer again (also right after finishing the day). Re-answering replaces the saved rating.
 - Catalog: 436 films on main; PR #34 (OPEN, waiting for the founder to merge) adds 107 more
   (543 total: Tarantino, Nolan, Scorsese, Marvel/DC, Indian, French/world, latest, horror),
   Wikidata director/cast/runtime (server/data/wikidataFacts.json), and 22 real posters that are
@@ -112,6 +117,7 @@ Hindi, Telugu cinema are an edge) with:
   "reelmates" (tied to the Expo project), the repo name. GitHub cron secrets may be named
   TWOTICKETS_API_URL / TWOTICKETS_CRON_SECRET (the old REELMATES_* names also work).
 - Ariyoo is NOT a registered company: TwoTickets is run by Amal Prasad alone; legal texts name him.
+- Friend codes made from 3 Dec start with TT (TTK7Q2XM9P); codes made before keep REEL… and keep working.
 - "from Ariyoo" company badge: welcome screen, Settings, web landing/taste card/challenge pages,
   emails, feature graphic, store developer name, privacy policy and terms (docs/brand/BRAND.md).
 - App 1.3.0 (1 Dec): TOP FOUR favourite films (users.top_movie_ids, max 4; number one is still

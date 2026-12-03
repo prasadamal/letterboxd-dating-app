@@ -135,6 +135,8 @@ export type FilmItem = {
   origin_language?: string
   tags: string[]
   myRating: Reaction | null
+  // Search only: why a film matched when it wasn't its title ("Directed by Christopher Nolan").
+  matchNote?: string
   // People's chart only
   rank?: number | null
   likedPercent?: number | null

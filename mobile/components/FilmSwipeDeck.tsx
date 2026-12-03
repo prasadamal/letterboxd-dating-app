@@ -1,6 +1,7 @@
+import { Ionicons } from '@expo/vector-icons'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { restoreFailed, visibleQueue } from '../lib/deckQueue'
-import { Animated, PanResponder, StyleSheet, Text, useWindowDimensions, View } from 'react-native'
+import { Animated, PanResponder, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native'
 import { haptic } from '../lib/haptics'
 import { colors, fonts, radii } from '../lib/theme'
 import type { Movie, Reaction } from '../lib/types'
@@ -10,6 +11,9 @@ type Props = {
   movies: Movie[]
   total: number
   onRate: (movie: Movie, reaction: Reaction) => Promise<void>
+  // The film just answered, while it can still be taken back (a mis-swipe): shows "Undo · title".
+  undoTitle?: string | null
+  onUndo?: () => void
 }
 
 const SWIPE_X = 110
@@ -33,7 +37,7 @@ export function revealText(movie: Movie, reaction: Reaction) {
   return `🤏 ${passed}% passed on ${title} too`
 }
 
-export function FilmSwipeDeck({ movies, total, onRate }: Props) {
+export function FilmSwipeDeck({ movies, total, onRate, undoTitle, onUndo }: Props) {
   const { width, height } = useWindowDimensions()
   const cardWidth = Math.min(width - 40, 420)
   const cardHeight = Math.min(Math.round(cardWidth * 1.36), Math.round(height * 0.52))
@@ -193,7 +197,16 @@ export function FilmSwipeDeck({ movies, total, onRate }: Props) {
         <IconButton icon="eye-off-outline" size={50} color={colors.cyan} accessibilityLabel="Haven't seen it" onPress={() => commit('skip')} />
         <IconButton icon="heart" size={64} color={colors.onLime} background={colors.pink} border={colors.pink} accessibilityLabel="Loved it" onPress={() => commit('love')} />
       </View>
-      <Text style={styles.hint}>Swipe right if you liked it · left if not · up if you haven&apos;t seen it</Text>
+      {undoTitle && onUndo ? (
+        <Pressable onPress={onUndo} style={styles.undo} hitSlop={8} accessibilityRole="button" accessibilityLabel={`Undo your answer for ${undoTitle}`}>
+          <Ionicons name="arrow-undo" size={14} color={colors.text} />
+          <Text style={styles.undoText} numberOfLines={1}>
+            Undo · {undoTitle}
+          </Text>
+        </Pressable>
+      ) : (
+        <Text style={styles.hint}>Swipe right if you liked it · left if not · up if you haven&apos;t seen it</Text>
+      )}
     </View>
   )
 }
@@ -216,5 +229,7 @@ const styles = StyleSheet.create({
   revealText: { fontFamily: fonts.bold, color: colors.text, fontSize: 16, textAlign: 'center' },
   actions: { flexDirection: 'row', alignItems: 'center', gap: 26, marginTop: 4 },
   hint: { color: colors.faint, fontSize: 12, textAlign: 'center', paddingHorizontal: 24 },
+  undo: { flexDirection: 'row', alignItems: 'center', gap: 6, maxWidth: '80%', paddingHorizontal: 14, paddingVertical: 7, borderRadius: radii.pill, borderWidth: 1, borderColor: colors.borderStrong, backgroundColor: colors.card },
+  undoText: { fontFamily: fonts.semi, color: colors.text, fontSize: 13, flexShrink: 1 },
   error: { color: colors.red, textAlign: 'center' }
 })

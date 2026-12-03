@@ -69,7 +69,7 @@ export function FilmExplorer() {
           style={styles.search}
           value={query}
           onChangeText={setQuery}
-          placeholder="Search any film"
+          placeholder="Films, directors, actors, languages"
           placeholderTextColor={colors.faint}
           returnKeyType="search"
           autoCorrect={false}

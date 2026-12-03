@@ -62,40 +62,48 @@
           "text": "import { useCallback, useEffect, useRef, useState } from 'react'"
         },
         {
-          "line": 25,
+          "line": 27,
           "text": "const [movies, setMovies] = useState<Movie[] | null>(null)"
         },
         {
-          "line": 26,
+          "line": 28,
           "text": "const [number, setNumber] = useState<number | null>(null)"
         },
         {
-          "line": 27,
+          "line": 29,
           "text": "const [results, setResults] = useState<DailyResults | null>(null)"
         },
         {
-          "line": 28,
+          "line": 30,
           "text": "const [friends, setFriends] = useState<Friend[]>([])"
         },
         {
-          "line": 29,
+          "line": 31,
           "text": "const [myCode, setMyCode] = useState('')"
         },
         {
-          "line": 30,
+          "line": 32,
           "text": "const [streak, setStreak] = useState<Streak | null>(null)"
         },
         {
-          "line": 31,
+          "line": 33,
           "text": "const [later, setLater] = useState(false)"
         },
         {
-          "line": 32,
+          "line": 34,
           "text": "const [refreshing, setRefreshing] = useState(false)"
         },
         {
-          "line": 33,
+          "line": 35,
           "text": "const [error, setError] = useState('')"
+        },
+        {
+          "line": 38,
+          "text": "const [lastRated, setLastRated] = useState<Movie | null>(null)"
+        },
+        {
+          "line": 89,
+          "text": "const timer = setTimeout(() => setLastRated(null), UNDO_MS)"
         }
       ]
     },
@@ -404,43 +412,43 @@
           "text": "import { useState, type ReactNode } from 'react'"
         },
         {
-          "line": 37,
+          "line": 46,
           "text": "const [gender, setGender] = useState<Gender | null>(user?.gender === 'other' ? 'nonbinary' : (user?.gender as Gender | null) ?? null)"
         },
         {
-          "line": 38,
+          "line": 47,
           "text": "const [interestedIn, setInterestedIn] = useState<Gender[]>(user?.interested_in || [])"
         },
         {
-          "line": 39,
+          "line": 48,
           "text": "const [minAge, setMinAge] = useState(String(user?.discovery_prefs?.minAge || 18))"
         },
         {
-          "line": 40,
+          "line": 49,
           "text": "const [maxAge, setMaxAge] = useState(String(user?.discovery_prefs?.maxAge || 99))"
         },
         {
-          "line": 41,
+          "line": 50,
           "text": "const [minScore, setMinScore] = useState(user?.discovery_prefs?.minScore ? String(user.discovery_prefs.minScore) : '')"
         },
         {
-          "line": 42,
+          "line": 51,
           "text": "const [needIdentity, setNeedIdentity] = useState(false)"
         },
         {
-          "line": 43,
+          "line": 52,
           "text": "const [saving, setSaving] = useState(false)"
         },
         {
-          "line": 44,
+          "line": 53,
           "text": "const [feedbackOpen, setFeedbackOpen] = useState(false)"
         },
         {
-          "line": 149,
+          "line": 158,
           "text": "user.verification_status === 'verified' ? 'Verified' : user.verification_status === 'pending' ? 'Under review' : 'Not verified'"
         },
         {
-          "line": 235,
+          "line": 244,
           "text": "right={user.verification_status === 'verified' || user.verification_status === 'pending' ? undefined : <Button title=\"Request\" size=\"sm\" variant=\"secondary\" onPress={requestVerification} />}"
         }
       ]
@@ -623,7 +631,7 @@
       "path": "mobile/components/FilmRow.tsx",
       "evidence": [
         {
-          "line": 51,
+          "line": 56,
           "text": "const active = film.myRating === reaction"
         }
       ]
@@ -632,19 +640,19 @@
       "path": "mobile/components/FilmSwipeDeck.tsx",
       "evidence": [
         {
-          "line": 1,
+          "line": 2,
           "text": "import { useEffect, useMemo, useRef, useState } from 'react'"
         },
         {
-          "line": 41,
+          "line": 45,
           "text": "const [queue, setQueue] = useState<Movie[]>(movies)"
         },
         {
-          "line": 42,
+          "line": 46,
           "text": "const [reveal, setReveal] = useState<string | null>(null)"
         },
         {
-          "line": 43,
+          "line": 47,
           "text": "const [error, setError] = useState('')"
         }
       ]
@@ -762,7 +770,7 @@
           "text": "import { useState } from 'react'"
         },
         {
-          "line": 25,
+          "line": 28,
           "text": "const [failed, setFailed] = useState(false)"
         }
       ]

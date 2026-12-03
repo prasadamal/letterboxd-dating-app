@@ -1,9 +1,13 @@
 import { supabase } from '../supabaseClient.js'
 import { selectAll, selectAllIn } from '../lib/paging.js'
 import { COLLECTIONS } from '../data/curatedFilmsMeta.js'
-import { canonicalGenres } from '../lib/genres.js'
+import fs from 'node:fs'
+import { canonicalGenres, GENRE_ALIASES } from '../lib/genres.js'
 import { filmPersonality } from '../lib/filmPersonality.js'
 import { posterUrl } from '../lib/films/filmFeatures.js'
+import { buildPeopleIndex, matchGenre, matchLanguage, matchPeople, mergeResults, peopleFilms } from '../lib/filmSearch.js'
+import { filmFacts } from '../data/filmFacts.js'
+import { movieCatalog } from '../movieCatalog.js'
 
 const FILM_COLUMNS = 'id, title, year, genres, origin_language, tags, popularity'
 const CHART_TTL_MS = 5 * 60_000
@@ -29,20 +33,63 @@ async function myRatings(userId, movieIds) {
   return new Map(rows.map((row) => [row.movie_id, row.rating]))
 }
 
-// Title search for rating any film and picking an all-time favourite.
+// Who made each film, and the catalog's languages and genres: built once, on the first search.
+let searchIndex = null
+function getSearchIndex() {
+  if (searchIndex) return searchIndex
+  let wikidataFilms = {}
+  try {
+    wikidataFilms = JSON.parse(fs.readFileSync(new URL('../data/wikidataFacts.json', import.meta.url), 'utf8')).films || {}
+  } catch {
+    wikidataFilms = {}
+  }
+  searchIndex = {
+    people: buildPeopleIndex(wikidataFilms, filmFacts),
+    languages: new Set(movieCatalog.map((film) => film.origin_language).filter(Boolean)),
+    genres: new Set(movieCatalog.flatMap((film) => canonicalGenres(film.genres)))
+  }
+  return searchIndex
+}
+
+// Search for rating any film, logging it or picking a top four: by title, and also by director or
+// actor ("Nolan", "Fahadh"), language ("Malayalam", or just "mal") or genre ("horror").
+// A film found through a person says why ("Directed by Christopher Nolan").
 export async function searchFilms(userId, query, limit = 20) {
   const term = String(query || '').trim().slice(0, 60)
   if (term.length < 2) return []
   const pattern = `%${term.replace(/[\\%_]/g, (c) => `\\${c}`)}%`
-  const { data, error } = await supabase
-    .from('movies')
-    .select(FILM_COLUMNS)
-    .ilike('title', pattern)
-    .order('popularity', { ascending: false })
-    .limit(limit)
-  if (error) throw error
-  const ratings = await myRatings(userId, (data || []).map((m) => m.id))
-  return (data || []).map((m) => ({ ...publicFilm(m), myRating: ratings.get(m.id) || null }))
+  const index = getSearchIndex()
+  const people = peopleFilms(matchPeople(term, index.people))
+  const language = matchLanguage(term, index.languages)
+  const genre = matchGenre(term, index.genres)
+  const peopleTitles = [...new Set([...people.keys()].map((key) => key.slice(0, key.lastIndexOf('|'))))].slice(0, 80)
+  const films = () => supabase.from('movies').select(FILM_COLUMNS)
+  const none = Promise.resolve({ data: [], error: null })
+  const [byTitle, byPeople, byGenre, byLanguage] = await Promise.all([
+    films().ilike('title', pattern).order('popularity', { ascending: false }).limit(limit),
+    peopleTitles.length ? films().in('title', peopleTitles).limit(200) : none,
+    genre ? films().overlaps('genres', genreSpellings(genre)).order('popularity', { ascending: false }).limit(limit) : none,
+    language ? films().eq('origin_language', language).order('popularity', { ascending: false }).limit(limit) : none
+  ])
+  for (const result of [byTitle, byPeople, byGenre, byLanguage]) if (result.error) throw result.error
+  const byPopularity = (a, b) => (b.popularity ?? 0) - (a.popularity ?? 0)
+  const personRows = (byPeople.data || []).filter((m) => people.has(`${m.title}|${m.year}`)).sort(byPopularity)
+  const merged = mergeResults(
+    [
+      (byTitle.data || []).map((film) => ({ film, note: null })),
+      personRows.map((film) => ({ film, note: people.get(`${film.title}|${film.year}`) })),
+      (byGenre.data || []).map((film) => ({ film, note: null })),
+      (byLanguage.data || []).map((film) => ({ film, note: null }))
+    ],
+    limit
+  )
+  const ratings = await myRatings(userId, merged.map(({ film }) => film.id))
+  return merged.map(({ film, note }) => ({ ...publicFilm(film), ...(note ? { matchNote: note } : {}), myRating: ratings.get(film.id) || null }))
+}
+
+// Older database rows may still spell a genre the old way ("Science Fiction"): look for both.
+function genreSpellings(genre) {
+  return [genre, ...Object.entries(GENRE_ALIASES).filter(([, canonical]) => canonical === genre).map(([alias]) => alias)]
 }
 
 // People's chart score: share of likes among people who rated it, pulled toward 50% until enough

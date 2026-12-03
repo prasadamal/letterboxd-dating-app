@@ -206,7 +206,7 @@ function FilmPicker({ onPick }: { onPick: (film: DiaryFilm) => void }) {
           style={styles.search}
           value={query}
           onChangeText={setQuery}
-          placeholder="Search any film"
+          placeholder="Film, director or actor"
           placeholderTextColor={colors.faint}
           autoFocus
           autoCorrect={false}

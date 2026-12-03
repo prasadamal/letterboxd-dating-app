@@ -7,6 +7,7 @@ import { DailyResultsCard } from '../../components/DailyResultsCard'
 import { FilmSwipeDeck } from '../../components/FilmSwipeDeck'
 import { Avatar, Button, Card, MatchPill, ProgressBar, SectionTitle } from '../../components/ui'
 import { apiFetch } from '../../lib/api'
+import { restoreFailed } from '../../lib/deckQueue'
 import { useAuth } from '../../lib/auth'
 import { haptic } from '../../lib/haptics'
 import { usePlatform } from '../../lib/platform'
@@ -16,6 +17,7 @@ import { colors, fonts, radii, type } from '../../lib/theme'
 import type { DailyResults, Friend, Movie, Reaction, Streak } from '../../lib/types'
 
 const DEFAULT_DAILY_COUNT = 10
+const UNDO_MS = 12_000
 
 export default function TodayScreen() {
   const router = useRouter()
@@ -31,6 +33,9 @@ export default function TodayScreen() {
   const [later, setLater] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
   const [error, setError] = useState('')
+  // The film answered last, while it can still be taken back (a mis-swipe). Re-answering simply
+  // replaces the saved rating, so nothing else needs undoing.
+  const [lastRated, setLastRated] = useState<Movie | null>(null)
   const loadedDay = useRef('')
 
   const loadResults = useCallback(async () => {
@@ -41,6 +46,7 @@ export default function TodayScreen() {
 
   const load = useCallback(async () => {
     setError('')
+    setLastRated(null)
     try {
       const [daily, people] = await Promise.all([
         apiFetch<{ movies: Movie[]; number: number }>('/movies/daily'),
@@ -72,8 +78,26 @@ export default function TodayScreen() {
     const data = await apiFetch<{ streak?: Streak | null }>(`/movies/${movie.id}/rate`, { method: 'POST', body: JSON.stringify({ reaction }) })
     if (data.streak) setStreak(data.streak)
     setMovies((list) => (list || []).filter((m) => m.id !== movie.id))
+    setLastRated(movie)
     // Loved or hated means seen: the server took it off the watchlist, so the bookmark follows.
     if (reaction !== 'skip' && isSaved(movie.id)) refreshWatchlist().catch(() => null)
+  }
+
+  // Undo stays offered for a few seconds after each answer.
+  useEffect(() => {
+    if (!lastRated) return
+    const timer = setTimeout(() => setLastRated(null), UNDO_MS)
+    return () => clearTimeout(timer)
+  }, [lastRated])
+
+  /** Puts the last film back on top of the deck to answer again (also after the day was finished). */
+  function undoLast() {
+    const movie = lastRated
+    if (!movie) return
+    haptic.tap()
+    setLastRated(null)
+    setLater(false)
+    setMovies((list) => restoreFailed(list || [], movie))
   }
 
   // Finishing the day: celebrate, then load everyone's verdicts and the updated profile (streak, personality).
@@ -124,7 +148,7 @@ export default function TodayScreen() {
           </View>
           {streakPill}
         </View>
-        <FilmSwipeDeck movies={movies} total={Math.max(deckTotal, 1)} onRate={rate} />
+        <FilmSwipeDeck movies={movies} total={Math.max(deckTotal, 1)} onRate={rate} undoTitle={lastRated?.title ?? null} onUndo={undoLast} />
         <Pressable onPress={() => setLater(true)} style={styles.laterBtn} accessibilityRole="button" hitSlop={8}>
           <Text style={styles.laterText}>Finish later</Text>
         </Pressable>
@@ -155,6 +179,15 @@ export default function TodayScreen() {
         </View>
         {streakPill}
       </View>
+
+      {lastRated && remaining === 0 && (
+        <Pressable onPress={undoLast} style={styles.undoRow} accessibilityRole="button" accessibilityLabel={`Undo your answer for ${lastRated.title}`}>
+          <Ionicons name="arrow-undo" size={16} color={colors.text} />
+          <Text style={styles.undoText} numberOfLines={1}>
+            Mis-swiped {lastRated.title}? Undo
+          </Text>
+        </Pressable>
+      )}
 
       {remaining > 0 && (
         <Card style={styles.leftCard}>
@@ -263,6 +296,8 @@ const styles = StyleSheet.create({
   streakPill: { backgroundColor: 'rgba(255,138,61,0.16)', borderRadius: radii.pill, paddingHorizontal: 14, paddingVertical: 8, marginBottom: 4 },
   streakText: { fontFamily: fonts.bold, color: colors.orange, fontSize: 16 },
   laterBtn: { alignSelf: 'center', marginTop: 10, padding: 6 },
+  undoRow: { flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start', paddingHorizontal: 14, paddingVertical: 9, borderRadius: radii.pill, borderWidth: 1, borderColor: colors.borderStrong, backgroundColor: colors.card },
+  undoText: { fontFamily: fonts.semi, color: colors.text, fontSize: 14, flexShrink: 1 },
   laterText: { color: colors.muted, fontSize: 13, textDecorationLine: 'underline' },
   leftCard: { borderColor: 'rgba(255,113,91,0.35)' },
   peopleRow: { gap: 12, paddingRight: 20 },

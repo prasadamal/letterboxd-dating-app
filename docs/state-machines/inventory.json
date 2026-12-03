@@ -85,8 +85,8 @@
       "id": "R11",
       "flow": "Film swipe transaction / reveal",
       "sources": "`mobile/components/FilmSwipeDeck.tsx`",
-      "transitions": "idle → dragging → committing animation → local removal/reveal → persisted / rollback",
-      "decision": "Optimistic queue restores the film on failure. Follow-up: reconcile parent refresh with pending ratings; do not serialize gestures unnecessarily.",
+      "transitions": "idle → dragging → committing animation → local removal/reveal → persisted / rollback; persisted → undo offered (12 s) → film back on top → re-answered",
+      "decision": "Optimistic queue restores the film on failure. Undo (`app/(tabs)/home.tsx`) is offered only after the save succeeded and puts the film back with `restoreFailed`; re-answering replaces the saved rating (upsert), so nothing server-side is undone. Follow-up: reconcile parent refresh with pending ratings; do not serialize gestures unnecessarily.",
       "inventory": "README.md"
     },
     {
