@@ -1,8 +1,9 @@
 import express from 'express'
 import { getMovieById, rateMovie, ensureUserProfile } from '../db.js'
 import { authMiddleware } from '../middleware/auth.js'
-import { asyncHandler } from '../middleware/errors.js'
-import { getCollections, getTopFilms, searchFilms } from '../services/filmService.js'
+import { AppError, asyncHandler } from '../middleware/errors.js'
+import { getCollections, getTopFilmsPage, searchFilms } from '../services/filmService.js'
+import { importLetterboxd } from '../services/letterboxdImportService.js'
 import { COLLECTIONS } from '../data/curatedFilmsMeta.js'
 import { recordDailyActivity } from '../services/growthService.js'
 import { dailyNumber, getDailyMoviesWithCommunity, getDailyResults } from '../services/dailyService.js'
@@ -47,8 +48,34 @@ router.get(
   asyncHandler(async (req, res) => {
     const tag = typeof req.query.collection === 'string' && COLLECTIONS[req.query.collection] ? req.query.collection : undefined
     const limit = Math.min(100, Math.max(1, Number(req.query.limit) || 50))
-    const films = await getTopFilms(req.user.id, { tag, limit })
-    return res.json({ films, collection: tag || null })
+    const offset = Math.min(100_000, Math.max(0, Math.floor(Number(req.query.offset)) || 0))
+    // ?fresh=1 leaves out films the member already answered or logged (Explore and the diary picker).
+    const fresh = req.query.fresh === '1' || req.query.fresh === 'true'
+    const { films, nextOffset } = await getTopFilmsPage(req.user.id, { tag, limit, offset, fresh })
+    return res.json({ films, collection: tag || null, nextOffset })
+  })
+)
+
+// Import ratings, likes, diary and watchlist from the member's own Letterboxd export (read on the phone).
+// One import per member at a time, then a short pause: it is heavy, and repeating it adds nothing.
+const importing = new Map()
+const IMPORT_PAUSE_MS = 30_000
+router.post(
+  '/import/letterboxd',
+  authMiddleware,
+  asyncHandler(async (req, res) => {
+    const userId = req.user.id
+    const last = importing.get(userId)
+    if (last === 'running' || (typeof last === 'number' && Date.now() - last < IMPORT_PAUSE_MS)) {
+      throw new AppError('An import just ran. Try again in a minute.', 429, 'IMPORT_BUSY')
+    }
+    importing.set(userId, 'running')
+    try {
+      const result = await importLetterboxd(userId, req.body)
+      return res.json({ result })
+    } finally {
+      importing.set(userId, Date.now())
+    }
   })
 )
 

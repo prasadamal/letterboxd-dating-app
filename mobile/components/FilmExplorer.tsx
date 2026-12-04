@@ -1,49 +1,84 @@
 import { Ionicons } from '@expo/vector-icons'
-import { useCallback, useEffect, useState } from 'react'
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
 import { apiFetch } from '../lib/api'
 import { isSaved, refreshWatchlist } from '../lib/watchlist'
 import { colors, radii, type } from '../lib/theme'
-import type { Collection, FilmItem, Reaction } from '../lib/types'
+import type { FilmItem, Reaction } from '../lib/types'
 import { FilmRow } from './FilmRow'
-import { Chip } from './ui'
 
-// Explore: search any film, or browse the people's chart (all films or one collection), and rate inline.
-export function FilmExplorer() {
+const PAGE = 20
+
+// Explore: search any film, or browse films you haven't answered yet (best liked first), 20 at a time;
+// more load as you scroll (the screen bumps `moreSignal` near the bottom). Rate inline.
+export function FilmExplorer({ moreSignal = 0 }: { moreSignal?: number }) {
   const [query, setQuery] = useState('')
-  const [collections, setCollections] = useState<Collection[]>([])
-  const [collection, setCollection] = useState<string | null>(null)
   const [films, setFilms] = useState<FilmItem[]>([])
+  const [nextOffset, setNextOffset] = useState<number | null>(0)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
-
-  useEffect(() => {
-    apiFetch<{ collections: Collection[] }>('/movies/collections')
-      .then((data) => setCollections(data.collections || []))
-      .catch(() => null)
-  }, [])
+  // Only the newest request may fill the list; a ref also stops two "load more" calls in one frame.
+  const request = useRef(0)
+  const loadingMore = useRef(false)
 
   const load = useCallback(async () => {
+    const id = ++request.current
+    loadingMore.current = false
     setLoading(true)
     setError('')
     try {
       const q = query.trim()
-      const data =
-        q.length >= 2
-          ? await apiFetch<{ films: FilmItem[] }>(`/movies/search?q=${encodeURIComponent(q)}`)
-          : await apiFetch<{ films: FilmItem[] }>(`/movies/top${collection ? `?collection=${collection}` : ''}`)
-      setFilms(data.films || [])
+      if (q.length >= 2) {
+        const data = await apiFetch<{ films: FilmItem[] }>(`/movies/search?q=${encodeURIComponent(q)}`)
+        if (id !== request.current) return
+        setFilms(data.films || [])
+        setNextOffset(null)
+      } else {
+        const data = await apiFetch<{ films: FilmItem[]; nextOffset?: number | null }>(`/movies/top?fresh=1&limit=${PAGE}`)
+        if (id !== request.current) return
+        setFilms(data.films || [])
+        setNextOffset(data.nextOffset ?? null)
+      }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not load films')
+      if (id === request.current) setError(err instanceof Error ? err.message : 'Could not load films')
     } finally {
-      setLoading(false)
+      if (id === request.current) setLoading(false)
     }
-  }, [query, collection])
+  }, [query])
 
   useEffect(() => {
     const timer = setTimeout(() => load(), query ? 300 : 0)
     return () => clearTimeout(timer)
   }, [load, query])
+
+  const loadMore = useCallback(async () => {
+    if (loadingMore.current || nextOffset == null || query.trim().length >= 2) return
+    loadingMore.current = true
+    const id = request.current
+    setLoading(true)
+    try {
+      const data = await apiFetch<{ films: FilmItem[]; nextOffset?: number | null }>(`/movies/top?fresh=1&limit=${PAGE}&offset=${nextOffset}`)
+      if (id !== request.current) return
+      setFilms((list) => {
+        const have = new Set(list.map((f) => f.id))
+        return [...list, ...(data.films || []).filter((f) => !have.has(f.id))]
+      })
+      setNextOffset(data.nextOffset ?? null)
+    } catch (err) {
+      if (id === request.current) setError(err instanceof Error ? err.message : 'Could not load more films')
+    } finally {
+      if (id === request.current) {
+        loadingMore.current = false
+        setLoading(false)
+      }
+    }
+  }, [nextOffset, query])
+
+  useEffect(() => {
+    if (moreSignal) loadMore()
+    // Only a new signal from the screen asks for more.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [moreSignal])
 
   async function rate(film: FilmItem, reaction: Reaction) {
     const previous = film.myRating
@@ -59,7 +94,7 @@ export function FilmExplorer() {
   }
 
   const searching = query.trim().length >= 2
-  const heading = searching ? 'Results' : collection ? collections.find((c) => c.key === collection)?.name || 'Collection' : "The People's Chart"
+  const heading = searching ? 'Results' : 'Films to rate'
 
   return (
     <View style={styles.wrap}>
@@ -81,17 +116,9 @@ export function FilmExplorer() {
           </Pressable>
         )}
       </View>
-      {!searching && (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips} style={styles.chipsScroll}>
-          <Chip label="All films" selected={!collection} onPress={() => setCollection(null)} accessibilityRole="tab" />
-          {collections.map((c) => (
-            <Chip key={c.key} label={c.name} selected={collection === c.key} onPress={() => setCollection(c.key)} accessibilityRole="tab" />
-          ))}
-        </ScrollView>
-      )}
       <View style={{ gap: 2 }}>
         <Text style={type.h2}>{heading}</Text>
-        {!searching && <Text style={type.small}>Ranked by how many TwoTickets members liked each film. Every rating counts.</Text>}
+        {!searching && <Text style={type.small}>Ones you haven&apos;t rated yet, most loved first. Every rating sharpens your matches.</Text>}
       </View>
       {!!error && <Text style={styles.error}>{error}</Text>}
       {loading && !films.length ? <ActivityIndicator color={colors.lime} style={{ marginTop: 24 }} /> : null}
@@ -101,6 +128,9 @@ export function FilmExplorer() {
           <FilmRow key={film.id} film={film} onRate={rate} showSave />
         ))}
       </View>
+      {loading && films.length > 0 ? <ActivityIndicator color={colors.lime} style={{ marginVertical: 12 }} /> : null}
+      {!searching && !loading && nextOffset == null && films.length > 0 ? <Text style={[type.small, { textAlign: 'center' }]}>That&apos;s every film for now. Search for any other.</Text> : null}
+      {!searching && !loading && !error && !films.length ? <Text style={type.small}>You&apos;ve rated every film in the catalog. Search for any other film.</Text> : null}
     </View>
   )
 }
@@ -109,7 +139,5 @@ const styles = StyleSheet.create({
   wrap: { gap: 14 },
   searchBox: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.card, borderRadius: radii.pill, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 16 },
   search: { flex: 1, color: colors.text, fontSize: 16, paddingVertical: 13 },
-  chipsScroll: { marginHorizontal: -20 },
-  chips: { gap: 8, paddingHorizontal: 20 },
   error: { color: colors.red }
 })

@@ -150,6 +150,19 @@
       ]
     },
     {
+      "path": "mobile/app/(tabs)/taste.tsx",
+      "evidence": [
+        {
+          "line": 2,
+          "text": "import { useRef, useState } from 'react'"
+        },
+        {
+          "line": 11,
+          "text": "const [moreSignal, setMoreSignal] = useState(0)"
+        }
+      ]
+    },
+    {
       "path": "mobile/app/chat/[userId].tsx",
       "evidence": [
         {
@@ -364,6 +377,23 @@
         {
           "line": 18,
           "text": "const [adding, setAdding] = useState(false)"
+        }
+      ]
+    },
+    {
+      "path": "mobile/app/import-letterboxd.tsx",
+      "evidence": [
+        {
+          "line": 4,
+          "text": "import { useRef, useState } from 'react'"
+        },
+        {
+          "line": 33,
+          "text": "const [step, setStep] = useState<Step>({ name: 'start' })"
+        },
+        {
+          "line": 34,
+          "text": "const [reading, setReading] = useState(false)"
         }
       ]
     },
@@ -595,19 +625,11 @@
       "evidence": [
         {
           "line": 2,
-          "text": "import { useCallback, useEffect, useState } from 'react'"
-        },
-        {
-          "line": 13,
-          "text": "const [query, setQuery] = useState('')"
-        },
-        {
-          "line": 14,
-          "text": "const [collections, setCollections] = useState<Collection[]>([])"
+          "text": "import { useCallback, useEffect, useRef, useState } from 'react'"
         },
         {
           "line": 15,
-          "text": "const [collection, setCollection] = useState<string | null>(null)"
+          "text": "const [query, setQuery] = useState('')"
         },
         {
           "line": 16,
@@ -615,14 +637,18 @@
         },
         {
           "line": 17,
-          "text": "const [loading, setLoading] = useState(false)"
+          "text": "const [nextOffset, setNextOffset] = useState<number | null>(0)"
         },
         {
           "line": 18,
+          "text": "const [loading, setLoading] = useState(false)"
+        },
+        {
+          "line": 19,
           "text": "const [error, setError] = useState('')"
         },
         {
-          "line": 44,
+          "line": 50,
           "text": "const timer = setTimeout(() => load(), query ? 300 : 0)"
         }
       ]
@@ -677,15 +703,11 @@
           "text": "import { useEffect, useMemo, useRef, useState } from 'react'"
         },
         {
-          "line": 45,
+          "line": 27,
           "text": "const [queue, setQueue] = useState<Movie[]>(movies)"
         },
         {
-          "line": 46,
-          "text": "const [reveal, setReveal] = useState<string | null>(null)"
-        },
-        {
-          "line": 47,
+          "line": 28,
           "text": "const [error, setError] = useState('')"
         }
       ]
@@ -1084,7 +1106,7 @@
       "path": "server/openapi/spec.js",
       "evidence": [
         {
-          "line": 62,
+          "line": 63,
           "text": "'/admin/feedback': { get: { summary: 'Feedback inbox (x-admin-key, ?status=new|read|done)' } },"
         }
       ]
