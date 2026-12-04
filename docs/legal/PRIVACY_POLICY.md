@@ -1,6 +1,6 @@
 # Privacy Policy — TwoTickets
 
-**Effective date:** December 1, 2026  
+**Effective date:** December 4, 2026  
 **Contact:** support@ariyoo.app
 
 TwoTickets is an app from Ariyoo, made and run by **Amal Prasad**, India (“we”, “us”). Amal Prasad operates the TwoTickets mobile app and related services (formerly called ReelMates) and is responsible for your data. (Ariyoo is the name the apps are published under, not a registered company.) This policy explains what we collect, why, and your choices.
@@ -9,7 +9,7 @@ TwoTickets is an app from Ariyoo, made and run by **Amal Prasad**, India (“we�
 
 - **Account data:** email, password (stored only as a bcrypt hash), display name, age, gender, country, bio.
 - **Profile photo:** the photo you choose to upload.
-- **Taste data:** movie like/dislike ratings and derived compatibility scores.
+- **Taste data:** movie like/dislike ratings and derived compatibility scores. If you import from Letterboxd, the app reads your export on your phone and sends us only film names, years, star ratings, likes and dates (your reviews and tags stay on your phone).
 - **Dating activity:** likes, passes, matches, blocks and reports.
 - **Messages:** text you send to matches through in-app chat.
 - **Device data:** a push notification token, if you allow notifications.
@@ -27,6 +27,7 @@ We do **not** sell personal data.
 - Show daily film picks and match you with compatible users
 - Deliver messaging between matched users
 - Improve reliability and prevent abuse
+- Improve the app using **totals only**: for example, how often matches start chatting at each match score, where people stop in the daily ten, or searches that found no film. These figures are counts and percentages across all members; we do not read your messages to make them, and they never name you.
 
 ## Storage & processors
 

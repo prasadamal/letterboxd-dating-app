@@ -219,12 +219,40 @@ export function rankChart(films) {
   ]
 }
 
-export async function getTopFilms(userId, { tag, limit = 50 } = {}) {
+// Films this member has already answered (any rating, "haven't seen" included) or logged in the diary.
+async function filmsAlreadySeenBy(userId) {
+  if (!userId) return new Set()
+  const [rated, logged] = await Promise.all([
+    selectAll(() => supabase.from('user_ratings').select('movie_id').eq('user_id', userId).order('movie_id')),
+    selectAll(() => supabase.from('diary_entries').select('movie_id').eq('user_id', userId).order('id'))
+  ])
+  return new Set([...rated, ...logged].map((row) => row.movie_id))
+}
+
+// One page of the chart. `offset` counts places in the whole chart, so pages stay put while the member
+// rates; with `fresh`, films they already answered or logged are left out, and `nextOffset` is where the
+// next page starts (null at the end).
+export function chartPage(ranked, { offset = 0, limit = 50, skip = null } = {}) {
+  const films = []
+  let i = Math.max(0, offset)
+  for (; i < ranked.length && films.length < limit; i++) {
+    if (!skip || !skip.has(ranked[i].id)) films.push(ranked[i])
+  }
+  return { films, nextOffset: i < ranked.length ? i : null }
+}
+
+export async function getTopFilms(userId, { tag, limit = 50, offset = 0, fresh = false } = {}) {
+  const page = await getTopFilmsPage(userId, { tag, limit, offset, fresh })
+  return page.films
+}
+
+export async function getTopFilmsPage(userId, { tag, limit = 50, offset = 0, fresh = false } = {}) {
   const all = await loadChart()
   const pool = tag ? all.filter((f) => f.tags.includes(tag)) : all
-  const list = rankChart(pool).slice(0, limit)
+  const skip = fresh ? await filmsAlreadySeenBy(userId) : null
+  const { films: list, nextOffset } = chartPage(rankChart(pool), { offset, limit, skip })
   const ratings = await myRatings(userId, list.map((f) => f.id))
-  return list.map(({ score, popularity, ...film }) => ({ ...film, myRating: ratings.get(film.id) || null }))
+  return { films: list.map(({ score, popularity, ...film }) => ({ ...film, myRating: ratings.get(film.id) || null })), nextOffset }
 }
 
 export async function getCollections() {

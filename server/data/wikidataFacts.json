@@ -1,6 +1,6 @@
 {
  "source": "Wikidata (CC0)",
- "imported": "2026-11-22",
+ "imported": "2026-12-04",
  "films": {
   "The Shawshank Redemption|1994": {
    "qid": "Q172241",
@@ -127,8 +127,8 @@
   "City of God|2002": {
    "qid": "Q220741",
    "directors": [
-    "Kátia Lund",
-    "Fernando Meirelles"
+    "Fernando Meirelles",
+    "Kátia Lund"
    ],
    "cast": [
     "Alice Braga",
@@ -1184,8 +1184,8 @@
    "cast": [
     "Dev Patel",
     "Freida Pinto",
-    "Irrfan Khan",
     "Anil Kapoor",
+    "Irrfan Khan",
     "Madhur Mittal"
    ],
    "imdb": "tt1010048",
@@ -2862,8 +2862,8 @@
    "cast": [
     "Kristen Wiig",
     "Melissa McCarthy",
-    "Rose Byrne",
     "Maya Rudolph",
+    "Rose Byrne",
     "Terry Crews"
    ],
    "imdb": "tt1478338",
@@ -6299,25 +6299,6 @@
     "United States"
    ]
   },
-  "Crash|2004": {
-   "qid": "Q188000",
-   "directors": [
-    "Paul Haggis"
-   ],
-   "cast": [
-    "Sandra Bullock",
-    "Ryan Phillippe",
-    "Brendan Fraser",
-    "Don Cheadle",
-    "Matt Dillon"
-   ],
-   "imdb": "tt0375679",
-   "runtime": 112,
-   "countries": [
-    "Germany",
-    "United States"
-   ]
-  },
   "Kiss Kiss Bang Bang|2005": {
    "qid": "Q1423695",
    "directors": [
@@ -6500,8 +6481,8 @@
   "The Secret of Kells|2009": {
    "qid": "Q908816",
    "directors": [
-    "Tomm Moore",
-    "Nora Twomey"
+    "Nora Twomey",
+    "Tomm Moore"
    ],
    "cast": [],
    "imdb": "tt0485601",
@@ -6519,8 +6500,8 @@
    ],
    "cast": [
     "Leonardo DiCaprio",
-    "Marion Cotillard",
     "Ken Watanabe",
+    "Marion Cotillard",
     "Michael Caine",
     "Joseph Gordon-Levitt"
    ],
@@ -7127,8 +7108,8 @@
     "Christopher Nolan"
    ],
    "cast": [
-    "Robert Pattinson",
     "John David Washington",
+    "Robert Pattinson",
     "Michael Caine",
     "Elizabeth Debicki",
     "Kenneth Branagh"
@@ -7510,8 +7491,8 @@
    "cast": [
     "Christian Bale",
     "Michael Caine",
-    "Gary Oldman",
     "Anne Hathaway",
+    "Gary Oldman",
     "Morgan Freeman"
    ],
    "imdb": "tt1345836",
@@ -8158,8 +8139,8 @@
    "qid": "Q76448600",
    "directors": [
     "Joaquim Dos Santos",
-    "Justin K. Thompson",
-    "Kemp Powers"
+    "Kemp Powers",
+    "Justin K. Thompson"
    ],
    "cast": [],
    "imdb": "tt9362722",
@@ -8460,8 +8441,8 @@
    "cast": [
     "Aamir Khan",
     "Siddharth",
-    "Sharman Joshi",
     "Waheeda Rehman",
+    "Sharman Joshi",
     "Soha Ali Khan"
    ],
    "imdb": "tt0405508",
@@ -9106,7 +9087,8 @@
     "Brigitte Lin",
     "Tony Leung",
     "Faye Wong",
-    "Takeshi Kaneshiro"
+    "Takeshi Kaneshiro",
+    "Valerie Chow"
    ],
    "imdb": "tt0109424",
    "runtime": 101,
@@ -9224,6 +9206,5532 @@
    "countries": [
     "Argentina",
     "Spain"
+   ]
+  },
+  "Harry Potter and the Philosopher's Stone|2001": {
+   "qid": "Q102438",
+   "directors": [
+    "Chris Columbus"
+   ],
+   "cast": [
+    "Daniel Radcliffe",
+    "Emma Watson",
+    "Rupert Grint",
+    "John Cleese",
+    "Maggie Smith"
+   ],
+   "imdb": "tt0241527",
+   "runtime": 142,
+   "countries": [
+    "United Kingdom",
+    "United States"
+   ]
+  },
+  "Pirates of the Caribbean: The Curse of the Black Pearl|2003": {
+   "qid": "Q46717",
+   "directors": [
+    "Gore Verbinski"
+   ],
+   "cast": [
+    "Geoffrey Rush",
+    "Orlando Bloom",
+    "Johnny Depp",
+    "Keira Knightley",
+    "Zoe Saldaña"
+   ],
+   "imdb": "tt0325980",
+   "runtime": 137,
+   "countries": [
+    "United States"
+   ]
+  },
+  "The Terminator|1984": {
+   "qid": "Q162255",
+   "directors": [
+    "James Cameron"
+   ],
+   "cast": [
+    "Arnold Schwarzenegger",
+    "Michael Biehn",
+    "Linda Hamilton",
+    "Bill Paxton",
+    "Paul Winfield"
+   ],
+   "imdb": "tt0088247",
+   "runtime": 107,
+   "countries": [
+    "United Kingdom",
+    "United States"
+   ]
+  },
+  "Rocky|1976": {
+   "qid": "Q188652",
+   "directors": [
+    "John G. Avildsen"
+   ],
+   "cast": [
+    "Talia Shire",
+    "Sylvester Stallone",
+    "Carl Weathers",
+    "Burgess Meredith",
+    "Joe Frazier"
+   ],
+   "imdb": "tt0075148",
+   "runtime": 119,
+   "countries": [
+    "United States"
+   ]
+  },
+  "Braveheart|1995": {
+   "qid": "Q162729",
+   "directors": [
+    "Mel Gibson"
+   ],
+   "cast": [
+    "Sophie Marceau",
+    "Brendan Gleeson",
+    "Patrick McGoohan",
+    "Brian Cox",
+    "Angus Macfadyen"
+   ],
+   "imdb": "tt0112573",
+   "runtime": 177,
+   "countries": [
+    "United States"
+   ]
+  },
+  "The Pianist|2002": {
+   "qid": "Q150804",
+   "directors": [
+    "Roman Polanski"
+   ],
+   "cast": [
+    "Adrien Brody",
+    "Thomas Kretschmann",
+    "Emilia Fox",
+    "Frank Finlay",
+    "Michał Żebrowski"
+   ],
+   "imdb": "tt0253474",
+   "runtime": 149,
+   "countries": [
+    "France",
+    "Germany",
+    "Poland",
+    "United Kingdom",
+    "United States"
+   ]
+  },
+  "Life of Pi|2012": {
+   "qid": "Q152780",
+   "directors": [
+    "Ang Lee"
+   ],
+   "cast": [
+    "Suraj Sharma",
+    "Gérard Depardieu",
+    "Irrfan Khan",
+    "Tabu",
+    "Rafe Spall"
+   ],
+   "imdb": "tt0454876",
+   "runtime": 127,
+   "countries": [
+    "United States"
+   ]
+  },
+  "Gravity|2013": {
+   "qid": "Q2579784",
+   "directors": [
+    "Alfonso Cuarón"
+   ],
+   "cast": [
+    "Sandra Bullock",
+    "George Clooney",
+    "Ed Harris",
+    "Paul Sharma",
+    "Amy Warren"
+   ],
+   "imdb": "tt1454468",
+   "runtime": 91,
+   "countries": [
+    "United Kingdom",
+    "United States"
+   ]
+  },
+  "The Martian|2015": {
+   "qid": "Q18547944",
+   "directors": [
+    "Ridley Scott"
+   ],
+   "cast": [
+    "Matt Damon",
+    "Jessica Chastain",
+    "Kristen Wiig",
+    "Sean Bean",
+    "Jeff Daniels"
+   ],
+   "imdb": "tt3659388",
+   "runtime": 141,
+   "countries": [
+    "United States"
+   ]
+  },
+  "John Wick|2014": {
+   "qid": "Q15732802",
+   "directors": [
+    "David Leitch",
+    "Chad Stahelski"
+   ],
+   "cast": [
+    "Keanu Reeves",
+    "Adrianne Palicki",
+    "Ian McShane",
+    "Alfie Allen",
+    "John Leguizamo"
+   ],
+   "imdb": "tt2911666",
+   "runtime": 101,
+   "countries": [
+    "Canada",
+    "People's Republic of China",
+    "United States"
+   ]
+  },
+  "Furious 7|2015": {
+   "qid": "Q14650496",
+   "directors": [
+    "James Wan"
+   ],
+   "cast": [
+    "Paul Walker",
+    "Dwayne Johnson",
+    "Jason Statham",
+    "Vin Diesel",
+    "Michelle Rodriguez"
+   ],
+   "imdb": "tt2820852",
+   "runtime": 137,
+   "countries": [
+    "United States"
+   ]
+  },
+  "The Hangover|2009": {
+   "qid": "Q219315",
+   "directors": [
+    "Todd Phillips"
+   ],
+   "cast": [
+    "Bradley Cooper",
+    "Mike Tyson",
+    "Ed Helms",
+    "Zach Galifianakis",
+    "Heather Graham"
+   ],
+   "imdb": "tt1119646",
+   "runtime": 100,
+   "countries": [
+    "United States"
+   ]
+  },
+  "Mean Girls|2004": {
+   "qid": "Q631103",
+   "directors": [
+    "Mark Waters"
+   ],
+   "cast": [
+    "Lindsay Lohan",
+    "Rachel McAdams",
+    "Amanda Seyfried",
+    "Tina Fey",
+    "Amy Poehler"
+   ],
+   "imdb": "tt0377092",
+   "runtime": 97,
+   "countries": [
+    "United States"
+   ]
+  },
+  "(500) Days of Summer|2009": {
+   "qid": "Q154935",
+   "directors": [
+    "Marc Webb"
+   ],
+   "cast": [
+    "Joseph Gordon-Levitt",
+    "Zooey Deschanel",
+    "Chloë Grace Moretz",
+    "Clark Gregg",
+    "Matthew Gray Gubler"
+   ],
+   "imdb": "tt1022603",
+   "runtime": 95,
+   "countries": [
+    "United States"
+   ]
+  },
+  "Black Swan|2010": {
+   "qid": "Q180214",
+   "directors": [
+    "Darren Aronofsky"
+   ],
+   "cast": [
+    "Natalie Portman",
+    "Mila Kunis",
+    "Vincent Cassel",
+    "Winona Ryder",
+    "Barbara Hershey"
+   ],
+   "imdb": "tt0947798",
+   "runtime": 108,
+   "countries": [
+    "United States"
+   ]
+  },
+  "Her|2013": {
+   "qid": "Q788822",
+   "directors": [
+    "Spike Jonze"
+   ],
+   "cast": [
+    "Joaquin Phoenix",
+    "Scarlett Johansson",
+    "Amy Adams",
+    "Chris Pratt",
+    "Olivia Wilde"
+   ],
+   "imdb": "tt1798709",
+   "runtime": 126,
+   "countries": [
+    "United States"
+   ]
+  },
+  "The Imitation Game|2014": {
+   "qid": "Q14918344",
+   "directors": [
+    "Morten Tyldum"
+   ],
+   "cast": [
+    "Benedict Cumberbatch",
+    "Charles Dance",
+    "Mark Strong",
+    "Matthew Goode",
+    "Volker Busch"
+   ],
+   "imdb": "tt2084970",
+   "runtime": 114,
+   "countries": [
+    "United States"
+   ]
+  },
+  "A Beautiful Mind|2001": {
+   "qid": "Q164103",
+   "directors": [
+    "Ron Howard"
+   ],
+   "cast": [
+    "Russell Crowe",
+    "Ed Harris",
+    "Jennifer Connelly",
+    "Christopher Plummer",
+    "Paul Bettany"
+   ],
+   "imdb": "tt0268978",
+   "runtime": 135,
+   "countries": [
+    "United States"
+   ]
+  },
+  "American Beauty|1999": {
+   "qid": "Q25139",
+   "directors": [
+    "Sam Mendes"
+   ],
+   "cast": [
+    "Kevin Spacey",
+    "Annette Bening",
+    "Mena Suvari",
+    "Thora Birch",
+    "Allison Janney"
+   ],
+   "imdb": "tt0169547",
+   "runtime": 121,
+   "countries": [
+    "United States"
+   ]
+  },
+  "Good Will Hunting|1997": {
+   "qid": "Q193835",
+   "directors": [
+    "Gus Van Sant"
+   ],
+   "cast": [
+    "Matt Damon",
+    "Robin Williams",
+    "Ben Affleck",
+    "Stellan Skarsgård",
+    "Casey Affleck"
+   ],
+   "imdb": "tt0119217",
+   "runtime": 126,
+   "countries": [
+    "United States"
+   ]
+  },
+  "Dead Poets Society|1989": {
+   "qid": "Q106316",
+   "directors": [
+    "Peter Weir"
+   ],
+   "cast": [
+    "Robin Williams",
+    "Ethan Hawke",
+    "Robert Sean Leonard",
+    "Josh Charles",
+    "Kurtwood Smith"
+   ],
+   "imdb": "tt0097165",
+   "runtime": 123,
+   "countries": [
+    "United States"
+   ]
+  },
+  "The Pursuit of Happyness|2006": {
+   "qid": "Q220515",
+   "directors": [
+    "Gabriele Muccino"
+   ],
+   "cast": [
+    "Will Smith",
+    "Jaden Smith",
+    "Dan Castellaneta",
+    "Thandiwe Newton",
+    "Adam Baldwin"
+   ],
+   "imdb": "tt0454921",
+   "runtime": 113,
+   "countries": [
+    "United States"
+   ]
+  },
+  "The Hunger Games|2012": {
+   "qid": "Q212965",
+   "directors": [
+    "Gary Ross"
+   ],
+   "cast": [
+    "Josh Hutcherson",
+    "Woody Harrelson",
+    "Liam Hemsworth",
+    "Lenny Kravitz",
+    "Stanley Tucci"
+   ],
+   "imdb": "tt1392170",
+   "runtime": 142,
+   "countries": [
+    "United States"
+   ]
+  },
+  "Twilight|2008": {
+   "qid": "Q160071",
+   "directors": [
+    "Catherine Hardwicke"
+   ],
+   "cast": [
+    "Kristen Stewart",
+    "Robert Pattinson",
+    "Taylor Lautner",
+    "Ashley Greene",
+    "Peter Facinelli"
+   ],
+   "imdb": "tt1099212",
+   "runtime": 121,
+   "countries": [
+    "United States"
+   ]
+  },
+  "Avatar: The Way of Water|2022": {
+   "qid": "Q3604746",
+   "directors": [
+    "James Cameron"
+   ],
+   "cast": [
+    "Sam Worthington",
+    "Sigourney Weaver",
+    "Kate Winslet",
+    "Zoe Saldaña",
+    "Giovanni Ribisi"
+   ],
+   "imdb": "tt1630029",
+   "runtime": 190,
+   "countries": [
+    "United States"
+   ]
+  },
+  "Spider-Man|2002": {
+   "qid": "Q484442",
+   "directors": [
+    "Sam Raimi"
+   ],
+   "cast": [
+    "Tobey Maguire",
+    "Kirsten Dunst",
+    "Willem Dafoe",
+    "James Franco",
+    "Elizabeth Banks"
+   ],
+   "imdb": "tt0145487",
+   "runtime": 121,
+   "countries": [
+    "United States"
+   ]
+  },
+  "Thor: Ragnarok|2017": {
+   "qid": "Q22665878",
+   "directors": [
+    "Taika Waititi"
+   ],
+   "cast": [
+    "Chris Hemsworth",
+    "Cate Blanchett",
+    "Tom Hiddleston",
+    "Anthony Hopkins",
+    "Idris Elba"
+   ],
+   "imdb": "tt3501632",
+   "runtime": 130,
+   "countries": [
+    "United States"
+   ]
+  },
+  "Deadpool|2016": {
+   "qid": "Q19347291",
+   "directors": [
+    "Tim Miller"
+   ],
+   "cast": [
+    "Ryan Reynolds",
+    "Morena Baccarin",
+    "Ed Skrein",
+    "Gina Carano",
+    "T. J. Miller"
+   ],
+   "imdb": "tt1431045",
+   "runtime": 108,
+   "countries": [
+    "United States"
+   ]
+  },
+  "Edge of Tomorrow|2014": {
+   "qid": "Q1187607",
+   "directors": [
+    "Doug Liman"
+   ],
+   "cast": [
+    "Tom Cruise",
+    "Bill Paxton",
+    "Emily Blunt",
+    "Brendan Gleeson",
+    "Charlotte Riley"
+   ],
+   "imdb": "tt1631867",
+   "runtime": 113,
+   "countries": [
+    "United States"
+   ]
+  },
+  "The Incredibles|2004": {
+   "qid": "Q213326",
+   "directors": [
+    "Brad Bird"
+   ],
+   "cast": [],
+   "imdb": "tt0317705",
+   "runtime": 111,
+   "countries": [
+    "United States"
+   ]
+  },
+  "Monsters, Inc.|2001": {
+   "qid": "Q187726",
+   "directors": [
+    "Pete Docter",
+    "Lee Unkrich",
+    "David Silverman"
+   ],
+   "cast": [],
+   "imdb": "tt0198781",
+   "runtime": 92,
+   "countries": [
+    "United States"
+   ]
+  },
+  "Toy Story 3|2010": {
+   "qid": "Q187278",
+   "directors": [
+    "Lee Unkrich"
+   ],
+   "cast": [],
+   "imdb": "tt0435761",
+   "runtime": 102,
+   "countries": [
+    "United States"
+   ]
+  },
+  "Kung Fu Panda|2008": {
+   "qid": "Q129193",
+   "directors": [
+    "Mark Osborne",
+    "John Stevenson"
+   ],
+   "cast": [],
+   "imdb": "tt0441773",
+   "runtime": 92,
+   "countries": [
+    "United States"
+   ]
+  },
+  "How to Train Your Dragon|2010": {
+   "qid": "Q373096",
+   "directors": [
+    "Chris Sanders",
+    "Dean DeBlois"
+   ],
+   "cast": [],
+   "imdb": "tt0892769",
+   "runtime": 98,
+   "countries": [
+    "United States"
+   ]
+  },
+  "Despicable Me|2010": {
+   "qid": "Q4447",
+   "directors": [
+    "Chris Renaud",
+    "Pierre Coffin"
+   ],
+   "cast": [],
+   "imdb": "tt1323594",
+   "runtime": 95,
+   "countries": [
+    "France",
+    "United States"
+   ]
+  },
+  "Soul|2020": {
+   "qid": "Q64744044",
+   "directors": [
+    "Pete Docter"
+   ],
+   "cast": [],
+   "imdb": "tt2948372",
+   "runtime": 101,
+   "countries": [
+    "United States"
+   ]
+  },
+  "Aladdin|1992": {
+   "qid": "Q215518",
+   "directors": [
+    "John Musker",
+    "Ron Clements"
+   ],
+   "cast": [],
+   "imdb": "tt0103639",
+   "runtime": 91,
+   "countries": [
+    "United States"
+   ]
+  },
+  "Beauty and the Beast|1991": {
+   "qid": "Q179673",
+   "directors": [
+    "Kirk Wise",
+    "Gary Trousdale"
+   ],
+   "cast": [],
+   "imdb": "tt0101414",
+   "runtime": 84,
+   "countries": [
+    "United States"
+   ]
+  },
+  "Gone with the Wind|1939": {
+   "qid": "Q2875",
+   "directors": [
+    "George Cukor",
+    "Victor Fleming",
+    "Sam Wood"
+   ],
+   "cast": [
+    "Clark Gable",
+    "Vivien Leigh",
+    "Olivia de Havilland",
+    "Hattie McDaniel",
+    "Leslie Howard"
+   ],
+   "imdb": "tt0031381",
+   "runtime": 238,
+   "countries": [
+    "United States"
+   ]
+  },
+  "Roman Holiday|1953": {
+   "qid": "Q201293",
+   "directors": [
+    "William Wyler"
+   ],
+   "cast": [
+    "Gregory Peck",
+    "Audrey Hepburn",
+    "Eddie Albert",
+    "Tullio Carminati",
+    "Paolo Carlini"
+   ],
+   "imdb": "tt0046250",
+   "runtime": 118,
+   "countries": [
+    "United States"
+   ]
+  },
+  "Breakfast at Tiffany's|1961": {
+   "qid": "Q193066",
+   "directors": [
+    "Blake Edwards"
+   ],
+   "cast": [
+    "Audrey Hepburn",
+    "George Peppard",
+    "Patricia Neal",
+    "Mickey Rooney",
+    "Martin Balsam"
+   ],
+   "imdb": "tt0054698",
+   "runtime": 110,
+   "countries": [
+    "United States"
+   ]
+  },
+  "Lawrence of Arabia|1962": {
+   "qid": "Q228186",
+   "directors": [
+    "David Lean"
+   ],
+   "cast": [
+    "Peter O'Toole",
+    "Jack Hawkins",
+    "Anthony Quinn",
+    "Omar Sharif",
+    "Alec Guinness"
+   ],
+   "imdb": "tt0056172",
+   "runtime": 216,
+   "countries": [
+    "United Kingdom",
+    "United States"
+   ]
+  },
+  "Ben-Hur|1959": {
+   "qid": "Q180098",
+   "directors": [
+    "William Wyler"
+   ],
+   "cast": [
+    "Charlton Heston",
+    "Jack Hawkins",
+    "Hugh Griffith",
+    "Haya Harareet",
+    "Stephen Boyd"
+   ],
+   "imdb": "tt0052618",
+   "runtime": 222,
+   "countries": [
+    "United States"
+   ]
+  },
+  "Kuch Kuch Hota Hai|1998": {
+   "qid": "Q623336",
+   "directors": [
+    "Karan Johar"
+   ],
+   "cast": [
+    "Shah Rukh Khan",
+    "Kajol",
+    "Salman Khan",
+    "Rani Mukerji",
+    "Farida Jalal"
+   ],
+   "imdb": "tt0172684",
+   "runtime": 178,
+   "countries": [
+    "India"
+   ]
+  },
+  "Kal Ho Naa Ho|2003": {
+   "qid": "Q507490",
+   "directors": [
+    "Nikhil Advani"
+   ],
+   "cast": [
+    "Shah Rukh Khan",
+    "Jaya Bachchan",
+    "Preity Zinta",
+    "Saif Ali Khan",
+    "Rani Mukerji"
+   ],
+   "imdb": "tt0347304",
+   "runtime": 187,
+   "countries": [
+    "India"
+   ]
+  },
+  "Chak De! India|2007": {
+   "qid": "Q1029548",
+   "directors": [
+    "Shimit Amin"
+   ],
+   "cast": [
+    "Shah Rukh Khan",
+    "Vidya Malvade",
+    "Mohit Chauhan",
+    "Nakul Vaid",
+    "Chitrashi Rawat"
+   ],
+   "imdb": "tt0871510",
+   "runtime": 152,
+   "countries": [
+    "India"
+   ]
+  },
+  "Munna Bhai M.B.B.S.|2003": {
+   "qid": "Q262778",
+   "directors": [
+    "Rajkumar Hirani"
+   ],
+   "cast": [
+    "Sanjay Dutt",
+    "Arshad Warsi",
+    "Sunil Dutt",
+    "Jimmy Shergill",
+    "Boman Irani"
+   ],
+   "imdb": "tt0374887",
+   "runtime": 156,
+   "countries": [
+    "India"
+   ]
+  },
+  "Lage Raho Munna Bhai|2006": {
+   "qid": "Q980677",
+   "directors": [
+    "Rajkumar Hirani"
+   ],
+   "cast": [
+    "Sanjay Dutt",
+    "Abhishek Bachchan",
+    "Vidya Balan",
+    "Arshad Warsi",
+    "Dia Mirza"
+   ],
+   "imdb": "tt0456144",
+   "runtime": 144,
+   "countries": [
+    "India"
+   ]
+  },
+  "Jab We Met|2007": {
+   "qid": "Q1520721",
+   "directors": [
+    "Imtiaz Ali"
+   ],
+   "cast": [
+    "Shahid Kapoor",
+    "Kareena Kapoor"
+   ],
+   "imdb": "tt1093370",
+   "runtime": 142,
+   "countries": [
+    "India"
+   ]
+  },
+  "Yeh Jawaani Hai Deewani|2013": {
+   "qid": "Q8051196",
+   "directors": [
+    "Ayan Mukerji"
+   ],
+   "cast": [
+    "Ranbir Kapoor",
+    "Deepika Padukone",
+    "Madhuri Dixit",
+    "Kalki Koechlin",
+    "Aditya Roy Kapur"
+   ],
+   "imdb": "tt2178470",
+   "runtime": 159,
+   "countries": [
+    "India"
+   ]
+  },
+  "Bajrangi Bhaijaan|2015": {
+   "qid": "Q18603021",
+   "directors": [
+    "Kabir Khan"
+   ],
+   "cast": [
+    "Salman Khan",
+    "Kareena Kapoor",
+    "Nawazuddin Siddiqui",
+    "Om Puri",
+    "Sharat Saxena"
+   ],
+   "imdb": "tt3863552",
+   "runtime": 159,
+   "countries": [
+    "India"
+   ]
+  },
+  "Padmaavat|2018": {
+   "qid": "Q27959891",
+   "directors": [
+    "Sanjay Leela Bhansali"
+   ],
+   "cast": [
+    "Deepika Padukone",
+    "Shahid Kapoor",
+    "Ranveer Singh",
+    "Aditi Rao Hydari",
+    "Anupriya Goenka"
+   ],
+   "imdb": "tt5935704",
+   "runtime": 192,
+   "countries": [
+    "India"
+   ]
+  },
+  "Bajirao Mastani|2015": {
+   "qid": "Q16837125",
+   "directors": [
+    "Sanjay Leela Bhansali"
+   ],
+   "cast": [
+    "Ranveer Singh",
+    "Priyanka Chopra",
+    "Deepika Padukone",
+    "Tanvi Azmi",
+    "Mahesh Manjrekar"
+   ],
+   "imdb": "tt3735246",
+   "runtime": 158,
+   "countries": [
+    "India"
+   ]
+  },
+  "Uri: The Surgical Strike|2019": {
+   "qid": "Q58411644",
+   "directors": [
+    "Aditya Dhar"
+   ],
+   "cast": [
+    "Vicky Kaushal",
+    "Yami Gautam",
+    "Paresh Rawal",
+    "Kirti Kulhari",
+    "Mohit Raina"
+   ],
+   "imdb": "tt8291224",
+   "runtime": 138,
+   "countries": [
+    "India"
+   ]
+  },
+  "Pathaan|2023": {
+   "qid": "Q114620212",
+   "directors": [
+    "Siddharth Anand"
+   ],
+   "cast": [
+    "Shah Rukh Khan",
+    "Deepika Padukone",
+    "Salman Khan",
+    "John Abraham",
+    "Dimple Kapadia"
+   ],
+   "imdb": "tt12844910",
+   "runtime": 146,
+   "countries": [
+    "India"
+   ]
+  },
+  "Animal|2023": {
+   "qid": "Q115947372",
+   "directors": [
+    "Sandeep Vanga"
+   ],
+   "cast": [
+    "Ranbir Kapoor",
+    "Anil Kapoor",
+    "Bobby Deol",
+    "Rashmika Mandanna",
+    "Tripti Dimri"
+   ],
+   "imdb": "tt13751694",
+   "runtime": 201,
+   "countries": [
+    "India"
+   ]
+  },
+  "Kabir Singh|2019": {
+   "qid": "Q58411760",
+   "directors": [
+    "Sandeep Vanga"
+   ],
+   "cast": [
+    "Shahid Kapoor",
+    "Kiara Advani",
+    "Adil Hussain",
+    "Suresh Oberoi",
+    "Kamini Kaushal"
+   ],
+   "imdb": "tt8983202",
+   "runtime": 173,
+   "countries": [
+    "India"
+   ]
+  },
+  "Stree 2|2024": {
+   "qid": "Q124254266",
+   "directors": [
+    "Amar Kaushik"
+   ],
+   "cast": [
+    "Shraddha Kapoor",
+    "Rajkummar Rao",
+    "Pankaj Tripathi",
+    "Aparshakti Khurana",
+    "Abhishek Banerjee"
+   ],
+   "imdb": "tt27510174",
+   "runtime": 149,
+   "countries": [
+    "India"
+   ]
+  },
+  "Drishyam|2015": {
+   "qid": "Q19824636",
+   "directors": [
+    "Nishikant Kamat"
+   ],
+   "cast": [
+    "Ajay Devgn",
+    "Tabu",
+    "Shriya Saran",
+    "Ishita Dutta",
+    "Rajat Kapoor"
+   ],
+   "imdb": "tt4430212",
+   "runtime": 163,
+   "countries": [
+    "India"
+   ]
+  },
+  "Drishyam 2|2022": {
+   "qid": "Q112665700",
+   "directors": [
+    "Abhishek Pathak"
+   ],
+   "cast": [
+    "Ajay Devgn",
+    "Tabu",
+    "Shriya Saran",
+    "Akshaye Khanna",
+    "Ishita Dutta"
+   ],
+   "imdb": "tt15501640",
+   "countries": [
+    "India"
+   ]
+  },
+  "Black Friday|2004": {
+   "qid": "Q621690",
+   "directors": [
+    "Anurag Kashyap"
+   ],
+   "cast": [
+    "Kay Kay Menon"
+   ],
+   "imdb": "tt0400234",
+   "countries": [
+    "India"
+   ]
+  },
+  "Satya|1998": {
+   "qid": "Q7426859",
+   "directors": [
+    "Ram Gopal Varma"
+   ],
+   "cast": [
+    "J. D. Chakravarthy"
+   ],
+   "imdb": "tt0195231",
+   "runtime": 171,
+   "countries": [
+    "India"
+   ]
+  },
+  "Company|2002": {
+   "qid": "Q225093",
+   "directors": [
+    "Ram Gopal Varma"
+   ],
+   "cast": [
+    "Ajay Devgn",
+    "Manisha Koirala",
+    "Mohanlal",
+    "Vivek Oberoi",
+    "Seema Biswas"
+   ],
+   "imdb": "tt0296574",
+   "runtime": 155,
+   "countries": [
+    "India"
+   ]
+  },
+  "Omkara|2006": {
+   "qid": "Q2737200",
+   "directors": [
+    "Vishal Bhardwaj"
+   ],
+   "cast": [
+    "Ajay Devgn",
+    "Kareena Kapoor",
+    "Saif Ali Khan",
+    "Bipasha Basu",
+    "Vivek Oberoi"
+   ],
+   "imdb": "tt0488414",
+   "runtime": 155,
+   "countries": [
+    "India"
+   ]
+  },
+  "Maqbool|2003": {
+   "qid": "Q542866",
+   "directors": [
+    "Vishal Bhardwaj"
+   ],
+   "cast": [
+    "Irrfan Khan",
+    "Tabu",
+    "Om Puri",
+    "Naseeruddin Shah",
+    "Pankaj Kapur"
+   ],
+   "imdb": "tt0379370",
+   "runtime": 132,
+   "countries": [
+    "India"
+   ]
+  },
+  "Dev.D|2009": {
+   "qid": "Q3506295",
+   "directors": [
+    "Anurag Kashyap"
+   ],
+   "cast": [
+    "Abhay Deol",
+    "Kalki Koechlin",
+    "Mahi Gill",
+    "Sasha Shetty"
+   ],
+   "imdb": "tt1327035",
+   "runtime": 144,
+   "countries": [
+    "India"
+   ]
+  },
+  "Wake Up Sid|2009": {
+   "qid": "Q3565236",
+   "directors": [
+    "Ayan Mukerji"
+   ],
+   "cast": [
+    "Ranbir Kapoor",
+    "Konkona Sen Sharma",
+    "Anupam Kher",
+    "Supriya Pathak",
+    "Rahul Khanna"
+   ],
+   "imdb": "tt1324059",
+   "runtime": 138,
+   "countries": [
+    "India"
+   ]
+  },
+  "Rockstar|2011": {
+   "qid": "Q3438002",
+   "directors": [
+    "Imtiaz Ali"
+   ],
+   "cast": [
+    "Ranbir Kapoor",
+    "Nargis Fakhri",
+    "Shammi Kapoor",
+    "Moufid Aziz"
+   ],
+   "imdb": "tt1839596",
+   "runtime": 159,
+   "countries": [
+    "India"
+   ]
+  },
+  "Piku|2015": {
+   "qid": "Q18703891",
+   "directors": [
+    "Shoojit Sircar"
+   ],
+   "cast": [
+    "Deepika Padukone",
+    "Amitabh Bachchan",
+    "Irrfan Khan",
+    "Moushumi",
+    "Raghubir Yadav"
+   ],
+   "imdb": "tt3767372",
+   "countries": [
+    "India"
+   ]
+  },
+  "Pink|2016": {
+   "qid": "Q23647131",
+   "directors": [
+    "Aniruddha Roy Chowdhury"
+   ],
+   "cast": [
+    "Amitabh Bachchan",
+    "Taapsee Pannu",
+    "Angad Bedi",
+    "Piyush Mishra",
+    "Dhritiman Chatterjee"
+   ],
+   "imdb": "tt5571734",
+   "runtime": 136,
+   "countries": [
+    "India"
+   ]
+  },
+  "Tanu Weds Manu|2011": {
+   "qid": "Q3515359",
+   "directors": [
+    "Aanand L. Rai"
+   ],
+   "cast": [
+    "R. Madhavan",
+    "Kangana Ranaut",
+    "Jimmy Shergill"
+   ],
+   "imdb": "tt1694542",
+   "runtime": 119,
+   "countries": [
+    "India"
+   ]
+  },
+  "English Vinglish|2012": {
+   "qid": "Q3054309",
+   "directors": [
+    "Gauri Shinde"
+   ],
+   "cast": [
+    "Sridevi",
+    "Amitabh Bachchan",
+    "Ajith Kumar",
+    "Priya Anand",
+    "Mehdi Nebbou"
+   ],
+   "imdb": "tt2181931",
+   "runtime": 133,
+   "countries": [
+    "India"
+   ]
+  },
+  "Chhichhore|2019": {
+   "qid": "Q59725641",
+   "directors": [
+    "Nitesh Tiwari"
+   ],
+   "cast": [
+    "Sushant Singh Rajput",
+    "Shraddha Kapoor",
+    "Prateik Babbar",
+    "Varun Sharma",
+    "Tahir Raj Bhasin"
+   ],
+   "imdb": "tt9052870",
+   "countries": [
+    "India"
+   ]
+  },
+  "Badhaai Ho|2018": {
+   "qid": "Q48734430",
+   "directors": [
+    "Amit Sharma"
+   ],
+   "cast": [
+    "Ayushmann Khurrana",
+    "Sanya Malhotra",
+    "Neena Gupta",
+    "Surekha Sikri",
+    "Gajraj Rao"
+   ],
+   "imdb": "tt7725596",
+   "countries": [
+    "India"
+   ]
+  },
+  "Vicky Donor|2012": {
+   "qid": "Q3627565",
+   "directors": [
+    "Shoojit Sircar"
+   ],
+   "cast": [
+    "Ayushmann Khurrana",
+    "Yami Gautam",
+    "Annu Kapoor"
+   ],
+   "imdb": "tt2317337",
+   "runtime": 125,
+   "countries": [
+    "India"
+   ]
+  },
+  "Kapoor & Sons|2016": {
+   "qid": "Q19824742",
+   "directors": [
+    "Shakun Batra"
+   ],
+   "cast": [
+    "Sidharth Malhotra",
+    "Alia Bhatt",
+    "Rishi Kapoor",
+    "Ratna Pathak",
+    "Fawad Khan"
+   ],
+   "imdb": "tt4900716",
+   "runtime": 132,
+   "countries": [
+    "India"
+   ]
+  },
+  "Masaan|2015": {
+   "qid": "Q19824662",
+   "directors": [
+    "Neeraj Ghaywan"
+   ],
+   "cast": [
+    "Richa Chadha",
+    "Vicky Kaushal",
+    "Sanjay Mishra",
+    "Dinesh Pandey"
+   ],
+   "imdb": "tt4635372",
+   "runtime": 109,
+   "countries": [
+    "France",
+    "India"
+   ]
+  },
+  "Newton|2017": {
+   "qid": "Q28914754",
+   "directors": [
+    "Amit Masurkar"
+   ],
+   "cast": [
+    "Rajkummar Rao"
+   ],
+   "imdb": "tt6484982",
+   "runtime": 106,
+   "countries": [
+    "India"
+   ]
+  },
+  "Special 26|2013": {
+   "qid": "Q7574449",
+   "directors": [
+    "Neeraj Pandey"
+   ],
+   "cast": [
+    "Akshay Kumar",
+    "Kajal Aggarwal",
+    "Anupam Kher",
+    "Manoj Bajpai",
+    "Jimmy Shergill"
+   ],
+   "imdb": "tt2377938",
+   "runtime": 144,
+   "countries": [
+    "India"
+   ]
+  },
+  "A Wednesday!|2008": {
+   "qid": "Q2151097",
+   "directors": [
+    "Neeraj Pandey"
+   ],
+   "cast": [
+    "Anupam Kher",
+    "Naseeruddin Shah",
+    "Jimmy Shergill",
+    "Deepal Shaw",
+    "Aamir Bashir"
+   ],
+   "imdb": "tt1280558",
+   "runtime": 103,
+   "countries": [
+    "India"
+   ]
+  },
+  "Welcome|2007": {
+   "qid": "Q4018810",
+   "directors": [
+    "Anees Bazmee"
+   ],
+   "cast": [
+    "Akshay Kumar",
+    "Katrina Kaif",
+    "Anil Kapoor",
+    "Mallika Sherawat",
+    "Nana Patekar"
+   ],
+   "imdb": "tt0488798",
+   "countries": [
+    "India"
+   ]
+  },
+  "Phir Hera Pheri|2006": {
+   "qid": "Q11816211",
+   "directors": [
+    "Neeraj Vora"
+   ],
+   "cast": [
+    "Akshay Kumar",
+    "Bipasha Basu",
+    "Sunil Shetty",
+    "Paresh Rawal",
+    "Rimi Sen"
+   ],
+   "imdb": "tt0419058",
+   "runtime": 153,
+   "countries": [
+    "India"
+   ]
+  },
+  "Hum Aapke Hain Koun..!|1994": {
+   "qid": "Q1497594",
+   "directors": [
+    "Sooraj R. Barjatya"
+   ],
+   "cast": [
+    "Madhuri Dixit",
+    "Salman Khan",
+    "Anupam Kher",
+    "Mohnish Bahl",
+    "Renuka Shahane"
+   ],
+   "imdb": "tt0110076",
+   "runtime": 206,
+   "countries": [
+    "India"
+   ]
+  },
+  "Maine Pyar Kiya|1989": {
+   "qid": "Q1798105",
+   "directors": [
+    "Sooraj R. Barjatya"
+   ],
+   "cast": [
+    "Salman Khan",
+    "Bhagyashree Patwardhan",
+    "Reema Lagoo",
+    "Alok Nath",
+    "Laxmikant Berde"
+   ],
+   "imdb": "tt0100095",
+   "runtime": 192,
+   "countries": [
+    "India"
+   ]
+  },
+  "Main Hoon Na|2004": {
+   "qid": "Q1503700",
+   "directors": [
+    "Farah Khan"
+   ],
+   "cast": [
+    "Shah Rukh Khan",
+    "Sushmita Sen",
+    "Sunil Shetty",
+    "Amrita Rao",
+    "Kabir Bedi"
+   ],
+   "imdb": "tt0347473",
+   "runtime": 175,
+   "countries": [
+    "India"
+   ]
+  },
+  "Veer-Zaara|2004": {
+   "qid": "Q106819",
+   "directors": [
+    "Yash Chopra"
+   ],
+   "cast": [
+    "Shah Rukh Khan",
+    "Preity Zinta",
+    "Amitabh Bachchan",
+    "Rani Mukerji",
+    "Hema Malini"
+   ],
+   "imdb": "tt0420332",
+   "runtime": 190,
+   "countries": [
+    "India"
+   ]
+  },
+  "Om Shanti Om|2007": {
+   "qid": "Q330468",
+   "directors": [
+    "Farah Khan"
+   ],
+   "cast": [
+    "Shah Rukh Khan",
+    "Deepika Padukone",
+    "Amitabh Bachchan",
+    "Priyanka Chopra",
+    "Abhishek Bachchan"
+   ],
+   "imdb": "tt1024943",
+   "runtime": 169,
+   "countries": [
+    "India"
+   ]
+  },
+  "Chennai Express|2013": {
+   "qid": "Q2962658",
+   "directors": [
+    "Rohit Shetty"
+   ],
+   "cast": [
+    "Deepika Padukone",
+    "Shah Rukh Khan"
+   ],
+   "imdb": "tt2112124",
+   "runtime": 141,
+   "countries": [
+    "India"
+   ]
+  },
+  "My Name Is Khan|2010": {
+   "qid": "Q330663",
+   "directors": [
+    "Karan Johar"
+   ],
+   "cast": [
+    "Shah Rukh Khan",
+    "Arnold Schwarzenegger",
+    "Kajol",
+    "Jimmy Shergill",
+    "Jennifer Echols"
+   ],
+   "imdb": "tt1188996",
+   "runtime": 155,
+   "countries": [
+    "India",
+    "United Arab Emirates",
+    "United States"
+   ]
+  },
+  "Dhoom 2|2006": {
+   "qid": "Q517398",
+   "directors": [
+    "Sanjay Gadhvi"
+   ],
+   "cast": [
+    "Hrithik Roshan",
+    "Aishwarya Rai",
+    "Abhishek Bachchan",
+    "Bipasha Basu",
+    "Uday Chopra"
+   ],
+   "imdb": "tt0441048",
+   "runtime": 152,
+   "countries": [
+    "India"
+   ]
+  },
+  "Koi... Mil Gaya|2003": {
+   "qid": "Q1094839",
+   "directors": [
+    "Rakesh Roshan"
+   ],
+   "cast": [
+    "Rekhā",
+    "Hrithik Roshan",
+    "Preity Zinta",
+    "Johnny Lever",
+    "Hansika Motwani"
+   ],
+   "imdb": "tt0254481",
+   "runtime": 165,
+   "countries": [
+    "India"
+   ]
+  },
+  "Krrish|2006": {
+   "qid": "Q1076823",
+   "directors": [
+    "Rakesh Roshan"
+   ],
+   "cast": [
+    "Hrithik Roshan",
+    "Priyanka Chopra",
+    "Preity Zinta",
+    "Rekhā",
+    "Naseeruddin Shah"
+   ],
+   "imdb": "tt0432637",
+   "runtime": 175,
+   "countries": [
+    "India"
+   ]
+  },
+  "Ghajini|2008": {
+   "qid": "Q531340",
+   "directors": [
+    "A. R. Murugadoss"
+   ],
+   "cast": [
+    "Aamir Khan",
+    "Asin",
+    "Jiah Khan",
+    "Riyaz Khan"
+   ],
+   "imdb": "tt1166100",
+   "countries": [
+    "India"
+   ]
+  },
+  "Dabangg|2010": {
+   "qid": "Q733065",
+   "directors": [
+    "Abhinav Kashyap"
+   ],
+   "cast": [
+    "Salman Khan",
+    "Sonakshi Sinha",
+    "Sonu Sood",
+    "Vinod Khanna",
+    "Dimple Kapadia"
+   ],
+   "imdb": "tt1620719",
+   "runtime": 126,
+   "countries": [
+    "India"
+   ]
+  },
+  "Bhaag Milkha Bhaag|2013": {
+   "qid": "Q4900468",
+   "directors": [
+    "Rakeysh Omprakash Mehra"
+   ],
+   "cast": [
+    "Farhan Akhtar",
+    "Sonam Kapoor",
+    "Meesha Shafi",
+    "Dev Gill"
+   ],
+   "imdb": "tt2356180",
+   "runtime": 186,
+   "countries": [
+    "India"
+   ]
+  },
+  "M.S. Dhoni: The Untold Story|2016": {
+   "qid": "Q18127580",
+   "directors": [
+    "Neeraj Pandey"
+   ],
+   "cast": [
+    "Sushant Singh Rajput",
+    "Kiara Advani",
+    "Disha Patani",
+    "Anupam Kher",
+    "Bhumika Chawla"
+   ],
+   "imdb": "tt4169250",
+   "countries": [
+    "India"
+   ]
+  },
+  "Bhool Bhulaiyaa|2007": {
+   "qid": "Q3764588",
+   "directors": [
+    "Priyadarshan"
+   ],
+   "cast": [
+    "Akshay Kumar",
+    "Vidya Balan",
+    "Ameesha Patel",
+    "Shiney Ahuja",
+    "Paresh Rawal"
+   ],
+   "imdb": "tt0995031",
+   "runtime": 154,
+   "countries": [
+    "India"
+   ]
+  },
+  "Jodhaa Akbar|2008": {
+   "qid": "Q573112",
+   "directors": [
+    "Ashutosh Gowariker"
+   ],
+   "cast": [
+    "Hrithik Roshan",
+    "Aishwarya Rai",
+    "Sonu Sood",
+    "Ila Arun",
+    "Kulbhushan Kharbanda"
+   ],
+   "imdb": "tt0449994",
+   "runtime": 193,
+   "countries": [
+    "India"
+   ]
+  },
+  "Kaho Naa... Pyaar Hai|2000": {
+   "qid": "Q1645003",
+   "directors": [
+    "Rakesh Roshan"
+   ],
+   "cast": [
+    "Hrithik Roshan",
+    "Ameesha Patel",
+    "Anupam Kher",
+    "Farida Jalal",
+    "Johnny Lever"
+   ],
+   "imdb": "tt0234000",
+   "runtime": 177,
+   "countries": [
+    "India"
+   ]
+  },
+  "Mohabbatein|2000": {
+   "qid": "Q1135349",
+   "directors": [
+    "Aditya Chopra"
+   ],
+   "cast": [
+    "Amitabh Bachchan",
+    "Shah Rukh Khan",
+    "Aishwarya Rai",
+    "Amrish Puri",
+    "Uday Chopra"
+   ],
+   "imdb": "tt0213890",
+   "runtime": 206,
+   "countries": [
+    "India"
+   ]
+  },
+  "Border|1997": {
+   "qid": "Q3292215",
+   "directors": [
+    "J. P. Dutta"
+   ],
+   "cast": [
+    "Sunny Deol",
+    "Jackie Shroff",
+    "Sunil Shetty",
+    "Tabu",
+    "Akshaye Khanna"
+   ],
+   "imdb": "tt0118751",
+   "runtime": 200,
+   "countries": [
+    "India"
+   ]
+  },
+  "Baazigar|1993": {
+   "qid": "Q603082",
+   "directors": [
+    "Abbas Alibhai Burmawalla",
+    "Mastan Alibhai Burmawalla"
+   ],
+   "cast": [
+    "Shah Rukh Khan",
+    "Kajol",
+    "Shilpa Shetty",
+    "Rakhee Gulzar",
+    "Siddharth Ray"
+   ],
+   "imdb": "tt0106333",
+   "runtime": 181,
+   "countries": [
+    "India"
+   ]
+  },
+  "Darr|1993": {
+   "qid": "Q1166556",
+   "directors": [
+    "Yash Chopra"
+   ],
+   "cast": [
+    "Juhi Chawla",
+    "Shah Rukh Khan",
+    "Sunny Deol",
+    "Anupam Kher",
+    "Tanvi Azmi"
+   ],
+   "imdb": "tt0109555",
+   "runtime": 178,
+   "countries": [
+    "India"
+   ]
+  },
+  "Qayamat Se Qayamat Tak|1988": {
+   "qid": "Q777296",
+   "directors": [
+    "Mansoor Khan"
+   ],
+   "cast": [
+    "Aamir Khan",
+    "Juhi Chawla",
+    "Dalip Tahil",
+    "Alok Nath"
+   ],
+   "imdb": "tt0095936",
+   "runtime": 162,
+   "countries": [
+    "India"
+   ]
+  },
+  "Mr. India|1987": {
+   "qid": "Q4296485",
+   "directors": [
+    "Shekhar Kapur"
+   ],
+   "cast": [
+    "Anil Kapoor",
+    "Sridevi",
+    "Amrish Puri",
+    "Ashok Kumar",
+    "Satish Kaushik"
+   ],
+   "imdb": "tt0093578",
+   "runtime": 179,
+   "countries": [
+    "India"
+   ]
+  },
+  "Zanjeer|1973": {
+   "qid": "Q3417226",
+   "directors": [
+    "Prakash Mehra"
+   ],
+   "cast": [
+    "Amitabh Bachchan",
+    "Pran",
+    "Jaya Bachchan",
+    "Bindu",
+    "Om Prakash"
+   ],
+   "imdb": "tt0070947",
+   "runtime": 147,
+   "countries": [
+    "India"
+   ]
+  },
+  "Don|1978": {
+   "qid": "Q1238847",
+   "directors": [
+    "Chandra Barot"
+   ],
+   "cast": [
+    "Amitabh Bachchan",
+    "Pran",
+    "Zeenat Aman",
+    "Helen",
+    "Iftekhar"
+   ],
+   "imdb": "tt0077451",
+   "runtime": 175,
+   "countries": [
+    "India"
+   ]
+  },
+  "Amar Akbar Anthony|1977": {
+   "qid": "Q454674",
+   "directors": [
+    "Manmohan Desai"
+   ],
+   "cast": [
+    "Amitabh Bachchan",
+    "Pran",
+    "Vinod Khanna",
+    "Rishi Kapoor",
+    "Parveen Babi"
+   ],
+   "imdb": "tt0075669",
+   "runtime": 174,
+   "countries": [
+    "India"
+   ]
+  },
+  "Gol Maal|1979": {
+   "qid": "Q5578243",
+   "directors": [
+    "Hrishikesh Mukherjee"
+   ],
+   "cast": [
+    "Amol Palekar",
+    "Utpal Dutt",
+    "Bindiya Goswami"
+   ],
+   "imdb": "tt0079221",
+   "runtime": 144,
+   "countries": [
+    "India"
+   ]
+  },
+  "Chupke Chupke|1975": {
+   "qid": "Q2491550",
+   "directors": [
+    "Hrishikesh Mukherjee"
+   ],
+   "cast": [
+    "Dharmendra",
+    "Amitabh Bachchan",
+    "Sharmila Tagore",
+    "Jaya Bachchan",
+    "Govardhan Asrani"
+   ],
+   "imdb": "tt0072783",
+   "runtime": 140,
+   "countries": [
+    "India"
+   ]
+  },
+  "Pyaasa|1957": {
+   "qid": "Q2066234",
+   "directors": [
+    "Guru Dutt"
+   ],
+   "cast": [
+    "Waheeda Rehman",
+    "Mala Sinha",
+    "Mehmood Ali",
+    "Johnny Walker",
+    "Rehman"
+   ],
+   "imdb": "tt0050870",
+   "runtime": 153,
+   "countries": [
+    "India"
+   ]
+  },
+  "Silsila|1981": {
+   "qid": "Q1150193",
+   "directors": [
+    "Yash Chopra"
+   ],
+   "cast": [
+    "Amitabh Bachchan",
+    "Shashi Kapoor",
+    "Jaya Bachchan",
+    "Rekhā",
+    "Sanjeev Kumar"
+   ],
+   "imdb": "tt0083081",
+   "runtime": 182,
+   "countries": [
+    "India"
+   ]
+  },
+  "Masoom|1983": {
+   "qid": "Q660727",
+   "directors": [
+    "Shekhar Kapur"
+   ],
+   "cast": [
+    "Naseeruddin Shah",
+    "Shabana Azmi",
+    "Urmila Matondkar",
+    "Tanuja",
+    "Saeed Jaffrey"
+   ],
+   "imdb": "tt0085913",
+   "runtime": 165,
+   "countries": [
+    "India"
+   ]
+  },
+  "Rangeela|1995": {
+   "qid": "Q1587154",
+   "directors": [
+    "Ram Gopal Varma"
+   ],
+   "cast": [
+    "Aamir Khan",
+    "Jackie Shroff",
+    "Urmila Matondkar",
+    "Reema Lagoo"
+   ],
+   "imdb": "tt0114234",
+   "runtime": 142,
+   "countries": [
+    "India"
+   ]
+  },
+  "Karan Arjun|1995": {
+   "qid": "Q979279",
+   "directors": [
+    "Rakesh Roshan"
+   ],
+   "cast": [
+    "Shah Rukh Khan",
+    "Rakhee Gulzar",
+    "Salman Khan",
+    "Kajol",
+    "Amrish Puri"
+   ],
+   "imdb": "tt0113526",
+   "runtime": 175,
+   "countries": [
+    "India"
+   ]
+  },
+  "Dil To Pagal Hai|1997": {
+   "qid": "Q905417",
+   "directors": [
+    "Yash Chopra"
+   ],
+   "cast": [
+    "Madhuri Dixit",
+    "Shah Rukh Khan",
+    "Akshay Kumar",
+    "Karisma Kapoor",
+    "Farida Jalal"
+   ],
+   "imdb": "tt0118983",
+   "runtime": 179,
+   "countries": [
+    "India"
+   ]
+  },
+  "Raazi|2018": {
+   "qid": "Q39057768",
+   "directors": [
+    "Meghna Gulzar"
+   ],
+   "cast": [
+    "Alia Bhatt",
+    "Vicky Kaushal",
+    "Soni Razdan",
+    "Jaideep Ahlawat",
+    "Rajit Kapur"
+   ],
+   "imdb": "tt7098658",
+   "countries": [
+    "India"
+   ]
+  },
+  "Shershaah|2021": {
+   "qid": "Q65065643",
+   "directors": [
+    "Vishnuvardhan"
+   ],
+   "cast": [
+    "Sidharth Malhotra",
+    "Kiara Advani",
+    "Nikitin Dheer",
+    "Shiv Pandit",
+    "Raj Arjun"
+   ],
+   "imdb": "tt10295212",
+   "countries": [
+    "India"
+   ]
+  },
+  "Gadar: Ek Prem Katha|2001": {
+   "qid": "Q780886",
+   "directors": [
+    "Anil Sharma"
+   ],
+   "cast": [
+    "Sunny Deol",
+    "Ameesha Patel",
+    "Amrish Puri",
+    "Om Puri",
+    "Lillete Dubey"
+   ],
+   "imdb": "tt0284137",
+   "countries": [
+    "India"
+   ]
+  },
+  "Gadar 2|2023": {
+   "qid": "Q113987357",
+   "directors": [
+    "Anil Sharma"
+   ],
+   "cast": [
+    "Sunny Deol",
+    "Ameesha Patel",
+    "Utkarsh Sharma",
+    "Gaurav Chopra",
+    "Manish Wadhwa"
+   ],
+   "imdb": "tt15441054",
+   "runtime": 168,
+   "countries": [
+    "India"
+   ]
+  },
+  "Rocky Aur Rani Ki Prem Kahani|2023": {
+   "qid": "Q108392396",
+   "directors": [
+    "Karan Johar"
+   ],
+   "cast": [
+    "Ranveer Singh",
+    "Alia Bhatt",
+    "Jaya Bachchan",
+    "Dharmendra",
+    "Shabana Azmi"
+   ],
+   "imdb": "tt14993250",
+   "runtime": 168,
+   "countries": [
+    "India"
+   ]
+  },
+  "Ae Dil Hai Mushkil|2016": {
+   "qid": "Q21646028",
+   "directors": [
+    "Karan Johar"
+   ],
+   "cast": [
+    "Ranbir Kapoor",
+    "Aishwarya Rai",
+    "Anushka Sharma",
+    "Deepti Naval",
+    "Fawad Khan"
+   ],
+   "imdb": "tt4559006",
+   "runtime": 157,
+   "countries": [
+    "India"
+   ]
+  },
+  "Highway|2014": {
+   "qid": "Q15747101",
+   "directors": [
+    "Imtiaz Ali"
+   ],
+   "cast": [
+    "Alia Bhatt",
+    "Randeep Hooda"
+   ],
+   "imdb": "tt2980794",
+   "runtime": 133,
+   "countries": [
+    "India"
+   ]
+  },
+  "Tamasha|2015": {
+   "qid": "Q18387836",
+   "directors": [
+    "Imtiaz Ali"
+   ],
+   "cast": [
+    "Ranbir Kapoor",
+    "Deepika Padukone"
+   ],
+   "imdb": "tt3148502",
+   "countries": [
+    "India"
+   ]
+  },
+  "Delhi Belly|2011": {
+   "qid": "Q3021587",
+   "directors": [
+    "Abhinay Deo"
+   ],
+   "cast": [
+    "Imran Khan",
+    "Aamir Khan",
+    "Vir Das",
+    "Poorna Jagannathan",
+    "Kim Bodnia"
+   ],
+   "imdb": "tt1934231",
+   "runtime": 90,
+   "countries": [
+    "India"
+   ]
+  },
+  "Khosla Ka Ghosla|2006": {
+   "qid": "Q83505",
+   "directors": [
+    "Dibakar Banerjee"
+   ],
+   "cast": [
+    "Anupam Kher",
+    "Boman Irani",
+    "Tara Sharma",
+    "Vinay Pathak",
+    "Parvin Dabas"
+   ],
+   "imdb": "tt0466460",
+   "runtime": 135,
+   "countries": [
+    "India"
+   ]
+  },
+  "Peepli Live|2010": {
+   "qid": "Q3627503",
+   "directors": [
+    "Anusha Rizvi"
+   ],
+   "cast": [
+    "Nawazuddin Siddiqui",
+    "Naseeruddin Shah",
+    "Omkar Das Manikpuri",
+    "Raghubir Yadav",
+    "Aamir Bashir"
+   ],
+   "imdb": "tt1447508",
+   "runtime": 104,
+   "countries": [
+    "India"
+   ]
+  },
+  "War|2019": {
+   "qid": "Q64390886",
+   "directors": [
+    "Siddharth Anand"
+   ],
+   "cast": [
+    "Hrithik Roshan",
+    "Tiger Shroff",
+    "Vaani Kapoor",
+    "Ashutosh Rana",
+    "Anupriya Goenka"
+   ],
+   "imdb": "tt7430722",
+   "countries": [
+    "India"
+   ]
+  },
+  "Ek Tha Tiger|2012": {
+   "qid": "Q2991452",
+   "directors": [
+    "Kabir Khan"
+   ],
+   "cast": [
+    "Salman Khan",
+    "Katrina Kaif",
+    "Girish Karnad",
+    "Ranvir Shorey",
+    "Roshan Seth"
+   ],
+   "imdb": "tt2016894",
+   "runtime": 128,
+   "countries": [
+    "India"
+   ]
+  },
+  "Hindi Medium|2017": {
+   "qid": "Q27957931",
+   "directors": [
+    "Saket Chaudhary"
+   ],
+   "cast": [
+    "Irrfan Khan",
+    "Amrita Singh",
+    "Saba Qamar",
+    "Neha Dhupia",
+    "Deepak Dobriyal"
+   ],
+   "imdb": "tt5764096",
+   "runtime": 132,
+   "countries": [
+    "India"
+   ]
+  },
+  "Sardar Udham|2021": {
+   "qid": "Q64152707",
+   "directors": [
+    "Shoojit Sircar"
+   ],
+   "cast": [
+    "Vicky Kaushal",
+    "Shaun Scott",
+    "Banita Sandhu",
+    "Amol Parashar",
+    "Stephen Hogan"
+   ],
+   "imdb": "tt10280296",
+   "runtime": 162,
+   "countries": [
+    "India"
+   ]
+  },
+  "Gangubai Kathiawadi|2022": {
+   "qid": "Q85762670",
+   "directors": [
+    "Sanjay Leela Bhansali"
+   ],
+   "cast": [
+    "Alia Bhatt",
+    "Ajay Devgn",
+    "Katrina Kaif",
+    "Emraan Hashmi",
+    "Vijay Raaz"
+   ],
+   "imdb": "tt10083340",
+   "runtime": 152,
+   "countries": [
+    "India"
+   ]
+  },
+  "Sanju|2018": {
+   "qid": "Q28811017",
+   "directors": [
+    "Rajkumar Hirani"
+   ],
+   "cast": [
+    "Ranbir Kapoor",
+    "Anushka Sharma",
+    "Sonam Kapoor",
+    "Manisha Koirala",
+    "Dia Mirza"
+   ],
+   "imdb": "tt6452574",
+   "runtime": 155,
+   "countries": [
+    "India"
+   ]
+  },
+  "Tanhaji|2020": {
+   "qid": "Q19807569",
+   "directors": [
+    "Om Raut"
+   ],
+   "cast": [
+    "Ajay Devgn",
+    "Saif Ali Khan"
+   ],
+   "imdb": "tt8108274",
+   "countries": [
+    "India"
+   ]
+  },
+  "Golmaal: Fun Unlimited|2006": {
+   "qid": "Q3417329",
+   "directors": [
+    "Rohit Shetty"
+   ],
+   "cast": [
+    "Ajay Devgn",
+    "Arshad Warsi",
+    "Sharman Joshi",
+    "Tusshar Kapoor",
+    "Paresh Rawal"
+   ],
+   "imdb": "tt0495034",
+   "runtime": 150,
+   "countries": [
+    "India"
+   ]
+  },
+  "Drishyam 2|2021": {
+   "qid": "Q102036246",
+   "directors": [
+    "Jeethu Joseph"
+   ],
+   "cast": [
+    "Mohanlal",
+    "Meena",
+    "Esther Anil",
+    "Sidhique",
+    "Asha Sarath"
+   ],
+   "imdb": "tt12361178",
+   "runtime": 140,
+   "countries": [
+    "India"
+   ]
+  },
+  "Thattathin Marayathu|2012": {
+   "qid": "Q7711408",
+   "directors": [
+    "Vineeth Sreenivasan"
+   ],
+   "cast": [
+    "Nivin Pauly",
+    "Isha Talwar",
+    "Sreenivasan",
+    "Aju Varghese",
+    "Sunny Wayne"
+   ],
+   "imdb": "tt2248028",
+   "countries": [
+    "India"
+   ]
+  },
+  "Ohm Shanthi Oshaana|2014": {
+   "qid": "Q16252551",
+   "directors": [
+    "Jude Anthany Joseph"
+   ],
+   "cast": [
+    "Nivin Pauly",
+    "Nazriya Nazim",
+    "Nikki Galrani Pinisetty",
+    "Vineeth Sreenivasan",
+    "Aju Varghese"
+   ],
+   "imdb": "tt3517192",
+   "runtime": 136,
+   "countries": [
+    "India"
+   ]
+  },
+  "Ennu Ninte Moideen|2015": {
+   "qid": "Q18124623",
+   "directors": [
+    "R. S. Vimal"
+   ],
+   "cast": [
+    "Prithviraj Sukumaran",
+    "Parvathy Thiruvothu",
+    "Tovino Thomas",
+    "Lena",
+    "Surabhi Lakshmi"
+   ],
+   "imdb": "tt4888834",
+   "runtime": 166,
+   "countries": [
+    "India"
+   ]
+  },
+  "Virus|2019": {
+   "qid": "Q60738253",
+   "directors": [
+    "Aashiq Abu"
+   ],
+   "cast": [
+    "Tovino Thomas",
+    "Parvathy Thiruvothu",
+    "Revathi",
+    "Asif Ali",
+    "Rima Kallingal"
+   ],
+   "imdb": "tt8941440",
+   "countries": [
+    "India"
+   ]
+  },
+  "Trance|2020": {
+   "qid": "Q55636105",
+   "directors": [
+    "Anwar Rasheed"
+   ],
+   "cast": [
+    "Fahadh Faasil",
+    "Nazriya Nazim",
+    "Gautham Vasudev Menon",
+    "Dileesh Pothan",
+    "Chemban Vinod Jose"
+   ],
+   "imdb": "tt6720802",
+   "countries": [
+    "India"
+   ]
+  },
+  "RDX: Robert Dony Xavier|2023": {
+   "qid": "Q120356717",
+   "directors": [
+    "Nahas Hidhayath"
+   ],
+   "cast": [
+    "Antony Varghese.",
+    "Babu Antony",
+    "Shane Nigam",
+    "Mahima Nambiar",
+    "Lal"
+   ],
+   "imdb": "tt24517458",
+   "runtime": 151,
+   "countries": [
+    "India"
+   ]
+  },
+  "Kishkindha Kaandam|2024": {
+   "qid": "Q130284195",
+   "directors": [],
+   "cast": [
+    "Asif Ali",
+    "Aparna Balamurali",
+    "Jagadish",
+    "Vijayaraghavan",
+    "Major Ravi"
+   ],
+   "imdb": "tt15980138",
+   "runtime": 126,
+   "countries": [
+    "India"
+   ]
+  },
+  "Pulimurugan|2016": {
+   "qid": "Q20814704",
+   "directors": [
+    "Vyshakh"
+   ],
+   "cast": [
+    "Mohanlal",
+    "Kamalinee Mukherjee",
+    "Jagapati Babu",
+    "Namitha",
+    "Suraj Venjaramoodu"
+   ],
+   "imdb": "tt5297256",
+   "countries": [
+    "India"
+   ]
+  },
+  "Thudarum|2025": {
+   "qid": "Q131315558",
+   "directors": [
+    "Tharun Moorthy"
+   ],
+   "cast": [
+    "Mohanlal",
+    "Shobana",
+    "Krishna Praba",
+    "Prakash Varma",
+    "Farhaan Faasil"
+   ],
+   "imdb": "tt31969600",
+   "countries": [
+    "India"
+   ]
+  },
+  "Classmates|2006": {
+   "qid": "Q5128454",
+   "directors": [
+    "Lal Jose"
+   ],
+   "cast": [
+    "Prithviraj Sukumaran",
+    "Kavya Madhavan",
+    "Narain",
+    "Indrajith Sukumaran",
+    "Jagathy Sreekumar"
+   ],
+   "imdb": "tt0867145",
+   "countries": [
+    "India"
+   ]
+  },
+  "22 Female Kottayam|2012": {
+   "qid": "Q4631308",
+   "directors": [
+    "Aashiq Abu"
+   ],
+   "cast": [
+    "Rima Kallingal",
+    "Fahadh Faasil",
+    "Prathap K. Pothan",
+    "Riya Saira",
+    "T. G. Ravi"
+   ],
+   "imdb": "tt2363047",
+   "countries": [
+    "India"
+   ]
+  },
+  "Traffic|2011": {
+   "qid": "Q7832440",
+   "directors": [
+    "Rajesh Pillai"
+   ],
+   "cast": [
+    "Sreenivasan",
+    "Rahman",
+    "Kunchacko Boban",
+    "Lena",
+    "Asif Ali"
+   ],
+   "imdb": "tt1821682",
+   "runtime": 122,
+   "countries": [
+    "India"
+   ]
+  },
+  "Mumbai Police|2013": {
+   "qid": "Q6935310",
+   "directors": [
+    "Rosshan Andrrews"
+   ],
+   "cast": [
+    "Prithviraj Sukumaran",
+    "Shwetha Menon",
+    "Rahman",
+    "Jayasurya Jayan",
+    "Riyaz Khan"
+   ],
+   "imdb": "tt2924472",
+   "countries": [
+    "India"
+   ]
+  },
+  "Memories|2013": {
+   "qid": "Q14563975",
+   "directors": [
+    "Jeethu Joseph"
+   ],
+   "cast": [
+    "Prithviraj Sukumaran",
+    "Mia George",
+    "Meghana Raj",
+    "Nedumudi Venu",
+    "Rahul Madhav"
+   ],
+   "imdb": "tt3124456",
+   "countries": [
+    "India"
+   ]
+  },
+  "Oru Vadakkan Selfie|2015": {
+   "qid": "Q18703221",
+   "directors": [
+    "G. Prajith"
+   ],
+   "cast": [
+    "Vijayaraghavan",
+    "Manjima Mohan",
+    "Parvathi T",
+    "Aju Varghese",
+    "Sarath Das"
+   ],
+   "imdb": "tt4557014",
+   "countries": [
+    "India"
+   ]
+  },
+  "Action Hero Biju|2016": {
+   "qid": "Q20026840",
+   "directors": [
+    "Abrid Shine"
+   ],
+   "cast": [
+    "Nivin Pauly",
+    "constable",
+    "Anu Emmanuel",
+    "Major Ravi",
+    "Rohini"
+   ],
+   "imdb": "tt5320514",
+   "runtime": 144,
+   "countries": [
+    "India"
+   ]
+  },
+  "Ayyappanum Koshiyum|2020": {
+   "qid": "Q85744478",
+   "directors": [
+    "Sachy"
+   ],
+   "cast": [
+    "Prithviraj Sukumaran",
+    "Biju Menon",
+    "Ranjith",
+    "Anna Rajan",
+    "Anil P Nedumangad"
+   ],
+   "imdb": "tt11322920",
+   "countries": [
+    "India"
+   ]
+  },
+  "Godha|2017": {
+   "qid": "Q27981623",
+   "directors": [
+    "Basil Joseph"
+   ],
+   "cast": [
+    "Tovino Thomas",
+    "Wamiqa Gabbi",
+    "Renji Panicker",
+    "Mamukkoya",
+    "Aju Varghese"
+   ],
+   "imdb": "tt6221000",
+   "countries": [
+    "India"
+   ]
+  },
+  "Ishq|2019": {
+   "qid": "Q65028806",
+   "directors": [
+    "Anuraj Manohar"
+   ],
+   "cast": [
+    "Shane Nigam",
+    "Shine Tom Chacko",
+    "Leona Lishoy",
+    "Swasika",
+    "Parvathi T"
+   ],
+   "imdb": "tt9448332",
+   "countries": [
+    "India"
+   ]
+  },
+  "Unda|2019": {
+   "qid": "Q59726912",
+   "directors": [
+    "Khalidh Rahman"
+   ],
+   "cast": [
+    "Mammootty",
+    "Shine Tom Chacko",
+    "Ranjith",
+    "Jacob Gregory",
+    "Arjun Ashokan"
+   ],
+   "imdb": "tt7581552",
+   "countries": [
+    "India"
+   ]
+  },
+  "Helen|2019": {
+   "qid": "Q66146371",
+   "directors": [
+    "Mathukutty Xavier"
+   ],
+   "cast": [
+    "Anna Ben",
+    "security guard",
+    "constable",
+    "Aju Varghese",
+    "Lal"
+   ],
+   "imdb": "tt10735202",
+   "runtime": 117,
+   "countries": [
+    "India"
+   ]
+  },
+  "Driving Licence|2019": {
+   "qid": "Q85757731",
+   "directors": [
+    "Jean Paul Lal"
+   ],
+   "cast": [
+    "Prithviraj Sukumaran",
+    "Suraj Venjaramoodu",
+    "Deepti Sati",
+    "Mia George",
+    "Arun Cherukavil"
+   ],
+   "imdb": "tt9264336",
+   "countries": [
+    "India"
+   ]
+  },
+  "Android Kunjappan Version 5.25|2019": {
+   "qid": "Q77895617",
+   "directors": [
+    "Ratheesh Balakrishnan"
+   ],
+   "cast": [
+    "Suraj Venjaramoodu",
+    "Soubin Shahir",
+    "Saiju Kurup",
+    "Parvathi T",
+    "Rajesh Madhavan"
+   ],
+   "imdb": "tt9526826",
+   "countries": [
+    "India"
+   ]
+  },
+  "Varathan|2018": {
+   "qid": "Q56277805",
+   "directors": [
+    "Amal Neerad"
+   ],
+   "cast": [
+    "Fahadh Faasil",
+    "Aishwarya Lekshmi",
+    "Mamitha Baiju",
+    "Dileesh Pothan",
+    "Sharafudheen"
+   ],
+   "imdb": "tt8188872",
+   "countries": [
+    "India"
+   ]
+  },
+  "Narasimham|2000": {
+   "qid": "Q6965425",
+   "directors": [
+    "Shaji Kailas"
+   ],
+   "cast": [
+    "Mohanlal",
+    "Mammootty",
+    "Thilakan",
+    "Kanaka",
+    "N. F. Varghese"
+   ],
+   "imdb": "tt0273870",
+   "countries": [
+    "India"
+   ]
+  },
+  "Aaraam Thampuran|1997": {
+   "qid": "Q14456250",
+   "directors": [
+    "Shaji Kailas"
+   ],
+   "cast": [
+    "Mohanlal",
+    "Manju Warrier",
+    "Narendra Prasad"
+   ],
+   "imdb": "tt0355169",
+   "countries": [
+    "India"
+   ]
+  },
+  "Thenmavin Kombath|1994": {
+   "qid": "Q7781395",
+   "directors": [
+    "Priyadarshan"
+   ],
+   "cast": [
+    "Mohanlal",
+    "Shobana",
+    "Nedumudi Venu",
+    "Sharat Saxena",
+    "Sukumari"
+   ],
+   "imdb": "tt0255643",
+   "countries": [
+    "India"
+   ]
+  },
+  "Vandanam|1989": {
+   "qid": "Q7914357",
+   "directors": [
+    "Priyadarshan"
+   ],
+   "cast": [
+    "Mohanlal",
+    "Girija Shettar",
+    "Nedumudi Venu",
+    "Sukumari",
+    "Mukesh"
+   ],
+   "imdb": "tt0255668",
+   "countries": [
+    "India"
+   ]
+  },
+  "Mithunam|1993": {
+   "qid": "Q6881733",
+   "directors": [
+    "Priyadarshan"
+   ],
+   "cast": [
+    "Mohanlal",
+    "Urvashi",
+    "K.P.A.C. Lalitha",
+    "Sreenivasan",
+    "Jagathy Sreekumar"
+   ],
+   "imdb": "tt0255373",
+   "countries": [
+    "India"
+   ]
+  },
+  "Thalavattam|1986": {
+   "qid": "Q7709584",
+   "directors": [
+    "Priyadarshan"
+   ],
+   "cast": [
+    "Mohanlal"
+   ],
+   "imdb": "tt0255641",
+   "runtime": 147,
+   "countries": [
+    "India"
+   ]
+  },
+  "His Highness Abdullah|1990": {
+   "qid": "Q5772035",
+   "directors": [
+    "Sibi Malayil"
+   ],
+   "cast": [
+    "Nedumudi Venu",
+    "Gautami Tadimalla",
+    "Mohanlal",
+    "Sreenivasan",
+    "Thikkurissy Sukumaran Nair"
+   ],
+   "imdb": "tt0237309",
+   "countries": [
+    "India"
+   ]
+  },
+  "Dasharatham|1989": {
+   "qid": "Q5226588",
+   "directors": [
+    "Sibi Malayil"
+   ],
+   "cast": [
+    "Mohanlal",
+    "Rekha"
+   ],
+   "imdb": "tt0237138",
+   "countries": [
+    "India"
+   ]
+  },
+  "Kaalapani|1996": {
+   "qid": "Q6343350",
+   "directors": [
+    "Priyadarshan"
+   ],
+   "cast": [
+    "Mohanlal",
+    "Tabu",
+    "Amrish Puri",
+    "Prabhu Ganesan",
+    "Tinnu Anand"
+   ],
+   "imdb": "tt0255289",
+   "runtime": 178,
+   "countries": [
+    "India"
+   ]
+  },
+  "In Harihar Nagar|1990": {
+   "qid": "Q6009593",
+   "directors": [
+    "Siddique",
+    "Lal"
+   ],
+   "cast": [
+    "Mukesh",
+    "Sidhique",
+    "Jagadish",
+    "Ashokan"
+   ],
+   "imdb": "tt0278501",
+   "countries": [
+    "India"
+   ]
+  },
+  "Godfather|1991": {
+   "qid": "Q5576354",
+   "directors": [
+    "Siddique",
+    "Lal"
+   ],
+   "cast": [
+    "N. N. Pillai",
+    "K.P.A.C. Lalitha",
+    "Mukesh",
+    "Thilakan",
+    "Kanaka"
+   ],
+   "imdb": "tt0353496",
+   "countries": [
+    "India"
+   ]
+  },
+  "Ramji Rao Speaking|1989": {
+   "qid": "Q13114403",
+   "directors": [
+    "Siddique",
+    "Lal"
+   ],
+   "cast": [
+    "Saikumar",
+    "Rekha",
+    "Mukesh",
+    "Innocent Vareed Thekkethala",
+    "Devan"
+   ],
+   "imdb": "tt0353935",
+   "countries": [
+    "India"
+   ]
+  },
+  "Mannar Mathai Speaking|1995": {
+   "qid": "Q6750758",
+   "directors": [
+    "Siddique"
+   ],
+   "cast": [
+    "Mukesh",
+    "Vani Viswanath",
+    "Innocent Vareed Thekkethala",
+    "Saikumar",
+    "Biju Menon"
+   ],
+   "imdb": "tt0355743",
+   "countries": [
+    "India"
+   ]
+  },
+  "Vietnam Colony|1992": {
+   "qid": "Q7928496",
+   "directors": [
+    "Siddique",
+    "Lal"
+   ],
+   "cast": [
+    "Mohanlal",
+    "Innocent Vareed Thekkethala",
+    "Kanaka"
+   ],
+   "imdb": "tt0292332",
+   "countries": [
+    "India"
+   ]
+  },
+  "Oru CBI Diary Kurippu|1988": {
+   "qid": "Q7105117",
+   "directors": [
+    "K. Madhu"
+   ],
+   "cast": [
+    "Mammootty",
+    "Suresh Gopi",
+    "Urvashi",
+    "Jagathy Sreekumar",
+    "Mukesh"
+   ],
+   "imdb": "tt0271694",
+   "countries": [
+    "India"
+   ]
+  },
+  "New Delhi|1987": {
+   "qid": "Q4526407",
+   "directors": [
+    "Joshiy"
+   ],
+   "cast": [
+    "Mammootty",
+    "Jeetendra",
+    "Sumalata",
+    "Urvashi",
+    "Devan"
+   ],
+   "imdb": "tt0246809",
+   "countries": [
+    "India"
+   ]
+  },
+  "Rajavinte Makan|1986": {
+   "qid": "Q7285887",
+   "directors": [
+    "Thampi Kannanthanam"
+   ],
+   "cast": [
+    "Mohanlal",
+    "Ambika",
+    "Suresh Gopi",
+    "Ratheesh"
+   ],
+   "imdb": "tt0282889",
+   "countries": [
+    "India"
+   ]
+  },
+  "Amaram|1991": {
+   "qid": "Q4740138",
+   "directors": [
+    "Bharathan"
+   ],
+   "cast": [
+    "Mammootty"
+   ],
+   "imdb": "tt0155487",
+   "countries": [
+    "India"
+   ]
+  },
+  "Aniathipravu|1997": {
+   "qid": "Q4764442",
+   "directors": [
+    "Fazil"
+   ],
+   "cast": [
+    "Kunchacko Boban",
+    "Shalini Kumar",
+    "K.P.A.C. Lalitha",
+    "Thilakan",
+    "Srividya"
+   ],
+   "imdb": "tt0281594",
+   "countries": [
+    "India"
+   ]
+  },
+  "Niram|1999": {
+   "qid": "Q7039877",
+   "directors": [
+    "Kamal"
+   ],
+   "cast": [
+    "Kunchacko Boban",
+    "Shalini Kumar",
+    "Ambika",
+    "Jomol",
+    "Lalu Alex"
+   ],
+   "imdb": "tt0255426",
+   "runtime": 170,
+   "countries": [
+    "India"
+   ]
+  },
+  "Meesa Madhavan|2002": {
+   "qid": "Q6807719",
+   "directors": [
+    "Lal Jose"
+   ],
+   "cast": [
+    "Dileep (Gopalakrishnan P Pillai)",
+    "Kavya Madhavan",
+    "Sukumari",
+    "Jagathy Sreekumar",
+    "Salim Kumar"
+   ],
+   "imdb": "tt0353725",
+   "countries": [
+    "India"
+   ]
+  },
+  "C.I.D. Moosa|2003": {
+   "qid": "Q5006132",
+   "directors": [
+    "Johny Antony"
+   ],
+   "cast": [
+    "Bhavana",
+    "Dileep (Gopalakrishnan P Pillai)",
+    "Ashish Vidyarthi",
+    "Jagathy Sreekumar",
+    "Salim Kumar"
+   ],
+   "imdb": "tt0377575",
+   "countries": [
+    "India"
+   ]
+  },
+  "Rajamanikyam|2005": {
+   "qid": "Q7285694",
+   "directors": [
+    "Anwar Rasheed"
+   ],
+   "cast": [
+    "Mammootty",
+    "Rahman",
+    "Manoj K. Jayan",
+    "Padmapriya Janakiraman",
+    "Salim Kumar"
+   ],
+   "imdb": "tt0483131",
+   "countries": [
+    "India"
+   ]
+  },
+  "Twenty:20|2008": {
+   "qid": "Q7857771",
+   "directors": [
+    "Joshiy"
+   ],
+   "cast": [
+    "Mammootty",
+    "Mohanlal",
+    "Dileep (Gopalakrishnan P Pillai)",
+    "Jagathy Sreekumar",
+    "Jayaram"
+   ],
+   "imdb": "tt1138482",
+   "countries": [
+    "India"
+   ]
+  },
+  "Chotta Mumbai|2007": {
+   "qid": "Q5105412",
+   "directors": [
+    "Anwar Rasheed"
+   ],
+   "cast": [
+    "Mohanlal",
+    "Bhavana",
+    "Sidhique",
+    "Saikumar",
+    "Jagathy Sreekumar"
+   ],
+   "imdb": "tt0924213",
+   "countries": [
+    "India"
+   ]
+  },
+  "Big B|2007": {
+   "qid": "Q4904962",
+   "directors": [
+    "Amal Neerad"
+   ],
+   "cast": [
+    "Mammootty",
+    "Doctor",
+    "Nafisa Ali",
+    "Manoj K. Jayan",
+    "Mamta Mohandas"
+   ],
+   "imdb": "tt0973783",
+   "countries": [
+    "India"
+   ]
+  },
+  "Pazhassi Raja|2009": {
+   "qid": "Q13111537",
+   "directors": [
+    "Hariharan"
+   ],
+   "cast": [
+    "Mammootty",
+    "Kanika",
+    "Manoj K. Jayan",
+    "Padmapriya Janakiraman",
+    "R. Sarathkumar"
+   ],
+   "imdb": "tt0887769",
+   "countries": [
+    "India"
+   ]
+  },
+  "Kammatti Paadam|2016": {
+   "qid": "Q23762919",
+   "directors": [
+    "Rajeev Ravi"
+   ],
+   "cast": [
+    "Dulquer Salmaan",
+    "Vinayakan",
+    "Rasika Dugal",
+    "Suraj Venjaramoodu",
+    "P. Balachandran"
+   ],
+   "imdb": "tt5458088",
+   "runtime": 177,
+   "countries": [
+    "India"
+   ]
+  },
+  "Aadu Oru Bheegara Jeevi Aanu|2015": {
+   "qid": "Q18398140",
+   "directors": [
+    "Midhun Manuel Thomas"
+   ],
+   "cast": [
+    "Jayasurya Jayan",
+    "Sunny Wayne",
+    "Saiju Kurup",
+    "Indrans",
+    "Vinayakan"
+   ],
+   "imdb": "tt4511460",
+   "countries": [
+    "India"
+   ]
+  },
+  "Punyalan Agarbattis|2013": {
+   "qid": "Q15547986",
+   "directors": [
+    "Ranjith Sankar"
+   ],
+   "cast": [
+    "Jayasurya Jayan",
+    "Nyla Usha",
+    "Aju Varghese",
+    "Innocent Vareed Thekkethala",
+    "Mala Aravindan"
+   ],
+   "imdb": "tt3387094",
+   "countries": [
+    "India"
+   ]
+  },
+  "Amen|2013": {
+   "qid": "Q4742360",
+   "directors": [
+    "Lijo Jose Pellissery"
+   ],
+   "cast": [
+    "priest",
+    "Fahadh Faasil",
+    "Saint George",
+    "Kainakary Thankaraj",
+    "Indrajith Sukumaran"
+   ],
+   "imdb": "tt2786278",
+   "runtime": 165,
+   "countries": [
+    "India"
+   ]
+  },
+  "North 24 Kaatham|2013": {
+   "qid": "Q15411062",
+   "directors": [
+    "Anil Radhakrishnan Menon"
+   ],
+   "cast": [
+    "Jinu Joseph",
+    "Fahadh Faasil",
+    "Jiiva",
+    "Kani Kusruti",
+    "Swati Reddy"
+   ],
+   "imdb": "tt3198468",
+   "runtime": 125,
+   "countries": [
+    "India"
+   ]
+  },
+  "Baashha|1995": {
+   "qid": "Q3424327",
+   "directors": [
+    "Suresh Krishna"
+   ],
+   "cast": [
+    "Rajinikanth",
+    "Nagma",
+    "Raghuvaran"
+   ],
+   "imdb": "tt0139876",
+   "countries": [
+    "India"
+   ]
+  },
+  "Padayappa|1999": {
+   "qid": "Q3411599",
+   "directors": [
+    "K. S. Ravikumar"
+   ],
+   "cast": [
+    "Rajinikanth",
+    "Sivaji Ganesan",
+    "Ramya Krishnan",
+    "Soundarya",
+    "Manivannan"
+   ],
+   "imdb": "tt0213969",
+   "runtime": 181,
+   "countries": [
+    "India"
+   ]
+  },
+  "Sivaji|2007": {
+   "qid": "Q763144",
+   "directors": [
+    "S. Shankar"
+   ],
+   "cast": [
+    "Rajinikanth",
+    "Shriya Saran",
+    "Suman",
+    "Vivek",
+    "Manivannan"
+   ],
+   "imdb": "tt0479751",
+   "runtime": 188,
+   "countries": [
+    "India"
+   ]
+  },
+  "Enthiran|2010": {
+   "qid": "Q283490",
+   "directors": [
+    "S. Shankar"
+   ],
+   "cast": [
+    "Rajinikanth",
+    "Aishwarya Rai",
+    "Danny Denzongpa",
+    "N. Santhanam",
+    "Karunas"
+   ],
+   "imdb": "tt1305797",
+   "runtime": 165,
+   "countries": [
+    "India"
+   ]
+  },
+  "2.0|2018": {
+   "qid": "Q21095433",
+   "directors": [
+    "S. Shankar"
+   ],
+   "cast": [
+    "Rajinikanth",
+    "Akshay Kumar",
+    "Amy Jackson",
+    "Adil Hussain",
+    "Sudhanshu Pandey"
+   ],
+   "imdb": "tt5080556",
+   "runtime": 147,
+   "countries": [
+    "India"
+   ]
+  },
+  "Kabali|2016": {
+   "qid": "Q20900127",
+   "directors": [
+    "Pa Ranjith"
+   ],
+   "cast": [
+    "Rajinikanth",
+    "Radhika Apte",
+    "Winston Chao",
+    "Sai Dhanshika",
+    "Attakathi Dinesh"
+   ],
+   "imdb": "tt5071886",
+   "runtime": 153,
+   "countries": [
+    "India"
+   ]
+  },
+  "Petta|2019": {
+   "qid": "Q56523863",
+   "directors": [
+    "Karthik Subbaraj"
+   ],
+   "cast": [
+    "Rajinikanth",
+    "Nawazuddin Siddiqui",
+    "Vijay Sethupathi",
+    "Trisha Krishnan",
+    "Simran"
+   ],
+   "imdb": "tt8959820",
+   "countries": [
+    "India"
+   ]
+  },
+  "Thalapathi|1991": {
+   "qid": "Q3536854",
+   "directors": [
+    "Mani Ratnam"
+   ],
+   "cast": [
+    "Rajinikanth"
+   ],
+   "imdb": "tt0101649",
+   "runtime": 137,
+   "countries": [
+    "India"
+   ]
+  },
+  "Indian|1996": {
+   "qid": "Q3111799",
+   "directors": [
+    "S. Shankar"
+   ],
+   "cast": [
+    "Kamal Haasan",
+    "Manisha Koirala",
+    "Urmila Matondkar",
+    "Sukanya"
+   ],
+   "imdb": "tt0116630",
+   "runtime": 185,
+   "countries": [
+    "India"
+   ]
+  },
+  "Anniyan|2005": {
+   "qid": "Q2851751",
+   "directors": [
+    "S. Shankar"
+   ],
+   "cast": [
+    "Vikram"
+   ],
+   "imdb": "tt0376127",
+   "runtime": 181,
+   "countries": [
+    "India"
+   ]
+  },
+  "Mudhalvan|1999": {
+   "qid": "Q3327400",
+   "directors": [
+    "S. Shankar"
+   ],
+   "cast": [
+    "Manisha Koirala",
+    "Arjun Sarja",
+    "Raghuvaran",
+    "Vijayakumar"
+   ],
+   "imdb": "tt0220656",
+   "runtime": 169,
+   "countries": [
+    "India"
+   ]
+  },
+  "Gentleman|1993": {
+   "qid": "Q3100958",
+   "directors": [
+    "S. Shankar"
+   ],
+   "cast": [
+    "Arjun Sarja"
+   ],
+   "imdb": "tt0482389",
+   "runtime": 160,
+   "countries": [
+    "India"
+   ]
+  },
+  "Kadhalan|1994": {
+   "qid": "Q3191772",
+   "directors": [
+    "S. Shankar"
+   ],
+   "cast": [
+    "Prabhu Deva",
+    "Nagma",
+    "Girish Karnad",
+    "S. P. Balasubrahmanyam",
+    "Vadivelu"
+   ],
+   "imdb": "tt0097416",
+   "runtime": 168,
+   "countries": [
+    "India"
+   ]
+  },
+  "Alaipayuthey|2000": {
+   "qid": "Q2829497",
+   "directors": [
+    "Mani Ratnam"
+   ],
+   "cast": [
+    "R. Madhavan",
+    "Shalini Kumar",
+    "Jayasudha",
+    "Vivek",
+    "Swarnamalya"
+   ],
+   "imdb": "tt0242256",
+   "runtime": 156,
+   "countries": [
+    "India"
+   ]
+  },
+  "Minsara Kanavu|1997": {
+   "qid": "Q1728088",
+   "directors": [
+    "Rajiv Menon"
+   ],
+   "cast": [
+    "Prabhu Deva"
+   ],
+   "imdb": "tt0274789",
+   "runtime": 154,
+   "countries": [
+    "India"
+   ]
+  },
+  "Kannathil Muthamittal|2002": {
+   "qid": "Q3182895",
+   "directors": [
+    "Mani Ratnam"
+   ],
+   "cast": [
+    "R. Madhavan",
+    "Nandita Das",
+    "P. S. Keerthana",
+    "Prakash Raj",
+    "Simran"
+   ],
+   "imdb": "tt0312859",
+   "runtime": 136,
+   "countries": [
+    "India"
+   ]
+  },
+  "Iruvar|1997": {
+   "qid": "Q544359",
+   "directors": [
+    "Mani Ratnam"
+   ],
+   "cast": [
+    "Aishwarya Rai",
+    "Mohanlal",
+    "Prakash Raj",
+    "Tabu",
+    "Gautami Tadimalla"
+   ],
+   "imdb": "tt0119385",
+   "runtime": 156,
+   "countries": [
+    "India"
+   ]
+  },
+  "Mouna Ragam|1986": {
+   "qid": "Q3534607",
+   "directors": [
+    "Mani Ratnam"
+   ],
+   "cast": [
+    "Karthik"
+   ],
+   "imdb": "tt0091559",
+   "runtime": 146,
+   "countries": [
+    "India"
+   ]
+  },
+  "Ponniyin Selvan: I|2022": {
+   "qid": "Q108940413",
+   "directors": [
+    "Mani Ratnam"
+   ],
+   "cast": [
+    "Aishwarya Rai",
+    "Karthik Siva kumar",
+    "Vikram",
+    "Trisha Krishnan",
+    "Ravi Mohan"
+   ],
+   "imdb": "tt10701074",
+   "runtime": 167,
+   "countries": [
+    "India"
+   ]
+  },
+  "Ghilli|2004": {
+   "qid": "Q3104859",
+   "directors": [
+    "Dharani"
+   ],
+   "cast": [
+    "C. Joseph Vijay",
+    "Trisha Krishnan",
+    "Prakash Raj",
+    "Ashish Vidyarthi",
+    "Dhamu"
+   ],
+   "imdb": "tt0422320",
+   "runtime": 160,
+   "countries": [
+    "India"
+   ]
+  },
+  "Thuppakki|2012": {
+   "qid": "Q3473399",
+   "directors": [
+    "A. R. Murugadoss"
+   ],
+   "cast": [
+    "Kajal Aggarwal",
+    "C. Joseph Vijay",
+    "Vidyut Jammwal",
+    "Jayaram"
+   ],
+   "imdb": "tt2187153",
+   "runtime": 165,
+   "countries": [
+    "India"
+   ]
+  },
+  "Kaththi|2014": {
+   "qid": "Q15912574",
+   "directors": [
+    "A. R. Murugadoss"
+   ],
+   "cast": [
+    "C. Joseph Vijay",
+    "Samantha Ruth Prabhu",
+    "Neil Nitin Mukesh",
+    "Sathish"
+   ],
+   "imdb": "tt3801314",
+   "runtime": 166,
+   "countries": [
+    "India"
+   ]
+  },
+  "Mersal|2017": {
+   "qid": "Q30612603",
+   "directors": [
+    "Atlee"
+   ],
+   "cast": [
+    "C. Joseph Vijay",
+    "Kajal Aggarwal",
+    "Samantha Ruth Prabhu",
+    "Nithya Menen",
+    "S. J. Surya"
+   ],
+   "imdb": "tt6485666",
+   "countries": [
+    "India"
+   ]
+  },
+  "Master|2021": {
+   "qid": "Q83490910",
+   "directors": [
+    "Lokesh Kanagaraj"
+   ],
+   "cast": [
+    "C. Joseph Vijay",
+    "Vijay Sethupathi",
+    "Andrea Jeremiah",
+    "Malavika Mohanan",
+    "Mahendran"
+   ],
+   "imdb": "tt10579952",
+   "countries": [
+    "India"
+   ]
+  },
+  "Theri|2016": {
+   "qid": "Q20814887",
+   "directors": [
+    "Atlee"
+   ],
+   "cast": [
+    "C. Joseph Vijay",
+    "Samantha Ruth Prabhu",
+    "Amy Jackson",
+    "Raadhika Sarathkumar",
+    "Prabhu Ganesan"
+   ],
+   "imdb": "tt5440700",
+   "runtime": 157,
+   "countries": [
+    "India"
+   ]
+  },
+  "Vettaiyaadu Vilaiyaadu|2006": {
+   "qid": "Q3411573",
+   "directors": [
+    "Gautham Vasudev Menon"
+   ],
+   "cast": [
+    "Kamal Haasan",
+    "Jyothika",
+    "Prakash Raj",
+    "Daniel Balaji"
+   ],
+   "imdb": "tt0455829",
+   "countries": [
+    "India"
+   ]
+  },
+  "Ghajini|2005": {
+   "qid": "Q2737320",
+   "directors": [
+    "A. R. Murugadoss"
+   ],
+   "cast": [
+    "Suriya",
+    "Asin",
+    "Nayanthara"
+   ],
+   "imdb": "tt0449951",
+   "runtime": 158,
+   "countries": [
+    "India"
+   ]
+  },
+  "Vaaranam Aayiram|2008": {
+   "qid": "Q3471929",
+   "directors": [
+    "Gautham Vasudev Menon"
+   ],
+   "cast": [
+    "Suriya"
+   ],
+   "imdb": "tt1180583",
+   "countries": [
+    "India"
+   ]
+  },
+  "Kaakha Kaakha|2003": {
+   "qid": "Q3411591",
+   "directors": [
+    "Gautham Vasudev Menon"
+   ],
+   "cast": [
+    "Suriya",
+    "Jyothika",
+    "Jeevan"
+   ],
+   "imdb": "tt0375878",
+   "countries": [
+    "India"
+   ]
+  },
+  "Soorarai Pottru|2020": {
+   "qid": "Q63135778",
+   "directors": [
+    "Sudha Kongara Prasad"
+   ],
+   "cast": [
+    "Suriya",
+    "Paresh Rawal",
+    "Aparna Balamurali",
+    "Urvashi",
+    "Mohan Babu"
+   ],
+   "imdb": "tt10189514",
+   "countries": [
+    "India"
+   ]
+  },
+  "Pithamagan|2003": {
+   "qid": "Q3411584",
+   "directors": [
+    "Bala"
+   ],
+   "cast": [
+    "Vikram",
+    "Suriya",
+    "Laila Mehdin"
+   ],
+   "imdb": "tt0376076",
+   "countries": [
+    "India"
+   ]
+  },
+  "Sethu|1999": {
+   "qid": "Q3537831",
+   "directors": [
+    "Bala"
+   ],
+   "cast": [
+    "Vikram",
+    "Abitha",
+    "Sivakumar",
+    "Sriman"
+   ],
+   "imdb": "tt0265730",
+   "countries": [
+    "India"
+   ]
+  },
+  "Subramaniapuram|2008": {
+   "qid": "Q3535179",
+   "directors": [
+    "M. Sasikumar"
+   ],
+   "cast": [
+    "Jai",
+    "Samuthirakani",
+    "Ganja Karuppu"
+   ],
+   "imdb": "tt2152896",
+   "countries": [
+    "India"
+   ]
+  },
+  "Aadukalam|2011": {
+   "qid": "Q1188411",
+   "directors": [
+    "Vetrimaaran"
+   ],
+   "cast": [
+    "Dhanush",
+    "Taapsee Pannu",
+    "Kishore Kumar"
+   ],
+   "imdb": "tt1821317",
+   "runtime": 160,
+   "countries": [
+    "India"
+   ]
+  },
+  "Vada Chennai|2018": {
+   "qid": "Q24904692",
+   "directors": [
+    "Vetrimaaran"
+   ],
+   "cast": [
+    "Dhanush",
+    "Arvind"
+   ],
+   "imdb": "tt5959980",
+   "runtime": 164,
+   "countries": [
+    "India"
+   ]
+  },
+  "Polladhavan|2007": {
+   "qid": "Q7225547",
+   "directors": [
+    "Vetrimaaran"
+   ],
+   "cast": [
+    "Dhanush",
+    "Ramya",
+    "Kishore Kumar",
+    "N. Santhanam",
+    "Daniel Balaji"
+   ],
+   "imdb": "tt2355791",
+   "countries": [
+    "India"
+   ]
+  },
+  "Visaranai|2015": {
+   "qid": "Q18395508",
+   "directors": [
+    "Vetrimaaran"
+   ],
+   "cast": [
+    "Attakathi Dinesh"
+   ],
+   "imdb": "tt4991384",
+   "runtime": 118,
+   "countries": [
+    "India"
+   ]
+  },
+  "Pariyerum Perumal|2018": {
+   "qid": "Q29467816",
+   "directors": [
+    "Mari Selvaraj"
+   ],
+   "cast": [
+    "Kathir"
+   ],
+   "imdb": "tt8176054",
+   "countries": [
+    "India"
+   ]
+  },
+  "Maanagaram|2017": {
+   "qid": "Q24034515",
+   "directors": [
+    "Lokesh Kanagaraj"
+   ],
+   "cast": [
+    "Sundeep Kishan",
+    "Regina Cassandra",
+    "Sri",
+    "Charle",
+    "Munishkanth"
+   ],
+   "imdb": "tt5559528",
+   "countries": [
+    "India"
+   ]
+  },
+  "Soodhu Kavvum|2013": {
+   "qid": "Q7562638",
+   "directors": [
+    "Nalan Kumarasamy"
+   ],
+   "cast": [
+    "Vijay Sethupathi",
+    "Sanchita Shetty"
+   ],
+   "imdb": "tt2877108",
+   "countries": [
+    "India"
+   ]
+  },
+  "Jigarthanda|2014": {
+   "qid": "Q15720528",
+   "directors": [
+    "Karthik Subbaraj"
+   ],
+   "cast": [
+    "Siddharth",
+    "Lakshmi Menon",
+    "Bobby Simha",
+    "Karunakaran"
+   ],
+   "imdb": "tt3569782",
+   "runtime": 171,
+   "countries": [
+    "India"
+   ]
+  },
+  "Pizza|2012": {
+   "qid": "Q654372",
+   "directors": [
+    "Karthik Subbaraj"
+   ],
+   "cast": [
+    "Vijay Sethupathi",
+    "Remya Nambeesan"
+   ],
+   "imdb": "tt2585562",
+   "runtime": 127,
+   "countries": [
+    "India"
+   ]
+  },
+  "Aayirathil Oruvan|2010": {
+   "qid": "Q4662833",
+   "directors": [
+    "K. Selvaraghavan"
+   ],
+   "cast": [
+    "Karthik Siva kumar",
+    "Reema Sen",
+    "Andrea Jeremiah",
+    "R. Parthiepan"
+   ],
+   "imdb": "tt1512888",
+   "runtime": 183,
+   "countries": [
+    "India"
+   ]
+  },
+  "Michael Madana Kama Rajan|1990": {
+   "qid": "Q6832432",
+   "directors": [
+    "Singeetam Srinivasa Rao"
+   ],
+   "cast": [
+    "Kamal Haasan",
+    "Khushbu Sundar",
+    "Urvashi",
+    "Manorama",
+    "Rupini"
+   ],
+   "imdb": "tt0140377",
+   "countries": [
+    "India"
+   ]
+  },
+  "Thevar Magan|1992": {
+   "qid": "Q3536743",
+   "directors": [
+    "Bharathan"
+   ],
+   "cast": [
+    "Kamal Haasan",
+    "Sivaji Ganesan",
+    "Revathi",
+    "Gautami Tadimalla",
+    "Vadivelu"
+   ],
+   "imdb": "tt0105575",
+   "countries": [
+    "India"
+   ]
+  },
+  "Avvai Shanmughi|1996": {
+   "qid": "Q3429553",
+   "directors": [
+    "K. S. Ravikumar"
+   ],
+   "cast": [
+    "Kamal Haasan",
+    "Meena",
+    "Gemini Ganesan",
+    "Nagesh",
+    "Manivannan"
+   ],
+   "imdb": "tt0139872",
+   "countries": [
+    "India"
+   ]
+  },
+  "Panchathantiram|2002": {
+   "qid": "Q7130289",
+   "directors": [
+    "K. S. Ravikumar"
+   ],
+   "cast": [
+    "Ramya Krishnan",
+    "Jayaram",
+    "Ramesh Aravind",
+    "Sriman",
+    "Yugi Sethu"
+   ],
+   "imdb": "tt0385928",
+   "countries": [
+    "India"
+   ]
+  },
+  "Vasool Raja MBBS|2004": {
+   "qid": "Q7916881",
+   "directors": [
+    "Saran"
+   ],
+   "cast": [
+    "Kamal Haasan",
+    "Prakash Raj",
+    "Prabhu Ganesan",
+    "Sneha",
+    "Rohini Hattangadi"
+   ],
+   "imdb": "tt0423470",
+   "countries": [
+    "India"
+   ]
+  },
+  "Dasavathaaram|2008": {
+   "qid": "Q2907058",
+   "directors": [
+    "K. S. Ravikumar"
+   ],
+   "cast": [
+    "Kamal Haasan",
+    "Mallika Sherawat",
+    "Asin",
+    "Jaya Prada",
+    "Nagesh"
+   ],
+   "imdb": "tt0479651",
+   "runtime": 188,
+   "countries": [
+    "India"
+   ]
+  },
+  "Vishwaroopam|2013": {
+   "qid": "Q3572804",
+   "directors": [
+    "Kamal Haasan"
+   ],
+   "cast": [
+    "Rahul Bose",
+    "Shekhar Kapur",
+    "Andrea Jeremiah",
+    "Pooja Kumar",
+    "Jaideep Ahlawat"
+   ],
+   "imdb": "tt2199711",
+   "runtime": 148,
+   "countries": [
+    "India"
+   ]
+  },
+  "Vinnaithaandi Varuvaayaa|2010": {
+   "qid": "Q1861290",
+   "directors": [
+    "Gautham Vasudev Menon"
+   ],
+   "cast": [
+    "Silambarasan TR",
+    "Trisha Krishnan",
+    "Naga Chaitanya",
+    "K. S. Ravikumar"
+   ],
+   "imdb": "tt1609168",
+   "countries": [
+    "India"
+   ]
+  },
+  "Raja Rani|2013": {
+   "qid": "Q7285533",
+   "directors": [
+    "Atlee"
+   ],
+   "cast": [
+    "Nayanthara",
+    "Arya"
+   ],
+   "imdb": "tt3203910",
+   "countries": [
+    "India"
+   ]
+  },
+  "Maharaja|2024": {
+   "qid": "Q126595889",
+   "directors": [
+    "Nithilan Saminathan"
+   ],
+   "cast": [
+    "Vijay Sethupathi",
+    "Anurag Kashyap",
+    "Mamta Mohandas",
+    "Abhirami",
+    "Natarajan Subramaniam"
+   ],
+   "imdb": "tt26548265",
+   "runtime": 141,
+   "countries": [
+    "India"
+   ]
+  },
+  "Love Today|2022": {
+   "qid": "Q115342043",
+   "directors": [
+    "Pradeep Ranganathan"
+   ],
+   "cast": [
+    "Ivana",
+    "Raadhika Sarathkumar",
+    "Sathyaraj",
+    "Yogi Babu",
+    "Raveena Ravi"
+   ],
+   "imdb": "tt22488728",
+   "runtime": 154,
+   "countries": [
+    "India"
+   ]
+  },
+  "Mankatha|2011": {
+   "qid": "Q3471920",
+   "directors": [
+    "Venkat Prabhu"
+   ],
+   "cast": [
+    "Ajith Kumar",
+    "Trisha Krishnan",
+    "Arjun Sarja",
+    "Raai Laxmi",
+    "Andrea Jeremiah"
+   ],
+   "imdb": "tt1705772",
+   "countries": [
+    "India"
+   ]
+  },
+  "Billa|2007": {
+   "qid": "Q2748501",
+   "directors": [
+    "Vishnuvardhan"
+   ],
+   "cast": [
+    "Ajith Kumar",
+    "Nayanthara",
+    "Namitha",
+    "Prabhu Ganesan",
+    "Rahman"
+   ],
+   "imdb": "tt0920457",
+   "runtime": 130,
+   "countries": [
+    "India"
+   ]
+  },
+  "Viswasam|2019": {
+   "qid": "Q47530517",
+   "directors": [
+    "Siva"
+   ],
+   "cast": [
+    "Ajith Kumar",
+    "Nayanthara",
+    "Vivek",
+    "Jagapati Babu",
+    "Yogi Babu"
+   ],
+   "imdb": "tt7725626",
+   "countries": [
+    "India"
+   ]
+  },
+  "Magadheera|2009": {
+   "qid": "Q1134677",
+   "directors": [
+    "S. S. Rajamouli"
+   ],
+   "cast": [
+    "Ram Charan",
+    "Kajal Aggarwal",
+    "Chiranjeevi",
+    "Srihari",
+    "Brahmanandam"
+   ],
+   "imdb": "tt1447500",
+   "runtime": 166,
+   "countries": [
+    "India"
+   ]
+  },
+  "Pokiri|2006": {
+   "qid": "Q3630260",
+   "directors": [
+    "Puri Jagannadh"
+   ],
+   "cast": [
+    "Mahesh Babu",
+    "Ileana D'Cruz",
+    "Prakash Raj",
+    "Ashish Vidyarthi",
+    "Brahmanandam"
+   ],
+   "imdb": "tt0816258",
+   "runtime": 162,
+   "countries": [
+    "India"
+   ]
+  },
+  "Athadu|2005": {
+   "qid": "Q3568217",
+   "directors": [
+    "Trivikram Srinivas"
+   ],
+   "cast": [
+    "Mahesh Babu",
+    "Trisha Krishnan",
+    "Sonu Sood",
+    "Prakash Raj",
+    "Brahmanandam"
+   ],
+   "imdb": "tt0471571",
+   "runtime": 172,
+   "countries": [
+    "India"
+   ]
+  },
+  "Okkadu|2003": {
+   "qid": "Q3524809",
+   "directors": [
+    "Gunasekhar"
+   ],
+   "cast": [
+    "Mahesh Babu",
+    "Bhumika Chawla",
+    "Prakash Raj",
+    "Mukesh Rishi",
+    "Geetha"
+   ],
+   "imdb": "tt0366840",
+   "runtime": 159,
+   "countries": [
+    "India"
+   ]
+  },
+  "Arya|2004": {
+   "qid": "Q4802580",
+   "directors": [
+    "Sukumar"
+   ],
+   "cast": [
+    "Allu Arjun",
+    "Anuradha Mehta",
+    "Subbaraju",
+    "Indukuri Sunil Varma",
+    "Venu Madhav"
+   ],
+   "imdb": "tt0431619",
+   "runtime": 151,
+   "countries": [
+    "India"
+   ]
+  },
+  "Gabbar Singh|2012": {
+   "qid": "Q5515292",
+   "directors": [
+    "Harish Shankar"
+   ],
+   "cast": [
+    "Pawan Kalyan",
+    "Shruti Haasan",
+    "Suhasini Maniratnam",
+    "Brahmanandam",
+    "Ali"
+   ],
+   "imdb": "tt2304655",
+   "runtime": 152,
+   "countries": [
+    "India"
+   ]
+  },
+  "Attarintiki Daredi|2013": {
+   "qid": "Q15286542",
+   "directors": [
+    "Trivikram Srinivas"
+   ],
+   "cast": [
+    "Pawan Kalyan",
+    "Samantha Ruth Prabhu",
+    "Boman Irani",
+    "Pranitha Subhash",
+    "Mukesh Rishi"
+   ],
+   "imdb": "tt3042926",
+   "runtime": 170,
+   "countries": [
+    "India"
+   ]
+  },
+  "Pushpa 2: The Rule|2024": {
+   "qid": "Q112083510",
+   "directors": [
+    "Sukumar"
+   ],
+   "cast": [
+    "Allu Arjun",
+    "Rashmika Mandanna",
+    "Fahadh Faasil",
+    "Jagapati Babu",
+    "Indukuri Sunil Varma"
+   ],
+   "imdb": "tt16539454",
+   "countries": [
+    "India"
+   ]
+  },
+  "Kalki 2898 AD|2024": {
+   "qid": "Q112430183",
+   "directors": [
+    "Nag Ashwin"
+   ],
+   "cast": [
+    "Amitabh Bachchan",
+    "Deepika Padukone",
+    "Disha Patani",
+    "Prabhas",
+    "Kamal Haasan"
+   ],
+   "imdb": "tt12735488",
+   "runtime": 181,
+   "countries": [
+    "India"
+   ]
+  },
+  "Mahanati|2018": {
+   "qid": "Q39048745",
+   "directors": [
+    "Nag Ashwin"
+   ],
+   "cast": [
+    "Keerthy Suresh",
+    "Samantha Ruth Prabhu",
+    "Dulquer Salmaan",
+    "Prakash Raj",
+    "Vijay Deverakonda"
+   ],
+   "imdb": "tt7465992",
+   "runtime": 177,
+   "countries": [
+    "India"
+   ]
+  },
+  "Rangasthalam|2018": {
+   "qid": "Q29832413",
+   "directors": [
+    "Sukumar"
+   ],
+   "cast": [
+    "Ram Charan",
+    "Samantha Ruth Prabhu",
+    "Prakash Raj",
+    "Jagapati Babu",
+    "Gautami Tadimalla"
+   ],
+   "imdb": "tt7392212",
+   "countries": [
+    "India"
+   ]
+  },
+  "C/o Kancharapalem|2018": {
+   "qid": "Q61995937",
+   "directors": [
+    "Venkatesh Maha"
+   ],
+   "cast": [],
+   "imdb": "tt7391996",
+   "countries": [
+    "India"
+   ]
+  },
+  "Agent Sai Srinivasa Athreya|2019": {
+   "qid": "Q64768709",
+   "directors": [],
+   "cast": [],
+   "imdb": "tt10214826",
+   "countries": [
+    "India"
+   ]
+  },
+  "Sita Ramam|2022": {
+   "qid": "Q113455828",
+   "directors": [
+    "Hanu Raghavapudi"
+   ],
+   "cast": [
+    "Dulquer Salmaan",
+    "Rashmika Mandanna",
+    "Mrunal Thakur",
+    "Prakash Raj",
+    "Tinnu Anand"
+   ],
+   "imdb": "tt20850406",
+   "countries": [
+    "India"
+   ]
+  },
+  "Hi Nanna|2023": {
+   "qid": "Q123169099",
+   "directors": [
+    "Shouryuv"
+   ],
+   "cast": [
+    "Nani",
+    "Mrunal Thakur",
+    "Jayaram",
+    "Angad Bedi",
+    "Priyadarshi Pulikonda"
+   ],
+   "imdb": "tt25433734",
+   "runtime": 155,
+   "countries": [
+    "India"
+   ]
+  },
+  "Salaar: Part 1 – Ceasefire|2023": {
+   "qid": "Q138894005",
+   "directors": [],
+   "cast": [],
+   "countries": []
+  },
+  "Devara: Part 1|2024": {
+   "qid": "Q118502010",
+   "directors": [
+    "Koratala Siva"
+   ],
+   "cast": [
+    "N. T. Rama Rao Jr.",
+    "Saif Ali Khan",
+    "Janhvi Kapoor",
+    "Prakash Raj",
+    "Murali Sharma"
+   ],
+   "imdb": "tt11821912",
+   "runtime": 178,
+   "countries": [
+    "India"
+   ]
+  },
+  "Sankarabharanam|1980": {
+   "qid": "Q3595536",
+   "directors": [
+    "Kasinathuni Viswanath"
+   ],
+   "cast": [
+    "J. V. Somayajulu",
+    "Allu Rama Lingaiah",
+    "Manju Bhargavi",
+    "Chandra Mohan",
+    "Tulasi"
+   ],
+   "imdb": "tt0079889",
+   "countries": [
+    "India"
+   ]
+  },
+  "Swathi Muthyam|1986": {
+   "qid": "Q3422446",
+   "directors": [
+    "Kasinathuni Viswanath"
+   ],
+   "cast": [
+    "Kamal Haasan",
+    "Raadhika Sarathkumar",
+    "Gollapudi Maruti Rao",
+    "Sarath Babu D",
+    "J. V. Somayajulu"
+   ],
+   "imdb": "tt0090109",
+   "countries": [
+    "India"
+   ]
+  },
+  "Geethanjali|1989": {
+   "qid": "Q5529987",
+   "directors": [
+    "Mani Ratnam"
+   ],
+   "cast": [
+    "Akkineni Nagarjuna",
+    "Girija Shettar",
+    "Vijayakumar",
+    "Chandra Mohan",
+    "Vijayachander"
+   ],
+   "imdb": "tt0097437",
+   "countries": [
+    "India"
+   ]
+  },
+  "Jagadeka Veerudu Athiloka Sundari|1990": {
+   "qid": "Q2817329",
+   "directors": [
+    "K. Raghavendra Rao"
+   ],
+   "cast": [
+    "Sridevi",
+    "Chiranjeevi",
+    "Amrish Puri",
+    "Brahmanandam",
+    "Allu Rama Lingaiah"
+   ],
+   "imdb": "tt0177484",
+   "countries": [
+    "India"
+   ]
+  },
+  "Bommarillu|2006": {
+   "qid": "Q3536183",
+   "directors": [
+    "Bhaskar"
+   ],
+   "cast": [
+    "Genelia D'Souza",
+    "Siddharth",
+    "Prakash Raj",
+    "Brahmanandam",
+    "Jayasudha"
+   ],
+   "imdb": "tt0843326",
+   "runtime": 168,
+   "countries": [
+    "India"
+   ]
+  },
+  "Happy Days|2007": {
+   "qid": "Q5652625",
+   "directors": [
+    "Sekhar Kammula"
+   ],
+   "cast": [
+    "Tamannaah Bhatia",
+    "Varun Sandesh",
+    "Nikhil Siddharth",
+    "Krishnudu"
+   ],
+   "imdb": "tt1214961",
+   "runtime": 153,
+   "countries": [
+    "India"
+   ]
+  },
+  "Kshanam|2016": {
+   "qid": "Q23013685",
+   "directors": [
+    "Ravikanth Perepu"
+   ],
+   "cast": [
+    "Adivi Sesh",
+    "Adah Sharma",
+    "Anasuya",
+    "Satyam Rajesh",
+    "Vennela Kishore"
+   ],
+   "imdb": "tt5504168",
+   "countries": [
+    "India"
+   ]
+  },
+  "Goodachari|2018": {
+   "qid": "Q55612808",
+   "directors": [],
+   "cast": [
+    "Prakash Raj",
+    "Adivi Sesh",
+    "Sobhita Dhulipala",
+    "Jagapati Babu",
+    "Madhu Shalini"
+   ],
+   "imdb": "tt7758160",
+   "countries": [
+    "India"
+   ]
+  },
+  "Nuvvu Naaku Nachav|2001": {
+   "qid": "Q7070655",
+   "directors": [
+    "K. Vijaya Bhaskar"
+   ],
+   "cast": [
+    "Venkatesh Daggubati",
+    "Aarthi Aggarwal",
+    "Prakash Raj",
+    "Suhasini Maniratnam",
+    "Brahmanandam"
+   ],
+   "imdb": "tt0311594",
+   "countries": [
+    "India"
+   ]
+  },
+  "Manmadhudu|2002": {
+   "qid": "Q6750638",
+   "directors": [
+    "K. Vijaya Bhaskar"
+   ],
+   "cast": [
+    "Akkineni Nagarjuna",
+    "Sonali Bendre",
+    "Brahmanandam",
+    "Chandra Mohan",
+    "Ananth Punyamurthula"
+   ],
+   "imdb": "tt0355742",
+   "countries": [
+    "India"
+   ]
+  },
+  "Simhadri|2003": {
+   "qid": "Q7517709",
+   "directors": [
+    "S. S. Rajamouli"
+   ],
+   "cast": [
+    "N. T. Rama Rao Jr.",
+    "Bhumika Chawla",
+    "Brahmanandam",
+    "Sharat Saxena",
+    "Mukesh Rishi"
+   ],
+   "imdb": "tt0375066",
+   "countries": [
+    "India"
+   ]
+  },
+  "Indra|2002": {
+   "qid": "Q13637926",
+   "directors": [
+    "B. Gopal"
+   ],
+   "cast": [
+    "Sonali Bendre",
+    "S. P. Balasubrahmanyam",
+    "Chiranjeevi",
+    "Aarthi Aggarwal",
+    "Brahmanandam"
+   ],
+   "imdb": "tt0319557",
+   "runtime": 173,
+   "countries": [
+    "India"
+   ]
+  },
+  "Srimanthudu|2015": {
+   "qid": "Q18395078",
+   "directors": [
+    "Koratala Siva"
+   ],
+   "cast": [
+    "Mahesh Babu",
+    "Shruti Haasan",
+    "Jagapati Babu",
+    "Mukesh Rishi",
+    "Rajendra Prasad"
+   ],
+   "imdb": "tt4727512",
+   "runtime": 158,
+   "countries": [
+    "India"
+   ]
+  },
+  "Bharat Ane Nenu|2018": {
+   "qid": "Q38805191",
+   "directors": [
+    "Koratala Siva"
+   ],
+   "cast": [
+    "Mahesh Babu",
+    "Kiara Advani",
+    "Prakash Raj",
+    "R. Sarathkumar",
+    "Aamani"
+   ],
+   "imdb": "tt6980546",
+   "countries": [
+    "India"
+   ]
+  },
+  "Jathi Ratnalu|2021": {
+   "qid": "Q85770972",
+   "directors": [
+    "Anudeep K. V.",
+    "Anudeep K.V."
+   ],
+   "cast": [
+    "Naveen Polishetty",
+    "Brahmanandam",
+    "Tanikella Bharani",
+    "Murali Sharma",
+    "Priyadarshi Pulikonda"
+   ],
+   "imdb": "tt11306376",
+   "countries": [
+    "India"
+   ]
+  },
+  "Fidaa|2017": {
+   "qid": "Q26963071",
+   "directors": [
+    "Sekhar Kammula"
+   ],
+   "cast": [
+    "Varun Tej",
+    "Sai Pallavi",
+    "Abdul Adnan"
+   ],
+   "imdb": "tt7159382",
+   "countries": [
+    "India"
+   ]
+  },
+  "Geetha Govindam|2018": {
+   "qid": "Q55639773",
+   "directors": [
+    "Parasuram"
+   ],
+   "cast": [
+    "Vijay Deverakonda",
+    "Rashmika Mandanna"
+   ],
+   "imdb": "tt8590896",
+   "countries": [
+    "India"
+   ]
+  },
+  "Uppena|2021": {
+   "qid": "Q85812404",
+   "directors": [
+    "Buchi Babu Sana"
+   ],
+   "cast": [
+    "Fathima Shetty",
+    "Vijay Sethupathi",
+    "Raaghavan",
+    "Gayatri Jayaraman",
+    "Mamilla Shailaja Priya"
+   ],
+   "imdb": "tt9633480",
+   "countries": [
+    "India"
+   ]
+  },
+  "K.G.F: Chapter 2|2022": {
+   "qid": "Q67200663",
+   "directors": [
+    "Prashanth Neel"
+   ],
+   "cast": [
+    "Yash",
+    "Sanjay Dutt",
+    "Raveena Tandon",
+    "Prakash Raj",
+    "Srinidhi Shetty"
+   ],
+   "imdb": "tt10698680",
+   "runtime": 168,
+   "countries": [
+    "India"
+   ]
+  },
+  "Kantara|2022": {
+   "qid": "Q114322727",
+   "directors": [
+    "Rishab Shetty"
+   ],
+   "cast": [
+    "Saptami Gowda",
+    "Kishore Kumar",
+    "Achyuth",
+    "Achyuth Kumar",
+    "Naveen D Padil"
+   ],
+   "imdb": "tt15327088",
+   "runtime": 148,
+   "countries": [
+    "India"
+   ]
+  },
+  "777 Charlie|2022": {
+   "qid": "Q97401953",
+   "directors": [
+    "Kiranraj K"
+   ],
+   "cast": [
+    "Rakshit Shetty",
+    "Bobby Simha",
+    "Bhargavi Narayan",
+    "Sangeetha Sringeri",
+    "Raj B. Shetty"
+   ],
+   "imdb": "tt7466810",
+   "runtime": 164,
+   "countries": [
+    "India"
+   ]
+  },
+  "Lucia|2013": {
+   "qid": "Q15126572",
+   "directors": [
+    "Pawan Kumar"
+   ],
+   "cast": [
+    "Sruthi Hariharan",
+    "Sathish Ninasam",
+    "Rishab Shetty",
+    "Achyuth Kumar",
+    "Prashanth Siddi"
+   ],
+   "imdb": "tt2358592",
+   "runtime": 135,
+   "countries": [
+    "India"
+   ]
+  },
+  "Ulidavaru Kandanthe|2014": {
+   "qid": "Q15971498",
+   "directors": [
+    "Rakshit Shetty"
+   ],
+   "cast": [],
+   "imdb": "tt3394420",
+   "runtime": 154,
+   "countries": [
+    "India"
+   ]
+  },
+  "Kirik Party|2016": {
+   "qid": "Q27962674",
+   "directors": [
+    "Rishab Shetty"
+   ],
+   "cast": [
+    "Rakshit Shetty"
+   ],
+   "imdb": "tt6054758",
+   "countries": [
+    "India"
+   ]
+  },
+  "Mungaru Male|2006": {
+   "qid": "Q6935994",
+   "directors": [
+    "Yogaraj Bhat"
+   ],
+   "cast": [
+    "Ganesh",
+    "Pooja Gandhi",
+    "Anant Nag"
+   ],
+   "imdb": "tt0986329",
+   "runtime": 143,
+   "countries": [
+    "India"
+   ]
+  },
+  "Bangaarada Manushya|1972": {
+   "qid": "Q16246989",
+   "directors": [
+    "Siddalingaiah"
+   ],
+   "cast": [
+    "Dr. Rajkumar",
+    "Bharathi Vishnuvardhan"
+   ],
+   "imdb": "tt0315255",
+   "countries": [
+    "India"
+   ]
+  },
+  "Om|1995": {
+   "qid": "Q7089327",
+   "directors": [
+    "Upendra"
+   ],
+   "cast": [
+    "Shiva Rajkumar",
+    "Prema"
+   ],
+   "imdb": "tt3189256",
+   "runtime": 150,
+   "countries": [
+    "India"
+   ]
+  },
+  "Bell Bottom|2019": {
+   "qid": "Q64768329",
+   "directors": [
+    "Jayatheertha"
+   ],
+   "cast": [],
+   "imdb": "tt9430780",
+   "countries": [
+    "India"
+   ]
+  },
+  "RangiTaranga|2015": {
+   "qid": "Q19895762",
+   "directors": [
+    "Anup Bhandari"
+   ],
+   "cast": [
+    "Nirup Bhandari"
+   ],
+   "imdb": "tt4432480",
+   "runtime": 149,
+   "countries": [
+    "India"
+   ]
+  },
+  "Godhi Banna Sadharana Mykattu|2016": {
+   "qid": "Q20715681",
+   "directors": [
+    "Hemanth M. Rao"
+   ],
+   "cast": [
+    "Anant Nag"
+   ],
+   "imdb": "tt4909506",
+   "countries": [
+    "India"
+   ]
+  },
+  "Thithi|2015": {
+   "qid": "Q24033005",
+   "directors": [
+    "Raam Reddy"
+   ],
+   "cast": [],
+   "imdb": "tt4881362",
+   "runtime": 123,
+   "countries": [
+    "India"
+   ]
+  },
+  "Aparajito|1956": {
+   "qid": "Q622382",
+   "directors": [
+    "Satyajit Ray"
+   ],
+   "cast": [
+    "Kanu Banerjee",
+    "Karuna Banerjee",
+    "Kali Banerjee",
+    "Smaran Ghosal"
+   ],
+   "imdb": "tt0048956",
+   "runtime": 105,
+   "countries": [
+    "India"
+   ]
+  },
+  "Apur Sansar|1959": {
+   "qid": "Q622376",
+   "directors": [
+    "Satyajit Ray"
+   ],
+   "cast": [
+    "Soumitra Chatterjee",
+    "Sharmila Tagore"
+   ],
+   "imdb": "tt0052572",
+   "runtime": 101,
+   "countries": [
+    "India"
+   ]
+  },
+  "Jalsaghar|1958": {
+   "qid": "Q640208",
+   "directors": [
+    "Satyajit Ray"
+   ],
+   "cast": [
+    "Chhabi Biswas",
+    "Begum Akhtar",
+    "Wahid Khan",
+    "Tulsi Lahiri",
+    "Gangapada Basu"
+   ],
+   "imdb": "tt0051792",
+   "runtime": 94,
+   "countries": [
+    "India"
+   ]
+  },
+  "Meghe Dhaka Tara|1960": {
+   "qid": "Q1199763",
+   "directors": [
+    "Ritwik Ghatak"
+   ],
+   "cast": [
+    "Supriya Devi",
+    "Gita Dey",
+    "Anil Chatterjee",
+    "Bijon Bhattacharya",
+    "Gita Ghatak"
+   ],
+   "imdb": "tt0054073",
+   "runtime": 122,
+   "countries": [
+    "India"
+   ]
+  },
+  "Nayak|1966": {
+   "qid": "Q639604",
+   "directors": [
+    "Satyajit Ray"
+   ],
+   "cast": [
+    "Sharmila Tagore",
+    "Arun Kumar Chatterjee",
+    "Sumita Sanyal",
+    "Kamu Mukherjee",
+    "Hiralal"
+   ],
+   "imdb": "tt0060742",
+   "runtime": 113,
+   "countries": [
+    "India"
+   ]
+  },
+  "Days and Nights in the Forest|1970": {
+   "qid": "Q626101",
+   "directors": [
+    "Satyajit Ray"
+   ],
+   "cast": [
+    "Soumitra Chatterjee",
+    "Sharmila Tagore",
+    "Aparna Sen",
+    "Simi Garewal",
+    "Subhendu Chatterjee"
+   ],
+   "imdb": "tt0065417",
+   "runtime": 112,
+   "countries": [
+    "India"
+   ]
+  },
+  "Sonar Kella|1974": {
+   "qid": "Q22260787",
+   "directors": [
+    "Satyajit Ray"
+   ],
+   "cast": [
+    "Soumitra Chatterjee",
+    "Siddartha Chatterjee",
+    "Santosh Dutta",
+    "Harindranath Chattopadhyay",
+    "Haradhan Bandopadhyay"
+   ],
+   "imdb": "tt0072190",
+   "runtime": 136,
+   "countries": [
+    "India"
+   ]
+  },
+  "Hirak Rajar Deshe|1980": {
+   "qid": "Q717365",
+   "directors": [
+    "Satyajit Ray"
+   ],
+   "cast": [
+    "Utpal Dutt",
+    "Soumitra Chatterjee",
+    "Tapen Chatterjee",
+    "Robi Ghosh",
+    "Santosh Dutta"
+   ],
+   "imdb": "tt0080856",
+   "runtime": 112,
+   "countries": [
+    "India"
+   ]
+  },
+  "Goopy Gyne Bagha Byne|1969": {
+   "qid": "Q639416",
+   "directors": [
+    "Satyajit Ray"
+   ],
+   "cast": [
+    "Tapen Chatterjee",
+    "Harindranath Chattopadhyay",
+    "Santosh Dutta",
+    "Robi Ghosh",
+    "Jahor Roy"
+   ],
+   "imdb": "tt0063023",
+   "runtime": 118,
+   "countries": [
+    "India"
+   ]
+  },
+  "Chokher Bali|2003": {
+   "qid": "Q1637583",
+   "directors": [
+    "Rituparno Ghosh"
+   ],
+   "cast": [
+    "Aishwarya Rai",
+    "Raima Sen",
+    "Prosenjit Chatterjee",
+    "Tota Roy Chowdhury",
+    "Swastika Mukherjee"
+   ],
+   "imdb": "tt0366304",
+   "runtime": 167,
+   "countries": [
+    "India"
+   ]
+  },
+  "Bhooter Bhabishyat|2012": {
+   "qid": "Q4901984",
+   "directors": [
+    "Anik Dutta"
+   ],
+   "cast": [
+    "Sabyasachi Chakraborty",
+    "Parambrata Chatterjee",
+    "George Baker",
+    "Swastika Mukherjee",
+    "Mumtaz Sorcar"
+   ],
+   "imdb": "tt2351177",
+   "countries": [
+    "India"
+   ]
+  },
+  "Autograph|2010": {
+   "qid": "Q4826295",
+   "directors": [
+    "Srijit Mukherji"
+   ],
+   "cast": [
+    "Prosenjit Chatterjee",
+    "Indraneil Sengupta",
+    "Nandana Sen",
+    "Rudraprasad Sengupta",
+    "Biswajit Chakraborty"
+   ],
+   "imdb": "tt1611004",
+   "runtime": 131,
+   "countries": [
+    "India"
+   ]
+  },
+  "Natsamrat|2016": {
+   "qid": "Q21646776",
+   "directors": [
+    "Mahesh Manjrekar"
+   ],
+   "cast": [
+    "Nana Patekar",
+    "Vikram Gokhale",
+    "Mrunmayee Deshpande",
+    "Neha Pendse",
+    "Ajit Parab"
+   ],
+   "imdb": "tt5311546",
+   "countries": [
+    "India"
+   ]
+  },
+  "Shwaas|2004": {
+   "qid": "Q7505812",
+   "directors": [
+    "Sandeep Sawant"
+   ],
+   "cast": [
+    "Amruta Subhash",
+    "Sandeep Kulkarni"
+   ],
+   "imdb": "tt0396962",
+   "countries": [
+    "India"
+   ]
+  },
+  "Harishchandrachi Factory|2009": {
+   "qid": "Q5657943",
+   "directors": [
+    "Paresh Mokashi"
+   ],
+   "cast": [
+    "Vibhavari Deshpande",
+    "Nandu Madhav"
+   ],
+   "imdb": "tt1524539",
+   "runtime": 96,
+   "countries": [
+    "India"
+   ]
+  },
+  "Killa|2015": {
+   "qid": "Q19824745",
+   "directors": [
+    "Avinash Arun"
+   ],
+   "cast": [
+    "Amruta Subhash",
+    "Parth Bhalerao"
+   ],
+   "imdb": "tt3341582",
+   "runtime": 107,
+   "countries": [
+    "India"
+   ]
+  },
+  "Katyar Kaljat Ghusali|2015": {
+   "qid": "Q13118182",
+   "directors": [
+    "Subodh Bhave"
+   ],
+   "cast": [
+    "Shankar Mahadevan",
+    "Sachin Pilgaonkar"
+   ],
+   "imdb": "tt5190958",
+   "countries": [
+    "India"
+   ]
+  },
+  "Baipan Bhari Deva|2023": {
+   "qid": "Q116003377",
+   "directors": [
+    "Kedar Shinde"
+   ],
+   "cast": [
+    "Rohini Hattangadi",
+    "Vandana Gupte",
+    "Sukanya Kulkarni",
+    "Deepa Parab",
+    "Suruchi Adarkar"
+   ],
+   "imdb": "tt15554914",
+   "countries": [
+    "India"
+   ]
+  },
+  "Ved|2022": {
+   "qid": "Q115669537",
+   "directors": [
+    "Riteish Deshmukh"
+   ],
+   "cast": [
+    "Genelia D'Souza",
+    "Ashok Saraf",
+    "Jiya Shankar"
+   ],
+   "imdb": "tt20854842",
+   "countries": [
+    "India"
+   ]
+  },
+  "Timepass|2014": {
+   "qid": "Q15650208",
+   "directors": [
+    "Ravi Jadhav"
+   ],
+   "cast": [
+    "Ketaki Mategaonkar"
+   ],
+   "imdb": "tt3446426",
+   "runtime": 143,
+   "countries": [
+    "India"
+   ]
+  },
+  "Naal|2018": {
+   "qid": "Q60737600",
+   "directors": [
+    "Sudhakar Reddy Yakkanti"
+   ],
+   "cast": [],
+   "imdb": "tt9130246",
+   "countries": [
+    "India"
+   ]
+  },
+  "Ventilator|2016": {
+   "qid": "Q27957824",
+   "directors": [
+    "Rajesh Mapuskar"
+   ],
+   "cast": [],
+   "imdb": "tt6120548",
+   "countries": [
+    "India"
+   ]
+  },
+  "Carry On Jatta|2012": {
+   "qid": "Q5046795",
+   "directors": [
+    "Smeep Kang"
+   ],
+   "cast": [
+    "Gippy Grewal",
+    "Mahi Gill",
+    "Binnu Dhillon",
+    "Gurpreet Ghuggi",
+    "Khushboo Grewal"
+   ],
+   "imdb": "tt2245544",
+   "countries": [
+    "India"
+   ]
+  },
+  "Jatt & Juliet|2012": {
+   "qid": "Q6164693",
+   "directors": [
+    "Anurag Singh"
+   ],
+   "cast": [
+    "Diljit Dosanjh",
+    "Neeru Bajwa"
+   ],
+   "imdb": "tt2196254",
+   "runtime": 140,
+   "countries": [
+    "India"
+   ]
+  },
+  "Qismat|2018": {
+   "qid": "Q56290414",
+   "directors": [
+    "Jagdeep Sidhu"
+   ],
+   "cast": [
+    "Ammy Virk",
+    "Sargun Mehta",
+    "Tania",
+    "Gugu Gill",
+    "Harby Sangha"
+   ],
+   "imdb": "tt8665634",
+   "countries": [
+    "India"
+   ]
+  },
+  "Angrej|2015": {
+   "qid": "Q20751310",
+   "directors": [
+    "Simerjit Singh"
+   ],
+   "cast": [
+    "Amrinder Gill"
+   ],
+   "imdb": "tt4846952",
+   "countries": [
+    "India"
+   ]
+  },
+  "Chal Mera Putt|2019": {
+   "qid": "Q64768664",
+   "directors": [
+    "Janjot Singh"
+   ],
+   "cast": [
+    "Amrinder Gill",
+    "Simi Chahal",
+    "Iftikhar Thakur",
+    "Nimrat Khaira",
+    "Nasir Chinyoti"
+   ],
+   "imdb": "tt10623524",
+   "countries": [
+    "India"
+   ]
+  },
+  "Hellaro|2019": {
+   "qid": "Q66385047",
+   "directors": [
+    "Abhishek Shah"
+   ],
+   "cast": [],
+   "imdb": "tt10469118",
+   "countries": [
+    "India"
+   ]
+  },
+  "Chhello Divas|2015": {
+   "qid": "Q21674485",
+   "directors": [
+    "Krishnadev Yagnik"
+   ],
+   "cast": [
+    "Janki Bodiwala",
+    "Malhar Thakar",
+    "Yash Soni",
+    "Kinjal Rajpriya",
+    "Prashant Barot"
+   ],
+   "imdb": "tt5086104",
+   "countries": [
+    "India"
+   ]
+  },
+  "Last Film Show|2021": {
+   "qid": "Q107259079",
+   "directors": [
+    "Pan Nalin"
+   ],
+   "cast": [],
+   "imdb": "tt9681686",
+   "runtime": 110,
+   "countries": [
+    "India"
+   ]
+  },
+  "Village Rockstars|2017": {
+   "qid": "Q47040481",
+   "directors": [
+    "Rima Das"
+   ],
+   "cast": [],
+   "imdb": "tt7297966",
+   "runtime": 87,
+   "countries": [
+    "India"
+   ]
+  },
+  "Crash|2004": {
+   "qid": "Q188000",
+   "directors": [
+    "Paul Haggis"
+   ],
+   "cast": [
+    "Sandra Bullock",
+    "Ryan Phillippe",
+    "Brendan Fraser",
+    "Don Cheadle",
+    "Matt Dillon"
+   ],
+   "imdb": "tt0375679",
+   "runtime": 112,
+   "countries": [
+    "Germany",
+    "United States"
    ]
   }
  }

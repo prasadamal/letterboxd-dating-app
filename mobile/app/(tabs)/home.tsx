@@ -123,6 +123,19 @@ export default function TodayScreen() {
     </View>
   )
 
+  // Film diary from the top of Today: open it, or log a film straight away.
+  const diaryShortcut = (
+    <View style={styles.diaryRow}>
+      <Pressable onPress={() => router.push('/diary')} style={styles.diaryPill} hitSlop={6} accessibilityRole="button" accessibilityLabel="Open your film diary">
+        <Ionicons name="book-outline" size={16} color={colors.text} />
+        <Text style={styles.diaryText}>Diary</Text>
+      </Pressable>
+      <Pressable onPress={() => router.push('/diary-log')} style={styles.logBtn} hitSlop={6} accessibilityRole="button" accessibilityLabel="Log a film you watched">
+        <Ionicons name="add" size={22} color={colors.onLime} />
+      </Pressable>
+    </View>
+  )
+
   if (movies === null) {
     return (
       <View style={[styles.center, { paddingTop: insets.top }]}>
@@ -146,6 +159,7 @@ export default function TodayScreen() {
             <Text style={type.label}>Daily #{number} · same films for everyone</Text>
             <Text style={type.h1}>Today</Text>
           </View>
+          {diaryShortcut}
           {streakPill}
         </View>
         <FilmSwipeDeck movies={movies} total={Math.max(deckTotal, 1)} onRate={rate} undoTitle={lastRated?.title ?? null} onUndo={undoLast} />
@@ -177,6 +191,7 @@ export default function TodayScreen() {
           <Text style={type.label}>Daily #{number}</Text>
           <Text style={type.h1}>Today</Text>
         </View>
+        {diaryShortcut}
         {streakPill}
       </View>
 
@@ -293,6 +308,10 @@ const styles = StyleSheet.create({
   center: { flex: 1, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center', gap: 12, padding: 24 },
   content: { paddingHorizontal: 20, gap: 14 },
   playHeader: { flexDirection: 'row', alignItems: 'flex-end', paddingBottom: 6 },
+  diaryRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 4, marginRight: 6 },
+  diaryPill: { flexDirection: 'row', alignItems: 'center', gap: 5, borderRadius: radii.pill, borderWidth: 1, borderColor: colors.borderStrong, backgroundColor: colors.card, paddingHorizontal: 12, paddingVertical: 7 },
+  diaryText: { fontFamily: fonts.semi, color: colors.text, fontSize: 13 },
+  logBtn: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.lime },
   streakPill: { backgroundColor: 'rgba(255,138,61,0.16)', borderRadius: radii.pill, paddingHorizontal: 14, paddingVertical: 8, marginBottom: 4 },
   streakText: { fontFamily: fonts.bold, color: colors.orange, fontSize: 16 },
   laterBtn: { alignSelf: 'center', marginTop: 10, padding: 6 },

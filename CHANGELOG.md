@@ -2,6 +2,18 @@
 
 ## Unreleased — TwoTickets rebrand (1 Dec 2026)
 
+- **Import from Letterboxd** (Settings → Your films, or an empty diary): pick the export Letterboxd emails you (or
+  ratings.csv) and your ratings, liked films, diary and watchlist come across. Read on the phone; only names, years,
+  stars and dates are sent. 3½★+ or a heart = liked it, 2★ or less = didn't, 2½–3★ = no strong feeling. Nothing
+  already in TwoTickets changes, so importing twice adds nothing; films not in the catalogue are listed.
+- **Daily ten:** no crowd percentages while you swipe (they stay on the results card); up or down both mean "haven't
+  seen it or no strong feeling". The welcome screen says how swiping makes your matches better.
+- **Explore:** no categories; only films you haven't answered yet, 20 at a time, more as you scroll. The diary's film
+  picker also leaves out films you already logged or rated. Today has a Diary button and a + to log a film.
+
+App **1.5.0** adds the Letterboxd import, Explore and daily-ten changes above. App **1.4.0**: everything below that touches the app (picks, floating tab bar, search by person/language/genre).
+Privacy policy: says we improve the app from totals only (no message reading, nobody named).
+
 - **Picks lead on day one, then the daily ten takes over.** The more films two people both like and both dislike,
   the higher the match; picks keep at least half their pull, so they stay the biggest single sign. Before, picks
   decided forever: the same four picks stayed at 89% after a month of disagreeing on every film; now that falls to

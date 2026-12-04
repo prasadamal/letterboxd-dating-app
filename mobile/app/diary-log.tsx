@@ -186,7 +186,7 @@ function FilmPicker({ onPick }: { onPick: (film: DiaryFilm) => void }) {
       try {
         const data = q.length >= 2
           ? await apiFetch<{ films: FilmItem[] }>(`/movies/search?q=${encodeURIComponent(q)}`)
-          : await apiFetch<{ films: FilmItem[] }>('/movies/top?limit=20')
+          : await apiFetch<{ films: FilmItem[] }>('/movies/top?limit=20&fresh=1')
         if (id === request.current) setFilms(data.films || [])
       } catch {
         if (id === request.current) setError('Could not load films. Check your connection.')
