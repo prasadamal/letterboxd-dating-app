@@ -69,26 +69,29 @@ Code: `server/lib/films/dailyPicker.js` and `server/services/dailySetService.js`
 
 ## Connection score (how alike two people's taste is)
 
-1. **Agreement, weighted by surprise.** For each film both answered, agreeing or disagreeing counts by how unlikely it would be between two random fans:
+1. **Picks lead.** Each person picks the two films they love most and the two they can't stand. Sharing a pick is the strongest sign; sharing a film you both can't stand counts a little more than sharing one you both love. Each shared pick sets a floor on the match: 1 → 75%, 2 → 85%, 3 → 91%, 4 → 95%. Picks by the same director or from the same franchise count partly. One person loving a film the other can't stand pulls the match down. **The floor gives way when the films you've both rated mostly disagree**, so one shared pick can't show 75% over a dozen disagreements.
+2. **Agreement, weighted by surprise.** For each film both answered, agreeing or disagreeing counts by how unlikely it would be between two random fans:
    - Both loving The Godfather barely counts, because almost everyone does.
    - Both disliking it counts a lot.
    - Both loving a film that splits people counts a lot.
    - Disagreeing on a film everyone loves counts more than disagreeing on a divisive one.
-2. **Stars.** If both logged the film in their diary, the gap between their stars shades the agreement: 8 and 9 are close, 8 and 3 are not.
-3. **Seen or not.** Both having seen a rare film, or both not having seen a famous one, is a small sign of shared taste.
-4. **Favourites.** The same all-time favourite counts a lot. Liking or disliking the other person's favourite counts too.
-5. **Taste profile.** Each person's likes and dislikes become a profile over genre, language, decade, director, franchise and style. This lets two people match before they've rated the same films, for example a Ghibli fan and a Shinkai fan. It also gives the "why you match" reasons, like "You both like Malayalam cinema". The profile matters less as real shared films pile up.
+3. **Stars.** If both logged the film in their diary, the gap between their stars shades the agreement: 8 and 9 are close, 8 and 3 are not.
+4. **Seen or not.** Both having seen a rare film, or both not having seen a famous one, is a small sign of shared taste.
+5. **Taste profile.** Each person's likes, dislikes and picks become a profile over genre, language, decade, director, franchise and style. This lets two people match before they've rated the same films, for example a Ghibli fan and a Shinkai fan. It also gives the "why you match" reasons, like "You both like Malayalam cinema". The profile matters less as real shared films pile up.
 
-The result starts at 50% ("strangers") and moves with the evidence. Along with the percentage it carries a cautious estimate and a confidence level (low, medium or high). One lucky shared film can't make someone a 95% match.
+Without picks the result starts at 50% ("strangers") and moves with the evidence. Along with the percentage it carries a cautious estimate and a confidence level (low, medium or high). The score is the same both ways.
 
-**Checked by simulation** (`node server/scripts/evaluateMatching.js`). 360 simulated fans in six taste groups played the real daily ten. The table shows the share of each fan's top-five matches who really share their taste:
+**Checked by simulation** (`node server/scripts/evaluateMatching.js`). 360 simulated fans in six taste groups make their picks and play the real daily ten. The table shows the share of each fan's top-five matches who really share their taste (chance: 17%):
 
-| Days played | Old formula | New formula |
-|---|---|---|
-| 3 | 44% | 51% |
-| 7 | 59% | 69% |
-| 14 | 69% | 76% |
-| 30 | 84% | 87% |
+| Days played | One favourite (until 3 Dec 2026) | Two loved picks only | Now: two loved + two can't stand |
+|---|---|---|---|
+| 0 | 44% | 61% | 68% |
+| 3 | 49% | 70% | 77% |
+| 14 | 70% | 80% | 84% |
+
+**Tested on every run** (`server/tests/matchingQuality.test.js`, about a second). A smaller simulated world checks the whole path: the score ranks alike people well above chance from day one; after a week the dating deck puts a member's most alike people in their first ten cards (about 38%, chance 8%); about 89% of members have a mutual match in their first ten cards; nobody is left out of everyone's first ten; the score is the same both ways; and one shared pick doesn't show 75%+ over mostly disagreement. The test fails if matching quietly gets worse. It is still a simulation: real outcomes are on the admin insights page (match score vs. who actually chats).
+
+**Known limit at scale.** The deck scores at most 300 eligible people per request: those who share your picks first, then the most recently active. Above 300, alike people who share no pick can be left unscored for that request; in a 360-fan simulation with a 100-person shortlist, about half of each fan's five most alike people were cut. Not an issue until there are more than 300 eligible people in an area.
 
 Code: `server/lib/tasteMatch.js`.
 

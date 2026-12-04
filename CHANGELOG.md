@@ -2,6 +2,12 @@
 
 ## Unreleased — TwoTickets rebrand (1 Dec 2026)
 
+- **Matching shows an honest number, and a test checks people who should match do.** A shared pick still sets
+  the floor (1 → 75%), but the floor now gives way when the films both rated mostly disagree. In the simulation,
+  wrong-taste pairs shown 75%+ despite disagreeing fell from 66 to 9 (14 days), with ranking unchanged or slightly
+  better (top-5 83.8% → 84.4%). New `server/tests/matchingQuality.test.js` runs the whole path on simulated fans:
+  alike people rank well above chance, reach each other's first ten cards, match each other, and nobody is left
+  unseen. `docs/ALGORITHMS.md` brought up to date with picks.
 - **Picks: two films you love most, two you can't stand** (replaces Top Four). Sharing a film you both can't stand
   counts as much as sharing one you love (a little more for a famous film), and every shared pick sets a floor on the
   match: 1 → 75%, 2 → 85%, 3 → 91%, 4 → 95%. One person loving a film the other can't stand pulls the match down and

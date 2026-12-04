@@ -7,6 +7,7 @@
 //    more than one everyone loves, a hated film more the more famous it is). The count sets a floor:
 //    1 shared pick → at least 75%, 2 → 85%, 3 → 91%, 4 → 95%. Picks by the same director or from the
 //    same franchise or studio count partly, so does rating the other's picks the same way they did;
+//    the floor gives way when the films both rated mostly disagree, so the number stays honest;
 //    one person loving the film the other can't stand pulls the match down hard. The deck also puts
 //    people who share picks first (lib/deckRanking.js).
 // 2. Agreement, weighted by surprise. On each film both answered, the weight of agreeing or disagreeing
@@ -382,7 +383,12 @@ export function compareTaste(a, b, ctx = {}) {
       // Shared picks lead: the count sets a floor, a little lower for less telling films, and lower
       // again for each clash.
       const floor = 0.5 + (SHARED_FLOOR[Math.min(k, SHARED_FLOOR.length - 1)] - 0.5) * (shareSum / k)
-      mean = Math.max(mean, floor * (1 - CLOSE.clash) ** links.clashes.length)
+      // The floor gives way when the films both rated mostly disagree: trust is 1 while agreement is at
+      // least half the evidence and falls to 0 as it drops to a quarter; it counts as much as the direct
+      // evidence does (lambda). Without this, one shared pick showed 75%+ over plenty of disagreement.
+      const trust = evidence > 0 ? clamp(((agree - disagree) / evidence) * 2 + 1, 0, 1) : 1
+      const floorNow = 0.5 + (floor - 0.5) * (1 - lambda * (1 - trust))
+      mean = Math.max(mean, floorNow * (1 - CLOSE.clash) ** links.clashes.length)
     }
     const crossRated =
       links.theyLoved.length + links.youLoved.length + links.theyDisliked.length + links.youDisliked.length +

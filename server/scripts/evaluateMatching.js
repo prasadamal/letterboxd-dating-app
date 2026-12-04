@@ -40,15 +40,15 @@ function gaussian(rng) {
 const logistic = (x) => 1 / (1 + Math.exp(-x))
 const logit = (p) => Math.log(p / (1 - p))
 
-export function buildWorld(seed = 'eval') {
+export function buildWorld(seed = 'eval', { groups = GROUPS, perGroup = PER_GROUP } = {}) {
   const rng = seededRandom(seed)
   const films = movieCatalog.map(enrichFilm)
   const tokens = [...new Set(films.flatMap((f) => featureTokens(f)))]
   const filmTokens = new Map(films.map((f) => [f.id, featureTokens(f)]))
-  const groupVectors = Array.from({ length: GROUPS }, () => new Map(tokens.map((t) => [t, gaussian(rng) * 0.9])))
+  const groupVectors = Array.from({ length: groups }, () => new Map(tokens.map((t) => [t, gaussian(rng) * 0.9])))
   const people = []
-  for (let g = 0; g < GROUPS; g += 1) {
-    for (let i = 0; i < PER_GROUP; i += 1) {
+  for (let g = 0; g < groups; g += 1) {
+    for (let i = 0; i < perGroup; i += 1) {
       const v = new Map(tokens.map((t) => [t, groupVectors[g].get(t) + gaussian(rng) * 0.6]))
       people.push({ id: `${g}-${i}`, group: g, taste: v, rng: seededRandom(`${seed}:${g}:${i}`) })
     }
@@ -129,7 +129,7 @@ export function playDays(world, days) {
   return new Map(films.map((f) => [f.id, filmOdds(f, counts.get(f.id))]))
 }
 
-function cosine(a, b) {
+export function cosine(a, b) {
   let dot = 0, na = 0, nb = 0
   for (const [t, va] of a) { const vb = b.get(t) || 0; dot += va * vb; na += va * va; nb += vb * vb }
   return dot / Math.sqrt(na * nb)
