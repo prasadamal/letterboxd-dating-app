@@ -2,6 +2,9 @@
 
 ## Unreleased — TwoTickets rebrand (1 Dec 2026)
 
+App **1.4.0**: everything below that touches the app (picks, floating tab bar, search by person/language/genre).
+Privacy policy: says we improve the app from totals only (no message reading, nobody named).
+
 - **Picks lead on day one, then the daily ten takes over.** The more films two people both like and both dislike,
   the higher the match; picks keep at least half their pull, so they stay the biggest single sign. Before, picks
   decided forever: the same four picks stayed at 89% after a month of disagreeing on every film; now that falls to
