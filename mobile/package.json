@@ -1,7 +1,7 @@
 {
   "name": "twotickets-mobile",
   "packageManager": "npm@11.9.0",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "main": "expo-router/entry",
   "scripts": {
     "start": "expo start",
