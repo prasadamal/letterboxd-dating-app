@@ -8,6 +8,7 @@ import { z } from 'zod'
 import { writeAuditLog } from '../services/auditService.js'
 import { getCountryProgress, getPlatformStatus, updatePlatformSettings } from '../platformService.js'
 import { supabase } from '../supabaseClient.js'
+import { getInsights } from '../services/insightsService.js'
 
 const router = express.Router()
 
@@ -134,6 +135,13 @@ router.patch(
     })
     return res.json({ user: data })
   })
+)
+
+// Product insights (aggregates only): match outcomes by score, daily-ten drop-off, unseen films,
+// searches that found nothing, signup funnel, safety. ?days= sets the period (1-365, default 30).
+router.get(
+  '/insights',
+  asyncHandler(async (req, res) => res.json({ insights: await getInsights(req.query.days) }))
 )
 
 router.get(

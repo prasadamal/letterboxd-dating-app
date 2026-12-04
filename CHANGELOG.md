@@ -2,6 +2,12 @@
 
 ## Unreleased — TwoTickets rebrand (1 Dec 2026)
 
+- **Admin insights** (web admin): what people do, without asking them. Match score vs. who actually chats, where
+  people stop in the daily ten, films most people haven't seen, searches that found nothing, the new-member funnel and
+  safety counts, with short plain-English findings once there are 20+ cases. Aggregates only, no names or message text,
+  demo and deleted accounts left out. `GET /api/v1/admin/insights?days=30` (admin key). Needs migration
+  `20261204120000_admin_insights.sql`.
+
 - **Catalog 543 → 887 films**: the films most of the audience has seen. 44 global favourites (Star Wars, Harry Potter,
   The Incredibles...) and 300 Indian films: Hindi, Malayalam, Tamil, Telugu, Kannada, Bengali, Marathi, Punjabi,
   Gujarati and Assamese. Every title and year was checked against Wikidata; titles where Wikidata's best match was a
