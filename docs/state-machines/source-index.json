@@ -1106,27 +1106,27 @@
       "path": "server/routes/admin.js",
       "evidence": [
         {
-          "line": 19,
+          "line": 20,
           "text": "const status = typeof req.query.status === 'string' ? req.query.status : 'open'"
         },
         {
-          "line": 25,
+          "line": 26,
           "text": "const statusSchema = z.object({ status: z.enum(['open', 'reviewing', 'resolved', 'dismissed']) })"
         },
         {
-          "line": 37,
+          "line": 38,
           "text": "status: z.enum(['unverified', 'pending', 'verified', 'rejected']),"
         },
         {
-          "line": 142,
+          "line": 150,
           "text": "const status = ['new', 'read', 'done'].includes(req.query.status) ? req.query.status : 'new'"
         },
         {
-          "line": 156,
+          "line": 164,
           "text": "validateBody(z.object({ status: z.enum(['new', 'read', 'done']) })),"
         },
         {
-          "line": 158,
+          "line": 166,
           "text": "const { error } = await supabase.from('feedback').update({ status: req.body.status }).eq('id', Number(req.params.id))"
         }
       ]
@@ -1460,6 +1460,43 @@
       ]
     },
     {
+      "path": "src/components/InsightsPanel.jsx",
+      "evidence": [
+        {
+          "line": 1,
+          "text": "import { useEffect, useRef, useState } from 'react'"
+        },
+        {
+          "line": 28,
+          "text": "const [days, setDays] = useState(30)"
+        },
+        {
+          "line": 29,
+          "text": "const [state, setState] = useState({ status: 'idle', insights: null, error: '' })"
+        },
+        {
+          "line": 35,
+          "text": "setState((s) => ({ ...s, status: 'loading', error: '' }))"
+        },
+        {
+          "line": 38,
+          "text": "if (request === latest.current) setState({ status: 'ready', insights: data.insights, error: '' })"
+        },
+        {
+          "line": 41,
+          "text": "if (request === latest.current) setState((s) => ({ ...s, status: 'error', error: err.message }))"
+        },
+        {
+          "line": 70,
+          "text": "<button type=\"button\" className=\"ghost-button\" onClick={() => load(days)} disabled={state.status === 'loading'}>"
+        },
+        {
+          "line": 71,
+          "text": "{state.status === 'loading' ? 'Loading…' : 'Refresh'}"
+        }
+      ]
+    },
+    {
       "path": "src/components/ReportDialog.jsx",
       "evidence": [
         {
@@ -1505,63 +1542,67 @@
           "text": "import { useEffect, useState } from 'react'"
         },
         {
-          "line": 6,
+          "line": 7,
           "text": "const [adminKey, setAdminKey] = useState(localStorage.getItem(ADMIN_KEY_STORAGE) || '')"
         },
         {
-          "line": 7,
+          "line": 8,
           "text": "const [items, setItems] = useState([])"
         },
         {
-          "line": 8,
+          "line": 9,
           "text": "const [error, setError] = useState('')"
         },
         {
-          "line": 9,
+          "line": 10,
           "text": "const [notice, setNotice] = useState('')"
         },
         {
-          "line": 10,
+          "line": 11,
           "text": "const [platform, setPlatform] = useState(null)"
         },
         {
-          "line": 11,
+          "line": 12,
           "text": "const [targets, setTargets] = useState({ male: '', female: '' })"
         },
         {
-          "line": 12,
+          "line": 13,
           "text": "const [region, setRegion] = useState({ target: '', open: '', lookup: '', result: null })"
         },
         {
-          "line": 13,
+          "line": 14,
           "text": "const [plusGrant, setPlusGrant] = useState({ userId: '', days: '30' })"
         },
         {
-          "line": 14,
+          "line": 15,
           "text": "const [feedback, setFeedback] = useState([])"
         },
         {
-          "line": 15,
+          "line": 16,
           "text": "const [feedbackStatus, setFeedbackStatus] = useState('new')"
         },
         {
-          "line": 55,
+          "line": 18,
+          "text": "const [workingKey, setWorkingKey] = useState('')"
+        },
+        {
+          "line": 58,
           "text": "async function loadFeedback(key = adminKey, status = feedbackStatus) {"
         },
         {
-          "line": 56,
+          "line": 59,
           "text": "const data = await adminRequest(`/feedback?status=${status}`, {}, key)"
         },
         {
-          "line": 110,
+          "line": 113,
           "text": "const res = await fetch('/api/v1/admin/moderation/queue?status=open', {"
         },
         {
-          "line": 309,
+          "line": 315,
           "text": "className={status === feedbackStatus ? 'primary-button' : 'ghost-button'}"
         },
         {
-          "line": 313,
+          "line": 319,
           "text": "{status === 'new' ? 'New' : status === 'read' ? 'Read' : 'Done'}"
         }
       ]
