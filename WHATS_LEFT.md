@@ -6,10 +6,10 @@ Where things stand on 4 December 2026, and what is still to do before the Play S
 
 | Area | State |
 |---|---|
-| Code | `main` at `dfde533` has all work to date. The working branch `claude/twotickets` is the same. GitHub tests pass on main. |
+| Code | `main` has all work to date, including today's merges (#41, #42): app 1.4.0, Letterboxd import, a calmer daily ten, endless Explore and film details for 328 more films. All tests pass. |
 | Live server (Render) | Deploys from `main` with auto-deploy on. It was stuck on the 23 Nov version because every deploy since the rebrand failed. The Docker build fix is in, and the owner confirmed it is live. |
 | Database (Supabase) | All migrations applied, including `20261203150000_film_picks_love_hate` (applied 4 Dec). 14 accounts. |
-| App builds | Test APK from `dfde533`, signed with a throwaway key: testers only, not for Play. Download from [run 47348556965](https://github.com/prasadamal/letterboxd-dating-app/actions/runs/47348556965) until 18 Dec. |
+| App builds | Latest test APK is from `dfde533`, before today's merges, so it doesn't have Letterboxd import or app 1.4.0. Make a new one from main (Actions → "TwoTickets APK (GitHub build, no EAS)"). Test builds use a throwaway key: testers only, not for Play. |
 | Play Store | No Google Play developer account yet. |
 | Film data | TMDB is fine while the app is free. |
 
@@ -21,6 +21,7 @@ Where things stand on 4 December 2026, and what is still to do before the Play S
 - **Search and catalog:** search any film (Wikidata on demand), search by director, actor, language or genre, and the catalog grew from 543 to 887 films.
 - **App and admin:** floating tab bar, "Why you match" card, fixes from the screen-by-screen walkthrough, and the admin insights page.
 - **Server:** the Docker build fix and security patches for two server packages.
+- **4 Dec merges (#41, #42):** Letterboxd import, a calmer daily ten, endless Explore, diary shortcut, film details for 328 more films, app 1.4.0, and the privacy policy now says insights use totals only.
 
 ## What's left
 
