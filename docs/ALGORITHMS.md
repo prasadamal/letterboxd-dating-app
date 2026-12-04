@@ -70,6 +70,8 @@ Code: `server/lib/films/dailyPicker.js` and `server/services/dailySetService.js`
 ## Connection score (how alike two people's taste is)
 
 1. **Picks lead.** Each person picks the two films they love most and the two they can't stand. Sharing a pick is the strongest sign; sharing a film you both can't stand counts a little more than sharing one you both love. Each shared pick sets a floor on the match: 1 → 75%, 2 → 85%, 3 → 91%, 4 → 95%. Picks by the same director or from the same franchise count partly. One person loving a film the other can't stand pulls the match down. **The floor gives way when the films you've both rated mostly disagree**, so one shared pick can't show 75% over a dozen disagreements.
+
+   **Picks lead on day one, then the daily ten takes over.** As you both answer more films, what you answered counts more and the picks count less, but they always keep at least half their pull, so they stay the biggest single sign. The more films you both like and both dislike, the higher the match; steady disagreement brings even the same four picks down (94% on day one to 69% after a month of disagreeing on everything, against 9% for strangers who disagree as much).
 2. **Agreement, weighted by surprise.** For each film both answered, agreeing or disagreeing counts by how unlikely it would be between two random fans:
    - Both loving The Godfather barely counts, because almost everyone does.
    - Both disliking it counts a lot.
@@ -86,10 +88,11 @@ Without picks the result starts at 50% ("strangers") and moves with the evidence
 | Days played | One favourite (until 3 Dec 2026) | Two loved picks only | Now: two loved + two can't stand |
 |---|---|---|---|
 | 0 | 44% | 61% | 68% |
-| 3 | 49% | 70% | 77% |
-| 14 | 70% | 80% | 84% |
+| 3 | 49% | 68% | 76% |
+| 14 | 70% | 80% | 85% |
+| 30 | 81% | 85% | 89% |
 
-**Tested on every run** (`server/tests/matchingQuality.test.js`, about a second). A smaller simulated world checks the whole path: the score ranks alike people well above chance from day one; after a week the dating deck puts a member's most alike people in their first ten cards (about 38%, chance 8%); about 89% of members have a mutual match in their first ten cards; nobody is left out of everyone's first ten; the score is the same both ways; and one shared pick doesn't show 75%+ over mostly disagreement. The test fails if matching quietly gets worse. It is still a simulation: real outcomes are on the admin insights page (match score vs. who actually chats).
+**Tested on every run** (`server/tests/matchingQuality.test.js`, about a second). A smaller simulated world checks the whole path: the score ranks alike people well above chance from day one; after a week the dating deck puts a member's most alike people in their first ten cards (about 38%, chance 8%); about 89% of members have a mutual match in their first ten cards; picks lead on day one and the daily answers take over as they pile up; nobody is left out of everyone's first ten; the score is the same both ways; and one shared pick doesn't show 75%+ over mostly disagreement. The test fails if matching quietly gets worse. It is still a simulation: real outcomes are on the admin insights page (match score vs. who actually chats).
 
 **Known limit at scale.** The deck scores at most 300 eligible people per request: those who share your picks first, then the most recently active. Above 300, alike people who share no pick can be left unscored for that request; in a 360-fan simulation with a 100-person shortlist, about half of each fan's five most alike people were cut. Not an issue until there are more than 300 eligible people in an area.
 

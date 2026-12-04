@@ -7,7 +7,9 @@
 //    more than one everyone loves, a hated film more the more famous it is). The count sets a floor:
 //    1 shared pick → at least 75%, 2 → 85%, 3 → 91%, 4 → 95%. Picks by the same director or from the
 //    same franchise or studio count partly, so does rating the other's picks the same way they did;
-//    the floor gives way when the films both rated mostly disagree, so the number stays honest;
+//    the floor gives way when the films both rated mostly disagree, so the number stays honest.
+//    Picks lead on day one; as the daily ten piles up, what you both answered takes over more and more
+//    (picks keep at least half their pull). Sharing more likes and more dislikes keeps raising the match;
 //    one person loving the film the other can't stand pulls the match down hard. The deck also puts
 //    people who share picks first (lib/deckRanking.js).
 // 2. Agreement, weighted by surprise. On each film both answered, the weight of agreeing or disagreeing
@@ -39,6 +41,11 @@ const EXPOSURE = 0.15 // the "haven't seen" channel is weak
 const PROFILE_HALF = 6 // direct evidence at which the profile channel has half its say
 const MIN_PROFILE_FILMS = 3
 const PICK_WEIGHT = 1.5 // a picked film counts this much in the taste profile (a like counts ~1)
+// Picks lead on day one and hand over to the daily answers as they pile up: their pull is
+// PICK_HALF / (PICK_HALF + evidence), never below PICK_MIN, so they always stay the biggest single sign.
+// Chosen by simulation (scripts/evaluateMatching.js): about the same early on, better after a month.
+const PICK_HALF = 80
+const PICK_MIN = 0.5
 
 // Picks: up to two loved (the one loved most first) and up to two hated.
 export const LOVED_MAX = 2
@@ -356,6 +363,9 @@ export function compareTaste(a, b, ctx = {}) {
   const links = myTop.length || theirTop.length || bottomOf(a).length || bottomOf(b).length ? pickLinks(a, b, (id) => filmInfo(a, b, id)) : null
   let topEvidence = 0
   if (links) {
+    // How much the picks still say next to the films both rated (1 on day one, never below PICK_MIN).
+    const pull = Math.max(PICK_MIN, PICK_HALF / (PICK_HALF + evidence))
+    const before = mean
     let gap = 1 - mean
     let shareSum = 0
     links.sharedLoved.forEach((id, index) => {
@@ -374,10 +384,14 @@ export function compareTaste(a, b, ctx = {}) {
     gap *= (1 - CLOSE.hateFamily) ** links.hateFamilies.length
     gap *= (1 - CLOSE.loved) ** (links.theyLoved.length + links.youLoved.length)
     gap *= (1 - CLOSE.alsoHated) ** (links.theyAlsoHated.length + links.youAlsoHated.length)
+    // Lifts and pulls both scale with `pull` (as a power, so a share of the gap stays a share).
+    gap = (1 - before) * (gap / (1 - before || 1)) ** pull
     mean = 1 - gap
+    const lifted = mean
     mean *= (1 - CLOSE.disliked) ** (links.theyDisliked.length + links.youDisliked.length)
     mean *= (1 - CLOSE.lovedTheirHate) ** (links.theyLovedYourHate.length + links.youLovedTheirHate.length)
     mean *= (1 - CLOSE.clash) ** links.clashes.length
+    mean = lifted * (mean / (lifted || 1)) ** pull
     const k = links.sharedLoved.length + links.sharedHated.length
     if (k) {
       // Shared picks lead: the count sets a floor, a little lower for less telling films, and lower
@@ -387,7 +401,7 @@ export function compareTaste(a, b, ctx = {}) {
       // least half the evidence and falls to 0 as it drops to a quarter; it counts as much as the direct
       // evidence does (lambda). Without this, one shared pick showed 75%+ over plenty of disagreement.
       const trust = evidence > 0 ? clamp(((agree - disagree) / evidence) * 2 + 1, 0, 1) : 1
-      const floorNow = 0.5 + (floor - 0.5) * (1 - lambda * (1 - trust))
+      const floorNow = 0.5 + (floor - 0.5) * (1 - lambda * (1 - trust)) * pull
       mean = Math.max(mean, floorNow * (1 - CLOSE.clash) ** links.clashes.length)
     }
     const crossRated =

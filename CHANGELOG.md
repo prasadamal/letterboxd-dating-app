@@ -2,6 +2,11 @@
 
 ## Unreleased — TwoTickets rebrand (1 Dec 2026)
 
+- **Picks lead on day one, then the daily ten takes over.** The more films two people both like and both dislike,
+  the higher the match; picks keep at least half their pull, so they stay the biggest single sign. Before, picks
+  decided forever: the same four picks stayed at 89% after a month of disagreeing on every film; now that falls to
+  69% (strangers who disagree as much: 9%). Simulation top-5: about the same early on (77.0% → 76.4% at 3 days),
+  better later (84.4% → 85.1% at 14 days, 86.9% → 89.3% at 30).
 - **Matching shows an honest number, and a test checks people who should match do.** A shared pick still sets
   the floor (1 → 75%), but the floor now gives way when the films both rated mostly disagree. In the simulation,
   wrong-taste pairs shown 75%+ despite disagreeing fell from 66 to 9 (14 days), with ranking unchanged or slightly
