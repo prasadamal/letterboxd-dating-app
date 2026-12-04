@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import InsightsPanel from '../components/InsightsPanel.jsx'
 
 const ADMIN_KEY_STORAGE = 'twotickets_admin_key'
 
@@ -13,6 +14,8 @@ export default function AdminPage() {
   const [plusGrant, setPlusGrant] = useState({ userId: '', days: '30' })
   const [feedback, setFeedback] = useState([])
   const [feedbackStatus, setFeedbackStatus] = useState('new')
+  // The key that last loaded successfully; the insights panel loads only for a working key, not on each keystroke.
+  const [workingKey, setWorkingKey] = useState('')
 
   async function adminRequest(path, options = {}, key = adminKey) {
     const res = await fetch(`/api/v1/admin${path}`, {
@@ -114,6 +117,7 @@ export default function AdminPage() {
       if (!res.ok) throw new Error(data.message || 'Failed to load queue')
       setItems(data.items || [])
       localStorage.setItem(ADMIN_KEY_STORAGE, key)
+      setWorkingKey(key)
       await loadPlatform(key)
       await loadFeedback(key)
     } catch (err) {
@@ -269,6 +273,8 @@ export default function AdminPage() {
           </div>
         </section>
       )}
+
+      {workingKey && <InsightsPanel adminKey={workingKey} adminRequest={(path, options) => adminRequest(path, options, workingKey)} />}
 
       <div className="admin-table card-panel">
         {!items.length ? (

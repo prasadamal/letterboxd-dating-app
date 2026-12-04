@@ -914,6 +914,14 @@ h1, h2, h3, h4 { font-family: var(--font-display); font-weight: 800; letter-spac
   border-bottom: 1px solid var(--border);
 }
 
+.insights-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+.insights-table th, .insights-table td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+.insights-table th { color: var(--muted); font-weight: 600; }
+.insights-findings { display: grid; gap: 6px; padding-left: 20px; line-height: 1.5; }
+.insights-bars { display: grid; gap: 4px; }
+.insights-bar-row { display: grid; grid-template-columns: 24px 1fr 110px; align-items: center; gap: 8px; font-size: 0.85rem; }
+.insights-bar { height: 10px; min-width: 2px; border-radius: var(--radius-pill); background: var(--lime); }
+
 /* Typographic posters (components/Poster.jsx) */
 .poster {
   position: relative;
