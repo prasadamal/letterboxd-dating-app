@@ -60,6 +60,8 @@ export function createApp() {
   )
   // Avatar uploads arrive base64-encoded (~4/3 of the 2.5MB image cap); everything else stays small.
   app.use(['/api/users/avatar', '/api/v1/users/avatar'], express.json({ limit: '4mb' }))
+  // A Letterboxd import carries a whole film history (names, years, stars and dates only).
+  app.use(['/api/movies/import/letterboxd', '/api/v1/movies/import/letterboxd'], express.json({ limit: '2mb' }))
   app.use(express.json({ limit: '200kb' }))
   app.use(express.urlencoded({ extended: false, limit: '200kb', parameterLimit: 100 }))
   // User profiles, chat and session tokens must never be stored by shared caches.

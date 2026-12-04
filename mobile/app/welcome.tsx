@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons'
 import { LinearGradient } from 'expo-linear-gradient'
 import { useRouter } from 'expo-router'
 import { useEffect, useRef } from 'react'
@@ -81,8 +82,22 @@ export default function Welcome() {
           <Text style={styles.heroAccent}>Better company.</Text>
         </Text>
         <Text style={[type.body, styles.sub]}>
-          Meet the people who love (and can’t stand) the films you do. Pick two films you love and two you hate, rate ten a day and find your film soulmate: a date, or your next best friend.
+          Meet the people who love (and can’t stand) the films you do: a date, or your next best friend.
         </Text>
+        {/* How it works, in one glance: every swipe teaches the app your taste. */}
+        <View style={styles.how} accessible accessibilityLabel="Swipe right on films you liked, left on ones you didn't, up or down to skip. Every swipe makes your matches better.">
+          <View style={styles.howRow}>
+            <View style={styles.howStep}>
+              <Ionicons name="heart" size={16} color={colors.lime} />
+              <Text style={styles.howText}>Liked it? Swipe right</Text>
+            </View>
+            <View style={styles.howStep}>
+              <Ionicons name="close" size={16} color={colors.red} />
+              <Text style={styles.howText}>Didn’t? Swipe left</Text>
+            </View>
+          </View>
+          <Text style={styles.howNote}>Every swipe teaches TwoTickets your taste, so your matches get better each day.</Text>
+        </View>
         <Button title="Get started" icon="sparkles" onPress={() => router.push('/signup')} />
         <Button title="I already have an account" variant="ghost" onPress={() => router.push('/login')} />
         <FromAriyoo />
@@ -103,5 +118,10 @@ const styles = StyleSheet.create({
   logoMark: { width: 40, height: 40 },
   logo: { fontFamily: fonts.display, fontSize: 24, color: colors.text, letterSpacing: -1 },
   heroAccent: { color: colors.lime },
-  sub: { color: colors.muted, marginBottom: 8 }
+  sub: { color: colors.muted },
+  how: { gap: 8, marginBottom: 8 },
+  howRow: { flexDirection: 'row', gap: 8 },
+  howStep: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.card, borderRadius: 14, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 10, paddingVertical: 9 },
+  howText: { fontFamily: fonts.semi, color: colors.text, fontSize: 13, flexShrink: 1 },
+  howNote: { color: colors.muted, fontSize: 13, lineHeight: 18 }
 })

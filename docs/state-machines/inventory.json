@@ -256,6 +256,22 @@
       "transitions": "admin key works → loading → ready / error with the last good numbers kept; period changed → loading → newest answer only",
       "decision": "Read-only. The `admin_insights` function returns aggregates only (no names, emails or message text; it never reads `messages.body`) and only the service role may run it; the route sits behind the admin key. Demo and deleted accounts are left out; the period is capped at a year. A request counter drops older answers when periods are switched quickly. Findings need 20+ cases before they say anything. Covered by `server/tests/insights.test.js`.",
       "inventory": "README.md"
+    },
+    {
+      "id": "R33",
+      "flow": "Letterboxd import",
+      "sources": "`mobile/app/import-letterboxd.tsx`, `mobile/lib/letterboxd.ts`, `server/services/letterboxdImportService.js`, `server/routes/movies.js` (`POST /movies/import/letterboxd`)",
+      "transitions": "start → picking/reading → ready (summary) / start with error; ready → importing → done (counts, films not found) / ready with error, file kept",
+      "decision": "The member's own export, read on the phone; reviews and tags never leave it. Refs block double picks and double imports; the server allows one import per member at a time with a 30 s pause. Idempotent: existing ratings, diary days and watchlist films are never changed, so a retry adds nothing. Not retried automatically. Covered by `server/tests/letterboxdImport.test.js` and `mobile/tests/letterboxd.test.cjs`.",
+      "inventory": "README.md"
+    },
+    {
+      "id": "R34",
+      "flow": "Explore pages",
+      "sources": "`mobile/components/FilmExplorer.tsx`, `mobile/app/(tabs)/taste.tsx`, `server/services/filmService.js:chartPage`",
+      "transitions": "loading → page shown → near bottom → loading more → appended / end / error (list kept); typing a search replaces the list",
+      "decision": "`?fresh=1` leaves out films already answered or logged; `offset` counts chart places, so rating while browsing doesn't shift pages. A request counter drops stale pages and a ref blocks two loads at once. Also used by the diary picker.",
+      "inventory": "README.md"
     }
   ]
 }

@@ -70,6 +70,7 @@ export default function DiaryScreen() {
           body="Log every film you watch: the day, a star rating and a few words. It's private to you, and it's yours even without a single match."
         >
           <Button title="Log a film" icon="add" onPress={log} />
+          <Button title="Import from Letterboxd" variant="ghost" icon="download-outline" onPress={() => router.push('/import-letterboxd')} />
         </EmptyState>
       ) : (
         <>

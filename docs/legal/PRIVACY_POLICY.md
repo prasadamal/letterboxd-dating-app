@@ -9,7 +9,7 @@ TwoTickets is an app from Ariyoo, made and run by **Amal Prasad**, India (â€œweâ
 
 - **Account data:** email, password (stored only as a bcrypt hash), display name, age, gender, country, bio.
 - **Profile photo:** the photo you choose to upload.
-- **Taste data:** movie like/dislike ratings and derived compatibility scores.
+- **Taste data:** movie like/dislike ratings and derived compatibility scores. If you import from Letterboxd, the app reads your export on your phone and sends us only film names, years, star ratings, likes and dates (your reviews and tags stay on your phone).
 - **Dating activity:** likes, passes, matches, blocks and reports.
 - **Messages:** text you send to matches through in-app chat.
 - **Device data:** a push notification token, if you allow notifications.

@@ -245,6 +245,11 @@ function SettingsForm() {
         />
       </Card>
 
+      <SectionTitle title="Your films" />
+      <Card style={styles.group}>
+        <Row icon="download-outline" title="Import from Letterboxd" subtitle="Ratings, liked films, diary and watchlist" onPress={() => router.push('/import-letterboxd')} />
+      </Card>
+
       <SectionTitle title="Support" />
       <Card style={styles.group}>
         <Row icon="chatbox-ellipses-outline" title="Send feedback" onPress={() => setFeedbackOpen(true)} />
