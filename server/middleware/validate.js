@@ -64,6 +64,27 @@ export const signupSchema = z
     path: ['gender']
   })
 
+// Google sign-in. `profile` (the signup wizard's answers) is only needed to create a new account; without
+// it, an unknown Google account gets NEEDS_SIGNUP so the app can run the wizard first.
+export const googleSignInSchema = z.object({
+  idToken: z.string().min(20).max(5000),
+  profile: z
+    .object({
+      name: z.string().min(2).max(80),
+      age: z.coerce.number().int().min(18).max(100),
+      country: countryField,
+      gender: z.enum(['male', 'female', 'nonbinary']).optional(),
+      interestedIn: z.array(z.enum(['male', 'female', 'nonbinary'])).min(1).max(3).optional(),
+      datingEnabled: z.boolean().optional(),
+      termsAccepted: z.literal(true),
+      referralCode: z.string().max(32).optional()
+    })
+    .refine((body) => body.datingEnabled === false || Boolean(body.gender), { message: 'Choose how you identify to use dating', path: ['gender'] })
+    .optional()
+})
+
+export const googleConnectSchema = z.object({ idToken: z.string().min(20).max(5000) })
+
 export const loginSchema = z.object({
   email: z.string().trim().toLowerCase().email(),
   password: z.string().min(1).max(128)

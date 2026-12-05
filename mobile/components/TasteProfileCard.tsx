@@ -7,6 +7,7 @@ import type { DatingProfile } from '../lib/types'
 import { Avatar, FavouritesChip, MatchPill, PersonalityBadge, Tag } from './ui'
 import { FilmPicksRow } from './FilmPicksRow'
 import { WhyYouMatch } from './WhyYouMatch'
+import { HotTakeBadge } from './HotTakesCard'
 
 type Props = {
   profile: Pick<
@@ -32,6 +33,7 @@ type Props = {
     | 'reasons'
     | 'prompts'
     | 'personality'
+    | 'hotTake'
     | 'verification_status'
   >
   compact?: boolean
@@ -79,7 +81,8 @@ function TasteDetails({ profile, compact, actions }: Props) {
   return (
     <View style={[styles.details, compact && styles.detailsCompact, Boolean(actions) && { paddingTop: 52 }]}>
       {compact && sharedTop > 0 && <FavouritesChip count={sharedTop} />}
-      {!compact && <WhyYouMatch reasons={profile.reasons || []} max={3} />}
+      {/* The strongest reason is already on the photo. */}
+      {!compact && <WhyYouMatch reasons={(profile.reasons || []).slice(1)} max={3} />}
       {!compact && hasPicks && (
         <View style={styles.favorite}>
           <View style={styles.favoriteHead}>
@@ -137,7 +140,10 @@ export function TasteProfileCard({ profile, compact = false, actions }: Props) {
           </View>
           <MatchPill score={profile.score} size="sm" />
         </View>
-        <PersonalityBadge personality={profile.personality} size="sm" />
+        <View style={styles.badges}>
+          <PersonalityBadge personality={profile.personality} size="sm" />
+          <HotTakeBadge badge={profile.hotTake} />
+        </View>
         <TasteDetails profile={profile} compact />
       </View>
     )
@@ -162,7 +168,10 @@ export function TasteProfileCard({ profile, compact = false, actions }: Props) {
           )}
         </View>
         <View style={[styles.photoText, Boolean(actions) && { bottom: 50 }]}>
-          <PersonalityBadge personality={profile.personality} />
+          <View style={styles.badges}>
+            <PersonalityBadge personality={profile.personality} />
+            <HotTakeBadge badge={profile.hotTake} onPhoto />
+          </View>
           <Text style={styles.name} numberOfLines={1}>
             {profile.name}
             {profile.age ? <Text style={styles.age}>  {profile.age}</Text> : null}
@@ -171,6 +180,14 @@ export function TasteProfileCard({ profile, compact = false, actions }: Props) {
             <View style={styles.placeRow}>
               <Ionicons name="location-sharp" size={14} color="rgba(255,255,255,0.85)" />
               <Text style={styles.place}>{place}</Text>
+            </View>
+          )}
+          {!!profile.reasons?.[0] && (
+            <View style={styles.topReason} accessibilityLabel={`Why you match: ${profile.reasons[0]}`}>
+              <Ionicons name="sparkles" size={14} color={colors.onLime} />
+              <Text style={styles.topReasonText} numberOfLines={2}>
+                {profile.reasons[0]}
+              </Text>
             </View>
           )}
         </View>
@@ -205,6 +222,9 @@ const styles = StyleSheet.create({
   age: { fontFamily: fonts.medium, color: 'rgba(255,255,255,0.9)', fontSize: 30 },
   placeRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: -4 },
   place: { color: 'rgba(255,255,255,0.88)', fontSize: 15 },
+  badges: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, alignItems: 'center' },
+  topReason: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', maxWidth: '100%', backgroundColor: colors.lime, borderRadius: radii.pill, paddingHorizontal: 12, paddingVertical: 7 },
+  topReasonText: { flexShrink: 1, fontFamily: fonts.semi, color: colors.onLime, fontSize: 13, lineHeight: 17 },
   monogram: { alignItems: 'center', justifyContent: 'center' },
   actions: { position: 'absolute', left: 0, right: 0, bottom: -34, flexDirection: 'row', justifyContent: 'center', gap: 36, zIndex: 10, elevation: 10 },
   monogramText: { fontFamily: fonts.display, color: 'rgba(23,21,29,0.82)', fontSize: 140 },

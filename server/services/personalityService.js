@@ -1,13 +1,21 @@
 import { supabase } from '../supabaseClient.js'
 import { selectAllIn } from '../lib/paging.js'
 import { filmPersonality, personalityBadge } from '../lib/filmPersonality.js'
+import { hotTakes } from '../lib/hotTakes.js'
+import { chartFilmsById } from './filmService.js'
 
 // Film personalities for a handful of people (the cards actually shown), from their likes and dislikes.
 export async function getPersonalities(userIds) {
+  const byUser = await getPeople(userIds)
+  return new Map([...new Set(userIds)].map((id) => [id, filmPersonality((byUser.get(id) || []).map((r) => ({ rating: r.rating, ...r.movies })))]))
+}
+
+// Each person's likes and dislikes, with the film details personalities and hot takes read.
+async function getPeople(userIds) {
   const rows = await selectAllIn(userIds, (ids) =>
     supabase
       .from('user_ratings')
-      .select('user_id, rating, movies(genres, origin_language, year, popularity, tags)')
+      .select('user_id, movie_id, rating, movies(genres, origin_language, year, popularity, tags)')
       .in('user_id', ids)
       .in('rating', ['love', 'hate'])
       .order('user_id')
@@ -17,14 +25,21 @@ export async function getPersonalities(userIds) {
   for (const row of rows) {
     if (!row.movies) continue
     if (!byUser.has(row.user_id)) byUser.set(row.user_id, [])
-    byUser.get(row.user_id).push({ rating: row.rating, ...row.movies })
+    byUser.get(row.user_id).push(row)
   }
-  return new Map([...new Set(userIds)].map((id) => [id, filmPersonality(byUser.get(id) || [])]))
+  return byUser
 }
 
 // Adds a compact `personality` badge (or null while someone is still a Fresh Reel) to each person.
+// Also adds `hotTake`: their hot-take badge ({ name, emoji, count }) or null. Only the badge: which films
+// they answered against the crowd stays private.
 export async function withPersonalities(people) {
   if (!people.length) return people
-  const map = await getPersonalities(people.map((p) => p.id))
-  return people.map((p) => ({ ...p, personality: personalityBadge(map.get(p.id)) }))
+  const [byUser, films] = await Promise.all([getPeople(people.map((p) => p.id)), chartFilmsById().catch(() => new Map())])
+  return people.map((p) => {
+    const rows = byUser.get(p.id) || []
+    const personality = filmPersonality(rows.map((r) => ({ rating: r.rating, ...r.movies })))
+    const takes = hotTakes(rows.map((r) => ({ movieId: r.movie_id, rating: r.rating })), films, { max: 0 })
+    return { ...p, personality: personalityBadge(personality), hotTake: takes.badge }
+  })
 }

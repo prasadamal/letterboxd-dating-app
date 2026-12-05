@@ -1,0 +1,146 @@
+import { Ionicons } from '@expo/vector-icons'
+import { LinearGradient } from 'expo-linear-gradient'
+import { forwardRef, useRef, useState, type ReactNode } from 'react'
+import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { haptic } from '../lib/haptics'
+import { WEB_URL } from '../lib/profileOptions'
+import { shareViewAsImage } from '../lib/shareImage'
+import type { DailyStory } from '../lib/storyCards'
+import { colors, fonts, radii } from '../lib/theme'
+import { Button } from './ui'
+
+// Story-shaped (9:16) cards drawn at a fixed size, so the saved picture looks the same on every phone.
+const W = 300
+const H = 533
+const site = WEB_URL.replace(/^https?:\/\//, '')
+
+const TILE = {
+  love: { icon: 'heart' as const, bg: colors.pink },
+  hate: { icon: 'close' as const, bg: colors.red },
+  skip: { icon: 'eye-off' as const, bg: '#4A4558' }
+}
+
+function Frame({ children }: { children: ReactNode }) {
+  return (
+    <LinearGradient colors={['#2B2342', colors.bg, '#3B1F2A']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.frame}>
+      {children}
+      <Text style={styles.footer}>🎟️ TwoTickets · {site}</Text>
+    </LinearGradient>
+  )
+}
+
+export const DailyStoryCard = forwardRef<View, { story: DailyStory }>(function DailyStoryCard({ story }, ref) {
+  return (
+    <View ref={ref} collapsable={false}>
+      <Frame>
+        <Text style={styles.kicker}>DAILY #{story.number}</Text>
+        <Text style={styles.big}>My ten</Text>
+        <View style={styles.grid}>
+          {story.tiles.map((tile, i) => (
+            <View key={i} style={[styles.tile, { backgroundColor: tile ? TILE[tile].bg : 'rgba(255,255,255,0.08)' }]}>
+              {tile && <Ionicons name={TILE[tile].icon} size={20} color={colors.onLime} />}
+            </View>
+          ))}
+        </View>
+        <Text style={styles.counts}>
+          {story.liked} liked · {story.disliked} didn&apos;t · {story.unseen} not seen
+        </Text>
+        {story.agreement != null && (
+          <View style={styles.statRow}>
+            <Text style={styles.stat}>{story.agreement}%</Text>
+            <Text style={styles.statLabel}>in sync with the crowd{'\n'}{story.verdict}</Text>
+          </View>
+        )}
+        {story.hotTake && <Text style={styles.hotTake}>🌶️ {story.hotTake}</Text>}
+        {story.streak >= 2 && <Text style={styles.streak}>🔥 {story.streak}-day streak</Text>}
+      </Frame>
+    </View>
+  )
+})
+
+export const MatchStoryCard = forwardRef<View, { score: number; line: string }>(function MatchStoryCard({ score, line }, ref) {
+  return (
+    <View ref={ref} collapsable={false}>
+      <Frame>
+        <Text style={styles.kicker}>🎬 IT&apos;S A</Text>
+        <Text style={[styles.big, { fontSize: 64, lineHeight: 66, color: colors.lime }]}>MATCH</Text>
+        <Text style={styles.score}>{Math.round(score)}% film-compatible</Text>
+        <Text style={styles.matchLine}>{line}</Text>
+        <Text style={styles.invite}>Find who shares your film taste</Text>
+      </Frame>
+    </View>
+  )
+})
+
+/**
+ * A preview of a card with "Share" (as a picture, text as the fallback). `renderCard` gets the ref to
+ * capture. A ref guards against a double tap opening two share sheets.
+ */
+export function ShareCardSheet({
+  visible,
+  onClose,
+  text,
+  title,
+  renderCard
+}: {
+  visible: boolean
+  onClose: () => void
+  text: string
+  title: string
+  renderCard: (ref: React.RefObject<View | null>) => ReactNode
+}) {
+  const insets = useSafeAreaInsets()
+  const card = useRef<View>(null)
+  const sharing = useRef(false)
+  const [busy, setBusy] = useState(false)
+
+  async function share() {
+    if (sharing.current) return
+    sharing.current = true
+    setBusy(true)
+    haptic.tap()
+    try {
+      await shareViewAsImage(card, { text, title })
+    } finally {
+      sharing.current = false
+      setBusy(false)
+    }
+  }
+
+  return (
+    <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
+      <View style={[styles.sheet, { paddingTop: insets.top + 12, paddingBottom: insets.bottom + 16 }]}>
+        <Pressable onPress={onClose} style={styles.close} hitSlop={10} accessibilityRole="button" accessibilityLabel="Close">
+          <Ionicons name="close" size={26} color={colors.text} />
+        </Pressable>
+        <ScrollView contentContainerStyle={styles.preview}>{renderCard(card)}</ScrollView>
+        <View style={{ gap: 4, paddingHorizontal: 24 }}>
+          <Button title="Share" icon="share-social" loading={busy} disabled={busy} onPress={share} />
+          <Button title="Not now" variant="ghost" onPress={onClose} />
+        </View>
+      </View>
+    </Modal>
+  )
+}
+
+const styles = StyleSheet.create({
+  frame: { width: W, height: H, borderRadius: radii.xl, padding: 26, gap: 14, justifyContent: 'center', overflow: 'hidden' },
+  kicker: { fontFamily: fonts.bold, color: colors.cyan, fontSize: 14, letterSpacing: 3 },
+  big: { fontFamily: fonts.display, color: colors.text, fontSize: 44, lineHeight: 48, letterSpacing: -1.5 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, width: 5 * 40 + 4 * 8 },
+  tile: { width: 40, height: 40, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  counts: { fontFamily: fonts.semi, color: colors.soft, fontSize: 15 },
+  statRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  stat: { fontFamily: fonts.display, color: colors.lime, fontSize: 40, letterSpacing: -1.5 },
+  statLabel: { color: colors.soft, fontSize: 13, lineHeight: 18, flex: 1 },
+  hotTake: { fontFamily: fonts.semi, color: colors.text, fontSize: 15, lineHeight: 21 },
+  streak: { fontFamily: fonts.bold, color: colors.orange, fontSize: 16 },
+  score: { alignSelf: 'flex-start', fontFamily: fonts.display, color: colors.onLime, backgroundColor: colors.lime, fontSize: 20, paddingHorizontal: 16, paddingVertical: 7, borderRadius: 999, overflow: 'hidden' },
+  matchLine: { fontFamily: fonts.display, color: colors.text, fontSize: 28, lineHeight: 32, letterSpacing: -0.6 },
+  invite: { color: colors.soft, fontSize: 14 },
+  footer: { position: 'absolute', left: 26, bottom: 22, fontFamily: fonts.semi, color: colors.muted, fontSize: 12, letterSpacing: 0.5 },
+  sheet: { flex: 1, backgroundColor: 'rgba(15,13,20,0.96)', gap: 12 },
+  close: { alignSelf: 'flex-end', paddingHorizontal: 20 },
+  preview: { alignItems: 'center', paddingVertical: 8 }
+})

@@ -1,6 +1,6 @@
 # Privacy Policy — TwoTickets
 
-**Effective date:** December 4, 2026  
+**Effective date:** December 5, 2026  
 **Contact:** support@ariyoo.app
 
 TwoTickets is an app from Ariyoo, made and run by **Amal Prasad**, India (“we”, “us”). Amal Prasad operates the TwoTickets mobile app and related services (formerly called ReelMates) and is responsible for your data. (Ariyoo is the name the apps are published under, not a registered company.) This policy explains what we collect, why, and your choices.
@@ -8,6 +8,7 @@ TwoTickets is an app from Ariyoo, made and run by **Amal Prasad**, India (“we�
 ## Information we collect
 
 - **Account data:** email, password (stored only as a bcrypt hash), display name, age, gender, country, bio.
+- **Google sign-in:** if you sign in with Google, Google tells us your Google account ID, email address and name. We use them only to sign you in; we get no access to your Google account, contacts or files.
 - **Profile photo:** the photo you choose to upload.
 - **Taste data:** movie like/dislike ratings and derived compatibility scores. If you import from Letterboxd, the app reads your export on your phone and sends us only film names, years, star ratings, likes and dates (your reviews and tags stay on your phone).
 - **Dating activity:** likes, passes, matches, blocks and reports.
@@ -17,7 +18,7 @@ TwoTickets is an app from Ariyoo, made and run by **Amal Prasad**, India (“we�
 
 ## What other members see
 
-Other members see your name, age, country, bio, photo, the two films you love most and the two you can't stand (your picks), and the films you liked or disliked. Film friends and matches also see which films are on **both** your watchlists (never the rest of your watchlist). They **never** see your email address.
+Other members see your name, age, country, bio, photo, the two films you love most and the two you can't stand (your picks), the films you liked or disliked, and your hot-take badge (how many films you answered against most people). Film friends and matches also see which films are on **both** your watchlists (never the rest of your watchlist). They **never** see your email address.
 
 We do **not** sell personal data.
 

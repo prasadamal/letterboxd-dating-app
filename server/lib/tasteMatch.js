@@ -248,7 +248,18 @@ function pickLinks(a, b, filmOf) {
 }
 
 // "Why you match", most telling first. Only good news: this is shown on cards and comparisons.
-function buildReasons({ links, titleOf, sharedCount, conflicts, profile }) {
+// Agreeing on a film counts as a standout only when it was unlikely between two random fans (a chance of
+// at most even): both loving a film everyone loves is no news.
+const STANDOUT_MIN = surprise(0.5)
+
+/** "You both didn't like Titanic, which most people love": the most surprising film you agree on. */
+export function standoutReason(standout, title) {
+  if (!standout || standout.w < STANDOUT_MIN) return null
+  if (standout.rating === 'hate') return standout.pLove >= 0.65 ? `You both didn’t like ${title}, which most people love` : `You both didn’t like ${title}`
+  return standout.pLove <= 0.6 ? `You both loved ${title}, a film that splits people` : `You both loved ${title}`
+}
+
+function buildReasons({ links, titleOf, sharedCount, conflicts, profile, standout }) {
   const reasons = []
   const names = (ids) => ids.map((id) => shortTitle(titleOf(id)))
   const list = (items) => (items.length <= 1 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`)
@@ -274,6 +285,10 @@ function buildReasons({ links, titleOf, sharedCount, conflicts, profile }) {
     if (links.theyLoved.length) reasons.push(`They loved ${names(links.theyLoved)[0]}, one of your top two`)
     if (links.youLoved.length) reasons.push(`You loved ${names(links.youLoved)[0]}, one of their top two`)
   }
+  // Skip it when the film is already one of the picks named above.
+  const picked = new Set([...(links?.sharedLoved || []), ...(links?.sharedHated || [])])
+  const surprising = standout && !picked.has(standout.id) ? standoutReason(standout, shortTitle(titleOf(standout.id))) : null
+  if (surprising) reasons.push(surprising)
   const rated = sharedCount + conflicts
   if (rated >= 5 && sharedCount / rated >= 0.6) reasons.push(`You agree on ${sharedCount} of the ${rated} films you've both rated`)
   for (const reason of profile?.reasons || []) reasons.push(reason)
@@ -310,6 +325,8 @@ export function compareTaste(a, b, ctx = {}) {
   const sharedHated = []
   const sharedUnseen = []
   let conflicts = 0
+  // The most surprising film you both answered the same way (the bond that says most), for the reasons.
+  let standout = null
 
   const ids = new Set([...(a.love || []), ...(a.hate || []), ...(a.skip || [])])
   for (const id of ids) {
@@ -332,6 +349,7 @@ export function compareTaste(a, b, ctx = {}) {
       const starsA = a.stars?.get(id)
       const starsB = b.stars?.get(id)
       if (Number.isFinite(starsA) && Number.isFinite(starsB)) s = 1 - Math.abs(starsA - starsB) / 9
+      if (sa === sb && s >= 0.7 && (!standout || w > standout.w)) standout = { id, w, rating: sa, pLove: o.pLove }
       agree += w * s + EXPOSURE * surprise(o.pSeen) // both having seen a rarely-seen film is a bond too
       disagree += w * (1 - s)
     } else if (sa === 'skip' && sb === 'skip') {
@@ -451,7 +469,7 @@ export function compareTaste(a, b, ctx = {}) {
       ? links.directors.length + links.families.length + links.hateDirectors.length + links.hateFamilies.length +
         links.theyLoved.length + links.youLoved.length + links.theyAlsoHated.length + links.youAlsoHated.length
       : 0,
-    reasons: buildReasons({ links, titleOf, sharedCount, conflicts, profile })
+    reasons: buildReasons({ links, titleOf, sharedCount, conflicts, profile, standout })
   }
 }
 

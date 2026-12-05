@@ -5,6 +5,8 @@ import fs from 'node:fs'
 import { canonicalGenres, GENRE_ALIASES } from '../lib/genres.js'
 import { filmPersonality } from '../lib/filmPersonality.js'
 import { posterUrl } from '../lib/films/filmFeatures.js'
+import { filmOdds, informativeness } from '../lib/films/filmStats.js'
+import { hotTakes } from '../lib/hotTakes.js'
 import { buildPeopleIndex, matchGenre, matchLanguage, matchPeople, mergeResults, peopleFilms } from '../lib/filmSearch.js'
 import { filmFacts } from '../data/filmFacts.js'
 import { movieCatalog } from '../movieCatalog.js'
@@ -15,6 +17,7 @@ import { createFilmLookup } from './filmLookupService.js'
 const FILM_COLUMNS = 'id, title, year, genres, origin_language, tags, popularity'
 const CHART_TTL_MS = 5 * 60_000
 let chartCache = null
+let orderCache = { source: null, lists: new Map() }
 
 function publicFilm(movie) {
   return {
@@ -241,6 +244,32 @@ export function chartPage(ranked, { offset = 0, limit = 50, skip = null } = {}) 
   return { films, nextOffset: i < ranked.length ? i : null }
 }
 
+// The order Explore and the diary picker ask in: films a fan has probably seen and that split the people
+// who have, so each answer says the most about someone's taste (and so about who they match). A film
+// everyone loves tells little; one half love and half can't stand tells a lot. Before anyone has voted,
+// the catalogue's priors (popularity, Indian-language boost, canon / divisive tags) decide.
+export function askOrder(films) {
+  const value = (f) => {
+    const odds = filmOdds({ popularity: f.popularity, language: f.origin_language, tags: f.tags }, { likes: f.likes, dislikes: f.dislikes, notSeen: f.notSeen })
+    return informativeness(odds).opinion
+  }
+  return films
+    .map((f) => ({ f, v: value(f) }))
+    .sort((a, b) => b.v - a.v || (b.f.popularity || 0) - (a.f.popularity || 0) || a.f.id - b.f.id)
+    .map(({ f }) => ({ ...f, rank: null }))
+}
+
+// Ranked lists, kept with the chart cache so a member's pages keep their order while they scroll.
+function ordered(all, tag, fresh) {
+  const key = `${fresh ? 'ask' : 'chart'}|${tag || ''}`
+  const cache = (orderCache.source === all ? orderCache : (orderCache = { source: all, lists: new Map() })).lists
+  if (!cache.has(key)) {
+    const pool = tag ? all.filter((f) => f.tags.includes(tag)) : all
+    cache.set(key, fresh ? askOrder(pool) : rankChart(pool))
+  }
+  return cache.get(key)
+}
+
 export async function getTopFilms(userId, { tag, limit = 50, offset = 0, fresh = false } = {}) {
   const page = await getTopFilmsPage(userId, { tag, limit, offset, fresh })
   return page.films
@@ -248,9 +277,8 @@ export async function getTopFilms(userId, { tag, limit = 50, offset = 0, fresh =
 
 export async function getTopFilmsPage(userId, { tag, limit = 50, offset = 0, fresh = false } = {}) {
   const all = await loadChart()
-  const pool = tag ? all.filter((f) => f.tags.includes(tag)) : all
   const skip = fresh ? await filmsAlreadySeenBy(userId) : null
-  const { films: list, nextOffset } = chartPage(rankChart(pool), { offset, limit, skip })
+  const { films: list, nextOffset } = chartPage(ordered(all, tag, fresh), { offset, limit, skip })
   const ratings = await myRatings(userId, list.map((f) => f.id))
   return { films: list.map(({ score, popularity, ...film }) => ({ ...film, myRating: ratings.get(film.id) || null })), nextOffset }
 }
@@ -267,7 +295,18 @@ function topCounts(values, n = 5) {
 }
 
 // Free taste stats (Letterboxd keeps these behind its paid tier), plus the film personality they add up to.
+/** Every catalogue film with the community's answers, by id (cached with the chart). */
+export async function chartFilmsById() {
+  const all = await loadChart()
+  if (chartFilmsById.source !== all) {
+    chartFilmsById.source = all
+    chartFilmsById.value = new Map(all.map((f) => [f.id, f]))
+  }
+  return chartFilmsById.value
+}
+
 export async function getTasteStats(userId) {
+  const filmsById = chartFilmsById().catch(() => new Map())
   const rows = await selectAll(() =>
     supabase
       .from('user_ratings')
@@ -287,6 +326,7 @@ export async function getTasteStats(userId) {
     topLanguages: topCounts(liked.map((r) => r.movies?.origin_language)),
     topDecades: topCounts(liked.map((r) => decade(r.movies?.year)), 4),
     leastLikedGenres: topCounts(disliked.flatMap((r) => canonicalGenres(r.movies?.genres)), 3),
-    personality: filmPersonality(rows.filter((r) => r.movies).map((r) => ({ rating: r.rating, ...r.movies })))
+    personality: filmPersonality(rows.filter((r) => r.movies).map((r) => ({ rating: r.rating, ...r.movies }))),
+    hotTakes: hotTakes(rows.map((r) => ({ movieId: r.movie_id, rating: r.rating })), await filmsById)
   }
 }

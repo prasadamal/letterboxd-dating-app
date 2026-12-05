@@ -1,10 +1,13 @@
 import { LinearGradient } from 'expo-linear-gradient'
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Animated, Modal, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { colors, fonts, type } from '../lib/theme'
 import type { DatingProfile } from '../lib/types'
 import { Avatar, Button } from './ui'
+import { MatchStoryCard, ShareCardSheet } from './StoryCards'
+import { matchStoryLine } from '../lib/storyCards'
+import { WEB_URL } from '../lib/profileOptions'
 
 type Props = {
   match: DatingProfile | null
@@ -34,6 +37,8 @@ export function MatchOverlay({ match, me, onChat, onClose }: Props) {
   const sharedFavourite = match?.topFilms?.find((film) => match.sharedTopIds?.includes(film.id))?.title
   const firstShared = match?.sharedLoved?.[0]
   const short = (title: string) => title.replace(/\s*\(\d{4}\)$/, '')
+  const [sharing, setSharing] = useState(false)
+  const storyLine = matchStoryLine({ sharedHate, sharedFavourite, firstShared })
   return (
     <Modal visible={Boolean(match)} animationType="fade" transparent onRequestClose={onClose}>
       <LinearGradient colors={['#2B2342', colors.bg, '#3B1F2A']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.screen, { paddingTop: insets.top + 40, paddingBottom: insets.bottom + 24 }]}>
@@ -63,8 +68,17 @@ export function MatchOverlay({ match, me, onChat, onClose }: Props) {
         )}
         <View style={styles.actions}>
           <Button title={`Say hi to ${match?.name ?? ''}`} icon="chatbubble-ellipses" onPress={onChat} />
+          <Button title="Share the moment" icon="share-social" variant="secondary" onPress={() => setSharing(true)} />
           <Button title="Keep swiping" variant="ghost" onPress={onClose} />
         </View>
+        {/* No names or photos on the card: only why you clicked. */}
+        <ShareCardSheet
+          visible={sharing && Boolean(match)}
+          onClose={() => setSharing(false)}
+          title="Share your match"
+          text={`${storyLine} 🎟️ ${Math.round(match?.score ?? 0)}% film-compatible on TwoTickets. ${WEB_URL}`}
+          renderCard={(ref) => <MatchStoryCard ref={ref} score={match?.score ?? 0} line={storyLine} />}
+        />
       </LinearGradient>
     </Modal>
   )

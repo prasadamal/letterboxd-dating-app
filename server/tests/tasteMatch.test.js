@@ -256,3 +256,20 @@ test('picks: people from before them count their favourite as the film they love
   const r = compareTaste({ ...fan([]), favorite: 3 }, { ...fan([]), top: [3, 4] })
   assert.equal(r.sharedTopCount, 1)
 })
+
+test('why you match names the most surprising film you agree on, and only when it is news', () => {
+  const odds = new Map([
+    [1, { pSeen: 0.95, pLove: 0.95 }], // everyone loves it
+    [2, { pSeen: 0.95, pLove: 0.85 }], // most people love it
+    [3, { pSeen: 0.9, pLove: 0.5 }] // splits people
+  ])
+  const bothHate2 = compareTaste(person([1], [2]), person([1], [2]), { odds })
+  assert.ok(bothHate2.reasons.includes('You both didn’t like Film 2, which most people love'), bothHate2.reasons.join(' / '))
+  const bothLove3 = compareTaste(person([1, 3], []), person([1, 3], []), { odds })
+  assert.ok(bothLove3.reasons.includes('You both loved Film 3, a film that splits people'))
+  const onlyTheFavourite = compareTaste(person([1], []), person([1], []), { odds })
+  assert.ok(!onlyTheFavourite.reasons.some((r) => r.startsWith('You both loved')), 'both loving what everyone loves is no news')
+  // Already named as a shared pick: not repeated.
+  const picks = compareTaste({ ...person([1], [2]), bottom: [2] }, { ...person([1], [2]), bottom: [2] }, { odds })
+  assert.equal(picks.reasons.filter((r) => r.includes('Film 2')).length, 1)
+})

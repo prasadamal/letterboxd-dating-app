@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { ApiError, apiFetch } from './api'
+import { forgetGoogleAccount } from './googleAuth'
 import { clearRegisteredPushToken, getRegisteredPushToken, registerDevicePushToken } from './push'
 import { clearTokens, getAccessToken, getRefreshToken, saveTokens } from './session'
 import type { PlatformStatus, User } from './types'
@@ -98,6 +99,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
         await clearTokens()
         await clearRegisteredPushToken()
+        await forgetGoogleAccount()
         setToken(null)
         setUser(null)
         setPlatform(null)
@@ -120,6 +122,13 @@ export async function login(email: string, password: string) {
     method: 'POST',
     body: JSON.stringify({ email, password })
   })
+}
+
+type SessionResponse = { token: string; refreshToken: string; user: User; platform: PlatformStatus }
+
+/** Sign in with a Google ID token; with the signup wizard's answers, creates the account if there is none. */
+export async function googleSignIn(idToken: string, profile?: Record<string, unknown>) {
+  return apiFetch<SessionResponse & { isNew?: boolean }>('/auth/google', { method: 'POST', body: JSON.stringify({ idToken, ...(profile ? { profile } : {}) }) })
 }
 
 export async function signup(payload: Record<string, unknown>) {

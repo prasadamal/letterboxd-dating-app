@@ -4,6 +4,7 @@ import { useCallback, useState } from 'react'
 import { Alert, Pressable, RefreshControl, ScrollView, Share, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { TasteStatsCard } from '../../components/TasteStatsCard'
+import { HotTakesCard } from '../../components/HotTakesCard'
 import { currentPicks } from '../../components/FilmPicksPicker'
 import { FilmPicksRow, HATED_PICKS, LOVED_PICKS } from '../../components/FilmPicksRow'
 import { Avatar, Button, Card, IconButton, Notice, PersonalityCard, SectionTitle, StatTile, TAB_BAR_SPACE } from '../../components/ui'
@@ -146,6 +147,9 @@ export default function YouScreen() {
           <Text style={type.small}>“A film I will defend forever…” Prompts start the best conversations.</Text>
         </Card>
       )}
+
+      <SectionTitle title="Your hot takes" />
+      <HotTakesCard hotTakes={stats?.hotTakes} />
 
       <SectionTitle title="Your taste in numbers" />
       <TasteStatsCard stats={stats} />

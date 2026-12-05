@@ -2,6 +2,32 @@
 
 ## Unreleased — TwoTickets rebrand (1 Dec 2026)
 
+- **Explore asks the films that tell people apart.** Films most fans have seen and that split opinion come first
+  (each answer then says the most about your taste and your matches); films everyone loves or almost nobody has
+  seen come later. Before anyone votes, the catalogue's priors decide. The diary picker uses the same order.
+- **Why you match, on the photo.** The strongest reason now sits on each dating card's photo, and a new reason names
+  the most surprising film you agree on ("You both didn't like Titanic, which most people love"), only when it's news.
+- **Hot takes.** Not liking a film most people love (or loving one most don't) is a hot take. Your profile lists your
+  boldest ones with the real percentage once a film has 10+ answers; others see only your badge (🌶️ Hot Take, 🔥
+  Contrarian at 5, 🌋 Against the Grain at 12) on your card.
+- **Streak freeze.** Miss one day a week and your streak carries on (the missed day doesn't count). It's free and
+  automatic, comes back seven days after the day it covered, shows as 🧊 on the streak, and the reminder says when
+  it's holding your streak. Tap the streak to see how it works.
+- **Share cards.** "Share my results" opens a story-shaped picture of your daily ten (tiles, counts, how in sync you
+  were, your boldest hot take, streak). A match can be shared as "We matched over not standing Titanic · 87%":
+  no names or photos. Falls back to text when a picture can't be shared.
+- **Google sign-in.** Continue with Google on log-in; the signup wizard now finishes with Google (no password). An
+  existing account whose email matches the Google account's verified email is connected and signed in; Settings can
+  connect Google to an account. The server checks every Google ID token (Google's keys, our client IDs, issuer,
+  expiry, verified email). Needs `GOOGLE_CLIENT_IDS` on the server and `GOOGLE_WEB_CLIENT_ID` as a GitHub variable.
+- **Email in testing builds: sign-in only.** The app no longer offers email sign-up, password reset or email
+  verification (email sending isn't set up). Existing members still sign in with email and password. The server's
+  email endpoints are unchanged for the web app and older apps.
+
+App **1.6.0** adds all of the above (new native modules: Google Sign-In, view-shot, sharing).
+Database: `20261205120000_streak_freeze.sql` (users.streak_freeze_day), `20261205130000_google_sign_in.sql`
+(users.google_sub, unique).
+
 - **Import from Letterboxd** (Settings → Your films, or an empty diary): pick the export Letterboxd emails you (or
   ratings.csv) and your ratings, liked films, diary and watchlist come across. Read on the phone; only names, years,
   stars and dates are sent. 3½★+ or a heart = liked it, 2★ or less = didn't, 2½–3★ = no strong feeling. Nothing

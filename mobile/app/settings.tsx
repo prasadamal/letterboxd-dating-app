@@ -1,12 +1,13 @@
 import { Ionicons } from '@expo/vector-icons'
 import Constants from 'expo-constants'
 import { useRouter } from 'expo-router'
-import { useState, type ReactNode } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { Alert, Linking, Pressable, ScrollView, Share, StyleSheet, Switch, Text, TextInput, View } from 'react-native'
 import { FeedbackSheet } from '../components/FeedbackSheet'
 import { Button, Card, Chip, FromAriyoo, SectionTitle, Tag } from '../components/ui'
 import { apiFetch } from '../lib/api'
 import { useAuth } from '../lib/auth'
+import { getGoogleIdToken, googleEnabled } from '../lib/googleAuth'
 import { haptic } from '../lib/haptics'
 import { GENDER_OPTIONS, WEB_URL, defaultInterestedIn, toggleInList } from '../lib/profileOptions'
 import { colors, fonts, radii, type } from '../lib/theme'
@@ -51,6 +52,8 @@ function SettingsForm() {
   const [needIdentity, setNeedIdentity] = useState(false)
   const [saving, setSaving] = useState(false)
   const [feedbackOpen, setFeedbackOpen] = useState(false)
+  const connecting = useRef(false)
+  const [connectingGoogle, setConnectingGoogle] = useState(false)
 
   if (!user) return null
   const datingOn = user.dating_enabled !== false
@@ -114,12 +117,23 @@ function SettingsForm() {
     }
   }
 
-  async function requestEmailVerify() {
+  // Connect Google, so this account can also sign in with Google. A ref stops a double tap.
+  async function connectGoogle() {
+    if (connecting.current) return
+    connecting.current = true
+    setConnectingGoogle(true)
     try {
-      const data = await apiFetch<{ alreadyVerified?: boolean; devVerifyUrl?: string }>('/auth/verify-email/request', { method: 'POST' })
-      Alert.alert(data.alreadyVerified ? 'Already verified' : 'Check your email', data.devVerifyUrl ? `Mail isn't configured here. Open:\n${data.devVerifyUrl}` : data.alreadyVerified ? '' : 'We sent you a verification link.')
+      const idToken = await getGoogleIdToken()
+      if (!idToken) return
+      const data = await apiFetch<{ email: string }>('/auth/google/connect', { method: 'POST', body: JSON.stringify({ idToken }) })
+      await refreshUser()
+      haptic.success()
+      Alert.alert('Google connected', `You can now sign in with ${data.email}.`)
     } catch (err) {
-      Alert.alert('Could not send email', err instanceof Error ? err.message : 'Try again')
+      Alert.alert('Could not connect Google', err instanceof Error ? err.message : 'Try again')
+    } finally {
+      connecting.current = false
+      setConnectingGoogle(false)
     }
   }
 
@@ -231,12 +245,21 @@ function SettingsForm() {
             <Button title="Share" size="sm" variant="secondary" disabled={!user.referral_code} onPress={() => Share.share({ message: `Add me on TwoTickets with code ${user.referral_code} and see how our film taste matches 🎬 ${WEB_URL}` }).catch(() => null)} />
           }
         />
-        <Row
-          icon="mail-outline"
-          title="Email"
-          subtitle={user.email}
-          right={user.email_verified ? <Tag label="Verified" tone="green" icon="checkmark" /> : <Button title="Verify" size="sm" variant="secondary" onPress={requestEmailVerify} />}
-        />
+        <Row icon="mail-outline" title="Email" subtitle={user.email} right={user.email_verified ? <Tag label="Verified" tone="green" icon="checkmark" /> : undefined} />
+        {(googleEnabled || user.google_connected) && (
+          <Row
+            icon="logo-google"
+            title="Google"
+            subtitle={user.google_connected ? 'Sign in with Google' : 'Connect to sign in with Google'}
+            right={
+              user.google_connected ? (
+                <Tag label="Connected" tone="green" icon="checkmark" />
+              ) : (
+                <Button title="Connect" size="sm" variant="secondary" loading={connectingGoogle} disabled={connectingGoogle} onPress={connectGoogle} />
+              )
+            }
+          />
+        )}
         <Row
           icon="shield-checkmark-outline"
           title="Profile verification"

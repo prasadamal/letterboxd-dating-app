@@ -31,7 +31,14 @@ export type Gender = 'male' | 'female' | 'nonbinary'
 
 export type ProfilePrompt = { key: string; answer: string; question?: string }
 
-export type Streak = { current: number; best: number; playedToday: boolean }
+export type Streak = {
+  current: number
+  best: number
+  playedToday: boolean
+  // One missed day a week is forgiven (server/lib/streaks.js). Older servers send no freeze.
+  freeze?: { ready: boolean; pending: boolean; usedOn: string | null }
+  saved?: string | null
+}
 
 export type User = {
   id: string
@@ -48,6 +55,7 @@ export type User = {
   profile_completion?: number
   matchmaking_enabled?: boolean
   email_verified?: boolean
+  google_connected?: boolean
   discovery_prefs?: { minAge?: number; maxAge?: number; countries?: string[]; minScore?: number }
   interested_in?: Gender[]
   dating_enabled?: boolean
@@ -110,6 +118,7 @@ export type DatingProfile = User & {
   hatedFilms?: TopFilm[]
   prompts?: ProfilePrompt[]
   personality?: PersonalityBadgeData | null
+  hotTake?: HotTakeBadgeData | null
   tasteSummary?: string
   likedLine?: string | null
   dislikedLine?: string | null
@@ -196,6 +205,15 @@ export type TasteStats = {
   topDecades: { name: string; count: number }[]
   leastLikedGenres: { name: string; count: number }[]
   personality?: Personality
+  hotTakes?: HotTakes
+}
+
+export type HotTakeBadgeData = { key: string; name: string; emoji: string; count: number }
+
+export type HotTakes = {
+  count: number
+  badge: HotTakeBadgeData | null
+  takes: { movieId: number; title: string; rating: 'love' | 'hate'; crowdPercent: number | null }[]
 }
 
 export type PersonalityBadgeData = { key: string; name: string; emoji: string; colors: string[] }
