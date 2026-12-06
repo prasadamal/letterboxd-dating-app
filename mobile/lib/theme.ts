@@ -47,7 +47,8 @@ export const gradients = {
   violet: [brand.lilac, brand.coral] as const
 }
 
-// Space Grotesk for headlines and the brand, Inter for the interface (both loaded in app/_layout.tsx).
+// Space Grotesk for headlines, Inter for the interface, Fredoka for the playful brand moments: the wordmark and
+// the welcome screen (all loaded in app/_layout.tsx).
 export const fonts = {
   display: 'SpaceGrotesk_700Bold',
   bold: 'SpaceGrotesk_700Bold',
@@ -56,7 +57,9 @@ export const fonts = {
   body: 'Inter_400Regular',
   bodyMedium: 'Inter_500Medium',
   bodySemi: 'Inter_600SemiBold',
-  bodyBold: 'Inter_700Bold'
+  bodyBold: 'Inter_700Bold',
+  fun: 'Fredoka_700Bold',
+  funSemi: 'Fredoka_600SemiBold'
 }
 
 // Never combine fontFamily with fontWeight: Android drops custom families when both are set.

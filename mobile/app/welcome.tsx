@@ -1,127 +1,208 @@
-import { Ionicons } from '@expo/vector-icons'
-import { LinearGradient } from 'expo-linear-gradient'
 import { useRouter } from 'expo-router'
-import { useEffect, useRef } from 'react'
-import { Animated, Easing, Image, StyleSheet, Text, useWindowDimensions, View } from 'react-native'
+import { useEffect, useState } from 'react'
+import { AccessibilityInfo, Animated, Easing, Image, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { Button, FromAriyoo, Poster } from '../components/ui'
-import { colors, fonts, type } from '../lib/theme'
+import { FromAriyoo, Poster } from '../components/ui'
+import { haptic } from '../lib/haptics'
+import { colors, fonts } from '../lib/theme'
 
-// A few films from the catalog for the moving poster wall.
-const ROWS = [
-  [
-    { id: 1, title: 'Parasite', year: 2019, genres: ['Thriller'], origin_language: 'Korean' },
-    { id: 2, title: 'Spirited Away', year: 2001, genres: ['Animation'], origin_language: 'Japanese' },
-    { id: 3, title: 'Kumbalangi Nights', year: 2019, genres: ['Drama'], origin_language: 'Malayalam' },
-    { id: 4, title: 'Amélie', year: 2001, genres: ['Romance'], origin_language: 'French' },
-    { id: 5, title: 'Get Out', year: 2017, genres: ['Horror'], origin_language: 'English' }
-  ],
-  [
-    { id: 6, title: 'Interstellar', year: 2014, genres: ['Sci-Fi'], origin_language: 'English' },
-    { id: 7, title: 'Before Sunrise', year: 1995, genres: ['Romance'], origin_language: 'English' },
-    { id: 8, title: 'Mad Max: Fury Road', year: 2015, genres: ['Action'], origin_language: 'English' },
-    { id: 9, title: 'Drishyam', year: 2013, genres: ['Crime'], origin_language: 'Malayalam' },
-    { id: 10, title: 'Paddington 2', year: 2017, genres: ['Comedy'], origin_language: 'English' }
-  ],
-  [
-    { id: 11, title: 'In the Mood for Love', year: 2000, genres: ['Romance'], origin_language: 'Cantonese' },
-    { id: 12, title: 'La La Land', year: 2016, genres: ['Musical'], origin_language: 'English' },
-    { id: 13, title: "Pan's Labyrinth", year: 2006, genres: ['Fantasy'], origin_language: 'Spanish' },
-    { id: 14, title: 'Whiplash', year: 2014, genres: ['Drama'], origin_language: 'English' },
-    { id: 15, title: 'The Godfather', year: 1972, genres: ['Crime'], origin_language: 'English' }
-  ]
+// Posters as stickers, each with the reaction someone might give it. Positions are for a 390pt-wide screen and a
+// 380pt-tall sticker area, and scale with the real one.
+const STICKERS = [
+  { film: { id: 2, title: 'Spirited Away', year: 2001, genres: ['Animation'] }, x: -14, y: 52, r: -12, react: '❤️' },
+  { film: { id: 12, title: 'La La Land', year: 2016, genres: ['Musical'] }, x: 120, y: 26, r: 6, react: '🍿' },
+  { film: { id: 10, title: 'Paddington 2', year: 2017, genres: ['Comedy'] }, x: 262, y: 70, r: -7, react: '😭' },
+  { film: { id: 3, title: 'Kumbalangi Nights', year: 2019, genres: ['Drama'] }, x: 40, y: 206, r: 8, react: '🔥' },
+  { film: { id: 7, title: 'Before Sunrise', year: 1995, genres: ['Romance'] }, x: 212, y: 214, r: -9, react: '🙈' }
 ]
+const BASE_W = 390
+const BASE_H = 380
+const STICKER_W = 104
+const STICKER_H = 148
 
-const POSTER_W = 104
-const POSTER_H = 150
-const GAP = 10
-
-function PosterRow({ films, reverse, duration }: { films: (typeof ROWS)[number]; reverse: boolean; duration: number }) {
-  const x = useRef(new Animated.Value(0)).current
-  const stripWidth = films.length * (POSTER_W + GAP)
+function useReduceMotion() {
+  const [reduce, setReduce] = useState(false)
   useEffect(() => {
-    const loop = Animated.loop(Animated.timing(x, { toValue: 1, duration, easing: Easing.linear, useNativeDriver: true }))
-    loop.start()
-    return () => loop.stop()
-  }, [x, duration])
-  const translateX = x.interpolate({ inputRange: [0, 1], outputRange: reverse ? [-stripWidth, 0] : [0, -stripWidth] })
+    let live = true
+    AccessibilityInfo.isReduceMotionEnabled().then(value => live && setReduce(value)).catch(() => null)
+    const sub = AccessibilityInfo.addEventListener('reduceMotionChanged', setReduce)
+    return () => {
+      live = false
+      sub.remove()
+    }
+  }, [])
+  return reduce
+}
+
+// 0 → 1 → 0 forever, eased, for bobbing and wobbling. Stays at 0 when the person asked for less motion.
+function useBob(duration: number, delay: number, still: boolean) {
+  const [t] = useState(() => new Animated.Value(0))
+  useEffect(() => {
+    if (still) {
+      t.setValue(0)
+      return
+    }
+    const ease = Easing.inOut(Easing.sin)
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(t, { toValue: 1, duration, easing: ease, useNativeDriver: true }),
+        Animated.timing(t, { toValue: 0, duration, easing: ease, useNativeDriver: true })
+      ])
+    )
+    const timer = setTimeout(() => loop.start(), delay)
+    return () => {
+      clearTimeout(timer)
+      loop.stop()
+    }
+  }, [t, duration, delay, still])
+  return t
+}
+
+function Sticker({ item, index, scale, offsetX, still }: { item: (typeof STICKERS)[number]; index: number; scale: number; offsetX: number; still: boolean }) {
+  const t = useBob(1500 + index * 230, index * 180, still)
+  const translateY = t.interpolate({ inputRange: [0, 1], outputRange: [0, -7 * scale] })
+  const rotate = t.interpolate({ inputRange: [0, 1], outputRange: [`${item.r}deg`, `${item.r + (index % 2 ? 2.5 : -2.5)}deg`] })
+  const w = Math.round(STICKER_W * scale)
+  const h = Math.round(STICKER_H * scale)
+  const badge = Math.round(44 * scale)
   return (
-    <Animated.View style={[styles.row, { transform: [{ translateX }] }]}>
-      {[...films, ...films, ...films].map((film, index) => (
-        <Poster key={`${film.id}-${index}`} film={film} width={POSTER_W} height={POSTER_H} style={styles.wallPoster} />
-      ))}
+    <Animated.View style={[styles.sticker, { left: offsetX + item.x * scale, top: item.y * scale, transform: [{ translateY }, { rotate }] }]}>
+      <View style={styles.stickerEdge}>
+        <Poster film={item.film} width={w} height={h} style={styles.stickerPoster} />
+      </View>
+      <View style={[styles.react, { width: badge, height: badge, borderRadius: badge / 2, right: -badge * 0.35, top: -badge * 0.35 }]}>
+        <Text style={{ fontSize: Math.round(22 * scale) }}>{item.react}</Text>
+      </View>
     </Animated.View>
+  )
+}
+
+function BouncyMark({ size, still }: { size: number; still: boolean }) {
+  const t = useBob(700, 300, still)
+  const translateY = t.interpolate({ inputRange: [0, 1], outputRange: [0, -5] })
+  const rotate = t.interpolate({ inputRange: [0, 1], outputRange: ['-3deg', '3deg'] })
+  return (
+    <Animated.Image
+      source={require('../assets/brand-mark.png')}
+      style={{ width: size, height: Math.round(size * (440 / 480)), transform: [{ translateY }, { rotate }] }}
+    />
+  )
+}
+
+// A chunky button that physically presses down: the top layer drops onto its darker base.
+function ChunkyButton({ title, onPress }: { title: string; onPress: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={title}
+      onPress={() => {
+        haptic.tap()
+        onPress()
+      }}
+      style={styles.chunkyBase}
+    >
+      {({ pressed }) => (
+        <View style={[styles.chunkyTop, { transform: [{ translateY: pressed ? 0 : -6 }] }]}>
+          <Text style={styles.chunkyText}>{title}</Text>
+        </View>
+      )}
+    </Pressable>
   )
 }
 
 export default function Welcome() {
   const router = useRouter()
   const insets = useSafeAreaInsets()
-  const { height } = useWindowDimensions()
-  const wallHeight = Math.round(Math.min(height * 0.5, 3 * (POSTER_H + GAP) + 60))
+  const { width } = useWindowDimensions()
+  const still = useReduceMotion()
+  // The stickers take whatever height the text leaves, so nothing overlaps on short screens.
+  const [area, setArea] = useState(0)
+  const scale = Math.min(width / BASE_W, area / BASE_H)
+  const offsetX = (width - BASE_W * scale) / 2
+  const heroSize = Math.round(Math.min(44, width * 0.105))
 
   return (
     <View style={styles.screen}>
-      {/* The clip keeps a straight bottom edge under the tilted wall; the fade sits on top, untilted. */}
-      <View style={[styles.wallClip, { height: wallHeight }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-        <View style={styles.wall}>
-          {ROWS.map((films, i) => (
-            <PosterRow key={i} films={films} reverse={i % 2 === 1} duration={38000 + i * 7000} />
-          ))}
-        </View>
-        <LinearGradient colors={['rgba(23,21,29,0)', 'rgba(23,21,29,0.85)', colors.bg]} locations={[0, 0.65, 1]} style={[styles.fade, { height: wallHeight * 0.55 }]} />
+      <View
+        style={[styles.stickers, { marginTop: insets.top }]}
+        onLayout={event => setArea(Math.round(event.nativeEvent.layout.height))}
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+      >
+        {area > 0 &&
+          STICKERS.map((item, index) => <Sticker key={item.film.id} item={item} index={index} scale={scale} offsetX={offsetX} still={still} />)}
       </View>
 
-      <View style={[styles.content, { paddingBottom: insets.bottom + 24 }]}>
+      <View style={[styles.content, { paddingBottom: insets.bottom + 20 }]}>
         <View style={styles.logoRow} accessible accessibilityRole="header" accessibilityLabel="TwoTickets">
-          <Image source={require('../assets/brand-mark.png')} style={styles.logoMark} />
+          <BouncyMark size={56} still={still} />
           <Text style={styles.logo}>twotickets</Text>
         </View>
-        <Text style={type.hero}>
-          Good movies.{'\n'}
-          <Text style={styles.heroAccent}>Better company.</Text>
-        </Text>
-        <Text style={[type.body, styles.sub]}>
-          Meet the people who love (and can’t stand) the films you do: a date, or your next best friend.
-        </Text>
-        {/* How it works, in one glance: every swipe teaches the app your taste. */}
-        <View style={styles.how} accessible accessibilityLabel="Swipe right on films you liked, left on ones you didn't, up or down to skip. Every swipe makes your matches better.">
-          <View style={styles.howRow}>
-            <View style={styles.howStep}>
-              <Ionicons name="heart" size={16} color={colors.lime} />
-              <Text style={styles.howText}>Liked it? Swipe right</Text>
-            </View>
-            <View style={styles.howStep}>
-              <Ionicons name="close" size={16} color={colors.red} />
-              <Text style={styles.howText}>Didn’t? Swipe left</Text>
-            </View>
+        <View>
+          <Text style={[styles.hero, { fontSize: heroSize, lineHeight: Math.round(heroSize * 1.06) }]}>Swipe films.</Text>
+          <View style={styles.accentWrap}>
+            <Text style={[styles.hero, styles.heroAccent, { fontSize: heroSize, lineHeight: Math.round(heroSize * 1.06) }]}>Find your people.</Text>
+            <Image source={require('../assets/squiggle.png')} style={styles.squiggle} resizeMode="stretch" />
           </View>
-          <Text style={styles.howNote}>Every swipe teaches TwoTickets your taste, so your matches get better each day.</Text>
         </View>
-        <Button title="Get started" icon="sparkles" onPress={() => router.push('/signup')} />
-        <Button title="I already have an account" variant="ghost" onPress={() => router.push('/login')} />
+        <Text style={styles.sub}>
+          Love it or hate it, your movie taste finds you a date or your next best friend. Every swipe makes your matches better. 🍿
+        </Text>
+        {/* How it works, in one glance. */}
+        <View style={styles.chips} accessible accessibilityLabel="Swipe right on films you loved, left on ones you didn't.">
+          <View style={[styles.chip, styles.chipLove]}>
+            <Text style={[styles.chipText, { color: colors.onLime }]}>❤️ Loved it →</Text>
+          </View>
+          <View style={[styles.chip, styles.chipNah]}>
+            <Text style={styles.chipText}>← Nah ✖️</Text>
+          </View>
+        </View>
+        <ChunkyButton title="Let’s go!" onPress={() => router.push('/signup')} />
+        <Pressable accessibilityRole="button" accessibilityLabel="I already have an account" onPress={() => router.push('/login')} style={styles.ghost} hitSlop={8}>
+          <Text style={styles.ghostText}>I already have a ticket</Text>
+        </Pressable>
         <FromAriyoo />
       </View>
     </View>
   )
 }
 
+const CREAM = colors.text
+
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
-  wallClip: { overflow: 'hidden' },
-  wall: { paddingTop: 54, gap: GAP, transform: [{ rotate: '-6deg' }, { scale: 1.12 }] },
-  row: { flexDirection: 'row', gap: GAP },
-  wallPoster: { borderRadius: 18, padding: 12 },
-  fade: { position: 'absolute', left: 0, right: 0, bottom: 0 },
-  content: { flex: 1, justifyContent: 'flex-end', paddingHorizontal: 24, gap: 14 },
-  logoRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 4 },
-  logoMark: { width: 40, height: 40 },
-  logo: { fontFamily: fonts.display, fontSize: 24, color: colors.text, letterSpacing: -1 },
+  stickers: { flex: 1, overflow: 'visible' },
+  sticker: { position: 'absolute' },
+  stickerEdge: {
+    borderWidth: 4,
+    borderColor: CREAM,
+    borderRadius: 20,
+    overflow: 'hidden',
+    backgroundColor: CREAM,
+    shadowColor: '#000',
+    shadowOpacity: 0.4,
+    shadowRadius: 0,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 6
+  },
+  stickerPoster: { borderRadius: 16, padding: 10 },
+  react: { position: 'absolute', backgroundColor: CREAM, borderWidth: 3, borderColor: colors.bg, alignItems: 'center', justifyContent: 'center', elevation: 8 },
+  content: { paddingHorizontal: 24, gap: 14 },
+  logoRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  logo: { fontFamily: fonts.fun, fontSize: 30, color: colors.text, letterSpacing: -0.5 },
+  hero: { fontFamily: fonts.fun, color: colors.text, letterSpacing: -0.5 },
+  accentWrap: { alignSelf: 'flex-start', paddingBottom: 6 },
   heroAccent: { color: colors.lime },
-  sub: { color: colors.muted },
-  how: { gap: 8, marginBottom: 8 },
-  howRow: { flexDirection: 'row', gap: 8 },
-  howStep: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.card, borderRadius: 14, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 10, paddingVertical: 9 },
-  howText: { fontFamily: fonts.semi, color: colors.text, fontSize: 13, flexShrink: 1 },
-  howNote: { color: colors.muted, fontSize: 13, lineHeight: 18 }
+  squiggle: { position: 'absolute', left: 0, bottom: -2, width: '100%', height: 10 },
+  sub: { fontFamily: fonts.body, color: colors.muted, fontSize: 15, lineHeight: 22 },
+  chips: { flexDirection: 'row', gap: 8, marginBottom: 4 },
+  chip: { flex: 1, borderRadius: 999, paddingVertical: 10, alignItems: 'center' },
+  chipLove: { backgroundColor: colors.lime, transform: [{ rotate: '-2deg' }] },
+  chipNah: { backgroundColor: colors.cardHigh, borderWidth: 2, borderColor: colors.borderStrong, transform: [{ rotate: '2deg' }] },
+  chipText: { fontFamily: fonts.funSemi, fontSize: 15, color: colors.text },
+  chunkyBase: { height: 60, borderRadius: 22, backgroundColor: '#B9442F', marginTop: 6 },
+  chunkyTop: { height: 60, borderRadius: 22, backgroundColor: colors.lime, alignItems: 'center', justifyContent: 'center' },
+  chunkyText: { fontFamily: fonts.fun, fontSize: 21, color: colors.onLime },
+  ghost: { alignItems: 'center', paddingVertical: 6 },
+  ghostText: { fontFamily: fonts.funSemi, fontSize: 17, color: colors.text }
 })

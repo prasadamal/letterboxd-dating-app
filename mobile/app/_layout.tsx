@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons'
 import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold } from '@expo-google-fonts/inter'
 import { SpaceGrotesk_500Medium, SpaceGrotesk_600SemiBold, SpaceGrotesk_700Bold } from '@expo-google-fonts/space-grotesk'
+import { Fredoka_600SemiBold, Fredoka_700Bold } from '@expo-google-fonts/fredoka'
 import { useFonts } from 'expo-font'
 import * as Notifications from 'expo-notifications'
 import { Stack, useRouter } from 'expo-router'
@@ -59,6 +60,8 @@ export default function RootLayout() {
     SpaceGrotesk_500Medium,
     SpaceGrotesk_600SemiBold,
     SpaceGrotesk_700Bold,
+    Fredoka_600SemiBold,
+    Fredoka_700Bold,
     Inter_400Regular,
     Inter_500Medium,
     Inter_600SemiBold,
