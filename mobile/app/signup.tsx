@@ -2,12 +2,13 @@ import { Ionicons } from '@expo/vector-icons'
 import * as ImagePicker from 'expo-image-picker'
 import Constants from 'expo-constants'
 import { useRouter } from 'expo-router'
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Avatar, Button, Chip, ProgressBar } from '../components/ui'
 import { apiFetch } from '../lib/api'
-import { signup, useAuth } from '../lib/auth'
+import { googleSignIn, useAuth } from '../lib/auth'
+import { getGoogleIdToken, googleEnabled } from '../lib/googleAuth'
 import { haptic } from '../lib/haptics'
 import { GENDER_OPTIONS, defaultInterestedIn, toggleInList } from '../lib/profileOptions'
 import { colors, fonts, radii, type } from '../lib/theme'
@@ -15,9 +16,9 @@ import type { Gender } from '../lib/types'
 
 type Step = 'name' | 'age' | 'country' | 'here' | 'identity' | 'account' | 'photo'
 const QUICK_COUNTRIES = ['India', 'United States', 'United Kingdom', 'Canada', 'Australia', 'Germany']
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
-// One question per screen. The account is created at "account"; "photo" comes after, signed in.
+// One question per screen. The account is created at "account" with Google (email sign-up is off in
+// testing builds); "photo" comes after, signed in.
 export default function SignupScreen() {
   const router = useRouter()
   const insets = useSafeAreaInsets()
@@ -27,7 +28,8 @@ export default function SignupScreen() {
   const [busy, setBusy] = useState(false)
   const [created, setCreated] = useState(false)
   const [photoUri, setPhotoUri] = useState<string | null>(null)
-  const [showPassword, setShowPassword] = useState(false)
+  // Stops a double tap from opening Google's chooser (and creating the account) twice.
+  const creating = useRef(false)
   const [form, setForm] = useState({
     name: '',
     age: '',
@@ -35,8 +37,6 @@ export default function SignupScreen() {
     dating: null as boolean | null,
     gender: null as Gender | null,
     interestedIn: [] as Gender[],
-    email: '',
-    password: '',
     friendCode: '',
     terms: false
   })
@@ -63,8 +63,7 @@ export default function SignupScreen() {
         if (!form.gender) return 'Choose how you identify.'
         return form.interestedIn.length ? '' : 'Choose who you would like to meet.'
       case 'account':
-        if (!EMAIL_RE.test(form.email.trim())) return 'Enter a valid email.'
-        if (form.password.length < 8) return 'Use at least 8 characters for your password.'
+        if (!googleEnabled) return 'Sign-up isn’t open in this test version yet.'
         return form.terms ? '' : 'Please accept the Terms and Privacy Policy.'
       default:
         return ''
@@ -72,26 +71,32 @@ export default function SignupScreen() {
   }
 
   async function createAccount() {
+    if (creating.current) return
+    creating.current = true
     setBusy(true)
     try {
-      const data = await signup({
+      const idToken = await getGoogleIdToken()
+      if (!idToken) return
+      // The wizard's answers stay on screen if anything fails, so trying again needs no retyping.
+      const data = await googleSignIn(idToken, {
         name: form.name.trim(),
         age: Number(form.age),
         country: form.country.trim(),
         datingEnabled: Boolean(form.dating),
         ...(form.dating ? { gender: form.gender, interestedIn: form.interestedIn } : {}),
-        email: form.email.trim(),
-        password: form.password,
         termsAccepted: true,
         ...(form.friendCode.trim() ? { referralCode: form.friendCode.trim().toUpperCase() } : {})
       })
       await setSession(data.token, data.user, data.platform, data.refreshToken)
       setCreated(true)
       haptic.success()
+      // An account already existed for this Google account: it's signed in, and the wizard is done.
+      if (!data.isNew) return router.replace('/(tabs)/home')
       setIndex((i) => i + 1)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not create your account')
     } finally {
+      creating.current = false
       setBusy(false)
     }
   }
@@ -224,13 +229,11 @@ export default function SignupScreen() {
         {step === 'account' && (
           <>
             <Text style={type.h1}>Save your taste</Text>
-            <TextInput style={styles.input} value={form.email} onChangeText={(email) => set({ email })} placeholder="Email" placeholderTextColor={colors.faint} autoCapitalize="none" autoComplete="email" keyboardType="email-address" textContentType="emailAddress" />
-            <View style={styles.passwordRow}>
-              <TextInput style={[styles.input, { flex: 1, borderWidth: 0 }]} value={form.password} onChangeText={(password) => set({ password })} placeholder="Password (8+ characters)" placeholderTextColor={colors.faint} secureTextEntry={!showPassword} autoComplete="new-password" textContentType="newPassword" />
-              <Pressable onPress={() => setShowPassword((v) => !v)} hitSlop={8} accessibilityRole="button" accessibilityLabel={showPassword ? 'Hide password' : 'Show password'} style={{ paddingHorizontal: 14 }}>
-                <Ionicons name={showPassword ? 'eye-off-outline' : 'eye-outline'} size={20} color={colors.muted} />
-              </Pressable>
-            </View>
+            <Text style={type.body}>
+              {googleEnabled
+                ? 'Create your account with Google. No new password to remember.'
+                : 'Sign-up isn’t open in this test version yet. Already have an account? Log in instead.'}
+            </Text>
             <TextInput style={styles.input} value={form.friendCode} onChangeText={(friendCode) => set({ friendCode })} placeholder="Friend's code (optional)" placeholderTextColor={colors.faint} autoCapitalize="characters" autoCorrect={false} />
             <Pressable style={styles.termsRow} onPress={() => set({ terms: !form.terms })} accessibilityRole="checkbox" accessibilityState={{ checked: form.terms }}>
               <View style={[styles.checkbox, form.terms && styles.checkboxOn]}>{form.terms && <Ionicons name="checkmark" size={14} color={colors.onLime} />}</View>
@@ -272,7 +275,10 @@ export default function SignupScreen() {
             {!photoUri && <Button title="Skip for now" variant="ghost" onPress={() => router.replace('/(tabs)/home')} />}
           </>
         ) : (
-          <Button title={step === 'account' ? 'Create account' : 'Continue'} icon={step === 'account' ? 'sparkles' : 'arrow-forward'} loading={busy} onPress={next} />
+          <Button title={step === 'account' ? 'Continue with Google' : 'Continue'} icon={step === 'account' ? 'logo-google' : 'arrow-forward'} loading={busy} disabled={step === 'account' && !googleEnabled} onPress={next} />
+        )}
+        {step === 'account' && !googleEnabled && (
+          <Button title="Log in" variant="ghost" onPress={() => router.replace('/login')} />
         )}
         {index === 0 && <Button title="I already have an account" variant="ghost" onPress={() => router.replace('/login')} />}
       </View>
@@ -308,7 +314,6 @@ const styles = StyleSheet.create({
   body: { padding: 24, gap: 16, flexGrow: 1 },
   bigInput: { fontFamily: fonts.display, fontSize: 30, color: colors.text, borderBottomWidth: 2, borderBottomColor: colors.lime, paddingVertical: 10 },
   input: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: radii.md, color: colors.text, paddingHorizontal: 16, paddingVertical: 15, fontSize: 16 },
-  passwordRow: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: radii.md },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   option: { flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: colors.card, borderRadius: radii.lg, borderWidth: 1.5, borderColor: colors.border, padding: 18 },
   optionOn: { borderColor: colors.lime, backgroundColor: 'rgba(255, 113, 91, 0.07)' },

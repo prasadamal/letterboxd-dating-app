@@ -1,12 +1,15 @@
 import { Ionicons } from '@expo/vector-icons'
 import { WatchlistButton } from './WatchlistButton'
 import { ChallengeFriend } from './ChallengeFriend'
-import { useEffect, useState } from 'react'
-import { Share, StyleSheet, Text, View } from 'react-native'
+import { useEffect, useMemo, useState } from 'react'
+import { StyleSheet, Text, View } from 'react-native'
 import { haptic } from '../lib/haptics'
 import { colors, fonts, radii, type } from '../lib/theme'
 import type { DailyResults } from '../lib/types'
 import { Button, Poster } from './ui'
+import { DailyStoryCard, ShareCardSheet } from './StoryCards'
+import { dailyStory, dailyStoryText } from '../lib/storyCards'
+import { WEB_URL } from '../lib/profileOptions'
 
 const VOTE = {
   love: { icon: 'heart' as const, color: colors.pink, label: 'You loved it' },
@@ -32,6 +35,8 @@ export function DailyResultsCard({ results }: { results: DailyResults }) {
   }, [])
 
   const agreement = results.comparable ? Math.round((results.agreed / results.comparable) * 100) : null
+  const [sharing, setSharing] = useState(false)
+  const story = useMemo(() => dailyStory(results), [results])
 
   return (
     <View style={styles.card}>
@@ -97,8 +102,15 @@ export function DailyResultsCard({ results }: { results: DailyResults }) {
         icon="share-social"
         onPress={() => {
           haptic.tap()
-          Share.share({ message: results.shareText }).catch(() => null)
+          setSharing(true)
         }}
+      />
+      <ShareCardSheet
+        visible={sharing}
+        onClose={() => setSharing(false)}
+        title="Share your daily ten"
+        text={dailyStoryText(story, results.shareText, WEB_URL)}
+        renderCard={(ref) => <DailyStoryCard ref={ref} story={story} />}
       />
       <Text style={styles.next}>New films in {countdown}</Text>
     </View>

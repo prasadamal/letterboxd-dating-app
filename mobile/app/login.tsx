@@ -1,48 +1,71 @@
 import { Ionicons } from '@expo/vector-icons'
 import { useRouter } from 'expo-router'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Button } from '../components/ui'
-import { apiFetch } from '../lib/api'
-import { login, useAuth } from '../lib/auth'
+import { ApiError } from '../lib/api'
+import { googleSignIn, login, useAuth } from '../lib/auth'
+import { getGoogleIdToken, googleEnabled } from '../lib/googleAuth'
 import { haptic } from '../lib/haptics'
 import { colors, fonts, radii, type } from '../lib/theme'
 
+// Testing builds: sign in with Google, or with the email and password of an existing account. Email
+// sign-up, password reset and email verification are off until email sending is set up.
 export default function LoginScreen() {
   const router = useRouter()
   const insets = useSafeAreaInsets()
   const { setSession } = useAuth()
-  const [mode, setMode] = useState<'login' | 'forgot'>('login')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState('')
-  const [notice, setNotice] = useState('')
-  const [busy, setBusy] = useState(false)
+  const [busy, setBusy] = useState<'email' | 'google' | null>(null)
+  // React state lands a frame late: this stops a double tap from signing in twice.
+  const working = useRef(false)
+
+  async function finish(data: Awaited<ReturnType<typeof login>>) {
+    await setSession(data.token, data.user, data.platform, data.refreshToken)
+    haptic.success()
+    router.replace('/(tabs)/home')
+  }
 
   async function submit() {
+    if (working.current) return
+    working.current = true
     setError('')
-    setNotice('')
-    setBusy(true)
+    setBusy('email')
     try {
-      if (mode === 'forgot') {
-        const data = await apiFetch<{ message: string; devResetUrl?: string }>('/auth/forgot-password', {
-          method: 'POST',
-          body: JSON.stringify({ email: email.trim() })
-        })
-        setNotice(data.devResetUrl ? `${data.message}\n${data.devResetUrl}` : data.message)
-        return
-      }
-      const data = await login(email.trim(), password)
-      await setSession(data.token, data.user, data.platform, data.refreshToken)
-      haptic.success()
-      router.replace('/(tabs)/home')
+      await finish(await login(email.trim(), password))
     } catch (err) {
       haptic.warning()
       setError(err instanceof Error ? err.message : 'Something went wrong')
     } finally {
-      setBusy(false)
+      working.current = false
+      setBusy(null)
+    }
+  }
+
+  async function withGoogle() {
+    if (working.current) return
+    working.current = true
+    setError('')
+    setBusy('google')
+    try {
+      const idToken = await getGoogleIdToken()
+      if (!idToken) return
+      await finish(await googleSignIn(idToken))
+    } catch (err) {
+      if (err instanceof ApiError && err.code === 'NEEDS_SIGNUP') {
+        // New to TwoTickets: a few questions first, then Google again to create the account.
+        router.replace({ pathname: '/signup', params: { via: 'google' } })
+        return
+      }
+      haptic.warning()
+      setError(err instanceof Error ? err.message : 'Could not sign in with Google')
+    } finally {
+      working.current = false
+      setBusy(null)
     }
   }
 
@@ -52,10 +75,19 @@ export default function LoginScreen() {
         <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace('/welcome'))} hitSlop={10} accessibilityRole="button" accessibilityLabel="Back">
           <Ionicons name="chevron-back" size={26} color={colors.text} />
         </Pressable>
-        <Text style={[type.h1, { marginTop: 12 }]}>{mode === 'login' ? 'Welcome back 🍿' : 'Reset your password'}</Text>
-        <Text style={type.body}>
-          {mode === 'login' ? "Today's films are waiting." : "We'll email you a link to set a new one."}
-        </Text>
+        <Text style={[type.h1, { marginTop: 12 }]}>Welcome back 🍿</Text>
+        <Text style={type.body}>Today&apos;s films are waiting.</Text>
+
+        {googleEnabled && (
+          <>
+            <Button title="Continue with Google" icon="logo-google" variant="secondary" loading={busy === 'google'} disabled={busy !== null} onPress={withGoogle} style={{ marginTop: 8 }} />
+            <View style={styles.dividerRow}>
+              <View style={styles.divider} />
+              <Text style={type.small}>or with email</Text>
+              <View style={styles.divider} />
+            </View>
+          </>
+        )}
 
         <TextInput
           style={styles.input}
@@ -68,39 +100,27 @@ export default function LoginScreen() {
           keyboardType="email-address"
           textContentType="emailAddress"
         />
-        {mode === 'login' && (
-          <View style={styles.passwordRow}>
-            <TextInput
-              style={[styles.input, styles.passwordInput]}
-              value={password}
-              onChangeText={setPassword}
-              placeholder="Password"
-              placeholderTextColor={colors.faint}
-              secureTextEntry={!showPassword}
-              autoComplete="current-password"
-              textContentType="password"
-              returnKeyType="go"
-              onSubmitEditing={submit}
-            />
-            <Pressable onPress={() => setShowPassword((v) => !v)} hitSlop={8} accessibilityRole="button" accessibilityLabel={showPassword ? 'Hide password' : 'Show password'} style={styles.eye}>
-              <Ionicons name={showPassword ? 'eye-off-outline' : 'eye-outline'} size={20} color={colors.muted} />
-            </Pressable>
-          </View>
-        )}
+        <View style={styles.passwordRow}>
+          <TextInput
+            style={[styles.input, styles.passwordInput]}
+            value={password}
+            onChangeText={setPassword}
+            placeholder="Password"
+            placeholderTextColor={colors.faint}
+            secureTextEntry={!showPassword}
+            autoComplete="current-password"
+            textContentType="password"
+            returnKeyType="go"
+            onSubmitEditing={submit}
+          />
+          <Pressable onPress={() => setShowPassword((v) => !v)} hitSlop={8} accessibilityRole="button" accessibilityLabel={showPassword ? 'Hide password' : 'Show password'} style={styles.eye}>
+            <Ionicons name={showPassword ? 'eye-off-outline' : 'eye-outline'} size={20} color={colors.muted} />
+          </Pressable>
+        </View>
 
-        {!!error && <Text style={styles.error}>{error}</Text>}
-        {!!notice && <Text style={styles.notice}>{notice}</Text>}
+        {!!error && <Text style={styles.error} accessibilityRole="alert">{error}</Text>}
 
-        <Button title={mode === 'login' ? 'Log in' : 'Send reset link'} loading={busy} onPress={submit} style={{ marginTop: 8 }} />
-        <Button
-          title={mode === 'login' ? 'Forgot password?' : 'Back to log in'}
-          variant="ghost"
-          onPress={() => {
-            setMode(mode === 'login' ? 'forgot' : 'login')
-            setError('')
-            setNotice('')
-          }}
-        />
+        <Button title="Log in" loading={busy === 'email'} disabled={busy !== null} onPress={submit} style={{ marginTop: 8 }} />
         <View style={styles.footer}>
           <Text style={type.small}>New here?</Text>
           <Pressable onPress={() => router.replace('/signup')} accessibilityRole="button" hitSlop={8}>
@@ -120,7 +140,8 @@ const styles = StyleSheet.create({
   passwordInput: { flex: 1, borderWidth: 0, backgroundColor: 'transparent' },
   eye: { paddingHorizontal: 14 },
   error: { color: colors.red },
-  notice: { color: colors.green },
+  dividerRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  divider: { flex: 1, height: 1, backgroundColor: colors.border },
   footer: { flexDirection: 'row', justifyContent: 'center', gap: 6, marginTop: 'auto', paddingTop: 24 },
   footerLink: { color: colors.lime, fontSize: 13, fontFamily: fonts.bodyBold }
 })

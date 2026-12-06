@@ -118,7 +118,7 @@ export async function getDailyResults(userId, now = new Date()) {
         .order('movie_id')
     ),
     communityCounts(ids),
-    supabase.from('users').select('streak_current, streak_best, streak_last_day').eq('id', userId).maybeSingle()
+    supabase.from('users').select('streak_current, streak_best, streak_last_day, streak_freeze_day').eq('id', userId).maybeSingle()
   ])
   if (userRow.error) throw userRow.error
 
@@ -145,7 +145,7 @@ export async function getDailyResults(userId, now = new Date()) {
     })
 
   const streak = displayStreak(
-    { current: userRow.data?.streak_current, best: userRow.data?.streak_best, lastDay: userRow.data?.streak_last_day },
+    { current: userRow.data?.streak_current, best: userRow.data?.streak_best, lastDay: userRow.data?.streak_last_day, freezeDay: userRow.data?.streak_freeze_day },
     day
   )
   return { day, ...summarizeDay({ films, number: dailyNumber(now), streak: streak.current }), streak, films }

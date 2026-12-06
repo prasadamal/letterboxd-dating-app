@@ -1,6 +1,7 @@
 import express from 'express'
 import bcrypt from 'bcryptjs'
-import { createUser, ensureUserProfile, findUserByEmail, findUserById, getUserProfile, updateUserProfile } from '../db.js'
+import { randomBytes } from 'node:crypto'
+import { createUser, ensureUserProfile, findUserByEmail, findUserByGoogleSub, findUserById, getUserProfile, updateUserProfile } from '../db.js'
 import { signToken, authMiddleware } from '../middleware/auth.js'
 import { getPlatformStatusForUser } from '../platformService.js'
 import { applyReferralCode } from '../datingService.js'
@@ -9,6 +10,8 @@ import { asyncHandler, AppError } from '../middleware/errors.js'
 import {
   validateBody,
   signupSchema,
+  googleSignInSchema,
+  googleConnectSchema,
   loginSchema,
   forgotPasswordSchema,
   resetPasswordSchema,
@@ -24,6 +27,7 @@ import {
   requestEmailVerification,
   verifyEmail
 } from '../services/authLifecycleService.js'
+import { googleSignInPlan, verifyGoogleIdToken } from '../services/googleAuthService.js'
 import { issueRefreshToken, rotateRefreshToken, revokeRefreshToken } from '../services/authService.js'
 import { syncProfileCompletion } from '../services/profileService.js'
 import { authRateLimiter } from '../middleware/security.js'
@@ -37,71 +41,154 @@ const router = express.Router()
 // Strict limit on endpoints that take credentials or send email; session endpoints use the global limit.
 const credentialLimiter = authRateLimiter()
 
+// A new member: one code path for email sign-up and Google sign-up.
+async function createMemberAccount({ email, passwordHash, profile, extra = {} }, req) {
+  const { name, age, country, city, bio, gender, interestedIn, datingEnabled, referralCode } = profile
+  if ([name, bio, city, country].some(containsBlockedContent)) {
+    throw new AppError('Your profile text breaks our community rules.', 422, 'CONTENT_BLOCKED')
+  }
+  if (await findUserByEmail(email)) {
+    throw new AppError('User already exists', 409, 'USER_EXISTS')
+  }
+  const now = new Date().toISOString()
+  let row
+  try {
+    row = await withFreshFriendCode((friendCode) => createUser({
+      email: email.trim().toLowerCase(),
+      password_hash: passwordHash,
+      display_name: name,
+      age,
+      country,
+      city: city || country,
+      bio: bio?.trim() || '',
+      hobbies: ['Cinema'],
+      gender,
+      interested_in: normalizeInterestedIn(interestedIn, gender),
+      // Older app versions don't send it; they were dating-only, so default to on.
+      dating_enabled: datingEnabled ?? true,
+      terms_accepted_at: now,
+      referral_code: friendCode,
+      last_active_at: now,
+      ...extra
+    }))
+  } catch (error) {
+    // Two sign-ups with the same email (or Google account) at the same moment: the second one loses.
+    if (isUniqueViolation(error)) throw new AppError('User already exists', 409, 'USER_EXISTS')
+    throw error
+  }
+
+  // The code of whoever invited you: credits the referral and makes you film friends straight away,
+  // so a new member sees their match % with the friend who brought them.
+  if (referralCode) {
+    await applyReferralCode(row.id, referralCode).catch(() => null)
+    await addFriendByCode(row.id, referralCode).catch(() => null)
+  }
+
+  await updateUserProfile(row.id, { profile_completion: computeProfileCompletion(row) })
+  await writeAuditLog({
+    actorId: row.id,
+    action: extra.google_sub ? 'auth.signup_google' : 'auth.signup',
+    resourceType: 'user',
+    resourceId: row.id,
+    ip: req.ip,
+    requestId: req.requestId
+  })
+  return row
+}
+
+// Tokens, profile and platform status for a signed-in member (sign-up, log-in and Google all answer this).
+async function sessionFor(row) {
+  const token = signToken({ id: row.id, email: row.email, authVersion: row.auth_version ?? 0 })
+  const { refreshToken, expiresAt } = await issueRefreshToken(row.id, row.auth_version ?? 0)
+  await syncProfileCompletion(row.id)
+  const user = await getUserProfile(row.id)
+  const platform = await getPlatformStatusForUser(row)
+  return { token, refreshToken, refreshExpiresAt: expiresAt, user: ensureUserProfile(user), platform }
+}
+
+const GOOGLE_ERRORS = {
+  ACCOUNT_DELETED: { status: 403, message: 'This account was deleted.' },
+  ACCOUNT_SUSPENDED: { status: 403, message: 'This account has been suspended. Contact support@ariyoo.app.' },
+  GOOGLE_ACCOUNT_MISMATCH: { status: 409, message: 'This email is connected to a different Google account.' }
+}
+
+function assertCanSignIn(user) {
+  if (user.is_active === false) {
+    throw new AppError('This account has been suspended. Contact support@ariyoo.app.', 403, 'ACCOUNT_SUSPENDED')
+  }
+}
+
 router.post(
   '/signup',
   credentialLimiter,
   validateBody(signupSchema),
   asyncHandler(async (req, res) => {
-    const { email, password, name, age, country, city, bio, gender, interestedIn, datingEnabled, referralCode } = req.body
-    if ([name, bio, city, country].some(containsBlockedContent)) {
-      throw new AppError('Your profile text breaks our community rules.', 422, 'CONTENT_BLOCKED')
-    }
-
-    if (await findUserByEmail(email)) {
-      throw new AppError('User already exists', 409, 'USER_EXISTS')
-    }
-
+    const { email, password, ...profile } = req.body
     const passwordHash = await bcrypt.hash(password, 10)
-    const now = new Date().toISOString()
-    let row
-    try {
-      row = await withFreshFriendCode((friendCode) => createUser({
-        email: email.trim().toLowerCase(),
-        password_hash: passwordHash,
-        display_name: name,
-        age,
-        country,
-        city: city || country,
-        bio: bio?.trim() || '',
-        hobbies: ['Cinema'],
-        gender,
-        interested_in: normalizeInterestedIn(interestedIn, gender),
-        // Older app versions don't send it; they were dating-only, so default to on.
-        dating_enabled: datingEnabled ?? true,
-        terms_accepted_at: now,
-        referral_code: friendCode,
-        last_active_at: now
-      }))
-    } catch (error) {
-      // Two sign-ups with the same email at the same moment: the second one loses.
-      if (isUniqueViolation(error)) throw new AppError('User already exists', 409, 'USER_EXISTS')
-      throw error
+    const row = await createMemberAccount({ email, passwordHash, profile }, req)
+    return res.status(201).json(await sessionFor(row))
+  })
+)
+
+// Sign in with Google: an existing Google-connected member signs in; a member whose verified Google email
+// matches their account gets Google connected and signs in; anyone else needs the signup wizard's answers
+// (`profile`) to create an account, else NEEDS_SIGNUP.
+router.post(
+  '/google',
+  credentialLimiter,
+  validateBody(googleSignInSchema),
+  asyncHandler(async (req, res) => {
+    const google = await verifyGoogleIdToken(req.body.idToken)
+    const bySub = await findUserByGoogleSub(google.sub)
+    const byEmail = bySub ? null : await findUserByEmail(google.email)
+    const plan = googleSignInPlan({ bySub, byEmail, sub: google.sub, hasProfile: Boolean(req.body.profile) })
+    if (plan.error) throw new AppError(GOOGLE_ERRORS[plan.error].message, GOOGLE_ERRORS[plan.error].status, plan.error)
+    if (plan.action === 'connect') {
+      await updateUserProfile(plan.user.id, { google_sub: google.sub, email_verified_at: plan.user.email_verified_at || new Date().toISOString() })
+      await writeAuditLog({ actorId: plan.user.id, action: 'auth.google_connected', resourceType: 'user', resourceId: plan.user.id, ip: req.ip, requestId: req.requestId })
     }
-
-    // The code of whoever invited you: credits the referral and makes you film friends straight away,
-    // so a new member sees their match % with the friend who brought them.
-    if (referralCode) {
-      await applyReferralCode(row.id, referralCode).catch(() => null)
-      await addFriendByCode(row.id, referralCode).catch(() => null)
+    if (plan.action === 'signin' || plan.action === 'connect') {
+      await updateUserProfile(plan.user.id, { last_active_at: new Date().toISOString() })
+      return res.json(await sessionFor(plan.user))
     }
+    if (plan.action === 'needs_signup') {
+      // The app runs the signup wizard, then calls again with the answers.
+      return res.status(404).json({ message: 'No TwoTickets account for this Google account yet.', code: 'NEEDS_SIGNUP', email: google.email, name: google.name })
+    }
+    // Nobody can sign in with a password to an account created with Google: the hash is of random bytes.
+    const passwordHash = await bcrypt.hash(randomBytes(32).toString('hex'), 10)
+    const row = await createMemberAccount(
+      { email: google.email, passwordHash, profile: req.body.profile, extra: { google_sub: google.sub, email_verified_at: new Date().toISOString() } },
+      req
+    )
+    // isNew: the app goes on to the photo step; an existing member signed in this way goes straight home.
+    return res.status(201).json({ ...(await sessionFor(row)), isNew: true })
+  })
+)
 
-    await updateUserProfile(row.id, { profile_completion: computeProfileCompletion(row) })
-
-    await writeAuditLog({
-      actorId: row.id,
-      action: 'auth.signup',
-      resourceType: 'user',
-      resourceId: row.id,
-      ip: req.ip,
-      requestId: req.requestId
-    })
-
-    const token = signToken({ id: row.id, email: row.email, authVersion: row.auth_version ?? 0 })
-    const { refreshToken, expiresAt } = await issueRefreshToken(row.id, row.auth_version ?? 0)
-    await syncProfileCompletion(row.id)
-    const user = await getUserProfile(row.id)
-    const platform = await getPlatformStatusForUser(row)
-    return res.status(201).json({ token, refreshToken, refreshExpiresAt: expiresAt, user: ensureUserProfile(user), platform })
+// Connect Google to the signed-in account, so the member can sign in with Google from now on.
+router.post(
+  '/google/connect',
+  credentialLimiter,
+  authMiddleware,
+  validateBody(googleConnectSchema),
+  asyncHandler(async (req, res) => {
+    const google = await verifyGoogleIdToken(req.body.idToken)
+    const owner = await findUserByGoogleSub(google.sub)
+    if (owner && owner.id !== req.user.id) {
+      throw new AppError('That Google account is already connected to another TwoTickets account.', 409, 'GOOGLE_ACCOUNT_IN_USE')
+    }
+    if (!owner) {
+      try {
+        await updateUserProfile(req.user.id, { google_sub: google.sub })
+      } catch (error) {
+        if (isUniqueViolation(error)) throw new AppError('That Google account is already connected to another TwoTickets account.', 409, 'GOOGLE_ACCOUNT_IN_USE')
+        throw error
+      }
+      await writeAuditLog({ actorId: req.user.id, action: 'auth.google_connected', resourceType: 'user', resourceId: req.user.id, ip: req.ip, requestId: req.requestId })
+    }
+    const user = await getUserProfile(req.user.id)
+    return res.json({ user: ensureUserProfile(user), email: google.email })
   })
 )
 
@@ -116,18 +203,10 @@ router.post(
     if (!user || user.deleted_at || !(await bcrypt.compare(password, user.password_hash))) {
       throw new AppError('Invalid email or password', 401, 'INVALID_CREDENTIALS')
     }
-    if (user.is_active === false) {
-      throw new AppError('This account has been suspended. Contact support@ariyoo.app.', 403, 'ACCOUNT_SUSPENDED')
-    }
+    assertCanSignIn(user)
 
     await updateUserProfile(user.id, { last_active_at: new Date().toISOString() })
-
-    const token = signToken({ id: user.id, email: user.email, authVersion: user.auth_version ?? 0 })
-    const { refreshToken, expiresAt } = await issueRefreshToken(user.id, user.auth_version ?? 0)
-    await syncProfileCompletion(user.id)
-    const profile = await getUserProfile(user.id)
-    const platform = await getPlatformStatusForUser(user)
-    return res.json({ token, refreshToken, refreshExpiresAt: expiresAt, user: ensureUserProfile(profile), platform })
+    return res.json(await sessionFor(user))
   })
 )
 

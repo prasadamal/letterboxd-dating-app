@@ -43,4 +43,5 @@ test('a finished day with no crowd yet still shares a grid', () => {
 test('reminders mention a streak worth protecting', () => {
   assert.match(reminderCopy(5).title, /5-day streak/)
   assert.doesNotMatch(reminderCopy(1).title, /streak/)
+  assert.match(reminderCopy(5, { frozen: true }).title, /streak freeze is holding your 5-day streak/)
 })

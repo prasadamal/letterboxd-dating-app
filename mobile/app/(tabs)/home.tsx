@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons'
 import { useFocusEffect, useRouter } from 'expo-router'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Share, StyleSheet, Text, View } from 'react-native'
+import { ActivityIndicator, Alert, Pressable, RefreshControl, ScrollView, Share, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { DailyResultsCard } from '../../components/DailyResultsCard'
 import { FilmSwipeDeck } from '../../components/FilmSwipeDeck'
@@ -13,6 +13,7 @@ import { haptic } from '../../lib/haptics'
 import { usePlatform } from '../../lib/platform'
 import { WEB_URL } from '../../lib/profileOptions'
 import { isSaved, refreshWatchlist } from '../../lib/watchlist'
+import { freezeNote, streakExplainer } from '../../lib/streakFreeze'
 import { colors, fonts, radii, type } from '../../lib/theme'
 import type { DailyResults, Friend, Movie, Reaction, Streak } from '../../lib/types'
 
@@ -117,11 +118,25 @@ export default function TodayScreen() {
   const datingOn = user?.dating_enabled !== false
   const country = platform?.country
 
+  const shownStreak = streak ?? user?.streak ?? null
   const streakPill = (
-    <View style={[styles.streakPill, !currentStreak && { opacity: 0.6 }]} accessibilityLabel={`${currentStreak} day streak`}>
-      <Text style={styles.streakText}>🔥 {currentStreak}</Text>
-    </View>
+    <Pressable
+      onPress={() => {
+        const { title, message } = streakExplainer(shownStreak)
+        Alert.alert(title, message)
+      }}
+      style={[styles.streakPill, !currentStreak && { opacity: 0.6 }]}
+      hitSlop={6}
+      accessibilityRole="button"
+      accessibilityLabel={`${currentStreak} day streak. How streaks work`}
+    >
+      <Text style={styles.streakText}>
+        🔥 {currentStreak}
+        {shownStreak?.freeze?.ready ? ' 🧊' : ''}
+      </Text>
+    </Pressable>
   )
+  const freezeLine = freezeNote(shownStreak)
 
   // Film diary from the top of Today: open it, or log a film straight away.
   const diaryShortcut = (
@@ -162,6 +177,7 @@ export default function TodayScreen() {
           {diaryShortcut}
           {streakPill}
         </View>
+        {freezeLine ? <Text style={[styles.freezeLine, { marginHorizontal: 20 }]}>{freezeLine}</Text> : null}
         <FilmSwipeDeck movies={movies} total={Math.max(deckTotal, 1)} onRate={rate} undoTitle={lastRated?.title ?? null} onUndo={undoLast} />
         <Pressable onPress={() => setLater(true)} style={styles.laterBtn} accessibilityRole="button" hitSlop={8}>
           <Text style={styles.laterText}>Finish later</Text>
@@ -194,6 +210,8 @@ export default function TodayScreen() {
         {diaryShortcut}
         {streakPill}
       </View>
+
+      {freezeLine ? <Text style={styles.freezeLine}>{freezeLine}</Text> : null}
 
       {lastRated && remaining === 0 && (
         <Pressable onPress={undoLast} style={styles.undoRow} accessibilityRole="button" accessibilityLabel={`Undo your answer for ${lastRated.title}`}>
@@ -313,6 +331,7 @@ const styles = StyleSheet.create({
   diaryText: { fontFamily: fonts.semi, color: colors.text, fontSize: 13 },
   logBtn: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.lime },
   streakPill: { backgroundColor: 'rgba(255,138,61,0.16)', borderRadius: radii.pill, paddingHorizontal: 14, paddingVertical: 8, marginBottom: 4 },
+  freezeLine: { color: colors.cyan, fontSize: 14, lineHeight: 20 },
   streakText: { fontFamily: fonts.bold, color: colors.orange, fontSize: 16 },
   laterBtn: { alignSelf: 'center', marginTop: 10, padding: 6 },
   undoRow: { flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start', paddingHorizontal: 14, paddingVertical: 9, borderRadius: radii.pill, borderWidth: 1, borderColor: colors.borderStrong, backgroundColor: colors.card },

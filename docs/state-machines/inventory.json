@@ -19,18 +19,18 @@
     },
     {
       "id": "R03",
-      "flow": "Login / forgot-password",
-      "sources": "`mobile/app/login.tsx`, `src/pages/AuthPage.jsx`, `server/routes/auth.js`",
-      "transitions": "login ↔ forgot; editing → submitting → success / error",
-      "decision": "Keep mode separate from request state; disable repeated submissions synchronously when refactoring.",
+      "flow": "Login (email or Google)",
+      "sources": "`mobile/app/login.tsx`, `mobile/lib/googleAuth.ts`, `src/pages/AuthPage.jsx`, `server/routes/auth.js` (`/auth/login`, `/auth/google`), `server/services/googleAuthService.js`",
+      "transitions": "idle → signing in (email or Google) → home / error; Google: chooser → cancelled (idle) / token → signed in / NEEDS_SIGNUP → signup wizard",
+      "decision": "**Changed:** testing builds offer no forgot-password in the app (the server routes stay for web and older apps). One ref blocks a second sign-in while one runs (email and Google share it). Google ID tokens are checked on the server (Google keys, our client IDs, issuer, expiry, verified email); `googleSignInPlan` decides sign in / connect by verified email / create / needs signup. Covered by `server/tests/googleAuth.test.js`.",
       "inventory": "README.md"
     },
     {
       "id": "R04",
       "flow": "Signup wizard",
       "sources": "`mobile/app/signup.tsx`",
-      "transitions": "name → age → country → purpose → optional identity → account → photo → home",
-      "decision": "Account creation is an irreversible boundary within the wizard; back navigation must not create a second account. Keep current ordering; follow-up guards around post-create back/retry.",
+      "transitions": "name → age → country → purpose → optional identity → account (Google) → photo → home; account with an existing Google account → home",
+      "decision": "Account creation is an irreversible boundary within the wizard; back navigation must not create a second account. **Changed:** the account step creates the account with Google (`/auth/google` with the answers), not email + password; a ref blocks a double tap; answers stay on screen after a failure; `isNew` tells a created account (→ photo) from an existing one (→ home). Builds without a Google client ID say sign-up isn’t open and offer log in.",
       "inventory": "README.md"
     },
     {
@@ -107,10 +107,10 @@
     },
     {
       "id": "R14",
-      "flow": "Streak / reminder",
-      "sources": "`server/lib/streaks.js`, `server/jobs/dailyReminderJob.js`, `mobile/components/DailyResultsCard.tsx`",
-      "transitions": "not-played → played-today → consecutive / lapsed; countdown → next drop",
-      "decision": "Preserve UTC day rules and idempotent same-day play. Keep.",
+      "flow": "Streak / freeze / reminder",
+      "sources": "`server/lib/streaks.js`, `server/services/growthService.js:recordDailyActivity`, `server/jobs/dailyReminderJob.js`, `mobile/lib/streakFreeze.ts`, `mobile/app/(tabs)/home.tsx`",
+      "transitions": "not-played → played-today → consecutive; one missed day → frozen (pending) → played: saved (freeze used) / not played: lapsed; freeze used → ready again 7 days after the covered day",
+      "decision": "Preserve UTC day rules and idempotent same-day play. **Changed:** one missed day a week is forgiven, stored as `users.streak_freeze_day`; display keeps a coverable streak alive until the day ends; the reminder says when the freeze is holding it. Covered by `server/tests/streaks.test.js`, `daily.test.js`, `mobile/tests/shareAndStreak.test.cjs`.",
       "inventory": "README.md"
     },
     {
@@ -268,9 +268,33 @@
     {
       "id": "R34",
       "flow": "Explore pages",
-      "sources": "`mobile/components/FilmExplorer.tsx`, `mobile/app/(tabs)/taste.tsx`, `server/services/filmService.js:chartPage`",
+      "sources": "`mobile/components/FilmExplorer.tsx`, `mobile/app/(tabs)/taste.tsx`, `server/services/filmService.js:chartPage`, `askOrder`",
       "transitions": "loading → page shown → near bottom → loading more → appended / end / error (list kept); typing a search replaces the list",
-      "decision": "`?fresh=1` leaves out films already answered or logged; `offset` counts chart places, so rating while browsing doesn't shift pages. A request counter drops stale pages and a ref blocks two loads at once. Also used by the diary picker.",
+      "decision": "`?fresh=1` leaves out films already answered or logged; `offset` counts chart places, so rating while browsing doesn't shift pages. A request counter drops stale pages and a ref blocks two loads at once. Also used by the diary picker. **Changed:** fresh pages follow `askOrder` (films fans have seen that split opinion first), cached with the chart so pages keep their order while scrolling (`server/tests/askOrder.test.js`).",
+      "inventory": "README.md"
+    },
+    {
+      "id": "R35",
+      "flow": "Connect Google",
+      "sources": "`mobile/app/settings.tsx`, `server/routes/auth.js` (`POST /auth/google/connect`)",
+      "transitions": "not connected → choosing → connected / cancelled / error (already used by another account)",
+      "decision": "A ref blocks a second chooser; the server refuses a Google account connected elsewhere (unique `users.google_sub`, also caught on a race). Account deletion clears `google_sub`. Risk: Google sign-in connects an existing account by matching verified email even when that account never verified its email; acceptable while email sign-up is off in the app, revisit before re-enabling it.",
+      "inventory": "README.md"
+    },
+    {
+      "id": "R36",
+      "flow": "Share cards",
+      "sources": "`mobile/components/StoryCards.tsx`, `mobile/lib/storyCards.ts`, `mobile/lib/shareImage.ts`, `mobile/components/DailyResultsCard.tsx`, `mobile/components/MatchOverlay.tsx`",
+      "transitions": "closed → preview → sharing (picture) → shared / fell back to text → preview",
+      "decision": "A ref blocks two share sheets; capture or file-sharing failure falls back to text. The match card carries no names or photos. Covered by `mobile/tests/shareAndStreak.test.cjs`; the picture capture needs a device check.",
+      "inventory": "README.md"
+    },
+    {
+      "id": "R37",
+      "flow": "Hot takes / why you match",
+      "sources": "`server/lib/hotTakes.js`, `server/services/personalityService.js`, `server/services/filmService.js:getTasteStats`, `server/lib/tasteMatch.js:standoutReason`, `mobile/components/HotTakesCard.tsx`, `mobile/components/TasteProfileCard.tsx`",
+      "transitions": "derived on read (no stored state)",
+      "decision": "Others see only the hot-take badge, never which films; percentages only from 10+ real answers. Covered by `server/tests/hotTakes.test.js`, `tasteMatch.test.js`.",
       "inventory": "README.md"
     }
   ]

@@ -46,7 +46,10 @@ const envSchema = z.object({
   // Search falls back to Wikidata (CC0) for films not stored yet; "off" keeps search to stored films only.
   WIKIDATA_LOOKUP: optional(z.enum(['on', 'off'])).default('on'),
   // Wikimedia asks automated clients to identify themselves; put a contact URL or address here if you like.
-  WIKIDATA_USER_AGENT: optional(z.string().min(10).max(200))
+  WIKIDATA_USER_AGENT: optional(z.string().min(10).max(200)),
+  // Google sign-in: the OAuth client IDs whose ID tokens are accepted (comma-separated). The app's
+  // EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID must be one of them. Unset: Google sign-in answers "not set up".
+  GOOGLE_CLIENT_IDS: optional(z.string().min(10).max(2000))
 })
 
 function looksLikePlaceholder(secret) {

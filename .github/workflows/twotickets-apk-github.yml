@@ -27,6 +27,9 @@ jobs:
       EXPO_PUBLIC_API_URL: https://reelmates-api-kshi.onrender.com/api/v1
       EXPO_PUBLIC_WEB_URL: https://reelmates-api-kshi.onrender.com
       EXPO_PUBLIC_EAS_PROJECT_ID: a3bbbbc6-34c1-4388-b870-ef4c49eaad72
+      # Google sign-in: the OAuth "Web" client ID, kept as a repository variable (Settings → Secrets and
+      # variables → Actions → Variables → GOOGLE_WEB_CLIENT_ID). Empty: the app hides the Google buttons.
+      EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: ${{ vars.GOOGLE_WEB_CLIENT_ID }}
       # Stops the build if any of the values above is missing or not a public https address.
       TWOTICKETS_RELEASE_CHECK: '1'
       CI: '1'

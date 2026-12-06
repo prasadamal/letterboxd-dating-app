@@ -1,0 +1,85 @@
+// Google sign-in: the app signs in with Google on the phone and sends the ID token here. We check it is a
+// genuine Google token for one of our OAuth clients (signature against Google's published keys, issuer,
+// audience, expiry, verified email), then sign the member in, connect Google to their account, or create
+// the account from the signup wizard's answers. Google never gives us a password; members created this
+// way get an unusable random password hash, so email + password sign-in stays off for them.
+import jwt from 'jsonwebtoken'
+import { AppError } from '../middleware/errors.js'
+import { env } from '../config/env.js'
+
+const CERTS_URL = 'https://www.googleapis.com/oauth2/v1/certs'
+const ISSUERS = ['accounts.google.com', 'https://accounts.google.com']
+let certCache = { keys: null, expires: 0 }
+
+export function googleClientIds(value = env.GOOGLE_CLIENT_IDS) {
+  return String(value || '')
+    .split(',')
+    .map((id) => id.trim())
+    .filter(Boolean)
+}
+
+export const googleConfigured = () => googleClientIds().length > 0
+
+/** Google's signing certificates by key id (PEM), cached as long as Google says. */
+async function googleCerts(fetchImpl = fetch) {
+  if (certCache.keys && certCache.expires > Date.now()) return certCache.keys
+  const res = await fetchImpl(CERTS_URL, { signal: AbortSignal.timeout(8000) })
+  if (!res.ok) throw new AppError('Could not reach Google. Try again.', 503, 'GOOGLE_UNAVAILABLE')
+  const keys = await res.json()
+  const maxAge = Number(/max-age=(\d+)/.exec(res.headers.get('cache-control') || '')?.[1]) || 3600
+  certCache = { keys, expires: Date.now() + Math.min(maxAge, 6 * 3600) * 1000 }
+  return keys
+}
+
+export function resetGoogleCertCache() {
+  certCache = { keys: null, expires: 0 }
+}
+
+/**
+ * Checks a Google ID token and returns { sub, email, name, picture }. Throws 401 on anything doubtful.
+ * `certs` and `clientIds` can be passed in for tests.
+ */
+export async function verifyGoogleIdToken(idToken, { certs, clientIds = googleClientIds(), now } = {}) {
+  if (!clientIds.length) throw new AppError('Google sign-in isn’t set up yet.', 503, 'GOOGLE_NOT_CONFIGURED')
+  const invalid = () => new AppError('Google sign-in failed. Try again.', 401, 'GOOGLE_TOKEN_INVALID')
+  const decoded = jwt.decode(idToken, { complete: true })
+  if (!decoded?.header?.kid) throw invalid()
+  const keys = certs || (await googleCerts())
+  const pem = keys[decoded.header.kid]
+  if (!pem) throw invalid()
+  let claims
+  try {
+    claims = jwt.verify(idToken, pem, {
+      algorithms: ['RS256'],
+      audience: clientIds,
+      issuer: ISSUERS,
+      ...(now ? { clockTimestamp: Math.floor(now / 1000) } : {})
+    })
+  } catch {
+    throw invalid()
+  }
+  // Only addresses Google has verified can sign in to (or be connected to) an account with that email.
+  if (!claims.sub || !claims.email || (claims.email_verified !== true && claims.email_verified !== 'true')) throw invalid()
+  return {
+    sub: String(claims.sub),
+    email: String(claims.email).trim().toLowerCase(),
+    name: typeof claims.name === 'string' ? claims.name.slice(0, 80) : null,
+    picture: typeof claims.picture === 'string' ? claims.picture : null
+  }
+}
+
+/**
+ * What a Google sign-in does, from who already has this Google account (`bySub`) and this verified email
+ * (`byEmail`):  signin | connect (then sign in) | create | needs_signup, or an error code.
+ */
+export function googleSignInPlan({ bySub, byEmail, sub, hasProfile }) {
+  const account = bySub || byEmail
+  if (account?.deleted_at) return { error: 'ACCOUNT_DELETED' }
+  if (account?.is_active === false) return { error: 'ACCOUNT_SUSPENDED' }
+  if (bySub) return { action: 'signin', user: bySub }
+  if (byEmail) {
+    if (byEmail.google_sub && byEmail.google_sub !== sub) return { error: 'GOOGLE_ACCOUNT_MISMATCH' }
+    return { action: 'connect', user: byEmail }
+  }
+  return { action: hasProfile ? 'create' : 'needs_signup' }
+}

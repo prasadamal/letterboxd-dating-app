@@ -115,6 +115,8 @@ export async function deleteUserAccount(userId) {
       deleted_at: now,
       email: `deleted+${userId}@twotickets.invalid`,
       password_hash: 'deleted',
+      // Frees the Google account too, so the person can join again with it.
+      google_sub: null,
       display_name: 'Deleted user',
       bio: '',
       hobbies: [],

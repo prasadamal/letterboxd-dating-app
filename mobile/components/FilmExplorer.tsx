@@ -118,7 +118,7 @@ export function FilmExplorer({ moreSignal = 0 }: { moreSignal?: number }) {
       </View>
       <View style={{ gap: 2 }}>
         <Text style={type.h2}>{heading}</Text>
-        {!searching && <Text style={type.small}>Ones you haven&apos;t rated yet, most loved first. Every rating sharpens your matches.</Text>}
+        {!searching && <Text style={type.small}>Films that split opinion first, so every answer tells your matches the most about you.</Text>}
       </View>
       {!!error && <Text style={styles.error}>{error}</Text>}
       {loading && !films.length ? <ActivityIndicator color={colors.lime} style={{ marginTop: 24 }} /> : null}

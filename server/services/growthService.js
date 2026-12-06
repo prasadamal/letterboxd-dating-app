@@ -18,19 +18,21 @@ import { sharedWatchlistIds } from './watchlistService.js'
 export async function recordDailyActivity(userId, today = utcDay()) {
   const { data: row, error } = await supabase
     .from('users')
-    .select('streak_current, streak_best, streak_last_day')
+    .select('streak_current, streak_best, streak_last_day, streak_freeze_day')
     .eq('id', userId)
     .maybeSingle()
   if (error) throw error
-  const next = nextStreak({ current: row?.streak_current, best: row?.streak_best, lastDay: row?.streak_last_day }, today)
-  if (!next) return displayStreak({ current: row.streak_current, best: row.streak_best, lastDay: row.streak_last_day }, today)
+  const state = { current: row?.streak_current, best: row?.streak_best, lastDay: row?.streak_last_day, freezeDay: row?.streak_freeze_day }
+  const next = nextStreak(state, today)
+  if (!next) return displayStreak(state, today)
 
   const { error: writeError } = await supabase
     .from('users')
-    .update({ streak_current: next.current, streak_best: next.best, streak_last_day: next.lastDay })
+    .update({ streak_current: next.current, streak_best: next.best, streak_last_day: next.lastDay, streak_freeze_day: next.freezeDay })
     .eq('id', userId)
   if (writeError) logger.warn('streak write skipped', { message: writeError.message })
-  return { current: next.current, best: next.best, playedToday: true }
+  // `saved`: the missed day the weekly freeze just covered, so the app can say so.
+  return { ...displayStreak({ current: next.current, best: next.best, lastDay: next.lastDay, freezeDay: next.freezeDay }, today), saved: next.saved }
 }
 
 export async function setTasteCardPublic(userId, isPublic) {

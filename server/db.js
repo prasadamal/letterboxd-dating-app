@@ -157,13 +157,14 @@ export function mapUserRow(row, taste = { loved: [], hated: [] }) {
     photo_url: row.photo_url || null,
     referral_code: row.referral_code || null,
     email_verified: Boolean(row.email_verified_at),
+    google_connected: Boolean(row.google_sub),
     profile_completion: row.profile_completion ?? 0,
     matchmaking_enabled: Boolean(row.matchmaking_enabled),
     discovery_prefs: row.discovery_prefs || {},
     interested_in: normalizeInterestedIn(row.interested_in, row.gender),
     dating_enabled: row.dating_enabled !== false,
     prompts: publicPrompts(row.prompts),
-    streak: displayStreak({ current: row.streak_current, best: row.streak_best, lastDay: row.streak_last_day }),
+    streak: displayStreak({ current: row.streak_current, best: row.streak_best, lastDay: row.streak_last_day, freezeDay: row.streak_freeze_day }),
     plus: plusSummary(row),
     taste_card_public: Boolean(row.taste_card_public),
     verification_status: row.verification_status || 'unverified',
@@ -228,6 +229,12 @@ export async function getUserProfile(userId) {
     : null
   const picks = (await getFilmPicksForUsers([userId])).get(userId)
   return { ...mapUserRow(user, { loved: taste.love, hated: taste.hate }), favorite, topFilms: picks?.loved || [], hatedFilms: picks?.hated || [] }
+}
+
+export async function findUserByGoogleSub(sub) {
+  const { data, error } = await supabase.from('users').select('*').eq('google_sub', String(sub)).maybeSingle()
+  if (error) throw error
+  return data
 }
 
 export async function createUser(payload) {
