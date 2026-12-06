@@ -42,7 +42,7 @@ export function shareText(name, number, url) {
 }
 
 async function films(ids) {
-  const { data, error } = await supabase.from('movies').select('id, title, year, genres, origin_language').in('id', ids)
+  const { data, error } = await supabase.from('movies').select('id, title, year, genres, origin_language, imdb_id').in('id', ids)
   if (error) throw error
   const byId = new Map((data || []).map((f) => [f.id, { ...f, genres: canonicalGenres(f.genres), poster_url: posterUrl(f) }]))
   return ids.map((id) => byId.get(id)).filter(Boolean)

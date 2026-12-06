@@ -1098,6 +1098,19 @@
       ]
     },
     {
+      "path": "server/lib/films/omdbPosters.js",
+      "evidence": [
+        {
+          "line": 66,
+          "text": "if (res.status === 404 || (res.ok && !type.startsWith('image/'))) return null"
+        },
+        {
+          "line": 67,
+          "text": "if (!res.ok) throw Object.assign(new Error(`OMDb poster request failed (${res.status})`), { status: res.status })"
+        }
+      ]
+    },
+    {
       "path": "server/lib/films/wikidataSearch.js",
       "evidence": [
         {
@@ -1256,6 +1269,15 @@
         {
           "line": 30,
           "text": "const status = await getPlatformStatusForUser(await findUserById(req.user.id), { includeMatches: true })"
+        }
+      ]
+    },
+    {
+      "path": "server/routes/posters.js",
+      "evidence": [
+        {
+          "line": 35,
+          "text": "logger.warn('OMDb poster unavailable', { imdbId, status: error.status, error: error.message })"
         }
       ]
     },

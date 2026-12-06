@@ -293,6 +293,7 @@ function SettingsForm() {
       <Button title="Delete account" variant="danger" onPress={deleteAccount} />
       <FromAriyoo style={{ marginTop: 12 }} />
       <Text style={styles.version}>TwoTickets {Constants.expoConfig?.version}</Text>
+      <Text style={styles.credits}>Film data from Wikidata. Posters from the OMDb API and Wikimedia Commons; poster artwork belongs to its rights holders.</Text>
       <FeedbackSheet visible={feedbackOpen} onClose={() => setFeedbackOpen(false)} />
     </ScrollView>
   )
@@ -313,5 +314,6 @@ const styles = StyleSheet.create({
   group: { padding: 6, gap: 0 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 10, paddingVertical: 12 },
   rowTitle: { fontFamily: fonts.semi, color: colors.text, fontSize: 15 },
-  version: { color: colors.faint, fontSize: 12, textAlign: 'center', marginTop: 8 }
+  version: { color: colors.faint, fontSize: 12, textAlign: 'center', marginTop: 8 },
+  credits: { color: colors.faint, fontSize: 11, lineHeight: 16, textAlign: 'center', marginTop: 6, paddingHorizontal: 12 }
 })

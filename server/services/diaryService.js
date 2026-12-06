@@ -8,7 +8,7 @@ import { posterUrl } from '../lib/films/filmFeatures.js'
 export const DIARY_LIMIT = 5000
 export const NOTE_LIMIT = 1000
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-const SELECT = 'id, movie_id, watched_on, stars, note, rewatch, created_at, movies(id, title, year, genres, origin_language)'
+const SELECT = 'id, movie_id, watched_on, stars, note, rewatch, created_at, movies(id, title, year, genres, origin_language, imdb_id)'
 
 const invalid = (message) => new AppError(message, 400, 'VALIDATION_ERROR')
 

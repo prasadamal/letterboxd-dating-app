@@ -2,6 +2,7 @@
 // director and family (franchise or studio), and whether it is art-house or a blockbuster.
 import fs from 'node:fs'
 import { filmFacts } from '../../data/filmFacts.js'
+import { isImdbId, omdbPosterUrl } from './omdbPosters.js'
 
 // Director, cast, runtime, countries and IMDb id imported from Wikidata (CC0); see scripts/importWikidata.js.
 const wikidata = (() => {
@@ -26,9 +27,15 @@ export function wikidataFacts(film) {
   return wikidata[`${film?.title}|${film?.year}`] || null
 }
 
-/** A real poster image for this film, or null (the apps then draw the typographic poster). */
+/**
+ * A real poster image for this film, or null (the apps then draw the typographic poster): a public-domain
+ * poster from Wikimedia Commons first, then the OMDb poster (when configured) by the film's IMDb id.
+ */
 export function posterUrl(film) {
-  return posters[`${film?.title}|${film?.year}`]?.image || null
+  const free = posters[`${film?.title}|${film?.year}`]?.image
+  if (free) return free
+  const imdbId = isImdbId(film?.imdb_id) ? film.imdb_id : wikidata[`${film?.title}|${film?.year}`]?.imdb
+  return omdbPosterUrl(imdbId)
 }
 
 /** Public details for a film card: director(s), up to three cast members, runtime in minutes. */

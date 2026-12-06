@@ -107,7 +107,7 @@ export async function getDailyResults(userId, now = new Date()) {
   const ids = batch?.movie_ids || []
 
   const [movies, mine, counts, userRow] = await Promise.all([
-    selectAllIn(ids, (part) => supabase.from('movies').select('id, title, year, genres, origin_language').in('id', part).order('id')),
+    selectAllIn(ids, (part) => supabase.from('movies').select('id, title, year, genres, origin_language, imdb_id').in('id', part).order('id')),
     selectAllIn(ids, (part) =>
       supabase
         .from('user_ratings')

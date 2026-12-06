@@ -2,6 +2,11 @@
 
 ## Unreleased — TwoTickets rebrand (1 Dec 2026)
 
+- **Real film posters from OMDb.** Films with an IMDb id (852 of the 853 catalogue films, plus films added through
+  search) now show their poster from the OMDb Poster API. The API key stays on the server: apps load posters from our
+  signed `/api/v1/posters/<imdb id>.jpg` URLs, the server keeps a small in-memory copy and phones cache each poster for
+  a month. Public-domain Wikimedia posters still come first, and any film without a poster (or with `OMDB_POSTERS=off`,
+  the kill switch) keeps its typographic poster. Settings credits OMDb, Wikimedia Commons and Wikidata.
 - **A playful welcome and logo.** The logo is now two ticket buddies (one winks) leaning in under a little heart,
   on the app icon, Android adaptive and notification icons, splash and favicon. The welcome screen trades the
   tilted poster wall for bobbing poster stickers with emoji reactions, a bouncing logo, rounded Fredoka type for

@@ -16,7 +16,7 @@ export function parseMovieId(value) {
 export async function listWatchlist(userId) {
   const { data, error } = await supabase
     .from('watchlist')
-    .select('created_at, movies(id, title, year, genres, origin_language)')
+    .select('created_at, movies(id, title, year, genres, origin_language, imdb_id)')
     .eq('user_id', userId)
     .order('created_at', { ascending: false })
     .limit(WATCHLIST_LIMIT)

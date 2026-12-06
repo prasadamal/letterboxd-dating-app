@@ -49,7 +49,11 @@ const envSchema = z.object({
   WIKIDATA_USER_AGENT: optional(z.string().min(10).max(200)),
   // Google sign-in: the OAuth client IDs whose ID tokens are accepted (comma-separated). The app's
   // EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID must be one of them. Unset: Google sign-in answers "not set up".
-  GOOGLE_CLIENT_IDS: optional(z.string().min(10).max(2000))
+  GOOGLE_CLIENT_IDS: optional(z.string().min(10).max(2000)),
+  // OMDb Poster API key (patron key from omdbapi.com). Unset: films show public-domain or typographic posters.
+  OMDB_API_KEY: optional(z.string().min(6).max(100)),
+  // Kill switch: "off" stops serving OMDb posters at once (the apps fall back to typographic posters).
+  OMDB_POSTERS: optional(z.enum(['on', 'off'])).default('on')
 })
 
 function looksLikePlaceholder(secret) {
