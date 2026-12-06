@@ -2,6 +2,17 @@
 
 ## Unreleased — TwoTickets rebrand (1 Dec 2026)
 
+- **Real film posters from OMDb.** Films with an IMDb id (852 of the 853 catalogue films, plus films added through
+  search) now show their poster, found through the OMDb API (a free key works). Each film is looked up once and its
+  poster link kept in `film_posters`, so the free 1,000 lookups a day go a long way. The key stays on the server: apps
+  load posters from our signed `/api/v1/posters/<imdb id>.jpg` URLs, the server keeps a small in-memory copy and
+  phones cache each poster for a month. Public-domain Wikimedia posters still come first, and any film without a
+  poster (or with `OMDB_POSTERS=off`, the kill switch) keeps its typographic poster. Settings credits the sources.
+- **A playful welcome and logo.** The logo is now two ticket buddies (one winks) leaning in under a little heart,
+  on the app icon, Android adaptive and notification icons, splash and favicon. The welcome screen trades the
+  tilted poster wall for bobbing poster stickers with emoji reactions, a bouncing logo, rounded Fredoka type for
+  the wordmark and headline ("Swipe films. Find your people."), loved-it / nah swipe chips and a chunky
+  press-down button. Stickers fill whatever height the text leaves, and all motion stops when Reduce Motion is on.
 - **Explore asks the films that tell people apart.** Films most fans have seen and that split opinion come first
   (each answer then says the most about your taste and your matches); films everyone loves or almost nobody has
   seen come later. Before anyone votes, the catalogue's priors decide. The diary picker uses the same order.

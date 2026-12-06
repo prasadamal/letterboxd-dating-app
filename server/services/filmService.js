@@ -14,7 +14,7 @@ import { env } from '../config/env.js'
 import { DEFAULT_USER_AGENT, fetchWikidataFilms, foldName } from '../lib/films/wikidataSearch.js'
 import { createFilmLookup } from './filmLookupService.js'
 
-const FILM_COLUMNS = 'id, title, year, genres, origin_language, tags, popularity'
+const FILM_COLUMNS = 'id, title, year, genres, origin_language, tags, popularity, imdb_id'
 const CHART_TTL_MS = 5 * 60_000
 let chartCache = null
 let orderCache = { source: null, lists: new Map() }

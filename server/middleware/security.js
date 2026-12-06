@@ -5,6 +5,8 @@ import { env } from '../config/env.js'
 
 // Health checks (Render's probe, the keep-alive job, uptime monitors) are never rate limited.
 const HEALTH_PATH = /^\/(v1\/)?health(\/|$)/
+// Posters have their own limiter (routes/posters.js): images load without a sign-in header, many per screen.
+const POSTER_PATH = /^\/(v1\/)?posters\//
 
 /**
  * Who a request counts against. Signed-in requests count against the account, not the network:
@@ -41,7 +43,7 @@ export function applySecurityMiddleware(app) {
     windowMs: env.RATE_LIMIT_WINDOW_MS,
     limit: (req) => (rateLimitKey(req).startsWith('user:') ? env.RATE_LIMIT_USER_MAX : env.RATE_LIMIT_MAX),
     keyGenerator: rateLimitKey,
-    skip: (req) => HEALTH_PATH.test(req.path),
+    skip: (req) => HEALTH_PATH.test(req.path) || POSTER_PATH.test(req.path),
     standardHeaders: true,
     legacyHeaders: false,
     message: { message: 'Too many requests', code: 'RATE_LIMITED' }

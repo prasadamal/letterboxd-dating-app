@@ -30,6 +30,9 @@ import challengesRoutes from './routes/challenges.js'
 import { getPublicChallenge } from './services/challengeService.js'
 import { challengePreviewHtml } from './lib/linkPreview.js'
 import billingRoutes from './routes/billing.js'
+import postersRoutes from './routes/posters.js'
+import { configureOmdbPosters } from './lib/films/omdbPosters.js'
+import { posterStore } from './services/posterStore.js'
 import { openApiDocument } from './openapi/spec.js'
 import swaggerUi from 'swagger-ui-express'
 
@@ -90,6 +93,16 @@ export function createApp() {
   app.get('/api/openapi.json', (req, res) => res.json(openApiDocument))
   app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(openApiDocument, { customSiteTitle: 'TwoTickets API' }))
 
+  // OMDb posters are served from this API's own address (the key stays here); see lib/films/omdbPosters.js.
+  configureOmdbPosters({
+    apiKey: env.OMDB_API_KEY,
+    baseUrl: process.env.RENDER_EXTERNAL_URL || env.APP_PUBLIC_URL || `http://localhost:${env.PORT || 4000}`,
+    secret: env.JWT_SECRET,
+    enabled: env.OMDB_POSTERS !== 'off',
+    store: posterStore,
+    logger
+  })
+
   const mount = (prefix) => {
     app.use(`${prefix}/auth`, authRoutes)
     app.use(`${prefix}/movies`, moviesRoutes)
@@ -107,6 +120,7 @@ export function createApp() {
     app.use(`${prefix}/public`, publicRoutes)
     app.use(`${prefix}/challenges`, challengesRoutes)
     app.use(`${prefix}/billing`, billingRoutes)
+    app.use(`${prefix}/posters`, postersRoutes)
   }
 
   mount('/api/v1')

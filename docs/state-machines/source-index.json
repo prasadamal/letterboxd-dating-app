@@ -542,6 +542,31 @@
       ]
     },
     {
+      "path": "mobile/app/welcome.tsx",
+      "evidence": [
+        {
+          "line": 2,
+          "text": "import { useEffect, useState } from 'react'"
+        },
+        {
+          "line": 24,
+          "text": "const [reduce, setReduce] = useState(false)"
+        },
+        {
+          "line": 39,
+          "text": "const [t] = useState(() => new Animated.Value(0))"
+        },
+        {
+          "line": 52,
+          "text": "const timer = setTimeout(() => loop.start(), delay)"
+        },
+        {
+          "line": 119,
+          "text": "const [area, setArea] = useState(0)"
+        }
+      ]
+    },
+    {
       "path": "mobile/components/ChallengeFriend.tsx",
       "evidence": [
         {
@@ -1073,6 +1098,15 @@
       ]
     },
     {
+      "path": "server/lib/films/omdbPosters.js",
+      "evidence": [
+        {
+          "line": 99,
+          "text": "if (res.status === 404 || res.status === 410) return null"
+        }
+      ]
+    },
+    {
       "path": "server/lib/films/wikidataSearch.js",
       "evidence": [
         {
@@ -1231,6 +1265,15 @@
         {
           "line": 30,
           "text": "const status = await getPlatformStatusForUser(await findUserById(req.user.id), { includeMatches: true })"
+        }
+      ]
+    },
+    {
+      "path": "server/routes/posters.js",
+      "evidence": [
+        {
+          "line": 35,
+          "text": "logger.warn('OMDb poster unavailable', { imdbId, status: error.status, error: error.message })"
         }
       ]
     },
@@ -2077,6 +2120,15 @@
         {
           "line": 11,
           "text": "ALTER TABLE public.users ADD CONSTRAINT users_hated_movie_ids_max_two CHECK (coalesce(array_length(hated_movie_ids, 1), 0) <= 2);"
+        }
+      ]
+    },
+    {
+      "path": "supabase/migrations/20261206120000_film_posters.sql",
+      "evidence": [
+        {
+          "line": 5,
+          "text": "imdb_id text PRIMARY KEY CHECK (imdb_id ~ '^tt[0-9]{5,10}$'),"
         }
       ]
     }

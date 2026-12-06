@@ -64,7 +64,7 @@ export async function readTopRows(userIds) {
 
 export async function filmsById(ids) {
   if (!ids.length) return new Map()
-  const { data, error } = await supabase.from('movies').select('id, title, year, genres, origin_language').in('id', ids)
+  const { data, error } = await supabase.from('movies').select('id, title, year, genres, origin_language, imdb_id').in('id', ids)
   if (error) throw error
   return new Map(
     (data || []).map((film) => [
