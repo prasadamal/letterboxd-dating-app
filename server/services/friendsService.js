@@ -71,6 +71,8 @@ export async function listFriends(userId) {
       return {
         ...mapPublicUser(p),
         score: stats.score,
+        // False: nothing to go on yet (the score is only the 50% starting point), so the app shows no %.
+        scored: stats.scored,
         sharedCount: stats.sharedCount,
         sharedTopIds: stats.sharedTopIds,
         sharedTopCount: stats.sharedTopCount,
@@ -146,6 +148,7 @@ export async function compareWith(userId, otherId) {
     pickClashes: stats.pickClashTitles,
     reasons: stats.reasons,
     confidence: stats.confidence,
+    scored: stats.scored,
     // A match can turn a shared film into a chat invite; a film friend can share it another way.
     isMatch: Boolean(matchRow),
     theirTopFilms: picks.get(otherId)?.loved || [],

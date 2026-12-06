@@ -100,6 +100,8 @@ export type MatchConfidence = 'none' | 'low' | 'medium' | 'high'
 
 export type DatingProfile = User & {
   score: number
+  // False when the score is only the 50% starting point (nothing to go on yet): no % is shown.
+  scored?: boolean
   // Shared picks, the strongest part of the match: films you both love most and films you both can't
   // stand (their ids), and how many in all.
   sharedTopIds?: number[]
@@ -185,6 +187,7 @@ export type TasteComparison = {
   pickClashes?: string[]
   reasons?: string[]
   confidence?: MatchConfidence
+  scored?: boolean
   isMatch?: boolean
   theirTopFilms?: TopFilm[]
   myTopFilms?: TopFilm[]

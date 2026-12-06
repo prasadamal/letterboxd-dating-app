@@ -1,22 +1,25 @@
+import { Ionicons } from '@expo/vector-icons'
 import { useFocusEffect, useRouter } from 'expo-router'
 import { useCallback, useRef, useState } from 'react'
-import { ActivityIndicator, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native'
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { MatchOverlay } from '../../components/MatchOverlay'
+import { PeopleComingSoon } from '../../components/PeopleComingSoon'
 import { ReportSheet } from '../../components/ReportSheet'
 import { SwipeDatingCard } from '../../components/SwipeDatingCard'
-import { Button, Card, EmptyState, IconButton, ProgressBar, ScreenHeader, TAB_BAR_SPACE } from '../../components/ui'
+import { Avatar, Button, Card, EmptyState, IconButton, ScreenHeader, TAB_BAR_SPACE } from '../../components/ui'
 import { ApiError, apiFetch } from '../../lib/api'
 import { useAuth } from '../../lib/auth'
 import { haptic } from '../../lib/haptics'
 import { usePlatform } from '../../lib/platform'
-import { WEB_URL } from '../../lib/profileOptions'
-import { colors, fonts, radii, type } from '../../lib/theme'
-import type { DatingProfile } from '../../lib/types'
+import { colors, fonts, type } from '../../lib/theme'
+import type { DatingProfile, Friend } from '../../lib/types'
 
 type DeckMeta = { remainingInPool?: number; swipedCount?: number; regionOnly?: boolean }
 
-export default function MatchScreen() {
+// People: film friends for everyone, first; dates below for those who switch them on. Meeting new people
+// shows "coming soon" until it opens.
+export default function PeopleScreen() {
   const router = useRouter()
   const insets = useSafeAreaInsets()
   const { user, refreshUser } = useAuth()
@@ -29,6 +32,8 @@ export default function MatchScreen() {
   const [reporting, setReporting] = useState(false)
   const [dragging, setDragging] = useState(false)
   const [match, setMatch] = useState<DatingProfile | null>(null)
+  const [friends, setFriends] = useState<Friend[] | null>(null)
+  const [myCode, setMyCode] = useState<string | null>(null)
 
   const datingOn = user?.dating_enabled !== false
   const open = Boolean(platform?.datingLaunched)
@@ -54,10 +59,22 @@ export default function MatchScreen() {
     }
   }, [datingOn, open])
 
+  // Film friends load on their own: a failure there never blocks dates, and vice versa.
+  const loadFriends = useCallback(async () => {
+    try {
+      const data = await apiFetch<{ friends: Friend[]; myCode: string }>('/friends')
+      setFriends(data.friends || [])
+      setMyCode(data.myCode || null)
+    } catch {
+      setFriends((current) => current ?? [])
+    }
+  }, [])
+
   useFocusEffect(
     useCallback(() => {
       load()
-    }, [load])
+      loadFriends()
+    }, [load, loadFriends])
   )
 
   // One decision at a time: buttons and the drag gesture stay locked until the server answers.
@@ -111,72 +128,84 @@ export default function MatchScreen() {
       await apiFetch('/users/profile', { method: 'PUT', body: JSON.stringify({ datingEnabled: true }) })
       await refreshUser()
     } catch (err) {
-      setMessage(err instanceof Error ? err.message : 'Could not turn on dating')
+      setMessage(err instanceof Error ? err.message : 'Could not turn on dates')
     }
   }
 
   const header = (
     <ScreenHeader
-      title="Match"
+      title="People"
       subtitle={
         open && datingOn && meta
-          ? `${meta.remainingInPool ?? 0} ${meta.remainingInPool === 1 ? 'person' : 'people'} in your deck${platform?.regionOnly && platform.country ? ` · ${platform.country.name}` : ''}`
-          : 'Dates ranked by film taste'
+          ? `${meta.remainingInPool ?? 0} ${meta.remainingInPool === 1 ? 'person' : 'people'} in your dates deck${platform?.regionOnly && platform.country ? ` · ${platform.country.name}` : ''}`
+          : 'Film friends and people who share your taste'
       }
       right={
         open && datingOn ? (
           <View style={styles.headerActions}>
+            <IconButton icon="people-outline" size={40} accessibilityLabel="Film friends" onPress={() => router.push('/friends')} />
             <IconButton icon="arrow-undo" size={40} accessibilityLabel="Undo last swipe" onPress={undo} />
-            <IconButton icon="options-outline" size={40} accessibilityLabel="Dating preferences" onPress={() => router.push('/settings')} />
+            <IconButton icon="options-outline" size={40} accessibilityLabel="Date preferences" onPress={() => router.push('/settings')} />
           </View>
         ) : undefined
       }
     />
   )
 
-  if (!datingOn) {
-    return (
-      <View style={styles.screen}>
-        {header}
-        <EmptyState emoji="🍿" title="Dating is off" body="You're here for films and friends. Turn dating on anytime to get a deck ranked by taste match.">
-          <Button title="Turn on dating" icon="heart" onPress={turnOnDating} style={styles.cta} />
-          {!!message && <Text style={styles.error}>{message}</Text>}
-        </EmptyState>
+  const count = friends?.length ?? 0
+  const friendsCard = (
+    <Card onPress={() => router.push('/friends')}>
+      <View style={styles.friendsHead}>
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text style={type.h3}>👯 Film friends{count ? ` · ${count}` : ''}</Text>
+          <Text style={type.small}>
+            {count ? 'See your taste match, films you both love, and what to watch together.' : 'Add friends with your code and see how your taste matches. Works today.'}
+          </Text>
+        </View>
+        <Ionicons name="chevron-forward" size={22} color={colors.muted} />
       </View>
-    )
-  }
+      {count > 0 && (
+        <View style={styles.faces}>
+          {(friends || []).slice(0, 6).map((friend, i) => (
+            <View key={friend.id} style={{ marginLeft: i ? -10 : 0 }}>
+              <Avatar uri={friend.photo_url} name={friend.name} size={40} />
+            </View>
+          ))}
+        </View>
+      )}
+      {myCode ? <Text style={styles.code}>Your code: {myCode}</Text> : null}
+    </Card>
+  )
 
+  // Meeting new people isn't open yet: film friends work today, the rest is coming soon (for everyone,
+  // whether or not they chose dates).
   if (!open) {
-    const country = platform?.country
-    const pct = country?.progressPercent ?? platform?.progressPercent ?? 0
     return (
       <ScrollView style={styles.screen} contentContainerStyle={{ paddingBottom: TAB_BAR_SPACE + 16 }}>
         {header}
         <View style={styles.body}>
-          <Card style={styles.lockedCard}>
-            <Text style={styles.bigEmoji}>🎟️</Text>
-            <Text style={type.h2}>{country ? `Dating opens in ${country.name} soon` : 'Dating opens soon'}</Text>
-            <Text style={type.body}>
-              We open each country once enough people of each gender have joined, so your first deck is full of people with your taste.
-            </Text>
-            <ProgressBar value={pct} height={10} />
-            <Text style={styles.pct}>{pct}% there</Text>
-            <Button
-              title="Invite friends to open it sooner"
-              icon="paper-plane"
-              onPress={() =>
-                Share.share({ message: `Join me on TwoTickets, where people match by film taste 🎬 ${WEB_URL}` }).catch(() => null)
-              }
-            />
-          </Card>
-          <Text style={type.label}>Meanwhile</Text>
+          {friendsCard}
+          <PeopleComingSoon code={myCode} />
           <Card onPress={() => router.push('/(tabs)/home')}>
             <Text style={type.h3}>🎬 Play today&apos;s films</Text>
-            <Text style={type.small}>Every swipe sharpens your matches for launch day.</Text>
+            <Text style={type.small}>Every film you rate sharpens who you&apos;ll meet.</Text>
           </Card>
-          <Card onPress={() => router.push('/friends')}>
-            <Text style={type.h3}>👯 Compare taste with friends</Text>
-            <Text style={type.small}>See your match % with anyone, no dating needed.</Text>
+        </View>
+      </ScrollView>
+    )
+  }
+
+  if (!datingOn) {
+    return (
+      <ScrollView style={styles.screen} contentContainerStyle={{ paddingBottom: TAB_BAR_SPACE + 16 }}>
+        {header}
+        <View style={styles.body}>
+          {friendsCard}
+          <Card>
+            <Text style={type.h3}>💘 Dates are off</Text>
+            <Text style={type.small}>You&apos;re here for film friends. Turn on dates anytime to get a deck ranked by taste match.</Text>
+            <Button title="Turn on dates" icon="heart" variant="secondary" size="md" onPress={turnOnDating} style={styles.cta} />
+            {!!message && <Text style={styles.error}>{message}</Text>}
           </Card>
         </View>
       </ScrollView>
@@ -271,9 +300,9 @@ const styles = StyleSheet.create({
   body: { paddingHorizontal: 16, gap: 14 },
   headerActions: { flexDirection: 'row', gap: 8, marginBottom: 2 },
   cta: { alignSelf: 'stretch', marginTop: 8 },
-  lockedCard: { alignItems: 'flex-start', gap: 12, padding: 20, borderRadius: radii.xl },
-  bigEmoji: { fontSize: 44 },
-  pct: { fontFamily: fonts.bold, color: colors.lime, fontSize: 15, marginTop: -4 },
+  friendsHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  faces: { flexDirection: 'row', marginTop: 10 },
+  code: { fontFamily: fonts.semi, color: colors.lime, fontSize: 13, marginTop: 8, letterSpacing: 0.5 },
   reportBtn: { alignSelf: 'center', padding: 8 },
   reportText: { color: colors.muted, fontSize: 13, textDecorationLine: 'underline' },
   error: { color: colors.red, textAlign: 'center' }

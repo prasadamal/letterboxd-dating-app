@@ -11,3 +11,18 @@ export function nextInbox<T>(prev: InboxView<T>, result: { ok: true; items: T[] 
 export function showEmptyInbox(view: InboxView<unknown>, likesCount: number, likesFailed: boolean) {
   return !view.failed && !likesFailed && view.items !== null && view.items.length === 0 && !likesCount
 }
+
+/**
+ * "Who likes you" is refused while dates aren't open (DATING_LOCKED) or are switched off (DATING_OFF).
+ * That is an answer, not a failure: nobody can like you yet, so Chats must not wait on it.
+ */
+export function likesClosed(code?: string) {
+  return code === 'DATING_LOCKED' || code === 'DATING_OFF'
+}
+
+/** What Chats shows under the list: an error with Retry, the empty state, or nothing (loading or has content). */
+export function inboxNotice(view: InboxView<unknown>, likesCount: number, likesFailed: boolean): 'error' | 'empty' | null {
+  if (view.failed) return 'error'
+  if (view.items === null || view.items.length > 0 || likesCount > 0) return null
+  return likesFailed ? 'error' : 'empty'
+}

@@ -11,6 +11,7 @@ import { canSendChat, chatAccess, type ChatAccess } from '../../lib/chatState'
 import { haptic } from '../../lib/haptics'
 import { subscribeChatChannel } from '../../lib/realtime'
 import { colors, fonts, radii, type } from '../../lib/theme'
+import { scoreKnown } from '../../lib/matchScore'
 import type { ChatMessage, TasteComparison } from '../../lib/types'
 
 type ChatPayload = {
@@ -173,8 +174,12 @@ function ChatConversation({ userId, name, draft }: { userId: string; name?: stri
     ])
   }
 
+  // A film friend who isn't a match has no chat (only links can lead here): say so plainly.
+  const friendOnly = peer?.isMatch === false
   const notice = closed
-    ? 'This conversation is no longer available.'
+    ? friendOnly
+      ? `Chats are for matches. You and ${peerName} are film friends: tap their name to compare taste.`
+      : 'This conversation is no longer available.'
     : connectionError || (access === 'waiting'
       ? `Your hello is in. Chat opens when ${peerName} replies.`
       : access === 'intro'
@@ -195,7 +200,7 @@ function ChatConversation({ userId, name, draft }: { userId: string; name?: stri
               <Avatar uri={peer?.person.photo_url} name={peerName} size={34} />
               <View>
                 <Text style={styles.headerName}>{peerName}</Text>
-                {peer && <Text style={styles.headerScore}>{peer.score}% taste match</Text>}
+                {peer && scoreKnown(peer) && <Text style={styles.headerScore}>{peer.score}% taste match</Text>}
               </View>
             </Pressable>
           ),
@@ -215,12 +220,14 @@ function ChatConversation({ userId, name, draft }: { userId: string; name?: stri
         contentContainerStyle={styles.list}
         onContentSizeChange={() => listRef.current?.scrollToEnd({ animated: false })}
         ListHeaderComponent={
-          peer && !messages.length ? (
+          peer && !messages.length && !closed && !friendOnly ? (
             <View style={styles.intro}>
               <Avatar uri={peer.person.photo_url} name={peerName} size={88} ring />
               <Text style={type.h2}>You matched with {peerName}</Text>
               <Text style={[type.small, { textAlign: 'center' }]}>
-                {peer.score}% taste match · {peer.sharedCount} {peer.sharedCount === 1 ? 'film' : 'films'} in common
+                {scoreKnown(peer)
+                  ? `${peer.score}% taste match · ${peer.sharedCount} ${peer.sharedCount === 1 ? 'film' : 'films'} in common`
+                  : 'Rate a few of the same films to see your taste match'}
               </Text>
             </View>
           ) : null

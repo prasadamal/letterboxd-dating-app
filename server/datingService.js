@@ -212,7 +212,8 @@ function tasteCardFields(candidate, stats) {
     sharedPickCount: stats.sharedPickCount || 0,
     // Why you match, in plain words (picks first), and how sure the score is: 'low' | 'medium' | 'high'.
     reasons: stats.reasons || [],
-    confidence: stats.confidence || 'low'
+    confidence: stats.confidence || 'low',
+    scored: stats.scored !== false
   }
 }
 

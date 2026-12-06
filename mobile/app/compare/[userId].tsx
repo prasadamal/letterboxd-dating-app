@@ -7,6 +7,7 @@ import { Avatar, Button, Card, FavouritesChip, PersonalityBadge, SectionTitle, T
 import { apiFetch } from '../../lib/api'
 import { useAuth } from '../../lib/auth'
 import { colors, fonts, radii, type } from '../../lib/theme'
+import { scoreKnown } from '../../lib/matchScore'
 import type { TasteComparison } from '../../lib/types'
 
 const RELATION = {
@@ -46,6 +47,8 @@ export default function CompareScreen() {
   const hasPicks = (list?: unknown[]) => Boolean(list?.length)
   const theyPicked = hasPicks(data?.theirTopFilms) || hasPicks(data?.theirHatedFilms)
   const iPicked = hasPicks(data?.myTopFilms) || hasPicks(data?.myHatedFilms)
+  // No films rated in common and no shared picks: the 50% would be made up, so no number is shown.
+  const known = data ? scoreKnown(data) : false
   const samePersonality = data?.person.personality && data.myPersonality && data.person.personality.key === data.myPersonality.key
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
@@ -61,12 +64,22 @@ export default function CompareScreen() {
                 <Avatar uri={data.person.photo_url} name={data.person.name} size={84} ring />
               </View>
             </View>
-            <Text style={styles.score}>{data.score}%</Text>
-            <Text style={type.h3}>{verdict(data.score, sharedPicks.length)}</Text>
+            {known ? (
+              <>
+                <Text style={styles.score}>{data.score}%</Text>
+                <Text style={type.h3}>{verdict(data.score, sharedPicks.length)}</Text>
+              </>
+            ) : (
+              <>
+                <Text style={styles.unknown}>🎬</Text>
+                <Text style={type.h3}>Too early to tell</Text>
+                <Text style={[type.small, { textAlign: 'center' }]}>Rate a few of the same films, or pick your loves and can’t-stands, to see your match.</Text>
+              </>
+            )}
             <FavouritesChip count={sharedPicks.length} />
-            <Text style={type.small}>
+            {known && <Text style={type.small}>
               {data.sharedCount} {data.sharedCount === 1 ? 'film' : 'films'} rated alike{data.conflicts ? ` · ${data.conflicts} you disagree on` : ''}
-            </Text>
+            </Text>}
           </View>
 
           <WhyYouMatch reasons={data.reasons || []} surface={colors.bg} />
@@ -233,6 +246,7 @@ const styles = StyleSheet.create({
   hero: { alignItems: 'center', gap: 6, paddingVertical: 8 },
   faces: { flexDirection: 'row', marginBottom: 6 },
   score: { fontFamily: fonts.display, color: colors.lime, fontSize: 72, lineHeight: 76, letterSpacing: -3 },
+  unknown: { fontSize: 56, lineHeight: 70 },
   personalities: { flexDirection: 'row', gap: 12 },
   personality: { flex: 1, gap: 6 },
   favLine: { color: colors.text, fontSize: 15, lineHeight: 21 },

@@ -88,6 +88,7 @@ export default function ImportLetterboxdScreen() {
           </Card>
           {step.error ? <Text style={styles.error} accessibilityRole="alert">{step.error}</Text> : null}
           <Button title="Pick the export file" icon="folder-open-outline" onPress={pick} loading={reading} disabled={reading} />
+          <Text style={styles.disclaimer}>TwoTickets isn&apos;t affiliated with or endorsed by Letterboxd. Letterboxd is a trademark of Letterboxd Limited.</Text>
         </>
       ) : null}
 
@@ -130,6 +131,7 @@ export default function ImportLetterboxdScreen() {
 }
 
 const styles = StyleSheet.create({
+  disclaimer: { color: colors.faint, fontSize: 12, lineHeight: 17, textAlign: 'center', marginTop: 4 },
   screen: { flex: 1, backgroundColor: colors.bg },
   content: { padding: 20, paddingBottom: 48, gap: 14 },
   stepTitle: { fontFamily: fonts.bold, color: colors.text, fontSize: 15 },

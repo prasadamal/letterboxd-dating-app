@@ -94,7 +94,7 @@
       "flow": "Film exploration / search",
       "sources": "`mobile/components/FilmExplorer.tsx`, `mobile/components/FilmPicksPicker.tsx`, `server/routes/movies.js`, `server/services/filmService.js:searchFilms`, `server/services/filmLookupService.js`, `server/lib/films/wikidataSearch.js`, `supabase/migrations/20261203120000_wikidata_film_lookup.sql`",
       "transitions": "collection/query selected → loading → results / empty / error. Server: stored search → enough (3+) → answer; too few → Wikidata lookup (skipped / paused / cached / limited / unavailable / imported) → stored search again → answer",
-      "decision": "Latest query should own results. Follow-up: request generation or abort to prevent old search replacement. The database is the only source of results; Wikidata only adds rows, in one transaction (`import_wikidata_films`: one row per Wikidata id, a catalog film with the same title and year is linked instead of duplicated, imported films never join the daily deck). Identical searches share one request (map set before any await); a search key is sent at most once per 30 days (`movie_search_lookups`, written only after the films are stored); caps of 20 requests a minute per server and 6 per member; a 429 or outage pauses lookups (Retry-After, else one minute); a 6-second timeout. Any failure answers with the stored films and is not remembered. Covered by `server/tests/filmLookup.test.js`.",
+      "decision": "Latest query should own results. Follow-up: request generation or abort to prevent old search replacement. The database is the only source of results; Wikidata only adds rows, in one transaction (`import_wikidata_films`: one row per Wikidata id, a catalog film with the same title and year is linked instead of duplicated, imported films never join the daily deck). Identical searches share one request (map set before any await); a search key is sent at most once per 30 days (`movie_search_lookups`, written only after the films are stored); caps of 20 requests a minute per server and 6 per member; a 429 or outage pauses lookups (Retry-After, else one minute); a 6-second timeout. Any failure answers with the stored films and is not remembered. Covered by `server/tests/filmLookup.test.js`. **Changed:** a film's \"% liked\" shows only from 5 ratings; below that the row says how many ratings so far (`mobile/lib/matchScore.ts:crowdLine`).",
       "inventory": "README.md"
     },
     {
@@ -115,10 +115,10 @@
     },
     {
       "id": "R15",
-      "flow": "Dating deck",
-      "sources": "`mobile/app/(tabs)/dating.tsx`, `server/datingService.js`",
-      "transitions": "loading → launch-gated / profile-incomplete / candidate / exhausted / daily-limit / error",
-      "decision": "API controls caps and eligibility. Follow-up: replace coupled deck flags with a union after acceptance tests.",
+      "flow": "People (film friends, dates deck)",
+      "sources": "`mobile/app/(tabs)/dating.tsx`, `mobile/components/PeopleComingSoon.tsx`, `mobile/app/(tabs)/_layout.tsx`, `server/datingService.js`",
+      "transitions": "loading → coming soon (not open: film friends + coming-soon card, for everyone) / dates off (friends + turn on dates) / profile-incomplete / candidate / exhausted / daily-limit / error",
+      "decision": "API controls caps and eligibility. **Changed:** the tab is now People and shows for everyone: film friends first (loaded on their own, so a friends failure never blocks dates and vice versa), dates for those who chose them. Before launch it says meeting new people is coming soon, with no country progress or gender counts. Route name `dating` kept for links. Follow-up: replace coupled deck flags with a union after acceptance tests.",
       "inventory": "README.md"
     },
     {
@@ -134,7 +134,7 @@
       "flow": "Chat access / hello handshake",
       "sources": "`server/db.js:getChatMeta/sendMessage`, `server/routes/messages.js`, `mobile/lib/chatState.ts`, `mobile/app/chat/[userId].tsx`",
       "transitions": "loading → intro → waiting → open; any → closed",
-      "decision": "**Changed:** one typed mobile access state, missing waitingOnPeer returned by both API aliases, send disabled while loading/waiting/closed, same-tick send lock, terminal close preserved. API still enforces permission.",
+      "decision": "**Changed:** one typed mobile access state, missing waitingOnPeer returned by both API aliases, send disabled while loading/waiting/closed, same-tick send lock, terminal close preserved. API still enforces permission. **Changed:** a film friend who isn't a match (reached only by link) is told chats are for matches, never \"You matched\".",
       "inventory": "README.md"
     },
     {
@@ -158,7 +158,7 @@
       "flow": "Friend / compare / referral",
       "sources": "`mobile/app/friends.tsx`, `mobile/app/compare/[userId].tsx`, `server/services/friendsService.js`, `server/services/growthService.js`",
       "transitions": "code editing → adding → friends / invalid; friend ↔ removed; comparison loading → result/error",
-      "decision": "Reciprocal rows and block eligibility are server-owned; follow-up: transactional reciprocal removal.",
+      "decision": "Reciprocal rows and block eligibility are server-owned; follow-up: transactional reciprocal removal. **Changed:** friends, compare, chat and deck answers carry `scored`; when false (nothing rated in common, no shared picks, no taste profile to compare) the app shows no match % instead of the 50% starting point. Covered by `mobile/tests/matchScore.test.cjs` and `server/tests/tasteMatch.test.js`.",
       "inventory": "README.md"
     },
     {
@@ -295,6 +295,14 @@
       "sources": "`server/lib/hotTakes.js`, `server/services/personalityService.js`, `server/services/filmService.js:getTasteStats`, `server/lib/tasteMatch.js:standoutReason`, `mobile/components/HotTakesCard.tsx`, `mobile/components/TasteProfileCard.tsx`",
       "transitions": "derived on read (no stored state)",
       "decision": "Others see only the hot-take badge, never which films; percentages only from 10+ real answers. Covered by `server/tests/hotTakes.test.js`, `tasteMatch.test.js`.",
+      "inventory": "README.md"
+    },
+    {
+      "id": "R38",
+      "flow": "Chats inbox",
+      "sources": "`mobile/app/(tabs)/messages.tsx`, `mobile/lib/inboxState.ts`, `server/routes/dating.js` (`GET /dating/likes-you`)",
+      "transitions": "loading → chats / likes / empty / error with Retry (last good chats kept); likes refused as not open (DATING_LOCKED / DATING_OFF) → zero likes",
+      "decision": "A failed load never reads as \"no chats\", and once loaded the screen always shows something (`inboxNotice`): a real likes failure on an empty inbox shows Retry. A closed likes answer is zero likes, not a failure (the screen was blank before dates open). Covered by `mobile/tests/inboxState.test.cjs`.",
       "inventory": "README.md"
     }
   ]
