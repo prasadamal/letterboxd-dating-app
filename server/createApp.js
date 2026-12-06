@@ -32,6 +32,7 @@ import { challengePreviewHtml } from './lib/linkPreview.js'
 import billingRoutes from './routes/billing.js'
 import postersRoutes from './routes/posters.js'
 import { configureOmdbPosters } from './lib/films/omdbPosters.js'
+import { posterStore } from './services/posterStore.js'
 import { openApiDocument } from './openapi/spec.js'
 import swaggerUi from 'swagger-ui-express'
 
@@ -97,7 +98,9 @@ export function createApp() {
     apiKey: env.OMDB_API_KEY,
     baseUrl: process.env.RENDER_EXTERNAL_URL || env.APP_PUBLIC_URL || `http://localhost:${env.PORT || 4000}`,
     secret: env.JWT_SECRET,
-    enabled: env.OMDB_POSTERS !== 'off'
+    enabled: env.OMDB_POSTERS !== 'off',
+    store: posterStore,
+    logger
   })
 
   const mount = (prefix) => {

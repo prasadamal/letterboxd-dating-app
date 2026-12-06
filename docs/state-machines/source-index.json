@@ -1101,12 +1101,8 @@
       "path": "server/lib/films/omdbPosters.js",
       "evidence": [
         {
-          "line": 66,
-          "text": "if (res.status === 404 || (res.ok && !type.startsWith('image/'))) return null"
-        },
-        {
-          "line": 67,
-          "text": "if (!res.ok) throw Object.assign(new Error(`OMDb poster request failed (${res.status})`), { status: res.status })"
+          "line": 99,
+          "text": "if (res.status === 404 || res.status === 410) return null"
         }
       ]
     },
@@ -2124,6 +2120,15 @@
         {
           "line": 11,
           "text": "ALTER TABLE public.users ADD CONSTRAINT users_hated_movie_ids_max_two CHECK (coalesce(array_length(hated_movie_ids, 1), 0) <= 2);"
+        }
+      ]
+    },
+    {
+      "path": "supabase/migrations/20261206120000_film_posters.sql",
+      "evidence": [
+        {
+          "line": 5,
+          "text": "imdb_id text PRIMARY KEY CHECK (imdb_id ~ '^tt[0-9]{5,10}$'),"
         }
       ]
     }

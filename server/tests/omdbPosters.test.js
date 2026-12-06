@@ -10,34 +10,48 @@ const posters = await import('../lib/films/omdbPosters.js')
 const { posterUrl } = await import('../lib/films/filmFeatures.js')
 
 const JPEG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3])
+const LINK = (id) => `https://m.media-amazon.com/images/M/${id}._V1_SX300.jpg`
 
-// A stand-in for img.omdbapi.com: tt0000001 has a poster, tt0000002 has none, tt0000003 is a server error.
+// Stand-ins for www.omdbapi.com and IMDb's image host:
+// tt0000001 has a poster, tt0000002 has "N/A", tt0000004 is unknown to OMDb, tt0000005's image link is dead,
+// tt0000009 is answered with "Request limit reached!".
 function fakeOmdb() {
-  const calls = []
+  const lookups = []
+  const images = []
   const fetchImpl = async (url) => {
-    calls.push(url)
-    const id = new URL(url).searchParams.get('i')
-    if (id === 'tt0000001') return new Response(JPEG, { status: 200, headers: { 'content-type': 'image/jpeg' } })
-    if (id === 'tt0000002') return new Response('Poster not found!', { status: 404, headers: { 'content-type': 'text/plain' } })
-    return new Response('Request limit reached!', { status: 401, headers: { 'content-type': 'text/plain' } })
+    const u = new URL(url)
+    if (u.hostname === 'www.omdbapi.com') {
+      const id = u.searchParams.get('i')
+      lookups.push(id)
+      const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
+      if (id === 'tt0000002') return json({ Response: 'True', Title: 'No Art', Poster: 'N/A' })
+      if (id === 'tt0000004') return json({ Response: 'False', Error: 'Incorrect IMDb ID.' })
+      if (id === 'tt0000009') return json({ Response: 'False', Error: 'Request limit reached!' }, 401)
+      return json({ Response: 'True', Title: 'Film', Poster: LINK(id) })
+    }
+    images.push(url)
+    if (url.includes('tt0000005')) return new Response('gone', { status: 404 })
+    return new Response(JPEG, { status: 200, headers: { 'content-type': 'image/jpeg' } })
   }
-  return { calls, fetchImpl }
+  return { lookups, images, fetchImpl }
 }
 
-function configure(fetchImpl, extra = {}) {
-  return posters.configureOmdbPosters({ apiKey: 'test-key', baseUrl: 'https://api.example.com/', secret: 's3cret-for-tests', fetchImpl, ...extra })
+function configure(omdb, extra = {}) {
+  const store = posters.memoryPosterStore()
+  posters.configureOmdbPosters({ apiKey: 'test-key', baseUrl: 'https://api.example.com/', secret: 's3cret-for-tests', fetchImpl: omdb.fetchImpl, store, ...extra })
+  return store
 }
 
 test('unconfigured or switched off, no OMDb poster URLs are made', () => {
   posters.configureOmdbPosters({})
   assert.equal(posters.omdbPosterUrl('tt0111161'), null)
-  assert.equal(configure(fakeOmdb().fetchImpl, { enabled: false }), false)
+  assert.equal(posters.configureOmdbPosters({ apiKey: 'k', baseUrl: 'https://x', secret: 's', enabled: false }), false)
   assert.equal(posters.omdbPosterUrl('tt0111161'), null)
   assert.equal(posters.validPosterSignature('tt0111161', 'anything'), false)
 })
 
 test('poster URLs are signed per film and point at our API, never at OMDb with the key', () => {
-  configure(fakeOmdb().fetchImpl)
+  configure(fakeOmdb())
   const url = posters.omdbPosterUrl('tt0111161')
   assert.match(url, /^https:\/\/api\.example\.com\/api\/v1\/posters\/tt0111161\.jpg\?s=[\w-]{16}$/)
   assert.ok(!url.includes('test-key'))
@@ -49,35 +63,69 @@ test('poster URLs are signed per film and point at our API, never at OMDb with t
   assert.equal(posters.omdbPosterUrl('tt1; drop'), null)
 })
 
-test('a poster is fetched once, then served from memory, even for a burst of requests', async () => {
+test('only https links on IMDb image hosts are fetched, at a crisper width', () => {
+  assert.equal(posters.posterImageUrl(LINK('tt1')), 'https://m.media-amazon.com/images/M/tt1._V1_SX600.jpg')
+  assert.equal(posters.posterImageUrl('http://m.media-amazon.com/x.jpg'), null)
+  assert.equal(posters.posterImageUrl('https://evil.example/m.media-amazon.com.jpg'), null)
+  assert.equal(posters.posterImageUrl('https://169.254.169.254/latest'), null)
+  assert.equal(posters.posterImageUrl('N/A'), null)
+})
+
+test('each film is looked up once and its link kept; a burst of requests makes one lookup', async () => {
   const omdb = fakeOmdb()
-  configure(omdb.fetchImpl)
+  const store = configure(omdb)
   const [a, b] = await Promise.all([posters.getOmdbPoster('tt0000001'), posters.getOmdbPoster('tt0000001')])
   assert.deepEqual(a.body, JPEG)
   assert.equal(a.type, 'image/jpeg')
   assert.equal(b, a)
-  await posters.getOmdbPoster('tt0000001')
-  assert.equal(omdb.calls.length, 1)
-  assert.match(omdb.calls[0], /^https:\/\/img\.omdbapi\.com\/\?apikey=test-key&i=tt0000001&h=\d+$/)
+  assert.deepEqual(omdb.lookups, ['tt0000001'])
+  assert.equal(omdb.images[0], 'https://m.media-amazon.com/images/M/tt0000001._V1_SX600.jpg')
+  assert.equal(store.rows.get('tt0000001').source_url, 'https://m.media-amazon.com/images/M/tt0000001._V1_SX600.jpg')
+
+  // After a restart the image is gone from memory, but the stored link means no new OMDb lookup.
+  posters.configureOmdbPosters({ apiKey: 'test-key', baseUrl: 'https://api.example.com', secret: 's3cret-for-tests', fetchImpl: omdb.fetchImpl, store })
+  assert.deepEqual((await posters.getOmdbPoster('tt0000001')).body, JPEG)
+  assert.deepEqual(omdb.lookups, ['tt0000001'])
+  assert.equal(omdb.images.length, 2)
 })
 
-test('a film without a poster is remembered for a day; an OMDb failure is not cached', async () => {
+test('films without a poster are remembered; a dead link is dropped; refusals are never stored', async () => {
   const omdb = fakeOmdb()
-  configure(omdb.fetchImpl)
+  const store = configure(omdb)
   const now = Date.now()
   assert.equal(await posters.getOmdbPoster('tt0000002', now), null)
+  assert.equal(await posters.getOmdbPoster('tt0000004', now), null)
+  assert.equal(store.rows.get('tt0000002').source_url, null)
+  assert.equal(store.rows.get('tt0000004').source_url, null)
   assert.equal(await posters.getOmdbPoster('tt0000002', now + 60_000), null)
-  assert.equal(omdb.calls.length, 1)
-  assert.equal(await posters.getOmdbPoster('tt0000002', now + 25 * 60 * 60 * 1000), null)
-  assert.equal(omdb.calls.length, 2, 'asked again after a day')
+  assert.deepEqual(omdb.lookups, ['tt0000002', 'tt0000004'])
+  // A day later memory forgets, but the stored "no poster" holds for 30 days.
+  assert.equal(await posters.getOmdbPoster('tt0000002', now + 2 * 86_400_000), null)
+  assert.deepEqual(omdb.lookups, ['tt0000002', 'tt0000004'])
+  assert.equal(await posters.getOmdbPoster('tt0000002', now + 31 * 86_400_000), null)
+  assert.equal(omdb.lookups.length, 3, 'asked again after 30 days')
 
-  await assert.rejects(posters.getOmdbPoster('tt0000003'), /401/)
-  await assert.rejects(posters.getOmdbPoster('tt0000003'), /401/)
-  assert.equal(omdb.calls.length, 4, 'a refusal (bad key, quota) is retried on the next request')
+  assert.equal(await posters.getOmdbPoster('tt0000005', now), null)
+  assert.equal(store.rows.get('tt0000005').source_url, null, 'a link that 404s is dropped')
+
+  await assert.rejects(posters.getOmdbPoster('tt0000009', now), /limit reached/i)
+  await assert.rejects(posters.getOmdbPoster('tt0000009', now), /limit reached/i)
+  assert.equal(store.rows.has('tt0000009'), false, 'a used-up quota is retried later, not stored as "no poster"')
+})
+
+test('a broken store never breaks posters', async () => {
+  const omdb = fakeOmdb()
+  const warnings = []
+  configure(omdb, {
+    store: { get: async () => { throw new Error('db down') }, put: async () => { throw new Error('db down') } },
+    logger: { warn: (message) => warnings.push(message) }
+  })
+  assert.deepEqual((await posters.getOmdbPoster('tt0000001')).body, JPEG)
+  assert.deepEqual(warnings, ['Poster link read failed', 'Poster link write failed'])
 })
 
 test('posterUrl prefers the free public-domain poster, then OMDb by IMDb id, else none', () => {
-  configure(fakeOmdb().fetchImpl)
+  configure(fakeOmdb())
   assert.match(posterUrl({ title: 'Psycho', year: 1960, imdb_id: 'tt0054215' }), /wikimedia\.org/)
   assert.match(posterUrl({ title: 'Some Added Film', year: 2024, imdb_id: 'tt9999999' }), /\/posters\/tt9999999\.jpg\?s=/)
   assert.equal(posterUrl({ title: 'Unknown Film', year: 2024 }), null)
@@ -88,23 +136,35 @@ test('posterUrl prefers the free public-domain poster, then OMDb by IMDb id, els
 test('GET /api/v1/posters serves signed posters with long caching and rejects unsigned ones', async () => {
   const realFetch = globalThis.fetch
   const omdb = fakeOmdb()
-  globalThis.fetch = (url, init) => (String(url).startsWith('https://img.omdbapi.com/') ? omdb.fetchImpl(url, init) : realFetch(url, init))
+  const { supabase } = await import('../supabaseClient.js')
+  const rows = new Map()
+  // The film_posters table, in memory.
+  supabase.from = (table) => {
+    assert.equal(table, 'film_posters')
+    let id = null
+    const builder = {
+      select: () => builder,
+      eq: (_key, value) => { id = value; return builder },
+      maybeSingle: async () => ({ data: rows.get(id) || null, error: null }),
+      upsert: async (row) => { rows.set(row.imdb_id, row); return { error: null } }
+    }
+    return builder
+  }
+  globalThis.fetch = (url, init) => (/^https:\/\/(www\.omdbapi\.com|m\.media-amazon\.com)\//.test(String(url)) ? omdb.fetchImpl(url, init) : realFetch(url, init))
   const { createApp } = await import('../createApp.js')
-  const app = createApp()
-  const server = app.listen(0)
+  const server = createApp().listen(0)
   try {
     const base = `http://127.0.0.1:${server.address().port}`
-    const path = (id) => new URL(posters.omdbPosterUrl(id)).pathname + new URL(posters.omdbPosterUrl(id)).search
+    const path = (id) => { const u = new URL(posters.omdbPosterUrl(id)); return u.pathname + u.search }
 
     const ok = await realFetch(base + path('tt0000001'))
     assert.equal(ok.status, 200)
     assert.equal(ok.headers.get('content-type'), 'image/jpeg')
     assert.match(ok.headers.get('cache-control'), /public, max-age=2592000, immutable/)
     assert.deepEqual(Buffer.from(await ok.arrayBuffer()), JPEG)
+    assert.ok(rows.get('tt0000001').source_url.startsWith('https://m.media-amazon.com/'))
 
-    const legacy = await realFetch(base + path('tt0000001').replace('/api/v1/', '/api/'))
-    assert.equal(legacy.status, 200, 'the /api prefix serves posters too')
-
+    assert.equal((await realFetch(base + path('tt0000001').replace('/api/v1/', '/api/'))).status, 200, 'the /api prefix works too')
     assert.equal((await realFetch(`${base}/api/v1/posters/tt0000001.jpg`)).status, 404, 'unsigned')
     assert.equal((await realFetch(`${base}/api/v1/posters/tt0000001.jpg?s=AAAAAAAAAAAAAAAA`)).status, 404, 'bad signature')
 
@@ -112,7 +172,7 @@ test('GET /api/v1/posters serves signed posters with long caching and rejects un
     assert.equal(none.status, 404)
     assert.match(none.headers.get('cache-control'), /max-age=86400/)
 
-    const down = await realFetch(base + path('tt0000003'))
+    const down = await realFetch(base + path('tt0000009'))
     assert.equal(down.status, 502)
     assert.match(down.headers.get('cache-control'), /no-store/, 'a temporary failure is never cached by phones')
   } finally {
