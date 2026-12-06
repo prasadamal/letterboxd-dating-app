@@ -82,7 +82,7 @@ function EditProfileForm() {
           </View>
         </Pressable>
         <Text style={[type.small, { textAlign: 'center' }]}>
-          {user.photo_url ? 'Tap to change your photo' : user.dating_enabled !== false ? 'Add a photo to appear in the dating deck' : 'Add a photo so friends can find you'}
+          {user.photo_url ? 'Tap to change your photo' : user.dating_enabled !== false ? 'Add a photo to appear to people you could date' : 'Add a photo so friends can find you'}
         </Text>
 
         <SectionTitle title="About you" />

@@ -238,11 +238,12 @@ export function ProgressBar({ value, color = colors.lime, height = 8 }: { value:
   )
 }
 
-export function MatchPill({ score, size = 'md' }: { score: number; size?: 'sm' | 'md' | 'lg' }) {
+// score null: nothing in common yet, so no number to show.
+export function MatchPill({ score, size = 'md' }: { score: number | null; size?: 'sm' | 'md' | 'lg' }) {
   const big = size === 'lg'
   return (
     <View style={[styles.matchPill, big && styles.matchPillLg, size === 'sm' && styles.matchPillSm]}>
-      <Text style={[styles.matchValue, big && styles.matchValueLg, size === 'sm' && styles.matchValueSm]}>{Math.round(score)}%</Text>
+      <Text style={[styles.matchValue, big && styles.matchValueLg, size === 'sm' && styles.matchValueSm]}>{score == null ? '—' : `${Math.round(score)}%`}</Text>
       <Text style={[styles.matchLabel, size === 'sm' && { fontSize: 10 }]}>match</Text>
     </View>
   )

@@ -17,8 +17,8 @@ const icon =
 export default function TabsLayout() {
   const { platform } = usePlatform()
   const { user } = useAuth()
-  // Dating is opt-in ("Here for: films & friends / dating too"). People who paused dating keep Chats
-  // while they still have matches.
+  // Dates are opt-in ("Who you want to meet: film friends / friends + dates"). People who paused dates
+  // keep Chats while they still have matches.
   const datingOn = user?.dating_enabled !== false
   const showChats = Boolean(platform?.datingLaunched) && (datingOn || Boolean(platform?.hasMatches))
 
@@ -39,7 +39,9 @@ export default function TabsLayout() {
       <Tabs.Screen name="taste" options={{ title: 'Explore', tabBarIcon: icon('compass-outline', 'compass') }} />
       <Tabs.Screen
         name="dating"
-        options={{ title: 'Match', tabBarIcon: icon('heart-outline', 'heart'), href: datingOn ? undefined : null }}
+        // People is for everyone: film friends first, dates for those who want them, and "coming soon"
+        // until meeting new people opens. (The route keeps its old name for links and notifications.)
+        options={{ title: 'People', tabBarIcon: icon('people-outline', 'people') }}
       />
       <Tabs.Screen
         name="messages"

@@ -1,6 +1,6 @@
 import { supabase } from './supabaseClient.js'
 import { env } from './config/env.js'
-import { countryProgress, ilikeExact, normalizeCountry } from './lib/regionLaunch.js'
+import { countryAllowed, countryProgress, ilikeExact, normalizeCountry, parseCountryList } from './lib/regionLaunch.js'
 
 // Every open app polls the launch status, so serve it from memory for a short while.
 const STATUS_TTL_MS = 15_000
@@ -134,6 +134,18 @@ async function hasAnyMatch(userId) {
 // Status as one member sees it: dating is open for them when it is open everywhere or in their country.
 // `regionOnly` means the deck is limited to people in the same country. `includeMatches` adds hasMatches,
 // which the app uses to keep Chats visible for people who paused dating.
+// With DATING_COUNTRIES set (India by default), dates open only for people in those countries, and decks
+// stay within one country even after the global launch; everyone else sees "coming soon".
+export function datingAccess(status, user, regionOpen, list = parseCountryList(env.DATING_COUNTRIES)) {
+  const inArea = countryAllowed(user?.country, list)
+  return {
+    datingLaunched: inArea && (status.datingLaunched || regionOpen),
+    regionOnly: Boolean(list) || (!status.datingLaunched && regionOpen),
+    datingCountries: list ? list.names : null,
+    inDatingCountry: inArea
+  }
+}
+
 export async function getPlatformStatusForUser(user, { includeMatches = false } = {}) {
   const status = await getPlatformStatus()
   const country = user?.country ? await getCountryProgress(user.country) : null
@@ -141,8 +153,7 @@ export async function getPlatformStatusForUser(user, { includeMatches = false } 
   return {
     ...status,
     globalLaunched: status.datingLaunched,
-    datingLaunched: status.datingLaunched || regionOpen,
-    regionOnly: !status.datingLaunched && regionOpen,
+    ...datingAccess(status, user, regionOpen),
     country,
     ...(includeMatches && user?.id ? { hasMatches: await hasAnyMatch(user.id) } : {})
   }
@@ -151,7 +162,11 @@ export async function getPlatformStatusForUser(user, { includeMatches = false } 
 export async function assertDatingLaunched(user) {
   const status = user ? await getPlatformStatusForUser(user) : await getPlatformStatus()
   if (!status.datingLaunched) {
-    const error = new Error('Dating opens in your country once enough people join. Keep playing the daily films meanwhile.')
+    const error = new Error(
+      status.inDatingCountry === false
+        ? `Meeting new people is only in ${(status.datingCountries || []).join(', ')} for now. Films and film friends work everywhere.`
+        : 'Meeting new people is coming soon. Keep playing the daily films meanwhile.'
+    )
     error.code = 'DATING_LOCKED'
     throw error
   }

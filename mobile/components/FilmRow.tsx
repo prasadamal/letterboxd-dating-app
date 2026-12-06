@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { haptic } from '../lib/haptics'
 import { colors, fonts, radii } from '../lib/theme'
+import { crowdLine } from '../lib/matchScore'
 import type { FilmItem, Reaction } from '../lib/types'
 import { Button, IconButton, Poster, type IconName } from './ui'
 import { WatchlistButton } from './WatchlistButton'
@@ -40,16 +41,21 @@ export function FilmRow({ film, onRate, onPick, pickLabel = 'Pick', showSave = f
             {film.matchNote}
           </Text>
         )}
-        {film.votes ? (
-          <View style={styles.crowd}>
-            <View style={styles.crowdTrack}>
-              <View style={[styles.crowdFill, { width: `${film.likedPercent ?? 0}%` }]} />
+        {(() => {
+          // A few ratings say little (one vote reads as 100%), so until there are enough the count is shown.
+          const crowd = crowdLine(film.votes, film.likedPercent)
+          if (!crowd) return null
+          if (crowd.kind === 'none') return <Text style={styles.first}>No ratings yet. Be the first</Text>
+          if (crowd.kind === 'few') return <Text style={styles.first}>{crowd.votes} {crowd.votes === 1 ? 'rating' : 'ratings'} so far</Text>
+          return (
+            <View style={styles.crowd}>
+              <View style={styles.crowdTrack}>
+                <View style={[styles.crowdFill, { width: `${crowd.percent}%` }]} />
+              </View>
+              <Text style={styles.crowdText}>{crowd.percent}% liked</Text>
             </View>
-            <Text style={styles.crowdText}>{film.likedPercent}% liked</Text>
-          </View>
-        ) : film.votes === 0 ? (
-          <Text style={styles.first}>No ratings yet. Be the first</Text>
-        ) : null}
+          )
+        })()}
         {onRate && (
           <View style={styles.choices}>
             {CHOICES.map(({ reaction, icon, label, color }) => {

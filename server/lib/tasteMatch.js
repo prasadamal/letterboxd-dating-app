@@ -304,7 +304,7 @@ function buildReasons({ links, titleOf, sharedCount, conflicts, profile, standou
  */
 export function compareTaste(a, b, ctx = {}) {
   const empty = {
-    score: 50, low: 50, alpha: PRIOR, beta: PRIOR, evidence: 0, confidence: 'none',
+    score: 50, low: 50, alpha: PRIOR, beta: PRIOR, evidence: 0, confidence: 'none', scored: false,
     sharedLove: 0, sharedHate: 0, conflicts: 0, sharedCount: 0, sharedUnseen: [],
     sharedLovedTitles: [], sharedHatedTitles: [], favorite: null, reasons: [],
     sharedTopIds: [], sharedTopTitles: [], sharedTopCount: 0, sharedBottomIds: [], sharedBottomTitles: [],
@@ -447,6 +447,9 @@ export function compareTaste(a, b, ctx = {}) {
     beta,
     evidence: Math.round(totalEvidence * 10) / 10,
     confidence: totalEvidence < 3 ? 'low' : totalEvidence < 10 ? 'medium' : 'high',
+    // False when the score is only the 50% starting point: no films rated in common, no shared picks and
+    // no taste profile to compare. Apps then show no % at all.
+    scored: totalEvidence > 0 || Boolean(profile),
     sharedLove: sharedLoved.length,
     sharedHate: sharedHated.length,
     conflicts,

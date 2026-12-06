@@ -76,9 +76,9 @@ function SettingsForm() {
 
   function chooseFilmsOnly() {
     if (!datingOn) return
-    Alert.alert('Pause dating?', "You'll leave the dating deck. Your matches and chats stay, and you can switch back anytime.", [
+    Alert.alert('Pause dates?', "You'll leave the dates deck. Your film friends, matches and chats stay, and you can switch back anytime.", [
       { text: 'Cancel', style: 'cancel' },
-      { text: 'Pause dating', onPress: () => update({ datingEnabled: false }) }
+      { text: 'Pause dates', onPress: () => update({ datingEnabled: false }) }
     ])
   }
 
@@ -173,21 +173,21 @@ function SettingsForm() {
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-      <SectionTitle title="Here for" />
+      <SectionTitle title="Who you want to meet" />
       <View style={styles.hereRow}>
         <Pressable style={[styles.here, !datingOn && !needIdentity && styles.hereOn]} onPress={chooseFilmsOnly} accessibilityRole="radio" accessibilityState={{ selected: !datingOn }}>
           <Text style={styles.hereEmoji}>🍿</Text>
-          <Text style={styles.hereTitle}>Films & friends</Text>
+          <Text style={styles.hereTitle}>Film friends</Text>
         </Pressable>
         <Pressable style={[styles.here, (datingOn || needIdentity) && styles.hereOn]} onPress={chooseDating} accessibilityRole="radio" accessibilityState={{ selected: datingOn }}>
           <Text style={styles.hereEmoji}>💘</Text>
-          <Text style={styles.hereTitle}>Dating too</Text>
+          <Text style={styles.hereTitle}>Friends + dates</Text>
         </Pressable>
       </View>
 
       {showPrefs && (
         <>
-          <SectionTitle title={needIdentity ? 'Set up dating' : 'Dating preferences'} />
+          <SectionTitle title={needIdentity ? 'Set up dates' : 'Date preferences'} />
           <Card>
             <Text style={type.label}>I am a</Text>
             <View style={styles.chips}>
@@ -220,7 +220,7 @@ function SettingsForm() {
                 <TextInput style={styles.ageInput} value={minScore} onChangeText={setMinScore} keyboardType="number-pad" placeholder="e.g. 70" placeholderTextColor={colors.faint} maxLength={2} accessibilityLabel="Minimum taste match percent" />
               </>
             ) : null}
-            <Button title={needIdentity ? 'Turn on dating' : 'Save preferences'} size="md" loading={saving} onPress={savePreferences} />
+            <Button title={needIdentity ? 'Turn on dates' : 'Save preferences'} size="md" loading={saving} onPress={savePreferences} />
           </Card>
         </>
       )}

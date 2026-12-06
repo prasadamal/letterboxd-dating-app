@@ -36,7 +36,8 @@ function datingOff() {
   return error
 }
 
-// Before the global launch, a country that opened on its own only dates within itself.
+// Decks stay within one country: before the global launch for a country that opened on its own, and always
+// while People is limited to DATING_COUNTRIES (India for now).
 function inDatingArea(status, self, other) {
   return !status.regionOnly || sameCountry(self.country, other.country)
 }
@@ -131,7 +132,7 @@ export async function recordSwipe(userId, targetId, action) {
 
   if (!target.dating_enabled) throw new Error('This person is not dating right now.')
   if (!isMutualInterest(self, target)) throw new Error('This profile is not in your dating preferences.')
-  if (!inDatingArea(status, self, target)) throw new Error('Dating is open in your country only for now.')
+  if (!inDatingArea(status, self, target)) throw new Error('You can only meet people in your own country for now.')
 
   const kind = await saveSwipe(userId, targetId, action)
   if (shouldCountSwipe(kind)) await bumpSwipeStats(userId, action)
@@ -212,7 +213,8 @@ function tasteCardFields(candidate, stats) {
     sharedPickCount: stats.sharedPickCount || 0,
     // Why you match, in plain words (picks first), and how sure the score is: 'low' | 'medium' | 'high'.
     reasons: stats.reasons || [],
-    confidence: stats.confidence || 'low'
+    confidence: stats.confidence || 'low',
+    scored: stats.scored !== false
   }
 }
 

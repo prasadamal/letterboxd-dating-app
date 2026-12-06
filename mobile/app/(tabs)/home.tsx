@@ -5,7 +5,8 @@ import { ActivityIndicator, Alert, Pressable, RefreshControl, ScrollView, Share,
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { DailyResultsCard } from '../../components/DailyResultsCard'
 import { FilmSwipeDeck } from '../../components/FilmSwipeDeck'
-import { Avatar, Button, Card, MatchPill, ProgressBar, SectionTitle, TAB_BAR_SPACE } from '../../components/ui'
+import { PeopleComingSoon } from '../../components/PeopleComingSoon'
+import { Avatar, Button, Card, MatchPill, SectionTitle, TAB_BAR_SPACE } from '../../components/ui'
 import { apiFetch } from '../../lib/api'
 import { restoreFailed } from '../../lib/deckQueue'
 import { useAuth } from '../../lib/auth'
@@ -15,6 +16,7 @@ import { WEB_URL } from '../../lib/profileOptions'
 import { isSaved, refreshWatchlist } from '../../lib/watchlist'
 import { freezeNote, streakExplainer } from '../../lib/streakFreeze'
 import { colors, fonts, radii, type } from '../../lib/theme'
+import { scoreKnown } from '../../lib/matchScore'
 import type { DailyResults, Friend, Movie, Reaction, Streak } from '../../lib/types'
 
 const DEFAULT_DAILY_COUNT = 10
@@ -171,7 +173,10 @@ export default function TodayScreen() {
       <View style={[styles.screen, { paddingTop: insets.top + 8, paddingBottom: TAB_BAR_SPACE - 8 }]}>
         <View style={[styles.playHeader, { paddingHorizontal: 20 }]}>
           <View style={{ flex: 1 }}>
-            <Text style={type.label}>Daily #{number} · same films for everyone</Text>
+            {/* Kept to one line: next to the diary, + and streak buttons, the longer label wrapped onto three. */}
+            <Text style={type.label} numberOfLines={1} accessibilityLabel={`Daily number ${number}, the same films for everyone`}>
+              Daily #{number}
+            </Text>
             <Text style={type.h1}>Today</Text>
           </View>
           {diaryShortcut}
@@ -241,7 +246,7 @@ export default function TodayScreen() {
               style={styles.person}
               onPress={() => router.push({ pathname: '/compare/[userId]', params: { userId: friend.id } })}
               accessibilityRole="button"
-              accessibilityLabel={`${friend.name}, ${friend.score}% match`}
+              accessibilityLabel={`${friend.name}, ${scoreKnown(friend) ? `${friend.score}% match` : 'no match score yet'}`}
             >
               <View>
                 <Avatar uri={friend.photo_url} name={friend.name} size={64} ring />
@@ -253,7 +258,7 @@ export default function TodayScreen() {
                 )}
               </View>
               <Text style={styles.personName} numberOfLines={1}>{friend.name}</Text>
-              <MatchPill score={friend.score} size="sm" />
+              <MatchPill score={scoreKnown(friend) ? friend.score : null} size="sm" />
             </Pressable>
           ))}
           <Pressable style={[styles.person, styles.addPerson]} onPress={() => router.push('/friends')} accessibilityRole="button" accessibilityLabel="Add a friend">
@@ -285,35 +290,24 @@ export default function TodayScreen() {
         </Card>
       )}
 
-      {datingOn && (
-        <>
-          <SectionTitle title="Dating" />
-          {platform?.datingLaunched ? (
+      {platform?.datingLaunched ? (
+        datingOn && (
+          <>
+            <SectionTitle title="People" />
             <Card onPress={() => router.push('/(tabs)/dating')} style={styles.datingLive}>
               <Text style={styles.datingEmoji}>💘</Text>
               <View style={{ flex: 1, gap: 2 }}>
-                <Text style={type.h3}>Your deck is live{platform.regionOnly && country ? ` in ${country.name}` : ''}</Text>
+                <Text style={type.h3}>Your dates deck is live{platform.regionOnly && country ? ` in ${country.name}` : ''}</Text>
                 <Text style={type.small}>Ranked by taste match, not looks.</Text>
               </View>
               <Ionicons name="chevron-forward" size={22} color={colors.muted} />
             </Card>
-          ) : (
-            <Card>
-              <Text style={type.h3}>{country ? `Dating opens in ${country.name} soon` : 'Dating opens soon'}</Text>
-              <ProgressBar value={country?.progressPercent ?? platform?.progressPercent ?? 0} />
-              <Text style={type.small}>
-                {country?.progressPercent ?? platform?.progressPercent ?? 0}% of the way there. We open a country once enough people of each gender join, so every deck is full from day one.
-              </Text>
-              <Button
-                title="Invite friends to open it sooner"
-                variant="secondary"
-                size="md"
-                icon="paper-plane-outline"
-                disabled={!myCode}
-                onPress={() => Share.share({ message: `Join me on TwoTickets, the app that matches people by film taste 🎬 Code: ${myCode} ${WEB_URL}` }).catch(() => null)}
-              />
-            </Card>
-          )}
+          </>
+        )
+      ) : (
+        <>
+          <SectionTitle title="People" />
+          <PeopleComingSoon compact code={myCode} />
         </>
       )}
       <View style={{ height: 24 }} />

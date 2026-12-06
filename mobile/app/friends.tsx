@@ -6,6 +6,7 @@ import { apiFetch } from '../lib/api'
 import { haptic } from '../lib/haptics'
 import { WEB_URL } from '../lib/profileOptions'
 import { colors, fonts, radii, type } from '../lib/theme'
+import { scoreKnown } from '../lib/matchScore'
 import type { Friend } from '../lib/types'
 
 // Film friends: compare taste with anyone (friends, family, people you'd never date). Works before dating opens.
@@ -108,7 +109,7 @@ export default function FriendsScreen() {
           onPress={() => router.push({ pathname: '/compare/[userId]', params: { userId: friend.id, name: friend.name } })}
           onLongPress={() => remove(friend)}
           accessibilityRole="button"
-          accessibilityLabel={`${friend.name}, ${friend.score}% match. Long press to remove.`}
+          accessibilityLabel={`${friend.name}, ${scoreKnown(friend) ? `${friend.score}% match` : 'no match score yet'}. Long press to remove.`}
         >
           <Avatar uri={friend.photo_url} name={friend.name} size={54} />
           <View style={{ flex: 1, gap: 4 }}>
@@ -116,11 +117,11 @@ export default function FriendsScreen() {
             <PersonalityBadge personality={friend.personality} size="sm" />
             <FavouritesChip count={friend.sharedPickCount ?? friend.sharedTopCount ?? 0} />
             <Text style={type.small}>
-              {friend.sharedCount ? `${friend.sharedCount} ${friend.sharedCount === 1 ? 'film' : 'films'} in common` : 'No films in common yet'}
+              {friend.sharedCount ? `${friend.sharedCount} ${friend.sharedCount === 1 ? 'film' : 'films'} in common` : 'Rate a few of the same films to see your match'}
               {friend.favorite ? ` · ❤ ${friend.favorite.title}` : ''}
             </Text>
           </View>
-          <MatchPill score={friend.score} size="sm" />
+          <MatchPill score={scoreKnown(friend) ? friend.score : null} size="sm" />
         </Pressable>
       ))}
       {!!friends?.length && <Text style={styles.hint}>Tap to compare · long-press to remove</Text>}

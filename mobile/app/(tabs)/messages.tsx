@@ -4,8 +4,8 @@ import { useCallback, useState } from 'react'
 import { Alert, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { TasteProfileCard } from '../../components/TasteProfileCard'
 import { Avatar, Button, Card, EmptyState, ScreenHeader, SectionTitle, TAB_BAR_SPACE, Tag } from '../../components/ui'
-import { apiFetch } from '../../lib/api'
-import { nextInbox, showEmptyInbox, type InboxView } from '../../lib/inboxState'
+import { ApiError, apiFetch } from '../../lib/api'
+import { inboxNotice, likesClosed, nextInbox, type InboxView } from '../../lib/inboxState'
 import { shortTime } from '../../lib/format'
 import { haptic } from '../../lib/haptics'
 import { colors, fonts, radii, type } from '../../lib/theme'
@@ -26,7 +26,10 @@ export default function ChatsScreen() {
       apiFetch<{ conversations: ConversationPreview[] }>('/messages/conversations')
         .then((r) => ({ ok: true as const, items: r.conversations || [] }))
         .catch(() => ({ ok: false as const })),
-      apiFetch<LikesYou>('/dating/likes-you').then((r) => ({ ok: true as const, r })).catch(() => ({ ok: false as const }))
+      apiFetch<LikesYou>('/dating/likes-you')
+        .then((r) => ({ ok: true as const, r }))
+        // Before dates open nobody can like you yet: that's zero likes, not a failed load.
+        .catch((err) => (err instanceof ApiError && likesClosed(err.code) ? { ok: true as const, r: { count: 0, plus: false, profiles: [] } } : { ok: false as const }))
     ])
     setInbox((prev) => nextInbox(prev, convos))
     if (likesYou.ok) setLikes(likesYou.r)
@@ -53,6 +56,7 @@ export default function ChatsScreen() {
   const open = (peer: ConversationPreview['peer']) => router.push({ pathname: '/chat/[userId]', params: { userId: peer.id, name: peer.name } })
   const fresh = (conversations || []).filter((c) => !c.lastMessage)
   const threads = (conversations || []).filter((c) => c.lastMessage)
+  const notice = inboxNotice(inbox, likes?.count ?? 0, likesFailed)
 
   return (
     <ScrollView
@@ -89,7 +93,7 @@ export default function ChatsScreen() {
                   {likes.count} {likes.count === 1 ? 'person likes' : 'people like'} you
                 </Text>
                 <Text style={type.small}>
-                  {likes.plus ? 'Like them back to match.' : 'Keep swiping in Match to find your mutual matches.'}
+                  {likes.plus ? 'Like them back to match.' : 'Keep swiping in People to find your mutual matches.'}
                 </Text>
               </View>
             </View>
@@ -147,7 +151,7 @@ export default function ChatsScreen() {
           )
         })}
 
-        {inbox.failed && (
+        {notice === 'error' && (
           <Card style={styles.errorCard}>
             <Text style={styles.errorTitle}>Couldn’t refresh chats</Text>
             <Text style={styles.errorBody}>
@@ -157,9 +161,9 @@ export default function ChatsScreen() {
           </Card>
         )}
 
-        {showEmptyInbox(inbox, likes?.count ?? 0, likesFailed) && (
-          <EmptyState emoji="💌" title="No matches yet" body="Like people in Match. When it's mutual, they show up here and you can say hi.">
-            <Button title="Go to Match" icon="heart" onPress={() => router.push('/(tabs)/dating')} style={{ alignSelf: 'stretch', marginTop: 8 }} />
+        {notice === 'empty' && (
+          <EmptyState emoji="💌" title="No chats yet" body="Like people in People. When it's mutual, they show up here and you can say hi.">
+            <Button title="Go to People" icon="people" onPress={() => router.push('/(tabs)/dating')} style={{ alignSelf: 'stretch', marginTop: 8 }} />
           </EmptyState>
         )}
       </View>

@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Animated, Modal, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { colors, fonts, type } from '../lib/theme'
+import { scoreKnown } from '../lib/matchScore'
 import type { DatingProfile } from '../lib/types'
 import { Avatar, Button } from './ui'
 import { MatchStoryCard, ShareCardSheet } from './StoryCards'
@@ -54,7 +55,7 @@ export function MatchOverlay({ match, me, onChat, onClose }: Props) {
                 <Avatar uri={match.photo_url} name={match.name} size={128} />
               </View>
             </View>
-            <Text style={styles.score}>{Math.round(match.score)}% film-compatible</Text>
+            <Text style={styles.score}>{scoreKnown(match) ? `${Math.round(match.score)}% film-compatible` : 'Film match'}</Text>
             <Text style={[type.body, styles.sub]}>
               {sharedHate
                 ? `You both can’t stand ${short(sharedHate)}. Start there.`
@@ -76,7 +77,7 @@ export function MatchOverlay({ match, me, onChat, onClose }: Props) {
           visible={sharing && Boolean(match)}
           onClose={() => setSharing(false)}
           title="Share your match"
-          text={`${storyLine} 🎟️ ${Math.round(match?.score ?? 0)}% film-compatible on TwoTickets. ${WEB_URL}`}
+          text={`${storyLine} 🎟️ ${scoreKnown(match) ? `${Math.round(match?.score ?? 0)}% film-compatible` : 'A film match'} on TwoTickets. ${WEB_URL}`}
           renderCard={(ref) => <MatchStoryCard ref={ref} score={match?.score ?? 0} line={storyLine} />}
         />
       </LinearGradient>

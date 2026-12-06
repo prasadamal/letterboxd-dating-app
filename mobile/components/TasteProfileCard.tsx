@@ -3,6 +3,7 @@ import { LinearGradient } from 'expo-linear-gradient'
 import { useState, type ReactNode } from 'react'
 import { Image, StyleSheet, Text, useWindowDimensions, View } from 'react-native'
 import { colors, fonts, radii, type } from '../lib/theme'
+import { scoreKnown } from '../lib/matchScore'
 import type { DatingProfile } from '../lib/types'
 import { Avatar, FavouritesChip, MatchPill, PersonalityBadge, Tag } from './ui'
 import { FilmPicksRow } from './FilmPicksRow'
@@ -20,6 +21,7 @@ type Props = {
     | 'avatar_url'
     | 'photo_url'
     | 'score'
+    | 'scored'
     | 'sharedCount'
     | 'sharedLoved'
     | 'sharedHated'
@@ -138,7 +140,7 @@ export function TasteProfileCard({ profile, compact = false, actions }: Props) {
             </Text>
             {!!place && <Text style={type.small}>{place}</Text>}
           </View>
-          <MatchPill score={profile.score} size="sm" />
+          <MatchPill score={scoreKnown(profile) ? profile.score : null} size="sm" />
         </View>
         <View style={styles.badges}>
           <PersonalityBadge personality={profile.personality} size="sm" />
@@ -157,7 +159,7 @@ export function TasteProfileCard({ profile, compact = false, actions }: Props) {
         <LinearGradient colors={['rgba(23,21,29,0)', 'rgba(23,21,29,0.25)', 'rgba(23,21,29,0.92)']} locations={[0.35, 0.6, 1]} style={StyleSheet.absoluteFill} />
         <View style={styles.topRow}>
           <View style={styles.topLeft}>
-            <MatchPill score={profile.score} size="lg" />
+            <MatchPill score={scoreKnown(profile) ? profile.score : null} size="lg" />
             <FavouritesChip count={profile.sharedPickCount ?? profile.sharedTopCount ?? profile.sharedTopIds?.length ?? 0} onPhoto />
           </View>
           {profile.verification_status === 'verified' && (

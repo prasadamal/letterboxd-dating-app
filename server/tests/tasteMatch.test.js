@@ -14,6 +14,13 @@ test('no films in common means no opinion (50%)', () => {
   assert.equal(compareTaste(null, person([1], [])).score, 50)
 })
 
+test('a score with nothing behind it says so (scored: false), so apps show no %', () => {
+  assert.equal(compareTaste(person([1, 2], [3]), person([4], [5])).scored, false)
+  assert.equal(compareTaste(null, person([1], [])).scored, false)
+  assert.equal(compareTaste(person([1, 2], []), person([1], [])).scored, true, 'a film liked by both')
+  assert.equal(compareTaste(person([1], []), person([], [1])).scored, true, 'a clash counts too')
+})
+
 test('shared likes and shared dislikes both raise the match; a shared dislike of a well-liked film counts more', () => {
   const me = person([1, 2], [3, 4])
   const likesOnly = compareTaste(me, person([1, 2], []))
@@ -72,6 +79,7 @@ test('a taste profile matches people who share no films yet (a Ghibli fan and a 
   const near = compareTaste(ghibli, shinkai)
   const far = compareTaste(ghibli, marvel)
   assert.equal(near.sharedCount, 0)
+  assert.equal(near.scored, true, 'no films in common, but their taste profiles still say something')
   assert.ok(near.score > far.score, `${near.score} vs ${far.score}`)
   assert.ok(near.reasons.some((r) => /Japanese|animation/i.test(r)), near.reasons.join('; '))
 })

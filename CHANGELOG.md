@@ -2,6 +2,19 @@
 
 ## Unreleased — TwoTickets rebrand (1 Dec 2026)
 
+- **People, not just dating.** The Match tab is now **People** and everyone sees it: film friends first (your
+  code, friends' faces, taste match), dates below for those who want them. Until meeting new people opens it says
+  so plainly, "coming soon", with no country progress bar or gender counts. Signup and Settings ask "Who do you want
+  to meet?": film friends, or film friends + dates.
+- **People starts in India only.** Meeting new people and dates can open only for people in India
+  (`DATING_COUNTRIES=India`; "Bharat" and similar count). Everyone else keeps films, taste matches and film friends,
+  and People says it's starting in India. Decks stay within India.
+- **Fixes from a full screen review.** Chats was blank before dates open (the "who likes you" check was refused and
+  treated as a failure); it now shows the empty state, or Retry when something really failed. A match % is no longer
+  shown when there's nothing behind it (it read "50%" with no films in common): friends, Compare, chat and cards say
+  it's too early instead (`scored: false` from the API). A film's "% liked" waits for 5 ratings (one vote read as
+  100%). The Today label fits on one line, and opening a chat with a friend who isn't a match no longer says "You
+  matched". The Letterboxd import screen says TwoTickets isn't affiliated with Letterboxd.
 - **Google sign-in switched on (app 1.6.2).** The APK build carries the OAuth Web client ID and the server accepts
   it (`GOOGLE_CLIENT_IDS` on Render). The Google project is still in Testing, so only listed test users can sign in.
 - **Real film posters from OMDb.** Films with an IMDb id (852 of the 853 catalogue films, plus films added through

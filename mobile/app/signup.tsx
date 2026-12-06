@@ -13,6 +13,7 @@ import { haptic } from '../lib/haptics'
 import { GENDER_OPTIONS, defaultInterestedIn, toggleInList } from '../lib/profileOptions'
 import { colors, fonts, radii, type } from '../lib/theme'
 import type { Gender } from '../lib/types'
+import { inPeopleArea, PEOPLE_COUNTRIES } from '../lib/peopleArea'
 
 type Step = 'name' | 'age' | 'country' | 'here' | 'identity' | 'account' | 'photo'
 const QUICK_COUNTRIES = ['India', 'United States', 'United Kingdom', 'Canada', 'Australia', 'Germany']
@@ -182,24 +183,28 @@ export default function SignupScreen() {
                 <Chip key={country} label={country} selected={form.country.trim().toLowerCase() === country.toLowerCase()} onPress={() => set({ country })} accessibilityRole="radio" />
               ))}
             </View>
-            <Text style={type.small}>Dating opens country by country, so this decides when yours goes live.</Text>
+            <Text style={type.small}>So the people you meet here are near you.</Text>
           </>
         )}
 
         {step === 'here' && (
           <>
-            <Text style={type.h1}>What brings you here?</Text>
+            <Text style={type.h1}>Who do you want to meet?</Text>
             <Option
               emoji="🍿"
-              title="Films & friends"
-              body="Daily films, your film personality, and taste matches with friends."
+              title="Film friends"
+              body="Daily films, your film personality, and your taste match with friends."
               selected={form.dating === false}
               onPress={() => set({ dating: false })}
             />
             <Option
               emoji="💘"
-              title="Dating too"
-              body="Everything above, plus a dating deck ranked by how well your taste matches."
+              title="Film friends + dates"
+              body={
+                inPeopleArea(form.country)
+                  ? 'Everything above, plus dates ranked by how well your taste matches, when they open.'
+                  : `Everything above, plus dates ranked by taste match. Dates are starting in ${PEOPLE_COUNTRIES.join(', ')}; pick this to be ready when they reach you.`
+              }
               selected={form.dating === true}
               onPress={() => set({ dating: true })}
             />
@@ -251,7 +256,7 @@ export default function SignupScreen() {
             <Text style={type.h1}>Add a photo</Text>
             <Text style={type.body}>
               {form.dating
-                ? 'Matches start with a face. You need a photo to appear in the dating deck.'
+                ? 'Matches start with a face. You need a photo to appear to people you could date.'
                 : 'Optional. It helps friends find you.'}
             </Text>
             <Pressable onPress={pickPhoto} style={styles.photoPick} accessibilityRole="button" accessibilityLabel="Choose a photo">
