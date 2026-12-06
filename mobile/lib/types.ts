@@ -12,6 +12,9 @@ export type PlatformStatus = {
   // Signed-in only (/platform/status/me): regional launch for the member's country.
   globalLaunched?: boolean
   regionOnly?: boolean
+  // Where People (meeting new people, dates) can open (null: anywhere), and whether the member is there.
+  datingCountries?: string[] | null
+  inDatingCountry?: boolean
   country?: CountryProgress | null
   // People who paused dating keep Chats while they still have matches.
   hasMatches?: boolean

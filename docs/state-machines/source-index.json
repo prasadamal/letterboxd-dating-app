@@ -495,27 +495,27 @@
           "text": "import { useMemo, useRef, useState } from 'react'"
         },
         {
-          "line": 26,
+          "line": 27,
           "text": "const [index, setIndex] = useState(0)"
         },
         {
-          "line": 27,
+          "line": 28,
           "text": "const [error, setError] = useState('')"
         },
         {
-          "line": 28,
+          "line": 29,
           "text": "const [busy, setBusy] = useState(false)"
         },
         {
-          "line": 29,
+          "line": 30,
           "text": "const [created, setCreated] = useState(false)"
         },
         {
-          "line": 30,
+          "line": 31,
           "text": "const [photoUri, setPhotoUri] = useState<string | null>(null)"
         },
         {
-          "line": 33,
+          "line": 34,
           "text": "const [form, setForm] = useState({"
         }
       ]
@@ -973,11 +973,11 @@
       "path": "mobile/lib/types.ts",
       "evidence": [
         {
-          "line": 39,
+          "line": 42,
           "text": "freeze?: { ready: boolean; pending: boolean; usedOn: string | null }"
         },
         {
-          "line": 64,
+          "line": 67,
           "text": "plus?: { active: boolean; until: string | null }"
         }
       ]
@@ -1036,23 +1036,23 @@
       "path": "server/datingService.js",
       "evidence": [
         {
-          "line": 123,
+          "line": 124,
           "text": "if (!self || !target || target.deleted_at || target.is_active === false) throw new Error('User not found')"
         },
         {
-          "line": 126,
+          "line": 127,
           "text": "const status = await assertDatingLaunched(self)"
         },
         {
-          "line": 251,
+          "line": 252,
           "text": "const status = await assertDatingLaunched(self)"
         },
         {
-          "line": 311,
+          "line": 312,
           "text": "const pending = new Map()"
         },
         {
-          "line": 421,
+          "line": 422,
           "text": "const status = await assertDatingLaunched(self)"
         }
       ]
@@ -1200,11 +1200,11 @@
           "text": "const status = await getPlatformStatus()"
         },
         {
-          "line": 138,
+          "line": 150,
           "text": "const status = await getPlatformStatus()"
         },
         {
-          "line": 152,
+          "line": 163,
           "text": "const status = user ? await getPlatformStatusForUser(user) : await getPlatformStatus()"
         }
       ]

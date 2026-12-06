@@ -116,9 +116,9 @@
     {
       "id": "R15",
       "flow": "People (film friends, dates deck)",
-      "sources": "`mobile/app/(tabs)/dating.tsx`, `mobile/components/PeopleComingSoon.tsx`, `mobile/app/(tabs)/_layout.tsx`, `server/datingService.js`",
+      "sources": "`mobile/app/(tabs)/dating.tsx`, `mobile/components/PeopleComingSoon.tsx`, `mobile/app/(tabs)/_layout.tsx`, `server/datingService.js`, `server/platformService.js`, `server/lib/regionLaunch.js`",
       "transitions": "loading → coming soon (not open: film friends + coming-soon card, for everyone) / dates off (friends + turn on dates) / profile-incomplete / candidate / exhausted / daily-limit / error",
-      "decision": "API controls caps and eligibility. **Changed:** the tab is now People and shows for everyone: film friends first (loaded on their own, so a friends failure never blocks dates and vice versa), dates for those who chose them. Before launch it says meeting new people is coming soon, with no country progress or gender counts. Route name `dating` kept for links. Follow-up: replace coupled deck flags with a union after acceptance tests.",
+      "decision": "API controls caps and eligibility. **Changed:** the tab is now People and shows for everyone: film friends first (loaded on their own, so a friends failure never blocks dates and vice versa), dates for those who chose them. Before launch it says meeting new people is coming soon, with no country progress or gender counts. Route name `dating` kept for links. Follow-up: replace coupled deck flags with a union after acceptance tests. **Changed:** People is India-only for now (`DATING_COUNTRIES`, default `India`; other names like Bharat count). Outside India dates never open, even after the global launch or an admin opening that country, and the card says People is starting in India; inside India decks stay within India (`regionOnly`). Covered by `server/tests/datingCountries.test.js`, `mobile/tests/peopleArea.test.cjs`.",
       "inventory": "README.md"
     },
     {

@@ -13,6 +13,7 @@ import { haptic } from '../lib/haptics'
 import { GENDER_OPTIONS, defaultInterestedIn, toggleInList } from '../lib/profileOptions'
 import { colors, fonts, radii, type } from '../lib/theme'
 import type { Gender } from '../lib/types'
+import { inPeopleArea, PEOPLE_COUNTRIES } from '../lib/peopleArea'
 
 type Step = 'name' | 'age' | 'country' | 'here' | 'identity' | 'account' | 'photo'
 const QUICK_COUNTRIES = ['India', 'United States', 'United Kingdom', 'Canada', 'Australia', 'Germany']
@@ -199,7 +200,11 @@ export default function SignupScreen() {
             <Option
               emoji="💘"
               title="Film friends + dates"
-              body="Everything above, plus dates ranked by how well your taste matches, when they open."
+              body={
+                inPeopleArea(form.country)
+                  ? 'Everything above, plus dates ranked by how well your taste matches, when they open.'
+                  : `Everything above, plus dates ranked by taste match. Dates are starting in ${PEOPLE_COUNTRIES.join(', ')}; pick this to be ready when they reach you.`
+              }
               selected={form.dating === true}
               onPress={() => set({ dating: true })}
             />

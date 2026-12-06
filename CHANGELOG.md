@@ -6,6 +6,9 @@
   code, friends' faces, taste match), dates below for those who want them. Until meeting new people opens it says
   so plainly, "coming soon", with no country progress bar or gender counts. Signup and Settings ask "Who do you want
   to meet?": film friends, or film friends + dates.
+- **People starts in India only.** Meeting new people and dates can open only for people in India
+  (`DATING_COUNTRIES=India`; "Bharat" and similar count). Everyone else keeps films, taste matches and film friends,
+  and People says it's starting in India. Decks stay within India.
 - **Fixes from a full screen review.** Chats was blank before dates open (the "who likes you" check was refused and
   treated as a failure); it now shows the empty state, or Retry when something really failed. A match % is no longer
   shown when there's nothing behind it (it read "50%" with no films in common): friends, Compare, chat and cards say
