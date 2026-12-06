@@ -2,6 +2,8 @@
 
 ## Unreleased — TwoTickets rebrand (1 Dec 2026)
 
+- **Google sign-in switched on (app 1.6.2).** The APK build carries the OAuth Web client ID and the server accepts
+  it (`GOOGLE_CLIENT_IDS` on Render). The Google project is still in Testing, so only listed test users can sign in.
 - **Real film posters from OMDb.** Films with an IMDb id (852 of the 853 catalogue films, plus films added through
   search) now show their poster, found through the OMDb API (a free key works). Each film is looked up once and its
   poster link kept in `film_posters`, so the free 1,000 lookups a day go a long way. The key stays on the server: apps
