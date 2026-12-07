@@ -6,6 +6,7 @@
   code, friends' faces, taste match), dates below for those who want them. Until meeting new people opens it says
   so plainly, "coming soon", with no country progress bar or gender counts. Signup and Settings ask "Who do you want
   to meet?": film friends, or film friends + dates.
+- **App 1.6.3 (versionCode 7)** carries the People tab, India-only People and the screen-review fixes.
 - **People starts in India only.** Meeting new people and dates can open only for people in India
   (`DATING_COUNTRIES=India`; "Bharat" and similar count). Everyone else keeps films, taste matches and film friends,
   and People says it's starting in India. Decks stay within India.

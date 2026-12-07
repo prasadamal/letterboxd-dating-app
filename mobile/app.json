@@ -2,7 +2,7 @@
   "expo": {
     "name": "TwoTickets",
     "slug": "reelmates",
-    "version": "1.6.2",
+    "version": "1.6.3",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "scheme": "twotickets",
@@ -16,7 +16,7 @@
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "com.twotickets.app",
-      "buildNumber": "6",
+      "buildNumber": "7",
       "infoPlist": {
         "NSAppTransportSecurity": {
           "NSAllowsArbitraryLoads": false,
@@ -37,7 +37,7 @@
     },
     "android": {
       "package": "com.twotickets.app",
-      "versionCode": 6,
+      "versionCode": 7,
       "adaptiveIcon": {
         "backgroundColor": "#17151D",
         "foregroundImage": "./assets/android-icon-foreground.png",
