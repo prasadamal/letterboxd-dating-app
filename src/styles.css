@@ -1240,6 +1240,7 @@ h1, h2, h3, h4 { font-family: var(--font-display); font-weight: 800; letter-spac
 .how-bar > span { display: block; height: 100%; border-radius: inherit; }
 .how-bar-up > span { background: var(--green); }
 .how-bar-down > span { background: var(--red); }
+.how-bar-none > span { background: var(--faint); }
 .how-effect { font-size: 13px; text-align: right; }
 .how-effect-up { color: var(--green); }
 .how-effect-down { color: var(--red); }

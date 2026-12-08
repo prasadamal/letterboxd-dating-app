@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons'
 import { router } from 'expo-router'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ActivityIndicator, FlatList, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Button, Chip, EmptyState, Poster, Tag, type Tone } from '../components/ui'
 import { apiFetch } from '../lib/api'
 import { useAuth } from '../lib/auth'
@@ -90,7 +91,6 @@ export default function ImportedFilmsScreen() {
       <FlatList
         data={shown}
         keyExtractor={(f) => String(f.id)}
-        getItemLayout={(_, index) => ({ length: ROW_HEIGHT, offset: ROW_HEIGHT * index, index })}
         initialNumToRender={12}
         windowSize={9}
         contentContainerStyle={styles.list}
@@ -165,30 +165,36 @@ function FilmOptions({
   onChange: (next: (list: ImportedFilm[]) => ImportedFilm[], forOwner: string) => void
 }) {
   const watch = useWatchlist()
-  const [busy, setBusy] = useState<string | null>(null)
-  const [error, setError] = useState('')
+  const insets = useSafeAreaInsets()
+  // What is being saved, and the last error, per film: closing the overlay and opening another film while a
+  // save is still on its way never shows the first film's spinner or error on the second.
+  const [busyFor, setBusyFor] = useState<Record<number, string>>({})
+  const [failure, setFailure] = useState<{ id: number; message: string } | null>(null)
   // React state updates a frame late; this stops a double tap from sending the same change twice.
-  const sending = useRef(false)
-
-  useEffect(() => {
-    setError('')
-  }, [film?.id])
+  const sending = useRef(new Set<number>())
 
   if (!film) return null
   const saved = watch.owner === owner ? watch.ids.has(film.id) : film.onWatchlist
+  const busy = busyFor[film.id] ?? null
+  const error = failure?.id === film.id ? failure.message : ''
 
   const run = async (what: string, job: () => Promise<void>) => {
-    if (sending.current) return
-    sending.current = true
-    setBusy(what)
-    setError('')
+    const id = film.id
+    if (sending.current.has(id)) return
+    sending.current.add(id)
+    setBusyFor((b) => ({ ...b, [id]: what }))
+    setFailure(null)
     try {
       await job()
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not save. Check your connection and try again.')
+      setFailure({ id, message: err instanceof Error ? err.message : 'Could not save. Check your connection and try again.' })
     } finally {
-      sending.current = false
-      setBusy(null)
+      sending.current.delete(id)
+      setBusyFor((b) => {
+        const next = { ...b }
+        delete next[id]
+        return next
+      })
     }
   }
 
@@ -217,7 +223,7 @@ function FilmOptions({
   return (
     <Modal visible transparent animationType="fade" onRequestClose={onClose}>
       <Pressable style={styles.backdrop} onPress={onClose} accessibilityRole="button" accessibilityLabel="Close options" />
-      <View style={styles.sheet} accessibilityViewIsModal>
+      <View style={[styles.sheet, { bottom: 12 + Math.max(12, insets.bottom) }]} accessibilityViewIsModal>
         <View style={styles.sheetHead}>
           <Poster film={film} width={64} variant="thumb" />
           <View style={{ flex: 1, gap: 4 }}>
@@ -319,7 +325,6 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: 12,
     right: 12,
-    bottom: 24,
     backgroundColor: colors.bgElevated,
     borderRadius: radii.xl,
     borderWidth: 1,

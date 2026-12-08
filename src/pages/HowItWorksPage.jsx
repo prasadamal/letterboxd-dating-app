@@ -10,7 +10,7 @@ const STEPS = [
   {
     emoji: '🎬',
     title: 'You answer films',
-    body: 'Every film you see in TwoTickets gets one answer: liked it, didn’t like it, or haven’t seen it. The daily ten, Explore and your Letterboxd import all feed the same answers.'
+    body: 'Every film you see in TwoTickets gets one answer: liked it, didn’t like it, or haven’t seen it (or no strong feeling). The daily ten, Explore and your Letterboxd import all feed the same answers.'
   },
   {
     emoji: '⭐',
@@ -39,7 +39,7 @@ const EXAMPLES = [
   { film: 'Both liked a film that splits people', effect: 'Much closer', width: 70, tone: 'up' },
   { film: 'Both disliked a crowd favourite', effect: 'Much closer', width: 80, tone: 'up' },
   { film: 'One liked it, the other didn’t', effect: 'Further apart', width: 60, tone: 'down' },
-  { film: '“No strong feeling” on either side', effect: 'Doesn’t count', width: 0, tone: 'none' }
+  { film: 'Haven’t seen it, or no strong feeling', effect: 'Barely counts', width: 6, tone: 'none' }
 ]
 
 const FAQ = [
@@ -94,7 +94,7 @@ export default function HowItWorksPage() {
         <section className="how-hero">
           <p className="panel-label">How matching works</p>
           <h1>Your match % is how likely you two react to a film the same way.</h1>
-          <p className="muted-text">No swiping on faces first: TwoTickets starts from the films you love and the ones you can’t stand. Here’s what goes into the number.</p>
+          <p className="muted-text">TwoTickets starts from the films you love and the ones you can’t stand. Here’s what goes into the number.</p>
         </section>
 
         <ol className="how-steps">

@@ -421,32 +421,32 @@
           "text": "import { useEffect, useMemo, useRef, useState } from 'react'"
         },
         {
-          "line": 35,
+          "line": 36,
           "text": "const [films, setFilms] = useState<ImportedFilm[] | null>(() => lastImportNow(owner)?.films ?? null)"
         },
         {
-          "line": 36,
+          "line": 37,
           "text": "const [savedAt, setSavedAt] = useState<string | null>(() => lastImportNow(owner)?.savedAt ?? null)"
         },
         {
-          "line": 37,
+          "line": 38,
           "text": "const [loading, setLoading] = useState(films === null)"
         },
         {
-          "line": 38,
+          "line": 39,
           "text": "const [filter, setFilter] = useState<FilmFilter>('all')"
         },
         {
-          "line": 39,
+          "line": 40,
           "text": "const [open, setOpen] = useState<ImportedFilm | null>(null)"
         },
         {
-          "line": 168,
-          "text": "const [busy, setBusy] = useState<string | null>(null)"
+          "line": 171,
+          "text": "const [busyFor, setBusyFor] = useState<Record<number, string>>({})"
         },
         {
-          "line": 169,
-          "text": "const [error, setError] = useState('')"
+          "line": 172,
+          "text": "const [failure, setFailure] = useState<{ id: number; message: string } | null>(null)"
         }
       ]
     },

@@ -38,7 +38,7 @@ const FAQ = [
   },
   {
     q: 'How do stars become answers?',
-    a: '3½ stars or more, or a heart: liked it. 2 stars or less: didn’t like it. 2½ to 3 stars: no strong feeling, which doesn’t count toward your matches.'
+    a: '3½ stars or more, or a heart: liked it. 2 stars or less: didn’t like it. 2½ to 3 stars: no strong feeling, which barely counts toward your matches.'
   },
   {
     q: 'What leaves my phone?',
