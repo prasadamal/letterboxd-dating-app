@@ -259,10 +259,10 @@
     },
     {
       "id": "R33",
-      "flow": "Letterboxd import",
-      "sources": "`mobile/app/import-letterboxd.tsx`, `mobile/lib/letterboxd.ts`, `server/services/letterboxdImportService.js`, `server/routes/movies.js` (`POST /movies/import/letterboxd`)",
-      "transitions": "start → picking/reading → ready (summary) / start with error; ready → importing → done (counts, films not found) / ready with error, file kept",
-      "decision": "The member's own export, read on the phone; reviews and tags never leave it. Refs block double picks and double imports; the server allows one import per member at a time with a 30 s pause. Idempotent: existing ratings, diary days and watchlist films are never changed, so a retry adds nothing. Not retried automatically. Covered by `server/tests/letterboxdImport.test.js` and `mobile/tests/letterboxd.test.cjs`.",
+      "flow": "Letterboxd import and imported films",
+      "sources": "`mobile/app/import-letterboxd.tsx`, `mobile/app/imported-films.tsx`, `mobile/lib/letterboxd.ts`, `mobile/lib/importedFilms.ts`, `mobile/lib/lastImport.ts`, `server/services/letterboxdImportService.js`, `server/routes/movies.js` (`POST /movies/import/letterboxd`, `POST /movies/:id/rate`, `PUT`/`DELETE /movies/:id/watchlist`)",
+      "transitions": "start → picking/reading → ready (per-part counts, each part switchable) / start with error; ready → importing (only the parts left on) → done (counts, films not found, link to the list) / ready with error, file and switches kept; imported films list: closed ↔ options overlay (long press or tap) → answer / watchlist saving → saved (row and counts update) / error shown in the overlay, list unchanged; log a viewing → diary-log",
+      "decision": "The member's own export, read on the phone; reviews and tags never leave it. Refs block double picks and double imports; the server allows one import per member at a time with a 30 s pause. Idempotent: existing ratings, diary days and watchlist films are never changed, so a retry adds nothing. Not retried automatically. Import needs at least one part on. The server returns every matched film (answer in TwoTickets now, Letterboxd stars, what was added); the app keeps the last list on the phone per account (in memory and one file named by account), shows it only to that account and deletes it on sign-out. Overlay changes use a ref guard against double taps, apply only for the account that made them, and do not retry. Covered by `server/tests/letterboxdImport.test.js`, `mobile/tests/letterboxd.test.cjs` and `mobile/tests/importedFilms.test.cjs`.",
       "inventory": "README.md"
     },
     {

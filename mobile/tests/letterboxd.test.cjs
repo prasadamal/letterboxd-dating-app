@@ -48,3 +48,15 @@ test('a single CSV is recognised by its columns; anything else is refused with a
   assert.equal(data.ratings.length, 1)
   assert.throws(() => lb.readLetterboxdExport(u8('a,b\n1,2\n'), 'notes.csv'), /Letterboxd export/)
 })
+
+test('import parts: empty parts start off, switched-off parts are sent empty, nothing on means no import', () => {
+  const data = { ratings: [{ name: 'A', year: 2000, rating: 4, date: null }], likes: [], diary: [{ name: 'B', year: 2001, watchedOn: '2024-01-01', rating: null, rewatch: false }], watchlist: [{ name: 'C', year: 2002 }] }
+  const parts = plain(raw.defaultParts(data))
+  assert.deepEqual(parts, { ratings: true, likes: false, diary: true, watchlist: true })
+  const sent = plain(raw.selectParts(data, { ...parts, diary: false }))
+  assert.equal(sent.ratings.length, 1)
+  assert.deepEqual(sent.diary, [], 'the diary was switched off')
+  assert.equal(sent.watchlist.length, 1)
+  assert.equal(raw.anyPartOn(data, { ratings: false, likes: true, diary: false, watchlist: false }), false, 'only an empty part is on')
+  assert.equal(raw.anyPartOn(data, { ratings: false, likes: false, diary: false, watchlist: true }), true)
+})

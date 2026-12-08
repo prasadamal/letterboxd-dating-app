@@ -5,7 +5,7 @@ process.env.JWT_SECRET ||= 'test-only-secret-for-isolated-tests'
 process.env.SUPABASE_URL ||= 'https://example.supabase.co'
 process.env.SUPABASE_SERVICE_ROLE_KEY ||= 'test-only-service-key-not-real'
 
-const { buildCatalogIndex, findFilm, parseImport, planImport, titleKey, IMPORT_LIMITS } = await import('../services/letterboxdImportService.js')
+const { buildCatalogIndex, findFilm, importedFilms, parseImport, planImport, titleKey, IMPORT_LIMITS } = await import('../services/letterboxdImportService.js')
 const { chartPage } = await import('../services/filmService.js')
 
 const catalog = [
@@ -57,6 +57,39 @@ test('stars become answers; a heart is a like; existing ratings, diary days and 
   assert.deepEqual(plan.diaryRows, [{ movie_id: 1, watched_on: '2023-05-01', stars: 9, rewatch: true, note: null }], 'the Kantara day was already logged')
   assert.deepEqual(plan.watchRows, [{ movie_id: 2 }], 'seen films and films already saved are not added')
   assert.deepEqual(plan.notFound, ['Unknown Film (1999)'])
+})
+
+test('the imported-films list: every matched film once, newest first, with its answer now and what was added', () => {
+  const data = parseImport({
+    ratings: [
+      { name: 'Drishyam', year: 2013, rating: 4.5, date: '2023-05-01' },
+      { name: 'Amelie', year: 2001, rating: 1, date: '2023-06-01' },
+      { name: 'Premam', year: 2015, rating: 3, date: '2022-01-01' },
+      { name: 'Unknown Film', year: 1999, rating: 4 }
+    ],
+    likes: [{ name: 'Premam', year: 2015, date: '2022-01-02' }],
+    diary: [
+      { name: 'Drishyam', year: 2013, watchedOn: '2023-07-01', rating: null, rewatch: false },
+      { name: 'Kantara', year: 2022, watchedOn: '2021-01-01', rating: 2, rewatch: false }
+    ],
+    watchlist: [{ name: 'Crouching Tiger, Hidden Dragon', year: 2000 }]
+  })
+  const existing = { rated: new Set([3]), seen: new Set([3]), diary: [], watchlist: new Set() }
+  const plan = planImport(data, { findId: find, existing, now: new Date('2026-12-04T10:00:00Z') })
+  const films = importedFilms(data, {
+    findId: find,
+    movies: new Map(catalog.map((m) => [m.id, m])),
+    before: { answers: new Map([[3, 'love']]), watchlist: new Set() },
+    added: { ratingRows: plan.ratingRows, diaryRows: plan.diaryRows, watchRows: [] }
+  })
+  assert.deepEqual(films.map((f) => f.title), ['Drishyam', 'Amélie', 'Premam', 'Kantara', 'Crouching Tiger, Hidden Dragon'], 'newest first; undated last; not-found films left out')
+  const [drishyam, amelie, premam, kantara, tiger] = films
+  assert.equal(drishyam.watchedOn, '2023-07-01')
+  assert.deepEqual([drishyam.answer, drishyam.stars, drishyam.added], ['love', 9, { answer: true, diary: 1, watchlist: false }])
+  assert.deepEqual([amelie.answer, amelie.stars, amelie.added.answer], ['love', 2, false], 'the answer already in TwoTickets wins over 1 star')
+  assert.deepEqual([premam.answer, premam.liked], ['love', true])
+  assert.deepEqual([kantara.answer, kantara.stars, kantara.added.diary], [null, 4, 1], 'a diary-only film has no answer')
+  assert.deepEqual([tiger.onWatchlist, tiger.added.watchlist], [false, false], 'the watchlist was full: nothing claimed')
 })
 
 test('a second import of the same file adds nothing', () => {

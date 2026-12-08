@@ -1223,3 +1223,36 @@ h1, h2, h3, h4 { font-family: var(--font-display); font-weight: 800; letter-spac
 }
 .top-four li:first-child .top-four-rank { background: var(--coral); color: var(--on-lime); }
 .top-four-title { font-size: 0.8rem; line-height: 1.25; color: var(--soft); overflow-wrap: anywhere; }
+
+/* How matching works (public page) */
+.how-column { width: min(100%, 640px); display: grid; gap: 16px; align-content: start; }
+.how-hero { display: grid; gap: 10px; padding: 8px 2px; }
+.how-hero h1 { font-family: var(--font-display); font-size: clamp(1.9rem, 5vw, 2.6rem); line-height: 1.05; letter-spacing: -0.035em; }
+.how-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.how-step { grid-template-columns: auto 1fr; align-items: start; gap: 14px; }
+.how-step h2 { font-family: var(--font-display); font-size: 1.15rem; margin-bottom: 4px; display: flex; align-items: center; gap: 8px; }
+.how-emoji { font-size: 1.8rem; line-height: 1; }
+.how-number { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--lime); color: var(--on-lime); font-size: 13px; }
+.how-examples { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.how-examples li { display: grid; grid-template-columns: 1fr 96px; grid-template-rows: auto auto; column-gap: 12px; row-gap: 6px; align-items: center; }
+.how-example-film { grid-column: 1 / -1; color: var(--soft); }
+.how-bar { height: 8px; border-radius: var(--radius-pill); background: var(--card-alt); overflow: hidden; }
+.how-bar > span { display: block; height: 100%; border-radius: inherit; }
+.how-bar-up > span { background: var(--green); }
+.how-bar-down > span { background: var(--red); }
+.how-effect { font-size: 13px; text-align: right; }
+.how-effect-up { color: var(--green); }
+.how-effect-down { color: var(--red); }
+.how-effect-none { color: var(--faint); }
+.how-left { text-align: left; }
+.how-faq { display: grid; gap: 0; }
+.how-faq h2 { font-family: var(--font-display); font-size: 1.4rem; margin-bottom: 8px; }
+.how-faq-item { border-bottom: 1px solid var(--border); }
+.how-faq-item summary { cursor: pointer; padding: 14px 2px; font-weight: 600; list-style: none; display: flex; justify-content: space-between; gap: 12px; }
+.how-faq-item summary::-webkit-details-marker { display: none; }
+.how-faq-item summary::after { content: '+'; color: var(--faint); font-size: 1.2rem; line-height: 1; }
+.how-faq-item[open] summary::after { content: '−'; }
+.how-faq-item p { padding: 0 2px 14px; }
+.how-link { color: var(--muted); font-size: 14px; text-align: center; display: block; margin-top: 12px; }
+.how-link:hover { color: var(--text); }
+.landing-how { text-align: left; margin-top: 0; text-decoration: underline; text-underline-offset: 3px; }

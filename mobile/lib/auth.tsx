@@ -4,6 +4,7 @@ import { forgetGoogleAccount } from './googleAuth'
 import { clearRegisteredPushToken, getRegisteredPushToken, registerDevicePushToken } from './push'
 import { clearTokens, getAccessToken, getRefreshToken, saveTokens } from './session'
 import type { PlatformStatus, User } from './types'
+import { forgetLastImport } from './lastImport'
 import { refreshWatchlist, setWatchOwner } from './watchlist'
 
 type AuthContextValue = {
@@ -99,6 +100,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
         await clearTokens()
         await clearRegisteredPushToken()
+        forgetLastImport(user?.id)
         await forgetGoogleAccount()
         setToken(null)
         setUser(null)

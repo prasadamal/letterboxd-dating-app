@@ -92,6 +92,7 @@ export default function RootLayout() {
             <Stack.Screen name="diary" options={{ ...pushedHeader, title: 'Film diary' }} />
             <Stack.Screen name="diary-log" options={{ ...pushedHeader, title: 'Log a film', presentation: 'modal' }} />
             <Stack.Screen name="import-letterboxd" options={{ ...pushedHeader, title: 'Import from Letterboxd' }} />
+            <Stack.Screen name="imported-films" options={{ ...pushedHeader, title: 'Imported films' }} />
             <Stack.Screen name="compare/[userId]" options={{ ...pushedHeader, title: '' }} />
             <Stack.Screen name="settings" options={{ ...pushedHeader, title: 'Settings' }} />
             <Stack.Screen name="edit-profile" options={{ ...pushedHeader, title: 'Edit profile' }} />

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { apiFetch, setSession } from '../lib/api.js'
 import { BrandMark } from '../components/BrandMark.jsx'
 import { FromAriyoo } from '../components/FromAriyoo.jsx'
@@ -151,6 +152,9 @@ export default function AuthPage({ onAuth }) {
           <li>👯 Film friends</li>
           <li>💘 Dating, if you want it</li>
         </ul>
+        <Link className="how-link landing-how" to="/how-matching-works">
+          How matching works · FAQ
+        </Link>
         <FromAriyoo className="landing-from" />
       </section>
 
