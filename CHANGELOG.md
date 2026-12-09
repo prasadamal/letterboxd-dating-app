@@ -2,6 +2,9 @@
 
 ## Unreleased — TwoTickets rebrand (1 Dec 2026)
 
+- **Deploy fix.** The server image now copies `docs/legal` into the web build; without it the privacy page's
+  import failed and Render refused to build 22bd0b6. A test checks that everything the web app imports from outside
+  `src/` reaches the Docker web stage.
 - **App 1.6.5 (versionCode 9)** carries the taste-card share question, the real Undo and the new privacy link.
 - **No account takeover through someone else's email.** Email + password sign-up is closed in production
   (`PASSWORD_SIGNUP`, off by default there; `/auth/signup` answers 403 `SIGNUP_CLOSED`), so new accounts are made with

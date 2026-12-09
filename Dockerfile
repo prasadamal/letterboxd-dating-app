@@ -8,6 +8,8 @@ COPY src ./src
 COPY public ./public
 # BrandMark.jsx draws the logo from scripts/brand/logo.mjs.
 COPY scripts/brand ./scripts/brand
+# LegalPages.jsx renders the privacy policy from docs/legal.
+COPY docs/legal ./docs/legal
 RUN npm run build
 
 # Runtime: API plus the built web app, production dependencies only, non-root user.
