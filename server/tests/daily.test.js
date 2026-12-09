@@ -35,6 +35,7 @@ test('summary compares you with the crowd without counting your own vote', () =>
 
 test('a finished day with no crowd yet still shares a grid', () => {
   const s = summarizeDay({ films: [film(1, 'love', 1, 0), film(2, 'skip', 0, 0)], number: 1, streak: 1 })
+  assert.ok(summarizeDay({ films: [film(1, 'meh', 0, 0)], number: 1, streak: 1 }).shareText.includes('🟨'), 'seen it, so-so has its own square')
   assert.equal(s.complete, true)
   assert.equal(s.mostDivisive, null)
   assert.deepEqual(s.shareText.split('\n'), ['TwoTickets Daily #1 🎬', '🟩⬜', 'twotickets.app'])

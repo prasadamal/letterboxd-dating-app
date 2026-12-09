@@ -2,10 +2,25 @@
 
 ## Unreleased — TwoTickets rebrand (1 Dec 2026)
 
+- **A fourth answer: "Seen it, so-so".** "Skip" used to mean both "haven't seen it" and "saw it, no strong
+  feeling", so films people had watched counted as unseen. Now the daily ten has swipe up = haven't seen it and
+  swipe down = seen it, so-so (with its own button), Explore rows and the website have it too, and the Letterboxd
+  import saves 2½–3★ as so-so. So-so counts as seen (a film's seen odds, a small "both saw it" bond, close diary stars)
+  but never as liked or not; challenges score it half against an opinion. Needs migration
+  `20261209120000_seen_so_so_answer.sql` (allowed answers, `movie_rating_stats.so_so`) before the server deploys.
+- **Letterboxd import: choose, then browse.** Before importing, the app shows how many ratings, liked films, diary
+  entries and watchlist films the export holds, each with a switch to leave it out, and a short FAQ ("Will it change
+  anything already here?": no). After importing, **Your imported films** lists every film the export matched with its
+  TwoTickets answer and Letterboxd stars, filterable (liked, didn't like, no strong feeling, not rated, new here).
+  Long press a film for options: change the answer, add or remove it from the watchlist, or log a viewing. The list is
+  kept on the phone for that account only and cleared on sign-out. The import response now includes `films`.
+- **How matching works.** A public page on the website (`/how-matching-works`, also `/faq`) explains the match % in
+  plain words, with a short FAQ; linked from the landing page and taste cards.
 - **People, not just dating.** The Match tab is now **People** and everyone sees it: film friends first (your
   code, friends' faces, taste match), dates below for those who want them. Until meeting new people opens it says
   so plainly, "coming soon", with no country progress bar or gender counts. Signup and Settings ask "Who do you want
   to meet?": film friends, or film friends + dates.
+- **App 1.6.3 (versionCode 7)** carries the People tab, India-only People and the screen-review fixes.
 - **People starts in India only.** Meeting new people and dates can open only for people in India
   (`DATING_COUNTRIES=India`; "Bharat" and similar count). Everyone else keeps films, taste matches and film friends,
   and People says it's starting in India. Decks stay within India.

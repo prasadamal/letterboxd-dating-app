@@ -116,3 +116,33 @@ export function exportSummary(data: LetterboxdImport) {
   ].filter(Boolean)
   return parts.join(' · ')
 }
+
+/** The four parts of an export the member can switch off before importing. */
+export type ImportPart = 'ratings' | 'likes' | 'diary' | 'watchlist'
+export type ImportParts = Record<ImportPart, boolean>
+export const IMPORT_PARTS: { key: ImportPart; label: string; hint: string }[] = [
+  { key: 'ratings', label: 'Ratings', hint: 'Your stars become liked it / didn’t / seen it, so-so' },
+  { key: 'likes', label: 'Liked films', hint: 'A heart counts as liked it' },
+  { key: 'diary', label: 'Diary', hint: 'The days you watched each film' },
+  { key: 'watchlist', label: 'Watchlist', hint: 'Films you want to see (not ones you’ve seen)' }
+]
+
+/** Every part that has films is on to start with; empty parts stay off (there is nothing to send). */
+export function defaultParts(data: LetterboxdImport): ImportParts {
+  return { ratings: data.ratings.length > 0, likes: data.likes.length > 0, diary: data.diary.length > 0, watchlist: data.watchlist.length > 0 }
+}
+
+/** Only the parts left on are sent; the rest go as empty lists. */
+export function selectParts(data: LetterboxdImport, parts: ImportParts): LetterboxdImport {
+  return {
+    ratings: parts.ratings ? data.ratings : [],
+    likes: parts.likes ? data.likes : [],
+    diary: parts.diary ? data.diary : [],
+    watchlist: parts.watchlist ? data.watchlist : []
+  }
+}
+
+/** True when at least one part that has films is switched on. */
+export function anyPartOn(data: LetterboxdImport, parts: ImportParts) {
+  return IMPORT_PARTS.some(({ key }) => parts[key] && data[key].length > 0)
+}

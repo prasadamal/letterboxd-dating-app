@@ -186,11 +186,11 @@ async function loadChart() {
   if (chartCache && chartCache.expires > Date.now()) return chartCache.value
   const [films, stats] = await Promise.all([
     selectAll(() => supabase.from('movies').select(FILM_COLUMNS).order('id')),
-    selectAll(() => supabase.from('movie_rating_stats').select('movie_id, likes, dislikes, not_seen').order('movie_id'))
+    selectAll(() => supabase.from('movie_rating_stats').select('movie_id, likes, dislikes, not_seen, so_so').order('movie_id'))
   ])
   const byMovie = new Map(stats.map((row) => [row.movie_id, row]))
   const value = films.map((film) => {
-    const s = byMovie.get(film.id) || { likes: 0, dislikes: 0, not_seen: 0 }
+    const s = byMovie.get(film.id) || { likes: 0, dislikes: 0, not_seen: 0, so_so: 0 }
     const votes = s.likes + s.dislikes
     return {
       ...publicFilm(film),
@@ -198,6 +198,7 @@ async function loadChart() {
       likes: s.likes,
       dislikes: s.dislikes,
       notSeen: s.not_seen,
+      soSo: s.so_so || 0,
       votes,
       likedPercent: votes ? Math.round((s.likes / votes) * 100) : null,
       score: peopleScore(s.likes, s.dislikes)
@@ -250,7 +251,7 @@ export function chartPage(ranked, { offset = 0, limit = 50, skip = null } = {}) 
 // the catalogue's priors (popularity, Indian-language boost, canon / divisive tags) decide.
 export function askOrder(films) {
   const value = (f) => {
-    const odds = filmOdds({ popularity: f.popularity, language: f.origin_language, tags: f.tags }, { likes: f.likes, dislikes: f.dislikes, notSeen: f.notSeen })
+    const odds = filmOdds({ popularity: f.popularity, language: f.origin_language, tags: f.tags }, { likes: f.likes, dislikes: f.dislikes, notSeen: f.notSeen, soSo: f.soSo })
     return informativeness(odds).opinion
   }
   return films
@@ -321,6 +322,7 @@ export async function getTasteStats(userId) {
     liked: liked.length,
     disliked: disliked.length,
     notSeen: rows.filter((r) => r.rating === 'skip').length,
+    soSo: rows.filter((r) => r.rating === 'meh').length,
     likeRate: liked.length + disliked.length ? Math.round((liked.length / (liked.length + disliked.length)) * 100) : null,
     topGenres: topCounts(liked.flatMap((r) => canonicalGenres(r.movies?.genres))),
     topLanguages: topCounts(liked.map((r) => r.movies?.origin_language)),

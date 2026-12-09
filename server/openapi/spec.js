@@ -28,7 +28,7 @@ export const openApiDocument = {
     '/auth/logout': { post: { summary: 'Revoke refresh token' } },
     '/auth/me': { get: { summary: 'Current user + platform' } },
     '/movies/daily': { get: { summary: 'Daily taste game films' } },
-    '/movies/{id}/rate': { post: { summary: 'Rate film love/hate/skip' } },
+    '/movies/{id}/rate': { post: { summary: 'Rate film love/hate/meh (seen, so-so)/skip (not seen)' } },
     '/dating/deck': { get: { summary: 'Next dating profile + meta' } },
     '/dating/swipe': { post: { summary: 'Like or pass profile' } },
     '/dating/matches': { get: { summary: 'Mutual matches' } },

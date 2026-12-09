@@ -5,7 +5,7 @@ import { supabase } from '../supabaseClient.js'
 import { env } from '../config/env.js'
 import { AppError } from '../middleware/errors.js'
 import { canonicalGenres } from '../lib/genres.js'
-import { scoreChallenge, validateAnswers } from '../lib/challenge.js'
+import { ANSWERS, scoreChallenge, validateAnswers } from '../lib/challenge.js'
 import { utcDay } from '../lib/streaks.js'
 import { containsBlockedContent } from '../lib/contentFilter.js'
 import { getDailySet, slotInfo } from './dailySetService.js'
@@ -68,7 +68,7 @@ export async function createChallenge(userId, now = new Date()) {
 
   const { data: rated, error } = await supabase.from('user_ratings').select('movie_id, rating').eq('user_id', userId).in('movie_id', ids)
   if (error) throw error
-  const answers = Object.fromEntries((rated || []).filter((r) => ['love', 'hate', 'skip'].includes(r.rating)).map((r) => [r.movie_id, r.rating]))
+  const answers = Object.fromEntries((rated || []).filter((r) => ANSWERS.includes(r.rating)).map((r) => [r.movie_id, r.rating]))
   if (ids.some((id) => !answers[id])) {
     throw new AppError("Rate all of today's films first, then challenge a friend.", 409, 'DAILY_NOT_FINISHED')
   }

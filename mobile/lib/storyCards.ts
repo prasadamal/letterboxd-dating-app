@@ -3,7 +3,7 @@ import type { DailyResults } from './types'
 
 export type DailyStory = {
   number: number
-  tiles: ('love' | 'hate' | 'skip' | null)[]
+  tiles: ('love' | 'hate' | 'meh' | 'skip' | null)[]
   liked: number
   disliked: number
   unseen: number

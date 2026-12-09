@@ -141,7 +141,8 @@ router.post('/:id/rate', authMiddleware, async (req, res) => {
       return res.status(404).json({ message: 'Movie not found' })
     }
 
-    if (!['love', 'hate', 'skip'].includes(reaction)) {
+    // love: liked it · hate: didn't · meh: seen it, so-so · skip: haven't seen it
+    if (!['love', 'hate', 'meh', 'skip'].includes(reaction)) {
       return res.status(400).json({ message: 'Invalid reaction' })
     }
 

@@ -307,8 +307,11 @@ export default function DashboardPage({ user, setUser }) {
                       <button className="ghost-button" onClick={() => rateMovie(movie, 'hate')}>
                         Dislike
                       </button>
+                      <button className="ghost-button" onClick={() => rateMovie(movie, 'meh')}>
+                        Seen, so-so
+                      </button>
                       <button className="ghost-button" onClick={() => rateMovie(movie, 'skip')}>
-                        Skip
+                        Not seen
                       </button>
                       <button className="primary-button" onClick={() => rateMovie(movie, 'love')}>
                         Like

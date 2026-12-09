@@ -392,16 +392,61 @@
       "path": "mobile/app/import-letterboxd.tsx",
       "evidence": [
         {
-          "line": 4,
-          "text": "import { useRef, useState } from 'react'"
+          "line": 5,
+          "text": "import { useEffect, useRef, useState } from 'react'"
         },
         {
-          "line": 33,
+          "line": 62,
           "text": "const [step, setStep] = useState<Step>({ name: 'start' })"
         },
         {
-          "line": 34,
+          "line": 63,
+          "text": "const [lastCount, setLastCount] = useState<number | null>(() => lastImportNow(owner)?.films.length ?? null)"
+        },
+        {
+          "line": 64,
           "text": "const [reading, setReading] = useState(false)"
+        },
+        {
+          "line": 225,
+          "text": "const [open, setOpen] = useState<number | null>(null)"
+        }
+      ]
+    },
+    {
+      "path": "mobile/app/imported-films.tsx",
+      "evidence": [
+        {
+          "line": 3,
+          "text": "import { useEffect, useMemo, useRef, useState } from 'react'"
+        },
+        {
+          "line": 36,
+          "text": "const [films, setFilms] = useState<ImportedFilm[] | null>(() => lastImportNow(owner)?.films ?? null)"
+        },
+        {
+          "line": 37,
+          "text": "const [savedAt, setSavedAt] = useState<string | null>(() => lastImportNow(owner)?.savedAt ?? null)"
+        },
+        {
+          "line": 38,
+          "text": "const [loading, setLoading] = useState(films === null)"
+        },
+        {
+          "line": 39,
+          "text": "const [filter, setFilter] = useState<FilmFilter>('all')"
+        },
+        {
+          "line": 40,
+          "text": "const [open, setOpen] = useState<ImportedFilm | null>(null)"
+        },
+        {
+          "line": 171,
+          "text": "const [busyFor, setBusyFor] = useState<Record<number, string>>({})"
+        },
+        {
+          "line": 172,
+          "text": "const [failure, setFailure] = useState<{ id: number; message: string } | null>(null)"
         }
       ]
     },
@@ -603,15 +648,15 @@
           "text": "import { useEffect, useMemo, useState } from 'react'"
         },
         {
-          "line": 31,
+          "line": 32,
           "text": "const [countdown, setCountdown] = useState(untilNextDrop())"
         },
         {
-          "line": 33,
+          "line": 34,
           "text": "const timer = setInterval(() => setCountdown(untilNextDrop()), 30000)"
         },
         {
-          "line": 38,
+          "line": 39,
           "text": "const [sharing, setSharing] = useState(false)"
         }
       ]
@@ -719,7 +764,7 @@
       "path": "mobile/components/FilmRow.tsx",
       "evidence": [
         {
-          "line": 62,
+          "line": 63,
           "text": "const active = film.myRating === reaction"
         }
       ]
@@ -804,7 +849,7 @@
           "text": "import { forwardRef, useRef, useState, type ReactNode } from 'react'"
         },
         {
-          "line": 96,
+          "line": 97,
           "text": "const [busy, setBusy] = useState(false)"
         }
       ]
@@ -889,27 +934,27 @@
           "text": "import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'"
         },
         {
-          "line": 30,
+          "line": 31,
           "text": "const [user, setUser] = useState<User | null>(null)"
         },
         {
-          "line": 31,
+          "line": 32,
           "text": "const [token, setToken] = useState<string | null>(null)"
         },
         {
-          "line": 32,
+          "line": 33,
           "text": "const [platform, setPlatform] = useState<PlatformStatus | null>(null)"
         },
         {
-          "line": 33,
+          "line": 34,
           "text": "const [ready, setReady] = useState(false)"
         },
         {
-          "line": 34,
+          "line": 35,
           "text": "const [offline, setOffline] = useState(false)"
         },
         {
-          "line": 48,
+          "line": 49,
           "text": "if (err instanceof ApiError && (err.status === 401 || err.status === 404)) await clearTokens()"
         }
       ]
@@ -1061,15 +1106,15 @@
       "path": "server/db.js",
       "evidence": [
         {
-          "line": 136,
+          "line": 138,
           "text": "verification_status: row.verification_status === 'verified' ? 'verified' : 'unverified',"
         },
         {
-          "line": 170,
+          "line": 172,
           "text": "verification_status: row.verification_status || 'unverified',"
         },
         {
-          "line": 414,
+          "line": 417,
           "text": "if (!peer || peer.deleted_at || peer.is_active === false) return true"
         }
       ]
@@ -1591,11 +1636,11 @@
           "text": "import { useEffect, useState } from 'react'"
         },
         {
-          "line": 13,
+          "line": 14,
           "text": "const [user, setUser] = useState(null)"
         },
         {
-          "line": 14,
+          "line": 15,
           "text": "const [ready, setReady] = useState(false)"
         }
       ]
@@ -1756,31 +1801,31 @@
           "text": "import { useEffect, useState } from 'react'"
         },
         {
-          "line": 35,
+          "line": 36,
           "text": "const [narrow, setNarrow] = useState(() => window.matchMedia(query).matches)"
         },
         {
-          "line": 60,
+          "line": 61,
           "text": "const [mode, setMode] = useState('signup')"
         },
         {
-          "line": 61,
+          "line": 62,
           "text": "const [notice, setNotice] = useState('')"
         },
         {
-          "line": 62,
+          "line": 63,
           "text": "const [devResetUrl, setDevResetUrl] = useState('')"
         },
         {
-          "line": 63,
+          "line": 64,
           "text": "const [form, setForm] = useState(EMPTY_FORM)"
         },
         {
-          "line": 64,
+          "line": 65,
           "text": "const [error, setError] = useState('')"
         },
         {
-          "line": 65,
+          "line": 66,
           "text": "const [busy, setBusy] = useState(false)"
         }
       ]
@@ -1793,31 +1838,31 @@
           "text": "import { useEffect, useMemo, useState } from 'react'"
         },
         {
-          "line": 28,
+          "line": 29,
           "text": "const [challenge, setChallenge] = useState(null)"
         },
         {
-          "line": 29,
+          "line": 30,
           "text": "const [error, setError] = useState('')"
         },
         {
-          "line": 30,
+          "line": 31,
           "text": "const [name, setName] = useState('')"
         },
         {
-          "line": 31,
+          "line": 32,
           "text": "const [answers, setAnswers] = useState({})"
         },
         {
-          "line": 32,
+          "line": 33,
           "text": "const [sending, setSending] = useState(false)"
         },
         {
-          "line": 33,
+          "line": 34,
           "text": "const [result, setResult] = useState(() => remembered(code))"
         },
         {
-          "line": 34,
+          "line": 35,
           "text": "const [shared, setShared] = useState('')"
         }
       ]
@@ -2137,6 +2182,15 @@
         {
           "line": 5,
           "text": "imdb_id text PRIMARY KEY CHECK (imdb_id ~ '^tt[0-9]{5,10}$'),"
+        }
+      ]
+    },
+    {
+      "path": "supabase/migrations/20261209120000_seen_so_so_answer.sql",
+      "evidence": [
+        {
+          "line": 5,
+          "text": "ALTER TABLE public.user_ratings ADD CONSTRAINT user_ratings_rating_check CHECK (rating IN ('love', 'hate', 'skip', 'meh'));"
         }
       ]
     }

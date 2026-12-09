@@ -21,6 +21,8 @@
 //    agreement: 8 and 9 is close, 8 and 3 is not.
 // 4. Exposure. Both having seen a film few people have seen, or both not having seen one most people
 //    have, is a small sign of shared taste; one having seen it and the other not is a small sign against.
+//    "Seen it, so-so" ('meh') counts as seen but never as liked or not; when both logged stars for it,
+//    close stars count a little.
 // 5. Taste profile. Each person's likes, dislikes and picks become a profile over genre, language,
 //    decade, director, franchise and style. Two people with few films in common still match through it
 //    (Ghibli fan ↔ Shinkai fan). It matters less as real shared films pile up.
@@ -94,7 +96,10 @@ function hateShareWeight(popularity) {
   return 0.8 + 0.2 * clamp((popularity - 50) / 40, 0, 1)
 }
 
-const stateOf = (p, id) => (p.love?.has(id) ? 'love' : p.hate?.has(id) ? 'hate' : p.skip?.has(id) ? 'skip' : null)
+const stateOf = (p, id) =>
+  p.love?.has(id) ? 'love' : p.hate?.has(id) ? 'hate' : p.meh?.has(id) ? 'meh' : p.skip?.has(id) ? 'skip' : null
+// Liked it or didn't: an opinion. "Seen it, so-so" ('meh') is seen without one; 'skip' is "haven't seen it".
+const OPINION = new Set(['love', 'hate'])
 
 function filmInfo(a, b, id) {
   return a.films?.get(id) || b.films?.get(id) || { id, popularity: a.popularity?.get(id) ?? b.popularity?.get(id) }
@@ -297,7 +302,7 @@ function buildReasons({ links, titleOf, sharedCount, conflicts, profile, standou
 
 /**
  * Compare two people.
- * Each person: { love: Set, hate: Set, skip?: Set, stars?: Map<id, 1..10>, top?: id[] (two films loved
+ * Each person: { love: Set, hate: Set, meh?: Set (seen, so-so), skip?: Set (not seen), stars?: Map<id, 1..10>, top?: id[] (two films loved
  *                most, first = loved most), bottom?: id[] (two films they can't stand), favorite?: id, titles?: Map<id,label>, popularity?: Map<id,number>,
  *                films?: Map<id, catalog row> }
  * ctx.odds: Map<id, {pSeen, pLove}> from the community; without it, catalog priors are used.
@@ -328,13 +333,13 @@ export function compareTaste(a, b, ctx = {}) {
   // The most surprising film you both answered the same way (the bond that says most), for the reasons.
   let standout = null
 
-  const ids = new Set([...(a.love || []), ...(a.hate || []), ...(a.skip || [])])
+  const ids = new Set([...(a.love || []), ...(a.hate || []), ...(a.meh || []), ...(a.skip || [])])
   for (const id of ids) {
     const sa = stateOf(a, id)
     const sb = stateOf(b, id)
     if (!sa || !sb) continue
     const o = oddsOf(filmInfo(a, b, id))
-    if (sa !== 'skip' && sb !== 'skip') {
+    if (OPINION.has(sa) && OPINION.has(sb)) {
       let w
       let s
       if (sa === sb) {
@@ -352,6 +357,16 @@ export function compareTaste(a, b, ctx = {}) {
       if (sa === sb && s >= 0.7 && (!standout || w > standout.w)) standout = { id, w, rating: sa, pLove: o.pLove }
       agree += w * s + EXPOSURE * surprise(o.pSeen) // both having seen a rarely-seen film is a bond too
       disagree += w * (1 - s)
+    } else if (sa !== 'skip' && sb !== 'skip') {
+      // Both have seen it and at least one is so-so: a seen-it bond, and close stars count a little.
+      agree += EXPOSURE * surprise(o.pSeen)
+      const starsA = a.stars?.get(id)
+      const starsB = b.stars?.get(id)
+      if (Number.isFinite(starsA) && Number.isFinite(starsB)) {
+        const s = 1 - Math.abs(starsA - starsB) / 9
+        agree += BASE * s
+        disagree += BASE * (1 - s)
+      }
     } else if (sa === 'skip' && sb === 'skip') {
       sharedUnseen.push(id)
       agree += EXPOSURE * surprise(1 - o.pSeen)

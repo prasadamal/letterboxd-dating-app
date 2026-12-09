@@ -39,14 +39,15 @@ export function FilmSwipeDeck({ movies, total, onRate, undoTitle, onUndo }: Prop
     setQueue(visibleQueue(movies, inFlight.current))
   }, [movies])
 
-  // `down`: a skip flicked downwards leaves the screen downwards (up and down mean the same).
-  function commit(reaction: Reaction, down = false) {
+  // Up is "haven't seen it" and leaves upwards; down is "seen it, so-so" and leaves downwards.
+  function commit(reaction: Reaction) {
     const movie = queueRef.current[0]
     if (!movie || busy.current) return
     busy.current = true
     inFlight.current.add(movie.id)
     haptic.swipe()
-    const to = reaction === 'love' ? { x: width * 1.3, y: 40 } : reaction === 'hate' ? { x: -width * 1.3, y: 40 } : { x: 0, y: down ? height : -height }
+    const to =
+      reaction === 'love' ? { x: width * 1.3, y: 40 } : reaction === 'hate' ? { x: -width * 1.3, y: 40 } : { x: 0, y: reaction === 'meh' ? height : -height }
     Animated.timing(position, { toValue: to, duration: 230, useNativeDriver: true }).start(() => {
       setQueue((list) => list.slice(1))
       position.setValue({ x: 0, y: 0 })
@@ -76,8 +77,8 @@ export function FilmSwipeDeck({ movies, total, onRate, undoTitle, onUndo }: Prop
         onPanResponderRelease: (_, g) => {
           if (g.dx > SWIPE_X) return commitRef.current('love')
           if (g.dx < -SWIPE_X) return commitRef.current('hate')
-          // Up or down: haven't seen it, or no strong feeling either way. It doesn't count for matching.
-          if (Math.abs(g.dy) > SWIPE_Y && Math.abs(g.dy) > Math.abs(g.dx)) return commitRef.current('skip', g.dy > 0)
+          // Up: haven't seen it. Down: seen it, so-so (counts as seen, never as liked or not).
+          if (Math.abs(g.dy) > SWIPE_Y && Math.abs(g.dy) > Math.abs(g.dx)) return commitRef.current(g.dy > 0 ? 'meh' : 'skip')
           Animated.spring(position, { toValue: { x: 0, y: 0 }, friction: 6, useNativeDriver: true }).start()
         },
         onPanResponderTerminate: () => Animated.spring(position, { toValue: { x: 0, y: 0 }, useNativeDriver: true }).start()
@@ -88,7 +89,8 @@ export function FilmSwipeDeck({ movies, total, onRate, undoTitle, onUndo }: Prop
   const rotate = position.x.interpolate({ inputRange: [-width, 0, width], outputRange: ['-14deg', '0deg', '14deg'] })
   const loveOpacity = position.x.interpolate({ inputRange: [20, SWIPE_X], outputRange: [0, 1], extrapolate: 'clamp' })
   const nahOpacity = position.x.interpolate({ inputRange: [-SWIPE_X, -20], outputRange: [1, 0], extrapolate: 'clamp' })
-  const skipOpacity = position.y.interpolate({ inputRange: [-SWIPE_Y, -30, 30, SWIPE_Y], outputRange: [1, 0, 0, 1], extrapolate: 'clamp' })
+  const skipOpacity = position.y.interpolate({ inputRange: [-SWIPE_Y, -30], outputRange: [1, 0], extrapolate: 'clamp' })
+  const mehOpacity = position.y.interpolate({ inputRange: [30, SWIPE_Y], outputRange: [0, 1], extrapolate: 'clamp' })
   const nextScale = position.x.interpolate({ inputRange: [-SWIPE_X, 0, SWIPE_X], outputRange: [1, 0.95, 1], extrapolate: 'clamp' })
 
   const done = total - queue.length
@@ -128,7 +130,7 @@ export function FilmSwipeDeck({ movies, total, onRate, undoTitle, onUndo }: Prop
                   {...responder.panHandlers}
                   style={[styles.card, { transform: [...position.getTranslateTransform(), { rotate }] }]}
                   accessibilityRole="adjustable"
-                  accessibilityLabel={`${movie.title}, ${movie.year}. Swipe right if you liked it, left if you didn't, up or down if you haven't seen it or don't mind either way.`}
+                  accessibilityLabel={`${movie.title}, ${movie.year}. Swipe right if you liked it, left if you didn't, up if you haven't seen it, down if you saw it and felt so-so.`}
                 >
                   <Poster film={movie} width={cardWidth} height={cardHeight} />
                   <Animated.View style={[styles.stamp, styles.stampLove, { opacity: loveOpacity }]}>
@@ -138,7 +140,10 @@ export function FilmSwipeDeck({ movies, total, onRate, undoTitle, onUndo }: Prop
                     <Text style={[styles.stampText, { color: colors.red }]}>NAH</Text>
                   </Animated.View>
                   <Animated.View style={[styles.stamp, styles.stampSkip, { opacity: skipOpacity }]}>
-                    <Text style={[styles.stampText, { color: colors.cyan }]}>SKIP</Text>
+                    <Text style={[styles.stampText, { color: colors.cyan }]}>NOT SEEN</Text>
+                  </Animated.View>
+                  <Animated.View style={[styles.stamp, styles.stampMeh, { opacity: mehOpacity }]}>
+                    <Text style={[styles.stampText, { color: colors.gold }]}>SO-SO</Text>
                   </Animated.View>
                 </Animated.View>
               )
@@ -160,7 +165,8 @@ export function FilmSwipeDeck({ movies, total, onRate, undoTitle, onUndo }: Prop
 
       <View style={styles.actions}>
         <IconButton icon="close" size={64} color={colors.red} accessibilityLabel="Didn't like it" onPress={() => commit('hate')} />
-        <IconButton icon="eye-off-outline" size={50} color={colors.cyan} accessibilityLabel="Haven't seen it, or no strong feeling" onPress={() => commit('skip')} />
+        <IconButton icon="eye-off-outline" size={48} color={colors.cyan} accessibilityLabel="Haven't seen it" onPress={() => commit('skip')} />
+        <IconButton icon="remove" size={48} color={colors.gold} accessibilityLabel="Seen it, so-so" onPress={() => commit('meh')} />
         <IconButton icon="heart" size={64} color={colors.onLime} background={colors.pink} border={colors.pink} accessibilityLabel="Loved it" onPress={() => commit('love')} />
       </View>
       {undoTitle && onUndo ? (
@@ -171,7 +177,7 @@ export function FilmSwipeDeck({ movies, total, onRate, undoTitle, onUndo }: Prop
           </Text>
         </Pressable>
       ) : (
-        <Text style={styles.hint}>→ Liked it · ← Didn&apos;t · ↑↓ Not seen or no strong feeling</Text>
+        <Text style={styles.hint}>→ Liked it · ← Didn&apos;t · ↑ Not seen · ↓ Seen it, so-so</Text>
       )}
     </View>
   )
@@ -189,9 +195,10 @@ const styles = StyleSheet.create({
   stamp: { position: 'absolute', top: 28, borderWidth: 3, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 4, backgroundColor: 'rgba(0,0,0,0.25)' },
   stampLove: { left: 22, borderColor: colors.lime, transform: [{ rotate: '-12deg' }] },
   stampNah: { right: 22, borderColor: colors.red, transform: [{ rotate: '12deg' }] },
-  stampSkip: { alignSelf: 'center', left: '30%', top: 90, borderColor: colors.cyan },
+  stampSkip: { alignSelf: 'center', left: '22%', top: 90, borderColor: colors.cyan },
+  stampMeh: { alignSelf: 'center', left: '30%', top: 90, borderColor: colors.gold },
   stampText: { fontFamily: fonts.display, fontSize: 28, letterSpacing: 1 },
-  actions: { flexDirection: 'row', alignItems: 'center', gap: 26, marginTop: 4 },
+  actions: { flexDirection: 'row', alignItems: 'center', gap: 18, marginTop: 4 },
   hint: { color: colors.faint, fontSize: 12, textAlign: 'center', paddingHorizontal: 24 },
   undo: { flexDirection: 'row', alignItems: 'center', gap: 6, maxWidth: '80%', paddingHorizontal: 14, paddingVertical: 7, borderRadius: radii.pill, borderWidth: 1, borderColor: colors.borderStrong, backgroundColor: colors.card },
   undoText: { fontFamily: fonts.semi, color: colors.text, fontSize: 13, flexShrink: 1 },

@@ -30,7 +30,7 @@ export async function getRatingsForUsers(userIds) {
       .from('user_ratings')
       .select('user_id, rating, movie_id, movies(id, title, year, popularity, genres, origin_language, tags)')
       .in('user_id', ids)
-      .in('rating', ['love', 'hate', 'skip'])
+      .in('rating', ['love', 'hate', 'meh', 'skip'])
       .order('user_id')
       .order('movie_id')
   )
@@ -41,6 +41,7 @@ export async function getRatingsForUsers(userIds) {
       byUser.set(userId, {
         love: new Set(),
         hate: new Set(),
+        meh: new Set(),
         skip: new Set(),
         stars: new Map(),
         films: new Map(),
@@ -65,6 +66,7 @@ export async function getRatingsForUsers(userIds) {
       bucket.hate.add(row.movie_id)
       bucket.labels.hate.push(label)
     }
+    if (row.rating === 'meh') bucket.meh.add(row.movie_id)
     if (row.rating === 'skip') bucket.skip.add(row.movie_id)
   }
 
@@ -314,7 +316,8 @@ export async function getDailyMovies(userId) {
 
 export async function rateMovie(userId, movieId, reaction) {
   if (reaction === 'skip') {
-    // "Haven't seen": recorded so it isn't offered again today and feeds "watch together", never the match score.
+    // "Haven't seen": recorded so it isn't offered again today and feeds "watch together", never the
+    // liked-or-not part of the match. ('meh', "seen it, so-so", is saved like an opinion below.)
     const { error: skipError } = await supabase.from('user_ratings').upsert(
       {
         user_id: userId,

@@ -1,7 +1,8 @@
 // How the community answers each film, smoothed with a prior so that a film with three votes doesn't
 // look certain. Everything downstream (daily picks, match weights, challenge weights) reads these.
 //
-//   pSeen  chance a film fan has seen it       prior from popularity, moved by "haven't seen" answers
+//   pSeen  chance a film fan has seen it       prior from popularity, moved by every answer ("seen it, so-so"
+//                                               counts as seen, "haven't seen it" as not)
 //   pLove  chance they liked it, given seen     prior from tags (canon higher, divisive lower)
 
 const SEEN_PRIOR_STRENGTH = 12
@@ -29,14 +30,17 @@ export function lovePrior(film) {
   return 0.7
 }
 
-/** Smoothed probabilities for one film. `counts`: { likes, dislikes, notSeen } or undefined. */
+/** Smoothed probabilities for one film. `counts`: { likes, dislikes, notSeen, soSo } or undefined. */
 export function filmOdds(film, counts) {
   const likes = counts?.likes || 0
   const dislikes = counts?.dislikes || 0
   const notSeen = counts?.notSeen || 0
-  const seen = likes + dislikes
+  const soSo = counts?.soSo || 0
+  const opinions = likes + dislikes
+  const seen = opinions + soSo
   const pSeen = (seen + SEEN_PRIOR_STRENGTH * seenPrior(film?.popularity, film?.language || film?.origin_language)) / (seen + notSeen + SEEN_PRIOR_STRENGTH)
-  const pLove = (likes + LOVE_PRIOR_STRENGTH * lovePrior(film)) / (seen + LOVE_PRIOR_STRENGTH)
+  // Liked, given an opinion: "so-so" says the film was seen, not whether it was liked.
+  const pLove = (likes + LOVE_PRIOR_STRENGTH * lovePrior(film)) / (opinions + LOVE_PRIOR_STRENGTH)
   return { pSeen: clamp(pSeen, 0.02, 0.99), pLove: clamp(pLove, 0.03, 0.97), votes: seen + notSeen }
 }
 

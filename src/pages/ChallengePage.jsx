@@ -8,9 +8,10 @@ import { FromAriyoo } from '../components/FromAriyoo.jsx'
 const CHOICES = [
   { value: 'love', label: 'Liked', icon: '♥' },
   { value: 'hate', label: "Didn't", icon: '✕' },
+  { value: 'meh', label: 'So-so', icon: '~' },
   { value: 'skip', label: "Haven't seen", icon: '–' }
 ]
-const WORD = { love: 'Liked', hate: "Didn't like", skip: "Haven't seen" }
+const WORD = { love: 'Liked', hate: "Didn't like", meh: 'Seen it, so-so', skip: "Haven't seen" }
 const storageKey = (code) => `twotickets_challenge_${code}`
 
 function remembered(code) {

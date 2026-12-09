@@ -8,6 +8,7 @@ import ResetPasswordPage from './pages/ResetPasswordPage.jsx'
 import VerifyEmailPage from './pages/VerifyEmailPage.jsx'
 import TasteCardPage from './pages/TasteCardPage.jsx'
 import ChallengePage from './pages/ChallengePage.jsx'
+import HowItWorksPage from './pages/HowItWorksPage.jsx'
 
 export default function App() {
   const [user, setUser] = useState(null)
@@ -43,6 +44,8 @@ export default function App() {
       <Route path="/verify-email" element={<VerifyEmailPage />} />
       <Route path="/taste/:code" element={<TasteCardPage signedIn={Boolean(user)} />} />
       <Route path="/c/:code" element={<ChallengePage />} />
+      <Route path="/how-matching-works" element={<HowItWorksPage />} />
+      <Route path="/faq" element={<HowItWorksPage />} />
       <Route path="/*" element={user ? <DashboardPage user={user} setUser={setUser} /> : <AuthPage onAuth={setUser} />} />
     </Routes>
   )

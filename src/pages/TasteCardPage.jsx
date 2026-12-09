@@ -179,6 +179,9 @@ export default function TasteCardPage({ signedIn }) {
               </Link>
             </section>
             <p className="fine-print">Only what {card.name} chose to share. No photo, age or location.</p>
+            <Link className="how-link" to="/how-matching-works">
+              How matching works
+            </Link>
           </>
         )}
         <FromAriyoo />

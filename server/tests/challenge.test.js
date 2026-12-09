@@ -28,6 +28,9 @@ test('one difference is never 100%; liked vs disliked costs more than seen vs no
   assert.deepEqual(clash.clashes, [1])
   assert.equal(answerSimilarity('love', 'skip'), 0.5)
   assert.equal(answerSimilarity('love', 'hate'), 0)
+  assert.equal(answerSimilarity('meh', 'meh'), 1, 'both seen it, both so-so')
+  assert.equal(answerSimilarity('meh', 'love'), 0.5, 'both saw it; one had no strong feeling')
+  assert.equal(answerSimilarity('meh', 'skip'), 0.5, 'seen against not seen')
 })
 
 test('opposite answers on every film is near 0% and gets a kind verdict', () => {
@@ -54,7 +57,8 @@ test('suggests what to watch next: a film they loved that you have not seen', ()
 
 test('answers must cover every film with a valid answer', () => {
   assert.throws(() => validateAnswers({ 1: 'love' }, ids), /Answer every film/)
-  assert.throws(() => validateAnswers({ ...arif, 3: 'meh' }, ids), /Answer every film/)
+  assert.throws(() => validateAnswers({ ...arif, 3: 'maybe' }, ids), /Answer every film/)
+  assert.equal(validateAnswers({ ...arif, 3: 'meh' }, ids)[3], 'meh', 'seen it, so-so is an answer')
   assert.deepEqual(Object.keys(validateAnswers(arif, ids)).length, 10)
 })
 
