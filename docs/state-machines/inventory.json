@@ -20,9 +20,9 @@
     {
       "id": "R03",
       "flow": "Login (email or Google)",
-      "sources": "`mobile/app/login.tsx`, `mobile/lib/googleAuth.ts`, `src/pages/AuthPage.jsx`, `server/routes/auth.js` (`/auth/login`, `/auth/google`), `server/services/googleAuthService.js`",
-      "transitions": "idle → signing in (email or Google) → home / error; Google: chooser → cancelled (idle) / token → signed in / NEEDS_SIGNUP → signup wizard",
-      "decision": "**Changed:** testing builds offer no forgot-password in the app (the server routes stay for web and older apps). One ref blocks a second sign-in while one runs (email and Google share it). Google ID tokens are checked on the server (Google keys, our client IDs, issuer, expiry, verified email); `googleSignInPlan` decides sign in / connect by verified email / create / needs signup. Covered by `server/tests/googleAuth.test.js`.",
+      "sources": "`mobile/app/login.tsx`, `mobile/lib/googleAuth.ts`, `src/pages/AuthPage.jsx`, `server/routes/auth.js` (`/auth/login`, `/auth/google`, `/auth/signup`, `/auth/options`), `server/services/googleAuthService.js`, `server/config/env.js` (`PASSWORD_SIGNUP`)",
+      "transitions": "idle → signing in (email or Google) → home / error; Google: chooser → cancelled (idle) / token → signed in / connected (email already verified) / EMAIL_NOT_VERIFIED (log in with the password, connect in Settings) / NEEDS_SIGNUP → signup wizard; web sign-up tab: options loading → form (open) / \"sign up in the app\" (closed)",
+      "decision": "**Changed:** testing builds offer no forgot-password in the app (the server routes stay for web and older apps). One ref blocks a second sign-in while one runs (email and Google share it). Google ID tokens are checked on the server (Google keys, our client IDs, issuer, expiry, verified email); `googleSignInPlan` decides sign in / connect by verified email / create / needs signup. Covered by `server/tests/googleAuth.test.js`. **Changed (release fixes):** Google connects to an existing account only when that account's email is already verified (`email_verified_at`); otherwise `EMAIL_NOT_VERIFIED`, so a stranger who registered someone's address with a password can't be handed their Google sign-in. Email + password sign-up is closed in production (`PASSWORD_SIGNUP`, default off in production, on elsewhere): `/auth/signup` answers 403 `SIGNUP_CLOSED` before any lookup or write, on both `/api` and `/api/v1`; password log-in is unchanged. The website asks `/auth/options` and shows \"sign up in the app\" with log-in when closed (an unknown answer keeps the form; the server still refuses). Covered by `server/tests/authSignupGate.test.js` and `googleAuth.test.js`.",
       "inventory": "README.md"
     },
     {
@@ -84,9 +84,9 @@
     {
       "id": "R11",
       "flow": "Film swipe transaction / reveal",
-      "sources": "`mobile/components/FilmSwipeDeck.tsx`",
-      "transitions": "idle → dragging (right love, left hate, up skip/not seen, down meh/so-so) → committing animation → local removal/reveal → persisted / rollback; persisted → undo offered (12 s) → film back on top → re-answered",
-      "decision": "Optimistic queue restores the film on failure. Undo (`app/(tabs)/home.tsx`) is offered only after the save succeeded and puts the film back with `restoreFailed`; re-answering replaces the saved rating (upsert), so nothing server-side is undone. Follow-up: reconcile parent refresh with pending ratings; do not serialize gestures unnecessarily.",
+      "sources": "`mobile/components/FilmSwipeDeck.tsx`, `mobile/app/(tabs)/home.tsx`, `mobile/lib/deckQueue.ts`, `server/routes/movies.js` (`POST`/`DELETE /movies/:id/rate`)",
+      "transitions": "idle → dragging (right love, left hate, up skip/not seen, down meh/so-so) → committing animation → local removal/reveal → persisted / rollback; persisted → undo offered (12 s) → undoing (server) → film back on top, answer removed or the older one restored / error (nothing changes, told)",
+      "decision": "Optimistic queue restores the film on failure. **Changed:** Undo now takes the answer back on the server before the film returns: `POST /rate` answers `previous` (the answer it replaced, or null); `undoPlan` deletes a first answer (`DELETE /movies/:id/rate`), re-sends an older one, and puts the film back on the watchlist only if this answer took it off. If the server didn't say what was replaced, nothing is changed there and re-answering replaces the saved rating, as before. A ref blocks a double undo; a failed undo leaves the deck and saved answer as they were and says so; not retried. The streak day already earned is kept. Covered by `mobile/tests/deckQueue.test.cjs` and `server/tests/rateUndoHttp.test.js`. Follow-up: reconcile parent refresh with pending ratings; do not serialize gestures unnecessarily.",
       "inventory": "README.md"
     },
     {
@@ -204,9 +204,9 @@
     {
       "id": "R26",
       "flow": "Public share / media fallback",
-      "sources": "`src/pages/TasteCardPage.jsx`, `mobile/components/TasteProfileCard.tsx`, `mobile/components/ui/Avatar.tsx`",
-      "transitions": "fetch → visible/error; copy → copied; image loading → loaded/fallback",
-      "decision": "Simple copy/image booleans stay local; no reducer needed.",
+      "sources": "`src/pages/TasteCardPage.jsx`, `mobile/app/(tabs)/profile.tsx`, `mobile/app/settings.tsx`, `mobile/components/TasteProfileCard.tsx`, `mobile/components/ui/Avatar.tsx`",
+      "transitions": "taste card private → share tapped → confirm (cancel: still private) → making public → share sheet / error; public → share sheet; public → make private; fetch → visible/error; copy → copied; image loading → loaded/fallback",
+      "decision": "Simple copy/image booleans stay local; no reducer needed. **Changed:** sharing a private taste card asks first and makes it public only after yes (cancelling the question or dismissing it changes nothing); the profile shows whether the card is public and offers Make private (Settings keeps its switch). A ref blocks two confirmations or share sheets.",
       "inventory": "README.md"
     },
     {
@@ -220,9 +220,9 @@
     {
       "id": "R28",
       "flow": "Deployment / readiness",
-      "sources": "`server/createApp.js`, `mobile/scripts/release-config.cjs`, `docs/production/RELEASE_GATE.md`",
+      "sources": "`server/createApp.js`, `mobile/scripts/release-config.cjs`, `mobile/app.config.js`, `mobile/eas.json`, `docs/production/RELEASE_GATE.md`, `src/pages/LegalPages.jsx`",
       "transitions": "configured/unconfigured; live/ready/degraded; export → signed build → staging → release",
-      "decision": "Preserve release gates. Passing unit tests is not a production-readiness state.",
+      "decision": "Preserve release gates. Passing unit tests is not a production-readiness state. **Changed:** a release build stops without a valid `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` (sign-up is Google-only), set in every EAS profile and the APK workflow; Play submissions go to the Closed track (`alpha`), which counts toward 12 testers for 14 days; the privacy policy (`/privacy`, read from `docs/legal/PRIVACY_POLICY.md` at build time) and `/delete-account` are public web pages, and the app links to `/privacy`. Covered by `mobile/tests/release-config.test.cjs` and `server/tests/legalPages.test.js`.",
       "inventory": "README.md"
     },
     {
@@ -278,7 +278,7 @@
       "flow": "Connect Google",
       "sources": "`mobile/app/settings.tsx`, `server/routes/auth.js` (`POST /auth/google/connect`)",
       "transitions": "not connected → choosing → connected / cancelled / error (already used by another account)",
-      "decision": "A ref blocks a second chooser; the server refuses a Google account connected elsewhere (unique `users.google_sub`, also caught on a race). Account deletion clears `google_sub`. Risk: Google sign-in connects an existing account by matching verified email even when that account never verified its email; acceptable while email sign-up is off in the app, revisit before re-enabling it.",
+      "decision": "A ref blocks a second chooser; the server refuses a Google account connected elsewhere (unique `users.google_sub`, also caught on a race). Account deletion clears `google_sub`. **Resolved:** Google sign-in no longer connects an account whose email was never verified (R03); signing in with the password and connecting here is the way to link such an account.",
       "inventory": "README.md"
     },
     {

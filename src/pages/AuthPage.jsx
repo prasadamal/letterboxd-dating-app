@@ -64,7 +64,25 @@ export default function AuthPage({ onAuth }) {
   const [form, setForm] = useState(EMPTY_FORM)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  // Whether the server takes email sign-ups (null until known). Closed in production: accounts are made in the app.
+  const [signupOpen, setSignupOpen] = useState(null)
   const narrow = useNarrow()
+
+  useEffect(() => {
+    let live = true
+    apiFetch('/auth/options')
+      .then((options) => {
+        if (!live) return
+        const open = options?.passwordSignup !== false
+        setSignupOpen(open)
+        if (!open) setMode((current) => (current === 'signup' ? 'login' : current))
+      })
+      // Unknown: keep the form; the server still refuses a sign-up it doesn't take.
+      .catch(() => live && setSignupOpen(true))
+    return () => {
+      live = false
+    }
+  }, [])
 
   const update = (patch) => setForm((current) => ({ ...current, ...patch }))
 
@@ -155,6 +173,9 @@ export default function AuthPage({ onAuth }) {
         <Link className="how-link landing-how" to="/how-matching-works">
           How matching works · FAQ
         </Link>
+        <p className="legal-links landing-legal">
+          <Link to="/privacy">Privacy Policy</Link> · <Link to="/delete-account">Delete your account</Link>
+        </p>
         <FromAriyoo className="landing-from" />
       </section>
 
@@ -189,6 +210,17 @@ export default function AuthPage({ onAuth }) {
               Back to log in
             </button>
           </form>
+        ) : mode === 'signup' && signupOpen === false ? (
+          <div className="auth-form signup-closed">
+            <h2 className="form-title">Sign up in the app</h2>
+            <p className="muted-text">
+              New TwoTickets accounts are made in the Android app with Google, so every account belongs to the person whose
+              email it is.
+            </p>
+            <button type="button" className="primary-button" onClick={() => switchMode('login')}>
+              I already have an account
+            </button>
+          </div>
         ) : (
           <form className="auth-form" onSubmit={submit}>
             {mode === 'signup' && (
@@ -292,9 +324,9 @@ export default function AuthPage({ onAuth }) {
                       Terms
                     </a>{' '}
                     and{' '}
-                    <a href="https://github.com/prasadamal/letterboxd-dating-app/blob/main/docs/legal/PRIVACY_POLICY.md" target="_blank" rel="noreferrer">
+                    <Link to="/privacy" target="_blank" rel="noreferrer">
                       Privacy Policy
-                    </a>
+                    </Link>
                   </span>
                 </label>
               </>

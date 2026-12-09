@@ -12,7 +12,8 @@
         "EXPO_PUBLIC_SUPABASE_ANON_KEY": "sb_publishable_mGGVjbDjEE9KET5IjaiUmw_nuk-I_gv",
         "EXPO_PUBLIC_API_URL": "https://reelmates-api-kshi.onrender.com/api/v1",
         "EXPO_PUBLIC_WEB_URL": "https://reelmates-api-kshi.onrender.com",
-        "EXPO_PUBLIC_EAS_PROJECT_ID": "a3bbbbc6-34c1-4388-b870-ef4c49eaad72"
+        "EXPO_PUBLIC_EAS_PROJECT_ID": "a3bbbbc6-34c1-4388-b870-ef4c49eaad72",
+        "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": "637012456949-o0g6gcgmjh03aom7bjau323ob1e4omg9.apps.googleusercontent.com"
       },
       "environment": "development"
     },
@@ -26,7 +27,8 @@
         "EXPO_PUBLIC_SUPABASE_ANON_KEY": "sb_publishable_mGGVjbDjEE9KET5IjaiUmw_nuk-I_gv",
         "EXPO_PUBLIC_API_URL": "https://reelmates-api-kshi.onrender.com/api/v1",
         "EXPO_PUBLIC_WEB_URL": "https://reelmates-api-kshi.onrender.com",
-        "EXPO_PUBLIC_EAS_PROJECT_ID": "a3bbbbc6-34c1-4388-b870-ef4c49eaad72"
+        "EXPO_PUBLIC_EAS_PROJECT_ID": "a3bbbbc6-34c1-4388-b870-ef4c49eaad72",
+        "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": "637012456949-o0g6gcgmjh03aom7bjau323ob1e4omg9.apps.googleusercontent.com"
       },
       "ios": {
         "simulator": false
@@ -40,7 +42,8 @@
         "EXPO_PUBLIC_SUPABASE_ANON_KEY": "sb_publishable_mGGVjbDjEE9KET5IjaiUmw_nuk-I_gv",
         "EXPO_PUBLIC_API_URL": "https://reelmates-api-kshi.onrender.com/api/v1",
         "EXPO_PUBLIC_WEB_URL": "https://reelmates-api-kshi.onrender.com",
-        "EXPO_PUBLIC_EAS_PROJECT_ID": "a3bbbbc6-34c1-4388-b870-ef4c49eaad72"
+        "EXPO_PUBLIC_EAS_PROJECT_ID": "a3bbbbc6-34c1-4388-b870-ef4c49eaad72",
+        "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": "637012456949-o0g6gcgmjh03aom7bjau323ob1e4omg9.apps.googleusercontent.com"
       },
       "environment": "production"
     },
@@ -58,7 +61,7 @@
     "production": {
       "android": {
         "serviceAccountKeyPath": "./store/google-play-service-account.json",
-        "track": "internal"
+        "track": "alpha"
       },
       "ios": {}
     }

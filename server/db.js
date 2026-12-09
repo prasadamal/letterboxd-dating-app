@@ -345,6 +345,19 @@ export async function rateMovie(userId, movieId, reaction) {
   return getUserProfile(userId)
 }
 
+/** The member's saved answer for one film ('love' | 'hate' | 'meh' | 'skip'), or null. */
+export async function getUserRating(userId, movieId) {
+  const { data, error } = await supabase.from('user_ratings').select('rating').eq('user_id', userId).eq('movie_id', movieId).maybeSingle()
+  if (error) throw error
+  return data?.rating ?? null
+}
+
+/** Removes the member's answer for one film (undo of a fresh answer). Removing nothing is fine. */
+export async function deleteUserRating(userId, movieId) {
+  const { error } = await supabase.from('user_ratings').delete().eq('user_id', userId).eq('movie_id', movieId)
+  if (error) throw error
+}
+
 // Scoring lives in lib/tasteMatch.js (shared likes + shared dislikes on films both people rated).
 export function computeCompatibilityFromMaps(userMap, candidateMap, odds) {
   const result = compareTaste(userMap, candidateMap, { odds })

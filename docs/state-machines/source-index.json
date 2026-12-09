@@ -107,10 +107,10 @@
         },
         {
           "line": 41,
-          "text": "const [lastRated, setLastRated] = useState<Movie | null>(null)"
+          "text": "const [lastRated, setLastRated] = useState<{ movie: Movie; answer: Reaction; previous?: Answer | null; wasSaved: boolean } | null>(null)"
         },
         {
-          "line": 92,
+          "line": 98,
           "text": "const timer = setTimeout(() => setLastRated(null), UNDO_MS)"
         }
       ]
@@ -145,7 +145,7 @@
       "evidence": [
         {
           "line": 3,
-          "text": "import { useCallback, useState } from 'react'"
+          "text": "import { useCallback, useRef, useState } from 'react'"
         },
         {
           "line": 22,
@@ -1114,7 +1114,7 @@
           "text": "verification_status: row.verification_status || 'unverified',"
         },
         {
-          "line": 417,
+          "line": 430,
           "text": "if (!peer || peer.deleted_at || peer.is_active === false) return true"
         }
       ]
@@ -1228,7 +1228,7 @@
       "path": "server/openapi/spec.js",
       "evidence": [
         {
-          "line": 63,
+          "line": 67,
           "text": "'/admin/feedback': { get: { summary: 'Feedback inbox (x-admin-key, ?status=new|read|done)' } },"
         }
       ]
@@ -1296,14 +1296,18 @@
         },
         {
           "line": 112,
-          "text": "GOOGLE_ACCOUNT_MISMATCH: { status: 409, message: 'This email is connected to a different Google account.' }"
+          "text": "GOOGLE_ACCOUNT_MISMATCH: { status: 409, message: 'This email is connected to a different Google account.' },"
         },
         {
-          "line": 116,
+          "line": 114,
+          "text": "status: 409,"
+        },
+        {
+          "line": 131,
           "text": "if (user.is_active === false) {"
         },
         {
-          "line": 253,
+          "line": 269,
           "text": "if (!account || account.deleted_at || account.is_active === false) {"
         }
       ]
@@ -1541,7 +1545,7 @@
       "path": "server/services/googleAuthService.js",
       "evidence": [
         {
-          "line": 78,
+          "line": 79,
           "text": "if (account?.is_active === false) return { error: 'ACCOUNT_SUSPENDED' }"
         }
       ]
@@ -1636,11 +1640,11 @@
           "text": "import { useEffect, useState } from 'react'"
         },
         {
-          "line": 14,
+          "line": 15,
           "text": "const [user, setUser] = useState(null)"
         },
         {
-          "line": 15,
+          "line": 16,
           "text": "const [ready, setReady] = useState(false)"
         }
       ]
@@ -1827,6 +1831,10 @@
         {
           "line": 66,
           "text": "const [busy, setBusy] = useState(false)"
+        },
+        {
+          "line": 68,
+          "text": "const [signupOpen, setSignupOpen] = useState(null)"
         }
       ]
     },

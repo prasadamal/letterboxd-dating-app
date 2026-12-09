@@ -56,7 +56,11 @@ const envSchema = z.object({
   // OMDb API key (omdbapi.com; a free key works). Unset: films show public-domain or typographic posters.
   OMDB_API_KEY: optional(z.string().min(6).max(100)),
   // Kill switch: "off" stops serving OMDb posters at once (the apps fall back to typographic posters).
-  OMDB_POSTERS: optional(z.enum(['on', 'off'])).default('on')
+  OMDB_POSTERS: optional(z.enum(['on', 'off'])).default('on'),
+  // Email + password sign-up. Off in production: new accounts are made with Google, whose email is verified,
+  // so nobody can register someone else's address. Log-in with an existing password keeps working.
+  // Unset: on in development and tests, off in production.
+  PASSWORD_SIGNUP: optional(z.enum(['on', 'off']))
 })
 
 function looksLikePlaceholder(secret) {
@@ -72,6 +76,8 @@ export function loadEnv() {
   }
 
   const env = parsed.data
+
+  env.PASSWORD_SIGNUP ??= env.NODE_ENV === 'production' ? 'off' : 'on'
 
   // Render injects its public URL; use it for email links when APP_PUBLIC_URL isn't set.
   env.APP_PUBLIC_URL ??= process.env.RENDER_EXTERNAL_URL || undefined

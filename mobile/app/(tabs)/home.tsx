@@ -8,7 +8,7 @@ import { FilmSwipeDeck } from '../../components/FilmSwipeDeck'
 import { PeopleComingSoon } from '../../components/PeopleComingSoon'
 import { Avatar, Button, Card, MatchPill, SectionTitle, TAB_BAR_SPACE } from '../../components/ui'
 import { apiFetch } from '../../lib/api'
-import { restoreFailed } from '../../lib/deckQueue'
+import { restoreFailed, undoPlan, type Answer } from '../../lib/deckQueue'
 import { useAuth } from '../../lib/auth'
 import { haptic } from '../../lib/haptics'
 import { usePlatform } from '../../lib/platform'
@@ -36,9 +36,11 @@ export default function TodayScreen() {
   const [later, setLater] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
   const [error, setError] = useState('')
-  // The film answered last, while it can still be taken back (a mis-swipe). Re-answering simply
-  // replaces the saved rating, so nothing else needs undoing.
-  const [lastRated, setLastRated] = useState<Movie | null>(null)
+  // The film answered last, while it can still be taken back (a mis-swipe), with what Undo needs to
+  // restore on the server: the answer it replaced (null: none) and whether it was on the watchlist.
+  const [lastRated, setLastRated] = useState<{ movie: Movie; answer: Reaction; previous?: Answer | null; wasSaved: boolean } | null>(null)
+  // Stops a double tap from undoing twice (React state alone doesn't lock same-tick taps).
+  const undoing = useRef(false)
   const loadedDay = useRef('')
 
   const loadResults = useCallback(async () => {
@@ -78,12 +80,16 @@ export default function TodayScreen() {
   const deckTotal = Math.max(results?.total ?? 0, remaining, DEFAULT_DAILY_COUNT)
 
   async function rate(movie: Movie, reaction: Reaction) {
-    const data = await apiFetch<{ streak?: Streak | null }>(`/movies/${movie.id}/rate`, { method: 'POST', body: JSON.stringify({ reaction }) })
+    const wasSaved = isSaved(movie.id)
+    const data = await apiFetch<{ streak?: Streak | null; previous?: Answer | null }>(`/movies/${movie.id}/rate`, {
+      method: 'POST',
+      body: JSON.stringify({ reaction })
+    })
     if (data.streak) setStreak(data.streak)
     setMovies((list) => (list || []).filter((m) => m.id !== movie.id))
-    setLastRated(movie)
-    // Loved or hated means seen: the server took it off the watchlist, so the bookmark follows.
-    if (reaction !== 'skip' && isSaved(movie.id)) refreshWatchlist().catch(() => null)
+    setLastRated({ movie, answer: reaction, previous: data.previous, wasSaved })
+    // Any answer but "not seen" means seen: the server took it off the watchlist, so the bookmark follows.
+    if (reaction !== 'skip' && wasSaved) refreshWatchlist().catch(() => null)
   }
 
   // Undo stays offered for a few seconds after each answer.
@@ -93,14 +99,35 @@ export default function TodayScreen() {
     return () => clearTimeout(timer)
   }, [lastRated])
 
-  /** Puts the last film back on top of the deck to answer again (also after the day was finished). */
-  function undoLast() {
-    const movie = lastRated
-    if (!movie) return
+  /**
+   * Takes the last answer back on the server (removes it, or restores the one it replaced, and puts the film
+   * back on the watchlist if the answer took it off), then returns the film to the top of the deck. If the
+   * server refuses, nothing changes here and the member is told, so the deck never shows a film whose
+   * answer is still saved as if it weren't.
+   */
+  async function undoLast() {
+    const last = lastRated
+    if (!last || undoing.current) return
+    undoing.current = true
     haptic.tap()
-    setLastRated(null)
-    setLater(false)
-    setMovies((list) => restoreFailed(list || [], movie))
+    try {
+      const plan = undoPlan(last.movie.id, last.answer, last.previous, last.wasSaved)
+      if (plan.request) {
+        await apiFetch(plan.request.path, { method: plan.request.method, ...(plan.request.body ? { body: JSON.stringify(plan.request.body) } : {}) })
+      }
+      if (plan.restoreWatchlist) {
+        await apiFetch(`/movies/${last.movie.id}/watchlist`, { method: 'PUT' }).catch(() => null)
+        refreshWatchlist().catch(() => null)
+      }
+      setLastRated((current) => (current?.movie.id === last.movie.id ? null : current))
+      setLater(false)
+      setMovies((list) => restoreFailed(list || [], last.movie))
+      loadResults().catch(() => null)
+    } catch (err) {
+      Alert.alert('Could not undo', err instanceof Error ? err.message : 'Try again')
+    } finally {
+      undoing.current = false
+    }
   }
 
   // Finishing the day: celebrate, then load everyone's verdicts and the updated profile (streak, personality).
@@ -183,7 +210,7 @@ export default function TodayScreen() {
           {streakPill}
         </View>
         {freezeLine ? <Text style={[styles.freezeLine, { marginHorizontal: 20 }]}>{freezeLine}</Text> : null}
-        <FilmSwipeDeck movies={movies} total={Math.max(deckTotal, 1)} onRate={rate} undoTitle={lastRated?.title ?? null} onUndo={undoLast} />
+        <FilmSwipeDeck movies={movies} total={Math.max(deckTotal, 1)} onRate={rate} undoTitle={lastRated?.movie.title ?? null} onUndo={undoLast} />
         <Pressable onPress={() => setLater(true)} style={styles.laterBtn} accessibilityRole="button" hitSlop={8}>
           <Text style={styles.laterText}>Finish later</Text>
         </Pressable>
@@ -219,10 +246,10 @@ export default function TodayScreen() {
       {freezeLine ? <Text style={styles.freezeLine}>{freezeLine}</Text> : null}
 
       {lastRated && remaining === 0 && (
-        <Pressable onPress={undoLast} style={styles.undoRow} accessibilityRole="button" accessibilityLabel={`Undo your answer for ${lastRated.title}`}>
+        <Pressable onPress={undoLast} style={styles.undoRow} accessibilityRole="button" accessibilityLabel={`Undo your answer for ${lastRated.movie.title}`}>
           <Ionicons name="arrow-undo" size={16} color={colors.text} />
           <Text style={styles.undoText} numberOfLines={1}>
-            Mis-swiped {lastRated.title}? Undo
+            Mis-swiped {lastRated.movie.title}? Undo
           </Text>
         </Pressable>
       )}

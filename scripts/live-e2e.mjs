@@ -3,6 +3,7 @@
 // accounts (films-only, so the dating launch gate is untouched) and deletes both at the end.
 //   LIVE_API_URL=https://your-api.onrender.com node scripts/live-e2e.mjs
 // From a sandbox that needs a proxy, add NODE_USE_ENV_PROXY=1.
+// It signs up with email + password, so the API must run with PASSWORD_SIGNUP=on (production has it off).
 import assert from 'node:assert/strict'
 
 const base = (process.env.LIVE_API_URL || 'http://127.0.0.1:4000').replace(/\/$/, '')

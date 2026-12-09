@@ -7,7 +7,7 @@ module.exports = ({ config }) => {
     ...config,
     extra: {
       ...config.extra,
-      ...(values ? { webUrl: values.web } : {}),
+      ...(values ? { webUrl: values.web, privacyPolicyUrl: `${values.web}/privacy` } : {}),
       ...(projectId ? { eas: { ...config.extra?.eas, projectId } } : {})
     }
   }

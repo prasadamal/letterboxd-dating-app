@@ -1,5 +1,5 @@
 import express from 'express'
-import { getMovieById, rateMovie, ensureUserProfile } from '../db.js'
+import { deleteUserRating, getMovieById, getUserRating, rateMovie, ensureUserProfile } from '../db.js'
 import { authMiddleware } from '../middleware/auth.js'
 import { AppError, asyncHandler } from '../middleware/errors.js'
 import { getCollections, getTopFilmsPage, searchFilms } from '../services/filmService.js'
@@ -146,16 +146,29 @@ router.post('/:id/rate', authMiddleware, async (req, res) => {
       return res.status(400).json({ message: 'Invalid reaction' })
     }
 
+    // The answer this one replaces (null if none), so Undo can put it back instead of losing it.
+    const previous = await getUserRating(req.user.id, movie.id).catch(() => undefined)
     const user = await rateMovie(req.user.id, movie.id, reaction)
     // Loved or hated means you have seen it: it leaves your watchlist. Best effort, never fails the rating.
     if (reaction !== 'skip') await removeFromWatchlist(req.user.id, movie.id).catch(() => null)
     // A failed streak update must never lose the rating.
     const streak = await recordDailyActivity(req.user.id).catch(() => null)
-    return res.json({ ok: true, user: ensureUserProfile(streak ? { ...user, streak } : user), streak })
+    return res.json({ ok: true, user: ensureUserProfile(streak ? { ...user, streak } : user), streak, ...(previous !== undefined ? { previous } : {}) })
   } catch (error) {
     console.error(error)
     return res.status(500).json({ message: 'Could not save rating' })
   }
 })
+
+// Undo of a fresh answer that had nothing before it: the film is unanswered again (it comes back to the
+// daily ten). An answer that replaced an older one is undone by sending the older one to /rate instead.
+router.delete(
+  '/:id/rate',
+  authMiddleware,
+  asyncHandler(async (req, res) => {
+    await deleteUserRating(req.user.id, parseMovieId(req.params.id))
+    return res.json({ ok: true })
+  })
+)
 
 export default router

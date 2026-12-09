@@ -36,3 +36,19 @@ test('one save fails: that film returns to the front, the other stays rated', ()
   assert.deepEqual(plain(ids(queue)), [1, 3])
   assert.deepEqual(plain(ids(visibleQueue(parent, inFlight))), [1, 3], 'a later parent update agrees')
 })
+
+test('undo removes a first answer, puts back the one it replaced, and leaves the server alone when unsure', () => {
+  const { undoPlan } = exports_
+  assert.deepEqual(plain(undoPlan(7, 'love', null, false)), { request: { path: '/movies/7/rate', method: 'DELETE' }, restoreWatchlist: false })
+  assert.deepEqual(plain(undoPlan(7, 'love', 'hate', false)), { request: { path: '/movies/7/rate', method: 'POST', body: { reaction: 'hate' } }, restoreWatchlist: false })
+  assert.deepEqual(plain(undoPlan(7, 'meh', undefined, true)), { request: null, restoreWatchlist: false }, 'an older server that sent no previous answer')
+})
+
+test('undo puts a film back on the watchlist only when the answer took it off', () => {
+  const { undoPlan } = exports_
+  assert.equal(undoPlan(7, 'love', null, true).restoreWatchlist, true, 'saved, then liked: liking took it off')
+  assert.equal(undoPlan(7, 'meh', 'skip', true).restoreWatchlist, true, 'was "not seen" and saved')
+  assert.equal(undoPlan(7, 'skip', null, true).restoreWatchlist, false, '"not seen" never takes it off')
+  assert.equal(undoPlan(7, 'love', 'hate', true).restoreWatchlist, false, 'an older opinion had taken it off already')
+  assert.equal(undoPlan(7, 'love', null, false).restoreWatchlist, false, 'it was never saved')
+})
