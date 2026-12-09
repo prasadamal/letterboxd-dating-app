@@ -2,6 +2,7 @@
 
 ## Unreleased — TwoTickets rebrand (1 Dec 2026)
 
+- **App 1.6.4 (versionCode 8)** carries the so-so answer, the Letterboxd import switches and imported-films list.
 - **A fourth answer: "Seen it, so-so".** "Skip" used to mean both "haven't seen it" and "saw it, no strong
   feeling", so films people had watched counted as unseen. Now the daily ten has swipe up = haven't seen it and
   swipe down = seen it, so-so (with its own button), Explore rows and the website have it too, and the Letterboxd
