@@ -109,7 +109,22 @@ async function sessionFor(row) {
 const GOOGLE_ERRORS = {
   ACCOUNT_DELETED: { status: 403, message: 'This account was deleted.' },
   ACCOUNT_SUSPENDED: { status: 403, message: 'This account has been suspended. Contact support@ariyoo.app.' },
-  GOOGLE_ACCOUNT_MISMATCH: { status: 409, message: 'This email is connected to a different Google account.' }
+  GOOGLE_ACCOUNT_MISMATCH: { status: 409, message: 'This email is connected to a different Google account.' },
+  EMAIL_NOT_VERIFIED: {
+    status: 409,
+    message: 'An account with this email already exists. Log in with its password, then connect Google in Settings.'
+  }
+}
+
+export const passwordSignupOpen = () => env.PASSWORD_SIGNUP === 'on'
+
+// What the sign-up screens offer. Public: the website hides email sign-up when it is closed.
+router.get('/options', (req, res) => res.json({ passwordSignup: passwordSignupOpen() }))
+
+// Refuses email sign-up while it is closed, before anything else is checked or stored.
+function requirePasswordSignup(req, res, next) {
+  if (passwordSignupOpen()) return next()
+  return next(new AppError('New accounts are made in the TwoTickets app, with Google.', 403, 'SIGNUP_CLOSED'))
 }
 
 function assertCanSignIn(user) {
@@ -121,6 +136,7 @@ function assertCanSignIn(user) {
 router.post(
   '/signup',
   credentialLimiter,
+  requirePasswordSignup,
   validateBody(signupSchema),
   asyncHandler(async (req, res) => {
     const { email, password, ...profile } = req.body
@@ -131,7 +147,7 @@ router.post(
 )
 
 // Sign in with Google: an existing Google-connected member signs in; a member whose verified Google email
-// matches their account gets Google connected and signs in; anyone else needs the signup wizard's answers
+// matches their account (whose email they have verified too) gets Google connected and signs in; anyone else needs the signup wizard's answers
 // (`profile`) to create an account, else NEEDS_SIGNUP.
 router.post(
   '/google',
@@ -144,7 +160,7 @@ router.post(
     const plan = googleSignInPlan({ bySub, byEmail, sub: google.sub, hasProfile: Boolean(req.body.profile) })
     if (plan.error) throw new AppError(GOOGLE_ERRORS[plan.error].message, GOOGLE_ERRORS[plan.error].status, plan.error)
     if (plan.action === 'connect') {
-      await updateUserProfile(plan.user.id, { google_sub: google.sub, email_verified_at: plan.user.email_verified_at || new Date().toISOString() })
+      await updateUserProfile(plan.user.id, { google_sub: google.sub })
       await writeAuditLog({ actorId: plan.user.id, action: 'auth.google_connected', resourceType: 'user', resourceId: plan.user.id, ip: req.ip, requestId: req.requestId })
     }
     if (plan.action === 'signin' || plan.action === 'connect') {

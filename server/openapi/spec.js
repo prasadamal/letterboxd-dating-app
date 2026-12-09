@@ -18,7 +18,8 @@ export const openApiDocument = {
     '/health/storage': { get: { summary: 'Storage health', security: [] } },
     '/platform/version': { get: { summary: 'API + mobile version policy', security: [] } },
     '/platform/status': { get: { summary: 'Launch counters', security: [] } },
-    '/auth/signup': { post: { summary: 'Register', security: [] } },
+    '/auth/signup': { post: { summary: 'Register with email + password (403 SIGNUP_CLOSED unless PASSWORD_SIGNUP=on)', security: [] } },
+    '/auth/options': { get: { summary: 'Which sign-up methods are open', security: [] } },
     '/auth/login': { post: { summary: 'Login', security: [] } },
     '/auth/forgot-password': { post: { summary: 'Request password reset', security: [] } },
     '/auth/reset-password': { post: { summary: 'Set a new password', security: [] } },
@@ -28,7 +29,10 @@ export const openApiDocument = {
     '/auth/logout': { post: { summary: 'Revoke refresh token' } },
     '/auth/me': { get: { summary: 'Current user + platform' } },
     '/movies/daily': { get: { summary: 'Daily taste game films' } },
-    '/movies/{id}/rate': { post: { summary: 'Rate film love/hate/meh (seen, so-so)/skip (not seen)' } },
+    '/movies/{id}/rate': {
+      post: { summary: 'Rate film love/hate/meh (seen, so-so)/skip (not seen); answers `previous` (the answer it replaced, or null)' },
+      delete: { summary: 'Undo a fresh answer: the film is unanswered again' }
+    },
     '/dating/deck': { get: { summary: 'Next dating profile + meta' } },
     '/dating/swipe': { post: { summary: 'Like or pass profile' } },
     '/dating/matches': { get: { summary: 'Mutual matches' } },

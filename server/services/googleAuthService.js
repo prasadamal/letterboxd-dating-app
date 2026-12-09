@@ -70,7 +70,8 @@ export async function verifyGoogleIdToken(idToken, { certs, clientIds = googleCl
 
 /**
  * What a Google sign-in does, from who already has this Google account (`bySub`) and this verified email
- * (`byEmail`):  signin | connect (then sign in) | create | needs_signup, or an error code.
+ * (`byEmail`):  signin | connect (then sign in; only an account whose email is already verified) | create |
+ * needs_signup, or an error code.
  */
 export function googleSignInPlan({ bySub, byEmail, sub, hasProfile }) {
   const account = bySub || byEmail
@@ -79,6 +80,9 @@ export function googleSignInPlan({ bySub, byEmail, sub, hasProfile }) {
   if (bySub) return { action: 'signin', user: bySub }
   if (byEmail) {
     if (byEmail.google_sub && byEmail.google_sub !== sub) return { error: 'GOOGLE_ACCOUNT_MISMATCH' }
+    // Anyone could have typed this address into a password sign-up. Connect only an account whose owner has
+    // proved the email is theirs; otherwise they log in with the password and connect Google in Settings.
+    if (!byEmail.email_verified_at) return { error: 'EMAIL_NOT_VERIFIED' }
     return { action: 'connect', user: byEmail }
   }
   return { action: hasProfile ? 'create' : 'needs_signup' }

@@ -2,6 +2,24 @@
 
 ## Unreleased — TwoTickets rebrand (1 Dec 2026)
 
+- **App 1.6.5 (versionCode 9)** carries the taste-card share question, the real Undo and the new privacy link.
+- **No account takeover through someone else's email.** Email + password sign-up is closed in production
+  (`PASSWORD_SIGNUP`, off by default there; `/auth/signup` answers 403 `SIGNUP_CLOSED`), so new accounts are made with
+  Google. Google sign-in now connects to an existing account only if that account's email is verified; otherwise it
+  says to log in with the password and connect Google in Settings. Password log-in is unchanged. The website shows
+  "Sign up in the app" with log-in while sign-up is closed (it asks the new public `GET /auth/options`).
+- **Privacy Policy and Delete account pages.** Public pages at `/privacy` (the policy, read from
+  `docs/legal/PRIVACY_POLICY.md` when the site is built) and `/delete-account` (how to delete in the app, or by email),
+  linked from the landing page. The app's Privacy Policy link opens `/privacy`. The policy now says Settings → Delete
+  account (where the button is), that new accounts use Google, and what a shared taste card shows.
+- **Releases.** A release build stops if the Google sign-in client ID is missing, and Play submissions go to Closed
+  testing (`alpha`), which counts toward the 12 testers / 14 days rule.
+- **Sharing your taste card asks first.** A private card is made public only after you agree; the profile shows
+  whether it's public, with Make private.
+- **Undo really undoes.** Undo in the daily ten removes the saved answer (or puts back the one it replaced) before the
+  film returns, and puts a film back on your watchlist if the answer took it off. New `DELETE /movies/:id/rate`;
+  `POST /movies/:id/rate` also answers `previous`.
+- **App 1.6.4 (versionCode 8)** carries the so-so answer, the Letterboxd import switches and imported-films list.
 - **A fourth answer: "Seen it, so-so".** "Skip" used to mean both "haven't seen it" and "saw it, no strong
   feeling", so films people had watched counted as unseen. Now the daily ten has swipe up = haven't seen it and
   swipe down = seen it, so-so (with its own button), Explore rows and the website have it too, and the Letterboxd

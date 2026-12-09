@@ -42,11 +42,20 @@ test('not set up: a clear 503, not a crash', async () => {
 test('what Google sign-in does: sign in, connect by verified email, create, or ask for the signup wizard', () => {
   const mia = { id: 'u1', google_sub: '123', is_active: true }
   assert.deepEqual(googleSignInPlan({ bySub: mia, sub: '123', hasProfile: false }), { action: 'signin', user: mia })
-  const emailOnly = { id: 'u2', google_sub: null, is_active: true }
+  const emailOnly = { id: 'u2', google_sub: null, is_active: true, email_verified_at: '2026-12-01T00:00:00Z' }
   assert.deepEqual(googleSignInPlan({ bySub: null, byEmail: emailOnly, sub: '456' }), { action: 'connect', user: emailOnly })
   assert.deepEqual(googleSignInPlan({ bySub: null, byEmail: { ...emailOnly, google_sub: '999' }, sub: '456' }), { error: 'GOOGLE_ACCOUNT_MISMATCH' })
   assert.deepEqual(googleSignInPlan({ bySub: null, byEmail: null, sub: '456', hasProfile: false }), { action: 'needs_signup' })
   assert.deepEqual(googleSignInPlan({ bySub: null, byEmail: null, sub: '456', hasProfile: true }), { action: 'create' })
   assert.deepEqual(googleSignInPlan({ bySub: { ...mia, is_active: false }, sub: '123' }), { error: 'ACCOUNT_SUSPENDED' })
   assert.deepEqual(googleSignInPlan({ bySub: null, byEmail: { ...emailOnly, deleted_at: '2026-01-01' }, sub: '456', hasProfile: true }), { error: 'ACCOUNT_DELETED' }, 'a deleted account’s email is not reused')
+})
+
+test('an unverified password account is never handed to whoever signs in with Google for that email', () => {
+  // Someone registers victim@example.com with a password (no email check), then the real owner taps
+  // Continue with Google: they must not land in the account the stranger still holds the password to.
+  const squatted = { id: 'u3', google_sub: null, is_active: true, email_verified_at: null }
+  assert.deepEqual(googleSignInPlan({ bySub: null, byEmail: squatted, sub: '789', hasProfile: false }), { error: 'EMAIL_NOT_VERIFIED' })
+  assert.deepEqual(googleSignInPlan({ bySub: null, byEmail: squatted, sub: '789', hasProfile: true }), { error: 'EMAIL_NOT_VERIFIED' }, 'nor by sending a profile')
+  assert.deepEqual(googleSignInPlan({ bySub: null, byEmail: { ...squatted, email_verified_at: undefined }, sub: '789' }), { error: 'EMAIL_NOT_VERIFIED' })
 })

@@ -2,7 +2,7 @@
   "expo": {
     "name": "TwoTickets",
     "slug": "reelmates",
-    "version": "1.6.3",
+    "version": "1.6.5",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "scheme": "twotickets",
@@ -16,7 +16,7 @@
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "com.twotickets.app",
-      "buildNumber": "7",
+      "buildNumber": "9",
       "infoPlist": {
         "NSAppTransportSecurity": {
           "NSAllowsArbitraryLoads": false,
@@ -37,7 +37,7 @@
     },
     "android": {
       "package": "com.twotickets.app",
-      "versionCode": 7,
+      "versionCode": 9,
       "adaptiveIcon": {
         "backgroundColor": "#17151D",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -92,7 +92,7 @@
       "typedRoutes": true
     },
     "extra": {
-      "privacyPolicyUrl": "https://github.com/prasadamal/letterboxd-dating-app/blob/main/docs/legal/PRIVACY_POLICY.md",
+      "privacyPolicyUrl": "https://reelmates-api-kshi.onrender.com/privacy",
       "supportEmail": "support@ariyoo.app",
       "webUrl": "https://twotickets.app",
       "supabaseUrl": "",

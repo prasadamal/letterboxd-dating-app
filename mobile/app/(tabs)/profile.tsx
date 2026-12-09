@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons'
 import { useFocusEffect, useRouter } from 'expo-router'
-import { useCallback, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { Alert, Pressable, RefreshControl, ScrollView, Share, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { TasteStatsCard } from '../../components/TasteStatsCard'
@@ -21,6 +21,8 @@ export default function YouScreen() {
   const { user, refreshUser } = useAuth()
   const [stats, setStats] = useState<TasteStats | null>(null)
   const [refreshing, setRefreshing] = useState(false)
+  // Stops a double tap from opening two confirmations or two share sheets.
+  const sharing = useRef(false)
 
   const load = useCallback(async () => {
     const data = await apiFetch<{ stats: TasteStats }>('/users/taste-stats').catch(() => null)
@@ -35,18 +37,57 @@ export default function YouScreen() {
 
   if (!user) return null
 
+  async function setCardPublic(isPublic: boolean) {
+    await apiFetch('/users/taste-card', { method: 'PUT', body: JSON.stringify({ public: isPublic }) })
+    await refreshUser()
+  }
+
+  async function openShareSheet(code: string) {
+    const url = `${WEB_URL}/taste/${code}`
+    const label = stats?.personality?.ready ? `I'm a ${stats.personality.emoji} ${stats.personality.name} on TwoTickets.` : "Here's my film taste on TwoTickets."
+    await Share.share({ message: `${label} How well does yours match? ${url}`, url })
+  }
+
+  // A private card is made public only after the member says yes here, never just by opening the share sheet.
   async function shareTasteCard() {
-    if (!user?.referral_code) return
+    const code = user?.referral_code
+    if (!code || sharing.current) return
+    sharing.current = true
     try {
-      if (!user.taste_card_public) {
-        await apiFetch('/users/taste-card', { method: 'PUT', body: JSON.stringify({ public: true }) })
-        await refreshUser()
+      if (user.taste_card_public) {
+        await openShareSheet(code)
+        return
       }
-      const url = `${WEB_URL}/taste/${user.referral_code}`
-      const label = stats?.personality?.ready ? `I'm a ${stats.personality.emoji} ${stats.personality.name} on TwoTickets.` : "Here's my film taste on TwoTickets."
-      await Share.share({ message: `${label} How well does yours match? ${url}`, url })
+      const yes = await new Promise<boolean>((resolve) =>
+        Alert.alert(
+          'Make your taste card public?',
+          'Anyone with the link will see your first name, film personality, picks, a few films you liked and your top genres. Never your photo, age, place or contact details. You can make it private again here or in Settings.',
+          [
+            { text: 'Cancel', style: 'cancel', onPress: () => resolve(false) },
+            { text: 'Make public & share', onPress: () => resolve(true) }
+          ],
+          { cancelable: true, onDismiss: () => resolve(false) }
+        )
+      )
+      if (!yes) return
+      await setCardPublic(true)
+      await openShareSheet(code)
     } catch (err) {
       Alert.alert('Could not share', err instanceof Error ? err.message : 'Try again')
+    } finally {
+      sharing.current = false
+    }
+  }
+
+  async function makeCardPrivate() {
+    if (sharing.current) return
+    sharing.current = true
+    try {
+      await setCardPublic(false)
+    } catch (err) {
+      Alert.alert('Could not update', err instanceof Error ? err.message : 'Try again')
+    } finally {
+      sharing.current = false
     }
   }
 
@@ -97,6 +138,17 @@ export default function YouScreen() {
 
       <View style={styles.shareRow}>
         <Button title="Share my taste card" icon="share-social" onPress={shareTasteCard} style={{ flex: 1 }} disabled={!user.referral_code} />
+      </View>
+      <View style={styles.cardStatus}>
+        <Ionicons name={user.taste_card_public ? 'globe-outline' : 'lock-closed-outline'} size={14} color={colors.muted} />
+        <Text style={[type.small, { flexShrink: 1 }]}>
+          {user.taste_card_public ? 'Your taste card is public: anyone with the link can see it.' : 'Your taste card is private until you share it.'}
+        </Text>
+        {user.taste_card_public && (
+          <Pressable onPress={makeCardPrivate} hitSlop={10} accessibilityRole="button" accessibilityLabel="Make your taste card private">
+            <Text style={styles.cardStatusAction}>Make private</Text>
+          </Pressable>
+        )}
       </View>
 
       <View style={styles.tiles}>
@@ -187,6 +239,8 @@ export default function YouScreen() {
 }
 
 const styles = StyleSheet.create({
+  cardStatus: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, flexWrap: 'wrap', marginTop: -4 },
+  cardStatusAction: { fontFamily: fonts.semi, fontSize: 13, color: colors.lime },
   screen: { flex: 1, backgroundColor: colors.bg },
   content: { paddingHorizontal: 20, gap: 14, paddingBottom: TAB_BAR_SPACE },
   topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
