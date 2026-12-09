@@ -131,3 +131,12 @@ test('Wikidata facts: details for cards, and directors that agree with the hand-
   const w = JSON.parse(fs.readFileSync(new URL('../data/wikidataFacts.json', import.meta.url), 'utf8')).films
   assert.ok(Object.keys(w).length >= 400, 'most catalog films have Wikidata facts')
 })
+
+test('odds: "seen it, so-so" raises the seen odds but says nothing about liking', () => {
+  const film = { popularity: 50, language: 'English', tags: [] }
+  const base = filmOdds(film, { likes: 4, dislikes: 4, notSeen: 4 })
+  const withSoSo = filmOdds(film, { likes: 4, dislikes: 4, notSeen: 4, soSo: 8 })
+  assert.ok(withSoSo.pSeen > base.pSeen)
+  assert.equal(withSoSo.pLove, base.pLove)
+  assert.equal(withSoSo.votes, base.votes + 8)
+})

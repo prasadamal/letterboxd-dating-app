@@ -18,12 +18,12 @@ export function likedPercent(likes, dislikes) {
   return votes ? Math.round((likes / votes) * 100) : null
 }
 
-// How everyone has rated these films so far: { movieId → { likes, dislikes, notSeen } }.
+// How everyone has rated these films so far: { movieId → { likes, dislikes, notSeen, soSo } }.
 export async function communityCounts(movieIds) {
   const rows = await selectAllIn(movieIds, (ids) =>
-    supabase.from('movie_rating_stats').select('movie_id, likes, dislikes, not_seen').in('movie_id', ids).order('movie_id')
+    supabase.from('movie_rating_stats').select('movie_id, likes, dislikes, not_seen, so_so').in('movie_id', ids).order('movie_id')
   )
-  return new Map(rows.map((r) => [r.movie_id, { likes: r.likes || 0, dislikes: r.dislikes || 0, notSeen: r.not_seen || 0 }]))
+  return new Map(rows.map((r) => [r.movie_id, { likes: r.likes || 0, dislikes: r.dislikes || 0, notSeen: r.not_seen || 0, soSo: r.so_so || 0 }]))
 }
 
 // Today's unrated films with the crowd's verdict so far (the app reveals it after you swipe).
@@ -40,7 +40,7 @@ export async function getDailyMoviesWithCommunity(userId) {
   })
 }
 
-const SQUARE = { love: '🟩', hate: '🟥', skip: '⬜' }
+const SQUARE = { love: '🟩', hate: '🟥', meh: '🟨', skip: '⬜' }
 
 function shareHost() {
   try {

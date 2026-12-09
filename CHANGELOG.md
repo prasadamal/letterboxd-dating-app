@@ -2,6 +2,12 @@
 
 ## Unreleased — TwoTickets rebrand (1 Dec 2026)
 
+- **A fourth answer: "Seen it, so-so".** "Skip" used to mean both "haven't seen it" and "saw it, no strong
+  feeling", so films people had watched counted as unseen. Now the daily ten has swipe up = haven't seen it and
+  swipe down = seen it, so-so (with its own button), Explore rows and the website have it too, and the Letterboxd
+  import saves 2½–3★ as so-so. So-so counts as seen (a film's seen odds, a small "both saw it" bond, close diary stars)
+  but never as liked or not; challenges score it half against an opinion. Needs migration
+  `20261209120000_seen_so_so_answer.sql` (allowed answers, `movie_rating_stats.so_so`) before the server deploys.
 - **Letterboxd import: choose, then browse.** Before importing, the app shows how many ratings, liked films, diary
   entries and watchlist films the export holds, each with a switch to leave it out, and a short FAQ ("Will it change
   anything already here?": no). After importing, **Your imported films** lists every film the export matched with its

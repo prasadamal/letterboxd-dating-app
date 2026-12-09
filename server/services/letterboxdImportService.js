@@ -92,8 +92,8 @@ export function findFilm(index, { name, year }) {
 
 /**
  * What the import will do, worked out without the database: Letterboxd stars become TwoTickets answers
- * (3.5+ or a heart: liked it; 2 or less: didn't; 2.5-3: no strong feeling, which never counts for
- * matching), and nothing already in TwoTickets changes.
+ * (3.5+ or a heart: liked it; 2 or less: didn't; 2.5-3: seen it, so-so, which counts as seen but never as
+ * liked or not), and nothing already in TwoTickets changes.
  */
 export function planImport(data, { findId, existing, now = new Date() }) {
   const today = now.toISOString().slice(0, 10)
@@ -107,14 +107,14 @@ export function planImport(data, { findId, existing, now = new Date() }) {
   for (const r of data.ratings) {
     const id = idFor(r)
     if (!id) continue
-    const rating = r.stars >= 7 ? 'love' : r.stars <= 4 ? 'hate' : 'skip'
+    const rating = r.stars >= 7 ? 'love' : r.stars <= 4 ? 'hate' : 'meh'
     answers.set(id, { rating, at: r.date })
   }
   for (const l of data.likes) {
     const id = idFor(l)
     if (!id) continue
     const before = answers.get(id)
-    if (!before || before.rating === 'skip') answers.set(id, { rating: 'love', at: before?.at || l.date })
+    if (!before || before.rating === 'meh') answers.set(id, { rating: 'love', at: before?.at || l.date })
   }
   const ratingRows = [...answers.entries()]
     .filter(([id]) => !existing.rated.has(id))

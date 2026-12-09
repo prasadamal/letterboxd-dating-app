@@ -648,15 +648,15 @@
           "text": "import { useEffect, useMemo, useState } from 'react'"
         },
         {
-          "line": 31,
+          "line": 32,
           "text": "const [countdown, setCountdown] = useState(untilNextDrop())"
         },
         {
-          "line": 33,
+          "line": 34,
           "text": "const timer = setInterval(() => setCountdown(untilNextDrop()), 30000)"
         },
         {
-          "line": 38,
+          "line": 39,
           "text": "const [sharing, setSharing] = useState(false)"
         }
       ]
@@ -764,7 +764,7 @@
       "path": "mobile/components/FilmRow.tsx",
       "evidence": [
         {
-          "line": 62,
+          "line": 63,
           "text": "const active = film.myRating === reaction"
         }
       ]
@@ -849,7 +849,7 @@
           "text": "import { forwardRef, useRef, useState, type ReactNode } from 'react'"
         },
         {
-          "line": 96,
+          "line": 97,
           "text": "const [busy, setBusy] = useState(false)"
         }
       ]
@@ -1106,15 +1106,15 @@
       "path": "server/db.js",
       "evidence": [
         {
-          "line": 136,
+          "line": 138,
           "text": "verification_status: row.verification_status === 'verified' ? 'verified' : 'unverified',"
         },
         {
-          "line": 170,
+          "line": 172,
           "text": "verification_status: row.verification_status || 'unverified',"
         },
         {
-          "line": 414,
+          "line": 417,
           "text": "if (!peer || peer.deleted_at || peer.is_active === false) return true"
         }
       ]
@@ -1838,31 +1838,31 @@
           "text": "import { useEffect, useMemo, useState } from 'react'"
         },
         {
-          "line": 28,
+          "line": 29,
           "text": "const [challenge, setChallenge] = useState(null)"
         },
         {
-          "line": 29,
+          "line": 30,
           "text": "const [error, setError] = useState('')"
         },
         {
-          "line": 30,
+          "line": 31,
           "text": "const [name, setName] = useState('')"
         },
         {
-          "line": 31,
+          "line": 32,
           "text": "const [answers, setAnswers] = useState({})"
         },
         {
-          "line": 32,
+          "line": 33,
           "text": "const [sending, setSending] = useState(false)"
         },
         {
-          "line": 33,
+          "line": 34,
           "text": "const [result, setResult] = useState(() => remembered(code))"
         },
         {
-          "line": 34,
+          "line": 35,
           "text": "const [shared, setShared] = useState('')"
         }
       ]
@@ -2182,6 +2182,15 @@
         {
           "line": 5,
           "text": "imdb_id text PRIMARY KEY CHECK (imdb_id ~ '^tt[0-9]{5,10}$'),"
+        }
+      ]
+    },
+    {
+      "path": "supabase/migrations/20261209120000_seen_so_so_answer.sql",
+      "evidence": [
+        {
+          "line": 5,
+          "text": "ALTER TABLE public.user_ratings ADD CONSTRAINT user_ratings_rating_check CHECK (rating IN ('love', 'hate', 'skip', 'meh'));"
         }
       ]
     }

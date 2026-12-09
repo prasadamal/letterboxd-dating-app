@@ -1,7 +1,8 @@
 // The films a Letterboxd import found in TwoTickets, as the server returned them, and the pure helpers the
 // "Your imported films" screen uses: filters, labels and the one change a long-press can make to a row.
 
-export type Answer = 'love' | 'hate' | 'skip'
+// love: liked it · hate: didn't · meh: seen it, so-so · skip: haven't seen it (older imports used it for 2½–3★)
+export type Answer = 'love' | 'hate' | 'meh' | 'skip'
 
 export type ImportedFilm = {
   id: number
@@ -35,25 +36,29 @@ export type ImportResult = {
 /** The last import, kept on the phone for the account that ran it. */
 export type SavedImport = { owner: string; savedAt: string; films: ImportedFilm[] }
 
-export type FilmFilter = 'all' | 'love' | 'hate' | 'skip' | 'none' | 'new'
+export type FilmFilter = 'all' | 'love' | 'hate' | 'meh' | 'skip' | 'none' | 'new'
 
 export const FILTERS: { key: FilmFilter; label: string }[] = [
   { key: 'all', label: 'All' },
   { key: 'love', label: 'Liked it' },
   { key: 'hate', label: 'Didn’t like' },
-  { key: 'skip', label: 'No strong feeling' },
+  { key: 'meh', label: 'So-so' },
+  { key: 'skip', label: 'Not seen' },
   { key: 'none', label: 'Not rated' },
   { key: 'new', label: 'New here' }
 ]
 
+/** The answers the overlay offers: every imported film was watched, so "haven't seen it" isn't one. */
 export const ANSWERS: { key: Answer; label: string }[] = [
   { key: 'love', label: 'Liked it' },
-  { key: 'skip', label: 'No strong feeling' },
+  { key: 'meh', label: 'So-so' },
   { key: 'hate', label: 'Didn’t like' }
 ]
 
+const LABELS: Record<Answer, string> = { love: 'Liked it', meh: 'So-so', hate: 'Didn’t like', skip: 'Not seen' }
+
 export function answerLabel(answer: Answer | null) {
-  return ANSWERS.find((a) => a.key === answer)?.label ?? 'Not rated'
+  return answer ? LABELS[answer] : 'Not rated'
 }
 
 /** 7 → "★★★½" (Letterboxd half stars). */
@@ -75,12 +80,12 @@ export function matchesFilter(film: ImportedFilm, filter: FilmFilter) {
 }
 
 export function filterCounts(films: ImportedFilm[]): Record<FilmFilter, number> {
-  const counts: Record<FilmFilter, number> = { all: 0, love: 0, hate: 0, skip: 0, none: 0, new: 0 }
+  const counts: Record<FilmFilter, number> = { all: 0, love: 0, hate: 0, meh: 0, skip: 0, none: 0, new: 0 }
   for (const film of films) for (const { key } of FILTERS) if (matchesFilter(film, key)) counts[key]++
   return counts
 }
 
-/** The row after a new answer saved. Liked or not liked means seen, so the server took it off the watchlist. */
+/** The row after a new answer saved. Any answer but "haven't seen it" means seen: the server took it off the watchlist. */
 export function withAnswer(films: ImportedFilm[], id: number, answer: Answer): ImportedFilm[] {
   return films.map((f) => (f.id === id ? { ...f, answer, onWatchlist: answer === 'skip' ? f.onWatchlist : false } : f))
 }

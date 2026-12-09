@@ -13,9 +13,9 @@ let pending = null
 async function load() {
   const [movies, stats] = await Promise.all([
     selectAll(() => supabase.from('movies').select('id, title, year, genres, origin_language, popularity, tags').order('id')),
-    selectAll(() => supabase.from('movie_rating_stats').select('movie_id, likes, dislikes, not_seen').order('movie_id'))
+    selectAll(() => supabase.from('movie_rating_stats').select('movie_id, likes, dislikes, not_seen, so_so').order('movie_id'))
   ])
-  const counts = new Map(stats.map((r) => [r.movie_id, { likes: r.likes || 0, dislikes: r.dislikes || 0, notSeen: r.not_seen || 0 }]))
+  const counts = new Map(stats.map((r) => [r.movie_id, { likes: r.likes || 0, dislikes: r.dislikes || 0, notSeen: r.not_seen || 0, soSo: r.so_so || 0 }]))
   return oddsByFilm(movies.map(enrichFilm), counts)
 }
 

@@ -22,9 +22,9 @@ async function readSet(day) {
 // Everyone's answers so far, for the picker's "how likely is a fan to have seen / liked this" estimates.
 async function ratingCounts(ids) {
   const rows = await selectAllIn(ids, (part) =>
-    supabase.from('movie_rating_stats').select('movie_id, likes, dislikes, not_seen').in('movie_id', part).order('movie_id')
+    supabase.from('movie_rating_stats').select('movie_id, likes, dislikes, not_seen, so_so').in('movie_id', part).order('movie_id')
   )
-  return new Map(rows.map((r) => [r.movie_id, { likes: r.likes || 0, dislikes: r.dislikes || 0, notSeen: r.not_seen || 0 }]))
+  return new Map(rows.map((r) => [r.movie_id, { likes: r.likes || 0, dislikes: r.dislikes || 0, notSeen: r.not_seen || 0, soSo: r.so_so || 0 }]))
 }
 
 // Before this table existed, each player's first visit stored the day's films in daily_batches (the old

@@ -38,7 +38,7 @@ const FAQ = [
   },
   {
     q: 'How do stars become answers?',
-    a: '3½ stars or more, or a heart: liked it. 2 stars or less: didn’t like it. 2½ to 3 stars: no strong feeling, which barely counts toward your matches.'
+    a: '3½ stars or more, or a heart: liked it. 2 stars or less: didn’t like it. 2½ to 3 stars: seen it, so-so, which counts as watched but never as liked or not.'
   },
   {
     q: 'What leaves my phone?',
@@ -178,7 +178,7 @@ export default function ImportLetterboxdScreen() {
               )
             })}
             <Text style={[type.small, { marginTop: 6 }]}>
-              3½ stars or more, or a heart, counts as liked it; 2 stars or less as didn&apos;t; 2½–3 stars as no strong feeling. Anything you already have in TwoTickets stays as it is.
+              3½ stars or more, or a heart, counts as liked it; 2 stars or less as didn&apos;t; 2½–3 stars as seen it, so-so. Anything you already have in TwoTickets stays as it is.
             </Text>
           </Card>
           {step.name === 'ready' && step.error ? <Text style={styles.error} accessibilityRole="alert">{step.error}</Text> : null}

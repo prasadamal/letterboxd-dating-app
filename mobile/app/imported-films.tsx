@@ -26,7 +26,7 @@ import { isSaved, refreshWatchlist, toggleWatchlist, useWatchlist } from '../lib
 import { colors, fonts, radii, type } from '../lib/theme'
 
 const ROW_HEIGHT = 84
-const ANSWER_TONE: Record<Answer, Tone> = { love: 'pink', hate: 'red', skip: 'cyan' }
+const ANSWER_TONE: Record<Answer, Tone> = { love: 'pink', hate: 'red', meh: 'orange', skip: 'cyan' }
 
 // Every film the last Letterboxd import found in TwoTickets, with its answer here and its Letterboxd stars.
 // Long press (or tap) a film for options: change the answer, the watchlist, or log a viewing.
@@ -101,7 +101,7 @@ export default function ImportedFilmsScreen() {
               {films.length} films from your Letterboxd{savedAt ? ` · imported ${new Date(savedAt).toLocaleDateString()}` : ''}. Long press a film for options.
             </Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filters}>
-              {FILTERS.map((f) => (
+              {FILTERS.filter((f) => f.key === 'all' || f.key === filter || counts[f.key] > 0).map((f) => (
                 <Chip key={f.key} label={`${f.label} ${counts[f.key]}`} selected={filter === f.key} onPress={() => setFilter(f.key)} accessibilityRole="tab" />
               ))}
             </ScrollView>
@@ -204,7 +204,7 @@ function FilmOptions({
       await apiFetch(`/movies/${film.id}/rate`, { method: 'POST', body: JSON.stringify({ reaction: next }) })
       haptic.success()
       onChange((list) => withAnswer(list, film.id, next), owner)
-      // Liked or not liked means seen: the server took it off the watchlist.
+      // Any answer but "haven't seen it" means seen: the server took it off the watchlist.
       if (next !== 'skip') refreshWatchlist().catch(() => null)
     })
 

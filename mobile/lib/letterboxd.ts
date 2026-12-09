@@ -121,7 +121,7 @@ export function exportSummary(data: LetterboxdImport) {
 export type ImportPart = 'ratings' | 'likes' | 'diary' | 'watchlist'
 export type ImportParts = Record<ImportPart, boolean>
 export const IMPORT_PARTS: { key: ImportPart; label: string; hint: string }[] = [
-  { key: 'ratings', label: 'Ratings', hint: 'Your stars become liked it / didn’t / no strong feeling' },
+  { key: 'ratings', label: 'Ratings', hint: 'Your stars become liked it / didn’t / seen it, so-so' },
   { key: 'likes', label: 'Liked films', hint: 'A heart counts as liked it' },
   { key: 'diary', label: 'Diary', hint: 'The days you watched each film' },
   { key: 'watchlist', label: 'Watchlist', hint: 'Films you want to see (not ones you’ve seen)' }

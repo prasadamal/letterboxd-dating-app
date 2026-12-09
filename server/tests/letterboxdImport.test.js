@@ -53,6 +53,14 @@ test('stars become answers; a heart is a like; existing ratings, diary days and 
     existing: { rated: new Set([3]), seen: new Set([3]), diary: ['5|2023-01-01'], watchlist: new Set([6]) }
   })
   assert.deepEqual(plan.ratingRows.map((r) => [r.movie_id, r.rating]), [[1, 'love'], [4, 'love'], [5, 'hate']], '3 stars + a heart is a like; Amélie was already rated')
+
+  // 2½–3 stars without a heart: seen it, so-so (not "haven't seen"), so it isn't put on the watchlist.
+  const soSo = planImport(parseImport({ ratings: [{ name: 'Premam', year: 2015, rating: 2.5 }], watchlist: [{ name: 'Premam', year: 2015 }] }), {
+    findId: find,
+    existing: { rated: new Set(), seen: new Set(), diary: [], watchlist: new Set() }
+  })
+  assert.deepEqual(soSo.ratingRows.map((r) => r.rating), ['meh'])
+  assert.deepEqual(soSo.watchRows, [], 'a film seen so-so is not something to watch later')
   assert.equal(plan.ratingRows[0].rated_at, '2023-05-01T12:00:00.000Z', 'kept on the day it was rated, so today\'s ten is untouched')
   assert.deepEqual(plan.diaryRows, [{ movie_id: 1, watched_on: '2023-05-01', stars: 9, rewatch: true, note: null }], 'the Kantara day was already logged')
   assert.deepEqual(plan.watchRows, [{ movie_id: 2 }], 'seen films and films already saved are not added')

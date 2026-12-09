@@ -1,20 +1,24 @@
 // Taste challenge scoring: two people's answers to the same ten films → how connected they are.
 //
-// Per film:  same answer (liked/liked, didn't/didn't, haven't seen/haven't seen)  = 1
-//            liked vs didn't like                                               = 0
-//            seen (either way) vs haven't seen                                  = 0.5 (no clash of taste,
-//                                                                                 just not shared yet)
+// Per film:  same answer (liked/liked, didn't/didn't, so-so/so-so, haven't seen/haven't seen) = 1
+//            liked vs didn't like                                                          = 0
+//            seen (either way) vs haven't seen                                             = 0.5 (no clash of taste,
+//                                                                                            just not shared yet)
+//            so-so vs liked or didn't                                                      = 0.5 (both saw it, one
+//                                                                                            had no strong feeling)
 // Films count by how varied people's answers usually are (0.5 + bits of answer entropy), so matching
 // on a film that splits people counts more than matching on one everybody loves. Identical answers
 // are always 100%; anything less is at most 99%.
 import { informativeness } from './films/filmStats.js'
 
-export const ANSWERS = ['love', 'hate', 'skip']
+export const ANSWERS = ['love', 'hate', 'meh', 'skip']
 const SEEN_VS_UNSEEN = 0.5
+const SO_SO_VS_OPINION = 0.5
 
 export function answerSimilarity(a, b) {
   if (a === b) return 1
   if (a === 'skip' || b === 'skip') return SEEN_VS_UNSEEN
+  if (a === 'meh' || b === 'meh') return SO_SO_VS_OPINION
   return 0
 }
 
@@ -41,7 +45,7 @@ export function validateAnswers(answers, filmIds) {
 /**
  * @param {object} p
  * @param {number[]} p.filmIds
- * @param {object} p.mine     {id: 'love'|'hate'|'skip'} the person answering
+ * @param {object} p.mine     {id: 'love'|'hate'|'meh'|'skip'} the person answering
  * @param {object} p.theirs   the challenge owner's answers
  * @param {Map} [p.odds]      Map<id, {pSeen, pLove}>
  * @param {Map} [p.titles]    Map<id, title>

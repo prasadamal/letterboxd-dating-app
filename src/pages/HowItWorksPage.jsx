@@ -10,7 +10,7 @@ const STEPS = [
   {
     emoji: '🎬',
     title: 'You answer films',
-    body: 'Every film you see in TwoTickets gets one answer: liked it, didn’t like it, or haven’t seen it (or no strong feeling). The daily ten, Explore and your Letterboxd import all feed the same answers.'
+    body: 'Every film you see in TwoTickets gets one answer: liked it, didn’t like it, seen it but so-so, or haven’t seen it. The daily ten, Explore and your Letterboxd import all feed the same answers.'
   },
   {
     emoji: '⭐',
@@ -39,7 +39,8 @@ const EXAMPLES = [
   { film: 'Both liked a film that splits people', effect: 'Much closer', width: 70, tone: 'up' },
   { film: 'Both disliked a crowd favourite', effect: 'Much closer', width: 80, tone: 'up' },
   { film: 'One liked it, the other didn’t', effect: 'Further apart', width: 60, tone: 'down' },
-  { film: 'Haven’t seen it, or no strong feeling', effect: 'Barely counts', width: 6, tone: 'none' }
+  { film: 'Both saw it; one or both felt so-so', effect: 'A tiny bit closer', width: 10, tone: 'up' },
+  { film: 'One saw it, the other hasn’t', effect: 'A tiny bit apart', width: 10, tone: 'down' }
 ]
 
 const FAQ = [

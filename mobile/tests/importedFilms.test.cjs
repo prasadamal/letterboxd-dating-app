@@ -16,12 +16,12 @@ const film = (id, answer, extra = {}) => ({
 const films = [
   film(1, 'love', { stars: 9, added: { answer: true, diary: 1, watchlist: false } }),
   film(2, 'hate', { stars: 2 }),
-  film(3, 'skip', { onWatchlist: true }),
+  film(3, 'meh', { onWatchlist: true }),
   film(4, null, { added: { answer: false, diary: 0, watchlist: true }, onWatchlist: true })
 ]
 
 test('filters and their counts', () => {
-  assert.deepEqual(plain(m.filterCounts(films)), { all: 4, love: 1, hate: 1, skip: 1, none: 1, new: 2 })
+  assert.deepEqual(plain(m.filterCounts(films)), { all: 4, love: 1, hate: 1, meh: 1, skip: 0, none: 1, new: 2 })
   assert.deepEqual(films.filter((f) => m.matchesFilter(f, 'new')).map((f) => f.id), [1, 4])
 })
 
@@ -31,15 +31,20 @@ test('labels: Letterboxd half stars and answers', () => {
   assert.equal(m.starsText(null), '')
   assert.equal(m.answerLabel(null), 'Not rated')
   assert.equal(m.answerLabel('hate'), 'Didn’t like')
+  assert.equal(m.answerLabel('meh'), 'So-so')
+  assert.equal(m.answerLabel('skip'), 'Not seen', 'older imports saved 2½–3★ as not seen')
+  assert.deepEqual(plain(m.ANSWERS.map((a) => a.key)), ['love', 'meh', 'hate'], 'imported films were all watched')
 })
 
-test('a new answer changes one row; liked or not liked leaves the watchlist, no strong feeling keeps it', () => {
+test('a new answer changes one row; any seen answer leaves the watchlist, "haven\'t seen it" keeps it', () => {
   const liked = m.withAnswer(films, 3, 'love')
   assert.deepEqual([liked[2].answer, liked[2].onWatchlist], ['love', false])
   assert.equal(liked[0], films[0], 'other rows are untouched')
   const skipped = m.withAnswer(films, 4, 'skip')
   assert.deepEqual([skipped[3].answer, skipped[3].onWatchlist], ['skip', true])
-  assert.equal(films[2].answer, 'skip', 'the old list is not changed')
+  const soSo = m.withAnswer(films, 4, 'meh')
+  assert.deepEqual([soSo[3].answer, soSo[3].onWatchlist], ['meh', false], 'seen it, so-so is seen')
+  assert.equal(films[2].answer, 'meh', 'the old list is not changed')
 })
 
 test('a saved import is shown only to the account that ran it; bad rows are dropped', () => {

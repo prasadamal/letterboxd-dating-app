@@ -281,3 +281,27 @@ test('why you match names the most surprising film you agree on, and only when i
   const picks = compareTaste({ ...person([1], [2]), bottom: [2] }, { ...person([1], [2]), bottom: [2] }, { odds })
   assert.equal(picks.reasons.filter((r) => r.includes('Film 2')).length, 1)
 })
+
+test('seen it, so-so: counts as seen, never as liked or not', () => {
+  const odds = new Map([[1, { pSeen: 0.2, pLove: 0.6 }], [2, { pSeen: 0.2, pLove: 0.6 }]])
+  const so = (extra) => ({ ...person([], []), meh: new Set([1, 2]), ...extra })
+  const bothSoSo = compareTaste(so(), so(), { odds })
+  assert.ok(bothSoSo.score > 50, 'both saw the same rarely-seen films')
+  assert.equal(bothSoSo.sharedLovedTitles.length + bothSoSo.sharedHatedTitles.length, 0)
+  assert.equal(bothSoSo.sharedUnseen.length, 0, 'so-so is not "haven\'t seen"')
+  // One so-so, one liked it: a seen-it bond too, never a clash.
+  const soSoVsLiked = compareTaste(so(), person([1, 2], []), { odds })
+  assert.ok(soSoVsLiked.score > 50)
+  // So-so against "haven't seen" is seen against unseen: a small sign against.
+  const soSoVsUnseen = compareTaste(so(), { ...person([], []), skip: new Set([1, 2]) }, { odds })
+  assert.ok(soSoVsUnseen.score < 50)
+  // Far smaller than a real agreement on the same films.
+  assert.ok(compareTaste(person([1, 2], []), person([1, 2], []), { odds }).score > bothSoSo.score)
+})
+
+test('so-so with stars: close stars count a little, far stars a little against', () => {
+  const withStars = (stars) => ({ ...person([], []), meh: new Set([1, 2]), stars: new Map(Object.entries(stars).map(([k, v]) => [Number(k), v])) })
+  const close = compareTaste(withStars({ 1: 5, 2: 6 }), withStars({ 1: 5, 2: 6 }))
+  const far = compareTaste(withStars({ 1: 5, 2: 6 }), withStars({ 1: 1, 2: 10 }))
+  assert.ok(close.score > far.score)
+})

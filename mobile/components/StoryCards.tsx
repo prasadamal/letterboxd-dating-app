@@ -18,6 +18,7 @@ const site = WEB_URL.replace(/^https?:\/\//, '')
 const TILE = {
   love: { icon: 'heart' as const, bg: colors.pink },
   hate: { icon: 'close' as const, bg: colors.red },
+  meh: { icon: 'remove' as const, bg: '#8C7330' },
   skip: { icon: 'eye-off' as const, bg: '#4A4558' }
 }
 

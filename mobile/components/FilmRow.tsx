@@ -22,6 +22,7 @@ type Props = {
 const CHOICES: { reaction: Reaction; icon: IconName; label: string; color: string }[] = [
   { reaction: 'love', icon: 'heart', label: 'Liked it', color: colors.pink },
   { reaction: 'hate', icon: 'close', label: "Didn't like it", color: colors.red },
+  { reaction: 'meh', icon: 'remove', label: 'Seen it, so-so', color: colors.gold },
   { reaction: 'skip', icon: 'eye-off', label: "Haven't seen it", color: colors.cyan }
 ]
 

@@ -1138,7 +1138,7 @@ h1, h2, h3, h4 { font-family: var(--font-display); font-weight: 800; letter-spac
 .challenge-film { grid-template-columns: auto 1fr; align-items: start; gap: 14px; }
 .challenge-film-body { display: grid; gap: 6px; min-width: 0; }
 .challenge-film-title { font-family: var(--font-display); font-weight: 800; font-size: 1.25rem; line-height: 1.1; letter-spacing: -0.02em; }
-.answer-buttons { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 4px; }
+.answer-buttons { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-top: 4px; }
 .answer-button {
   min-height: 44px;
   padding: 8px 6px;
@@ -1154,6 +1154,7 @@ h1, h2, h3, h4 { font-family: var(--font-display); font-weight: 800; letter-spac
 .answer-button.love.active { background: var(--lime); border-color: var(--lime); color: var(--on-lime); }
 .answer-button.hate.active { background: var(--red); border-color: var(--red); color: var(--on-lime); }
 .answer-button.skip.active { background: var(--card-alt); border-color: var(--soft); color: var(--text); }
+.answer-button.meh.active { background: var(--gold); border-color: var(--gold); color: var(--on-lime); }
 .challenge-submit { display: grid; gap: 8px; position: sticky; bottom: 0; margin: 0 -16px; padding: 12px 16px 14px; background: var(--bg); border-top: 1px solid var(--border); }
 .challenge-submit .primary-button:disabled { opacity: 0.45; cursor: not-allowed; }
 .form-error { color: var(--red); }

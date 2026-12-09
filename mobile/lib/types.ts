@@ -80,7 +80,8 @@ export type User = {
 // A picked film, or one on both watchlists: enough to draw a poster.
 export type TopFilm = { id: number; title: string; year?: number | null; genres?: string[]; origin_language?: string | null; poster_url?: string | null }
 
-export type Reaction = 'love' | 'hate' | 'skip'
+// love: liked it · hate: didn't · meh: seen it, so-so · skip: haven't seen it
+export type Reaction = 'love' | 'hate' | 'meh' | 'skip'
 
 export type FavoriteRelation = { title: string; relation: 'same' | 'you_liked' | 'you_disliked' | 'not_rated' }
 
