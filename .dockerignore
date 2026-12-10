@@ -5,6 +5,8 @@ dist
 scripts
 # The web build imports the logo drawing.
 !scripts/brand
+# The privacy page renders docs/legal/PRIVACY_POLICY.md.
+!docs/legal
 supabase
 .git
 .github
