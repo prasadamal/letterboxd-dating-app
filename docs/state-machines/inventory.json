@@ -6,7 +6,7 @@
       "flow": "Session restore",
       "sources": "`mobile/lib/auth.tsx`, `mobile/app/index.tsx`, `src/App.jsx`",
       "transitions": "boot → restoring → authenticated / signed-out / offline-retry",
-      "decision": "Preserve saved credentials on temporary failure. Keep current session security; follow-up: generation-scoped restore/logout.",
+      "decision": "Preserve saved credentials on temporary failure. Keep current session security; follow-up: generation-scoped restore/logout. **Changed:** a rejected refresh token now also drops the signed-in state (`onSessionExpired` in `mobile/lib/api.ts`), so the app shows the welcome screen instead of failing every request (`mobile/tests/api.test.cjs`). Signed-in and signed-out screens are separate `Stack.Protected` groups in `mobile/app/_layout.tsx`, so sign-in and sign-out remove the other group's screens from the history and Android Back can't cross between them (`mobile/tests/authRoutes.test.cjs`).",
       "inventory": "README.md"
     },
     {
