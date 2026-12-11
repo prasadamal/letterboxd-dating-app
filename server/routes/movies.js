@@ -133,8 +133,10 @@ router.delete(
 
 router.post('/:id/rate', authMiddleware, async (req, res) => {
   try {
-    const { id } = req.params
     const { reaction } = req.body
+    // Not a film id (e.g. /movies/abc/rate): a bad request, not "Could not save rating" with a 500.
+    const id = Number(req.params.id)
+    if (!Number.isSafeInteger(id) || id <= 0 || id > 2147483647) return res.status(400).json({ message: 'Invalid film', code: 'VALIDATION_ERROR' })
     const movie = await getMovieById(id)
 
     if (!movie) {

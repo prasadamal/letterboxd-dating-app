@@ -110,7 +110,11 @@
           "text": "const [lastRated, setLastRated] = useState<{ movie: Movie; answer: Reaction; previous?: Answer | null; wasSaved: boolean } | null>(null)"
         },
         {
-          "line": 98,
+          "line": 91,
+          "text": "if (state === 'active' && loadedDay.current && loadedDay.current !== new Date().toISOString().slice(0, 10)) load()"
+        },
+        {
+          "line": 115,
           "text": "const timer = setTimeout(() => setLastRated(null), UNDO_MS)"
         }
       ]
@@ -214,11 +218,11 @@
           "text": "const [connectionError, setConnectionError] = useState<string | null>(null)"
         },
         {
-          "line": 71,
+          "line": 74,
           "text": "if (err instanceof ApiError && err.status === 404) {"
         },
         {
-          "line": 101,
+          "line": 104,
           "text": "const timer = setInterval(() => {"
         }
       ]
@@ -488,46 +492,50 @@
         },
         {
           "line": 47,
-          "text": "const [gender, setGender] = useState<Gender | null>(user?.gender === 'other' ? 'nonbinary' : (user?.gender as Gender | null) ?? null)"
-        },
-        {
-          "line": 48,
-          "text": "const [interestedIn, setInterestedIn] = useState<Gender[]>(user?.interested_in || [])"
+          "text": "const [loggingOut, setLoggingOut] = useState(false)"
         },
         {
           "line": 49,
-          "text": "const [minAge, setMinAge] = useState(String(user?.discovery_prefs?.minAge || 18))"
+          "text": "const [gender, setGender] = useState<Gender | null>(user?.gender === 'other' ? 'nonbinary' : (user?.gender as Gender | null) ?? null)"
         },
         {
           "line": 50,
-          "text": "const [maxAge, setMaxAge] = useState(String(user?.discovery_prefs?.maxAge || 99))"
+          "text": "const [interestedIn, setInterestedIn] = useState<Gender[]>(user?.interested_in || [])"
         },
         {
           "line": 51,
-          "text": "const [minScore, setMinScore] = useState(user?.discovery_prefs?.minScore ? String(user.discovery_prefs.minScore) : '')"
+          "text": "const [minAge, setMinAge] = useState(String(user?.discovery_prefs?.minAge || 18))"
         },
         {
           "line": 52,
-          "text": "const [needIdentity, setNeedIdentity] = useState(false)"
+          "text": "const [maxAge, setMaxAge] = useState(String(user?.discovery_prefs?.maxAge || 99))"
         },
         {
           "line": 53,
-          "text": "const [saving, setSaving] = useState(false)"
+          "text": "const [minScore, setMinScore] = useState(user?.discovery_prefs?.minScore ? String(user.discovery_prefs.minScore) : '')"
         },
         {
           "line": 54,
-          "text": "const [feedbackOpen, setFeedbackOpen] = useState(false)"
+          "text": "const [needIdentity, setNeedIdentity] = useState(false)"
+        },
+        {
+          "line": 55,
+          "text": "const [saving, setSaving] = useState(false)"
         },
         {
           "line": 56,
+          "text": "const [feedbackOpen, setFeedbackOpen] = useState(false)"
+        },
+        {
+          "line": 58,
           "text": "const [connectingGoogle, setConnectingGoogle] = useState(false)"
         },
         {
-          "line": 172,
+          "line": 174,
           "text": "user.verification_status === 'verified' ? 'Verified' : user.verification_status === 'pending' ? 'Under review' : 'Not verified'"
         },
         {
-          "line": 267,
+          "line": 269,
           "text": "right={user.verification_status === 'verified' || user.verification_status === 'pending' ? undefined : <Button title=\"Request\" size=\"sm\" variant=\"secondary\" onPress={requestVerification} />}"
         }
       ]
@@ -537,7 +545,7 @@
       "evidence": [
         {
           "line": 5,
-          "text": "import { useMemo, useRef, useState } from 'react'"
+          "text": "import { useCallback, useMemo, useRef, useState } from 'react'"
         },
         {
           "line": 27,
@@ -777,11 +785,11 @@
           "text": "import { useEffect, useMemo, useRef, useState } from 'react'"
         },
         {
-          "line": 27,
+          "line": 28,
           "text": "const [queue, setQueue] = useState<Movie[]>(movies)"
         },
         {
-          "line": 28,
+          "line": 29,
           "text": "const [error, setError] = useState('')"
         }
       ]
@@ -917,11 +925,11 @@
           "text": "const timeout = setTimeout(abort, timeoutMs)"
         },
         {
-          "line": 68,
-          "text": "if (res.status === 400 || res.status === 401) { await clearTokens(); return null }"
+          "line": 75,
+          "text": "if (res.status === 400 || res.status === 401) {"
         },
         {
-          "line": 120,
+          "line": 131,
           "text": "if (res.status === 401 && !skipRefresh) {"
         }
       ]
@@ -1344,6 +1352,14 @@
         {
           "line": 112,
           "text": "const state = await saveProfilePhotoRecord(req.user.id, publicUrl, true)"
+        },
+        {
+          "line": 155,
+          "text": "if (current?.verification_status === 'verified') {"
+        },
+        {
+          "line": 156,
+          "text": "return res.json({ user: { id: current.id, verification_status: current.verification_status, verified_at: current.verified_at } })"
         }
       ]
     },

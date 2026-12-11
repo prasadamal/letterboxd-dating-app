@@ -31,6 +31,8 @@ router.get('/:userId', authMiddleware, async (req, res) => {
     if (!peer) return res.status(404).json({ message: 'User not found' })
 
     const since = typeof req.query.since === 'string' ? req.query.since : null
+    // `since` goes into a timestamp filter: anything that isn't a date is a bad request, not a 500.
+    if (since !== null && Number.isNaN(Date.parse(since))) return res.status(400).json({ message: 'Invalid since', code: 'VALIDATION_ERROR' })
     const meta = await getChatMeta(req.user.id, req.params.userId)
     if (!meta) return res.status(404).json({ message: 'No conversation' })
 
