@@ -45,6 +45,13 @@ export function wakeServer(): void {
 
 let refreshInFlight: Promise<string | null> | null = null
 
+// Set by the auth provider: called when the server rejects the saved refresh token, so the app shows
+// the signed-out screens instead of failing every request while still looking signed in.
+let sessionExpired: (() => void) | null = null
+export function onSessionExpired(handler: (() => void) | null): void {
+  sessionExpired = handler
+}
+
 async function refreshAccessToken(): Promise<string | null> {
   if (refreshInFlight) return refreshInFlight
 
@@ -65,7 +72,11 @@ async function refreshAccessToken(): Promise<string | null> {
 
     if (!res.ok) {
       // Only a rejected refresh token ends the session; a server hiccup should not sign the user out.
-      if (res.status === 400 || res.status === 401) { await clearTokens(); return null }
+      if (res.status === 400 || res.status === 401) {
+        await clearTokens()
+        try { sessionExpired?.() } catch { /* the request still fails as signed out */ }
+        return null
+      }
       throw new ApiError('The server is temporarily unavailable. Please try again.', res.status, 'REFRESH_UNAVAILABLE')
     }
 

@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons'
 import { useFocusEffect, useRouter } from 'expo-router'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ActivityIndicator, Alert, Pressable, RefreshControl, ScrollView, Share, StyleSheet, Text, View } from 'react-native'
+import { ActivityIndicator, Alert, AppState, Pressable, RefreshControl, ScrollView, Share, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { DailyResultsCard } from '../../components/DailyResultsCard'
 import { FilmSwipeDeck } from '../../components/FilmSwipeDeck'
@@ -70,11 +70,28 @@ export default function TodayScreen() {
   }, [loadResults])
 
   // Reload when the tab comes back into focus on a new UTC day (new films) or for the first time.
+  // Otherwise just refresh the film friends, so someone added on the friends screen shows up here.
   useFocusEffect(
     useCallback(() => {
       if (loadedDay.current !== new Date().toISOString().slice(0, 10)) load()
+      else
+        apiFetch<{ friends: Friend[]; myCode: string }>('/friends')
+          .then((people) => {
+            setFriends(people.friends)
+            setMyCode(people.myCode)
+          })
+          .catch(() => null)
     }, [load])
   )
+
+  // Coming back from the background isn't a tab focus: if the films changed overnight (00:00 UTC)
+  // while the app sat open on Today, load the new day instead of showing yesterday's deck.
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active' && loadedDay.current && loadedDay.current !== new Date().toISOString().slice(0, 10)) load()
+    })
+    return () => sub.remove()
+  }, [load])
 
   const remaining = movies?.length ?? 0
   const deckTotal = Math.max(results?.total ?? 0, remaining, DEFAULT_DAILY_COUNT)

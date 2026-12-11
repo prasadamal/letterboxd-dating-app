@@ -1,9 +1,9 @@
 import { Ionicons } from '@expo/vector-icons'
 import * as ImagePicker from 'expo-image-picker'
 import Constants from 'expo-constants'
-import { useRouter } from 'expo-router'
-import { useMemo, useRef, useState } from 'react'
-import { KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import { useFocusEffect, useRouter } from 'expo-router'
+import { useCallback, useMemo, useRef, useState } from 'react'
+import { BackHandler, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Avatar, Button, Chip, ProgressBar } from '../components/ui'
 import { apiFetch } from '../lib/api'
@@ -119,6 +119,25 @@ export default function SignupScreen() {
     if (index === 0) return router.back()
     setIndex((i) => i - 1)
   }
+
+  // Android's Back button steps back through the questions like the on-screen arrow, instead of closing
+  // the wizard and losing the answers. On the photo step the account already exists: Back goes home.
+  useFocusEffect(
+    useCallback(() => {
+      const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+        if (busy) return true
+        if (step === 'photo' || created) {
+          router.replace('/(tabs)/home')
+          return true
+        }
+        if (index === 0) return false
+        setError('')
+        setIndex((i) => i - 1)
+        return true
+      })
+      return () => sub.remove()
+    }, [busy, step, created, index, router])
+  )
 
   async function pickPhoto() {
     const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1], quality: 0.5, base64: true })

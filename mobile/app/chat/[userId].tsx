@@ -48,14 +48,17 @@ function ChatConversation({ userId, name, draft }: { userId: string; name?: stri
   const sendingRef = useRef(false)
   const loadSequence = useRef(0)
 
-  const mergeMessage = useCallback((msg: ChatMessage) => {
+  // `fromSync`: the message came from a poll, so later polls may start after it. A message we just sent
+  // must not move that point: the other person's message written between the last poll and our send is
+  // older than ours, and polls only ask for messages newer than the point.
+  const mergeMessage = useCallback((msg: ChatMessage, fromSync = true) => {
     setMessages((current) => {
       if (current.some((m) => String(m.id) === String(msg.id))) {
         return current.map((m) => (String(m.id) === String(msg.id) ? { ...m, ...msg } : m))
       }
       return [...current, msg].sort((a, b) => a.created_at.localeCompare(b.created_at))
     })
-    lastSyncRef.current = msg.created_at
+    if (fromSync && (!lastSyncRef.current || msg.created_at > lastSyncRef.current)) lastSyncRef.current = msg.created_at
   }, [])
 
   const loadMessages = useCallback(
@@ -131,13 +134,15 @@ function ChatConversation({ userId, name, draft }: { userId: string; name?: stri
     if (!userId || !text.trim() || sendingRef.current || !canSendChat(access)) return
     sendingRef.current = true
     setSending(true)
+    const sent = text
     try {
-      const data = await apiFetch<{ message: ChatMessage }>('/messages', { method: 'POST', body: JSON.stringify({ toUserId: userId, text }) })
+      const data = await apiFetch<{ message: ChatMessage }>('/messages', { method: 'POST', body: JSON.stringify({ toUserId: userId, text: sent }) })
       haptic.tap()
-      mergeMessage(data.message)
+      mergeMessage(data.message, false)
       // Sending the first hello consumes the intro slot immediately, even if the follow-up fetch fails.
       if (access === 'intro') setAccess('waiting')
-      setText('')
+      // Keep anything typed while this one was sending.
+      setText((current) => (current === sent ? '' : current))
       await loadMessages()
     } catch (err) {
       Alert.alert('Message not sent', err instanceof Error ? err.message : 'Try again')

@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { ApiError, apiFetch } from './api'
+import { ApiError, apiFetch, onSessionExpired } from './api'
 import { forgetGoogleAccount } from './googleAuth'
 import { clearRegisteredPushToken, getRegisteredPushToken, registerDevicePushToken } from './push'
 import { clearTokens, getAccessToken, getRefreshToken, saveTokens } from './session'
@@ -56,6 +56,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     restore()
   }, [restore])
+
+  // The server turned down the saved session (expired or signed out elsewhere): the tokens are already
+  // cleared, so drop the signed-in state too. The app's screens close and the welcome screen shows.
+  useEffect(() => {
+    onSessionExpired(() => {
+      clearRegisteredPushToken().catch(() => null)
+      setToken(null)
+      setUser(null)
+      setPlatform(null)
+    })
+    return () => onSessionExpired(null)
+  }, [])
 
   // The watchlist belongs to whoever is signed in; switching accounts starts from an empty list.
   // Load it straight away so bookmarks on Today and Explore show saved films from the first screen.
