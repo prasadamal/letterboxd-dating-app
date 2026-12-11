@@ -29,8 +29,8 @@ export function FilmSwipeDeck({ movies, total, onRate, undoTitle, onUndo }: Prop
   const [error, setError] = useState('')
   // One drag position per film: the card that flies off keeps its own until it is removed, so it never
   // snaps back to the centre for a frame before the next film shows (see lib/deckPositions).
-  const positions = useRef(createPositionStore(() => new Animated.ValueXY())).current
-  const idle = useRef(new Animated.ValueXY()).current
+  const [positions] = useState(() => createPositionStore(() => new Animated.ValueXY()))
+  const [idle] = useState(() => new Animated.ValueXY())
   const topId = queue[0]?.id
   const position = topId === undefined ? idle : positions.get(topId)
   const busy = useRef(false)

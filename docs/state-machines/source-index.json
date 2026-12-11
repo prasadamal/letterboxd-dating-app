@@ -791,6 +791,14 @@
         {
           "line": 29,
           "text": "const [error, setError] = useState('')"
+        },
+        {
+          "line": 32,
+          "text": "const [positions] = useState(() => createPositionStore(() => new Animated.ValueXY()))"
+        },
+        {
+          "line": 33,
+          "text": "const [idle] = useState(() => new Animated.ValueXY())"
         }
       ]
     },
@@ -859,6 +867,19 @@
         {
           "line": 97,
           "text": "const [busy, setBusy] = useState(false)"
+        }
+      ]
+    },
+    {
+      "path": "mobile/components/SwipeDatingCard.tsx",
+      "evidence": [
+        {
+          "line": 1,
+          "text": "import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'"
+        },
+        {
+          "line": 22,
+          "text": "const [position] = useState(() => new Animated.ValueXY())"
         }
       ]
     },

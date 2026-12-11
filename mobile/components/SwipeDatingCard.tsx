@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Animated, PanResponder, StyleSheet, Text, useWindowDimensions } from 'react-native'
 import { haptic } from '../lib/haptics'
 import { colors, fonts } from '../lib/theme'
@@ -19,7 +19,7 @@ const SWIPE_THRESHOLD = 110
 
 export function SwipeDatingCard({ profile, onSwipe, onDragChange, actions, disabled = false }: Props) {
   const { width } = useWindowDimensions()
-  const position = useRef(new Animated.ValueXY()).current
+  const [position] = useState(() => new Animated.ValueXY())
   const latest = useRef({ onSwipe, onDragChange, width, disabled })
   latest.current = { onSwipe, onDragChange, width, disabled }
   const fired = useRef(false)
