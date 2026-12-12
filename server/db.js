@@ -460,7 +460,7 @@ export async function getChatMeta(userId, peerId) {
   }
 }
 
-const MESSAGE_PAGE = 200
+export const MESSAGE_PAGE = 200
 
 export async function getMessagesBetween(userId, peerId, options = {}) {
   if (await isChatClosed(userId, peerId)) return []
@@ -472,9 +472,12 @@ export async function getMessagesBetween(userId, peerId, options = {}) {
   // Full history would hit the row cap and drop the newest messages; load the latest page instead.
   let query = supabase.from('messages').select('id, sender_id, body, created_at, read_at').eq('conversation_id', conversation.id)
 
+  // `before`: the page of older messages that ends just before that time (the app's "Show earlier").
   query = options.since
     ? query.gt('created_at', options.since).order('created_at', { ascending: true }).limit(500)
-    : query.order('created_at', { ascending: false }).limit(MESSAGE_PAGE)
+    : options.before
+      ? query.lt('created_at', options.before).order('created_at', { ascending: false }).limit(MESSAGE_PAGE)
+      : query.order('created_at', { ascending: false }).limit(MESSAGE_PAGE)
 
   const { data, error } = await query
 
@@ -533,12 +536,28 @@ export async function sendMessage(userId, peerId, text) {
   const [userA, userB] = await orderedMatchUsers(userId, peerId)
   const isUserA = userId === userA
 
+  const introFlag = isUserA ? 'user_a_intro_sent' : 'user_b_intro_sent'
+  // While chat is locked each person gets one hello. Claim it with a conditional update before the
+  // message is written, so two quick sends can't both pass a check made on an earlier read.
+  let claimedHello = false
   if (!match.chat_unlocked) {
-    const introSent = isUserA ? match.user_a_intro_sent : match.user_b_intro_sent
-    if (introSent) {
-      const error = new Error('You already sent your hello. Chat unlocks after they reply once.')
-      error.code = 'INTRO_LIMIT'
-      throw error
+    const { data: claimed, error: claimError } = await supabase
+      .from('matches')
+      .update({ [introFlag]: true, updated_at: new Date().toISOString() })
+      .eq('id', match.id)
+      .eq('chat_unlocked', false)
+      .eq(introFlag, false)
+      .select('id')
+    if (claimError) throw claimError
+    claimedHello = (claimed || []).length > 0
+    if (!claimedHello) {
+      // Either the hello was already sent, or the other person's reply just unlocked the chat.
+      const fresh = await getMutualMatchRow(userId, peerId)
+      if (!fresh?.chat_unlocked) {
+        const error = new Error('You already sent your hello. Chat unlocks after they reply once.')
+        error.code = 'INTRO_LIMIT'
+        throw error
+      }
     }
   }
 
@@ -552,12 +571,16 @@ export async function sendMessage(userId, peerId, text) {
     .select('id, sender_id, body, created_at')
     .single()
 
-  if (error) throw error
+  if (error) {
+    // The hello wasn't written: give the slot back so they can try again.
+    if (claimedHello) await supabase.from('matches').update({ [introFlag]: false }).eq('id', match.id).then(() => null, () => null)
+    throw error
+  }
 
   // Set only this person's hello flag (two hellos sent at the same moment must not overwrite each other),
   // and bump updated_at on every message so active chats sort first.
   const touched = { updated_at: new Date().toISOString() }
-  if (!match.chat_unlocked) touched[isUserA ? 'user_a_intro_sent' : 'user_b_intro_sent'] = true
+  if (claimedHello) touched[introFlag] = true
   const { data: flags, error: flagError } = await supabase
     .from('matches')
     .update(touched)

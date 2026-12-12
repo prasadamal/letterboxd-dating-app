@@ -122,6 +122,29 @@ export async function getPublicChallenge(rawCode) {
   }
 }
 
+export const CHALLENGE_PUSHES_PER_HOUR = 5
+
+/** Whether the owner gets a push for this answer: not from someone blocked either way, and not too often. */
+export async function shouldNotifyOwner(code, ownerId, responderId, now = Date.now()) {
+  if (responderId) {
+    const { data: blocks, error } = await supabase
+      .from('blocks')
+      .select('blocker_id')
+      .or(`and(blocker_id.eq.${ownerId},blocked_id.eq.${responderId}),and(blocker_id.eq.${responderId},blocked_id.eq.${ownerId})`)
+      .limit(1)
+    if (error) throw error
+    if ((blocks || []).length) return false
+  }
+  // This answer is already saved, so it counts itself.
+  const { count, error: countError } = await supabase
+    .from('challenge_responses')
+    .select('id', { count: 'exact', head: true })
+    .eq('code', code)
+    .gte('created_at', new Date(now - 3600_000).toISOString())
+  if (countError) throw countError
+  return (count || 0) <= CHALLENGE_PUSHES_PER_HOUR
+}
+
 /** Answer a challenge. Returns the result with both people's answers. */
 export async function answerChallenge(rawCode, { name, answers }, viewerId = null) {
   const code = normalizeCode(rawCode)
@@ -151,11 +174,15 @@ export async function answerChallenge(rawCode, { name, answers }, viewerId = nul
   if (error) throw error
 
   const owner = firstName(challenge.owner?.display_name)
-  notifyUser(challenge.owner_id, 'challenge_answered', {
-    title: `${cleanName} took your film challenge`,
-    body: `${result.score}% connected · ${result.verdict.title}`,
-    code
-  }).catch(() => null)
+  // Best effort and off the response path. No push from someone either side has blocked, and at most a
+  // few an hour per challenge, so a replayed link can't be used to keep notifying the owner.
+  shouldNotifyOwner(code, challenge.owner_id, viewerId)
+    .then((ok) => ok && notifyUser(challenge.owner_id, 'challenge_answered', {
+      title: `${cleanName} took your film challenge`,
+      body: `${result.score}% connected · ${result.verdict.title}`,
+      code
+    }))
+    .catch(() => null)
 
   return { id: row.id, owner, name: cleanName, day: challenge.day, number: dayNumberLabel(challenge.day), ...result, filmsInfo: list }
 }

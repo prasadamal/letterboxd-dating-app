@@ -25,3 +25,36 @@ export function plusUntilFromRevenueCat(event) {
   // CANCELLATION / BILLING_ISSUE: access continues until the paid period ends; EXPIRATION follows.
   return undefined
 }
+
+// RevenueCat can deliver events late and out of order, and Plus can also be granted by hand in admin.
+// So an event never shortens Plus that something else has extended: a late renewal can't pull the end
+// date back, and an EXPIRATION only ends Plus that runs out no later than the subscription it is about.
+// A refund (CANCELLATION for CUSTOMER_SUPPORT) is the exception: it ends access at the refund time.
+const SLACK_MS = 60_000
+
+export function nextPlusUntil(event, storedIso, now = Date.now()) {
+  if (!event?.type) return undefined
+  const stored = storedIso ? Date.parse(storedIso) : NaN
+  const hasStored = Number.isFinite(stored)
+  const eventExpiry = Number(event.expiration_at_ms)
+
+  if (event.type === 'CANCELLATION' && event.cancel_reason === 'CUSTOMER_SUPPORT') {
+    return Number.isFinite(eventExpiry) && eventExpiry > 0 ? new Date(eventExpiry).toISOString() : new Date(now).toISOString()
+  }
+  if (event.type === 'EXPIRATION') {
+    const ended = Number.isFinite(eventExpiry) && eventExpiry > 0 ? eventExpiry : Number(event.event_timestamp_ms) || now
+    if (hasStored && stored > ended + SLACK_MS) return undefined
+    return null
+  }
+  const granted = plusUntilFromRevenueCat(event)
+  if (granted === undefined || granted === null) return granted
+  if (hasStored && stored >= Date.parse(granted)) return undefined
+  return granted
+}
+
+/** TRANSFER moves a purchase between app user ids: the ids that lose it and the ids that get it. */
+export function transferIds(event) {
+  if (event?.type !== 'TRANSFER') return null
+  const list = (v) => (Array.isArray(v) ? v.map(String) : [])
+  return { from: list(event.transferred_from), to: list(event.transferred_to) }
+}

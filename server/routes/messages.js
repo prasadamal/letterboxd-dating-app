@@ -1,5 +1,5 @@
 import express from 'express'
-import { findUserById, getMessagesBetween, getMutualMatchRow, sendMessage, getConversationsForUser, markMessagesRead, getChatMeta } from '../db.js'
+import { MESSAGE_PAGE, findUserById, getMessagesBetween, getMutualMatchRow, sendMessage, getConversationsForUser, markMessagesRead, getChatMeta } from '../db.js'
 import { authMiddleware } from '../middleware/auth.js'
 import { asyncHandler, AppError } from '../middleware/errors.js'
 import { validateBody, messageSchema } from '../middleware/validate.js'
@@ -33,12 +33,16 @@ router.get('/:userId', authMiddleware, async (req, res) => {
     const since = typeof req.query.since === 'string' ? req.query.since : null
     // `since` goes into a timestamp filter: anything that isn't a date is a bad request, not a 500.
     if (since !== null && Number.isNaN(Date.parse(since))) return res.status(400).json({ message: 'Invalid since', code: 'VALIDATION_ERROR' })
+    const before = typeof req.query.before === 'string' && !since ? req.query.before : null
+    if (before !== null && Number.isNaN(Date.parse(before))) return res.status(400).json({ message: 'Invalid before', code: 'VALIDATION_ERROR' })
     const meta = await getChatMeta(req.user.id, req.params.userId)
     if (!meta) return res.status(404).json({ message: 'No conversation' })
 
-    const messages = await getMessagesBetween(req.user.id, req.params.userId, { since })
+    const messages = await getMessagesBetween(req.user.id, req.params.userId, { since, before })
     return res.json({
       messages,
+      // A full page means there may be older messages to show.
+      hasEarlier: !since && messages.length >= MESSAGE_PAGE,
       conversationId: meta.conversationId,
       realtimeChannel: meta.realtimeChannel,
       chatUnlocked: meta.chatUnlocked,

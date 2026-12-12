@@ -61,7 +61,8 @@ async function readSettings() {
 
 async function loadPlatformStatus() {
   let settings = await readSettings()
-  if (settings && !settings.dating_launched_at) {
+  // Closed by hand in admin: stays closed until opened by hand (dating_closed_by_admin, once migrated).
+  if (settings && !settings.dating_launched_at && !settings.dating_closed_by_admin) {
     // Opens dating once both targets are met (the SQL function only ever sets the timestamp).
     const { error } = await supabase.rpc('refresh_dating_launch')
     if (error) throw error
@@ -184,14 +185,26 @@ export async function updatePlatformSettings({ maleTarget, femaleTarget, datingO
   }
   if (datingOpen === true) updates.dating_launched_at = new Date().toISOString()
   if (datingOpen === false) updates.dating_launched_at = null
+  // Remembers a close by hand so the automatic launch check doesn't reopen it (see the 20261212 migration).
+  if (datingOpen !== undefined) updates.dating_closed_by_admin = datingOpen === false
 
   if (datingOpen === true) {
     const current = await readSettings()
     if (current?.dating_launched_at) delete updates.dating_launched_at
   }
 
-  const { error } = await supabase.from('platform_settings').update(updates).eq('id', 1)
+  let { error } = await supabase.from('platform_settings').update(updates).eq('id', 1)
+  if (error && 'dating_closed_by_admin' in updates && isMissingColumn(error)) {
+    // The migration isn't applied yet: save the rest, as before.
+    delete updates.dating_closed_by_admin
+    ;({ error } = await supabase.from('platform_settings').update(updates).eq('id', 1))
+  }
   if (error) throw error
   invalidatePlatformStatus()
   return getPlatformStatus({ fresh: true })
+}
+
+// PostgREST's answer for a column it doesn't know (PGRST204), or Postgres's (42703).
+export function isMissingColumn(error) {
+  return error?.code === 'PGRST204' || error?.code === '42703'
 }
