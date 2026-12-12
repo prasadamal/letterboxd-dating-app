@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { restoreFailed, visibleQueue } from '../lib/deckQueue'
+import { createPositionStore } from '../lib/deckPositions'
 import { Animated, PanResponder, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native'
 import { haptic } from '../lib/haptics'
 import { colors, fonts, radii } from '../lib/theme'
@@ -26,7 +27,12 @@ export function FilmSwipeDeck({ movies, total, onRate, undoTitle, onUndo }: Prop
 
   const [queue, setQueue] = useState<Movie[]>(movies)
   const [error, setError] = useState('')
-  const position = useRef(new Animated.ValueXY()).current
+  // One drag position per film: the card that flies off keeps its own until it is removed, so it never
+  // snaps back to the centre for a frame before the next film shows (see lib/deckPositions).
+  const [positions] = useState(() => createPositionStore(() => new Animated.ValueXY()))
+  const [idle] = useState(() => new Animated.ValueXY())
+  const topId = queue[0]?.id
+  const position = topId === undefined ? idle : positions.get(topId)
   const busy = useRef(false)
   // Films swiped but not yet saved: kept out of the deck even if the parent list still has them.
   const inFlight = useRef(new Set<Movie['id']>())
@@ -39,6 +45,11 @@ export function FilmSwipeDeck({ movies, total, onRate, undoTitle, onUndo }: Prop
     setQueue(visibleQueue(movies, inFlight.current))
   }, [movies])
 
+  // Films that left the deck drop their position, so one that comes back starts at rest.
+  useEffect(() => {
+    positions.keepOnly(queue.map((m) => m.id))
+  }, [queue, positions])
+
   // Up is "haven't seen it" and leaves upwards; down is "seen it, so-so" and leaves downwards.
   function commit(reaction: Reaction) {
     const movie = queueRef.current[0]
@@ -48,9 +59,9 @@ export function FilmSwipeDeck({ movies, total, onRate, undoTitle, onUndo }: Prop
     haptic.swipe()
     const to =
       reaction === 'love' ? { x: width * 1.3, y: 40 } : reaction === 'hate' ? { x: -width * 1.3, y: 40 } : { x: 0, y: reaction === 'meh' ? height : -height }
-    Animated.timing(position, { toValue: to, duration: 230, useNativeDriver: true }).start(() => {
-      setQueue((list) => list.slice(1))
-      position.setValue({ x: 0, y: 0 })
+    // This film's own position: it stays off-screen until the card is removed (no reset to the centre).
+    Animated.timing(positions.get(movie.id), { toValue: to, duration: 230, useNativeDriver: true }).start(() => {
+      setQueue((list) => list.filter((m) => m.id !== movie.id))
       busy.current = false
       setError('')
       onRateRef.current(movie, reaction)

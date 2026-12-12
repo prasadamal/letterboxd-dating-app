@@ -1,5 +1,6 @@
 import jwt from 'jsonwebtoken'
 import { findUserById } from '../db.js'
+import { supabase } from '../supabaseClient.js'
 import { env } from '../config/env.js'
 
 export function signToken(payload) {
@@ -26,8 +27,32 @@ export async function authMiddleware(req, res, next) {
         (req.user.authVersion ?? 0) !== (account.auth_version ?? 0)) {
       return res.status(401).json({ message: 'Session ended', code: 'UNAUTHORIZED' })
     }
+    touchLastActive(account)
     return next()
   } catch (error) {
     return next(error)
+  }
+}
+
+// The app stays signed in through token refresh, so log-in alone says little about who is active. Every
+// signed-in request counts, written at most once an hour per member, in the background: the decks and the
+// inactivity job (which pauses matchmaking after months away) rank and pause on this.
+export const LAST_ACTIVE_EVERY_MS = 60 * 60 * 1000
+
+export function lastActiveIsStale(lastActiveAt, now = Date.now()) {
+  const at = lastActiveAt ? Date.parse(lastActiveAt) : NaN
+  return !Number.isFinite(at) || now - at >= LAST_ACTIVE_EVERY_MS
+}
+
+function touchLastActive(account, now = Date.now()) {
+  if (!lastActiveIsStale(account.last_active_at, now)) return
+  const at = new Date(now).toISOString()
+  try {
+    Promise.resolve(supabase.from('users').update({ last_active_at: at }).eq('id', account.id)).then(
+      () => null,
+      () => null
+    )
+  } catch {
+    // Never fails or slows the request.
   }
 }

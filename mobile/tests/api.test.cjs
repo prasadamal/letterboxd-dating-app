@@ -28,6 +28,17 @@ test('rejected refresh clears saved credentials', async () => {
   await assert.rejects(api.apiFetch('/auth/me'), error => error.status === 401)
   assert.equal(api.clears(), 1)
 })
+test('a rejected refresh tells the app the session ended; a server hiccup does not', async () => {
+  let ended = 0
+  const rejected = client(async () => response(401))
+  rejected.onSessionExpired(() => { ended++ })
+  await assert.rejects(rejected.apiFetch('/auth/me'), error => error.status === 401)
+  assert.equal(ended, 1, 'the app drops the signed-in state and shows the welcome screen')
+  const hiccup = client(async url => response(url.endsWith('/refresh') ? 503 : 401))
+  hiccup.onSessionExpired(() => { ended++ })
+  await assert.rejects(hiccup.apiFetch('/auth/me'), error => error.status === 503)
+  assert.equal(ended, 1, 'a temporary failure keeps the member signed in')
+})
 test('simultaneous expired requests share a single refresh', async () => {
   let refreshes = 0
   const api = client(async (url, options) => {

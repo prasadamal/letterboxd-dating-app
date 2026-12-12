@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { AppState } from 'react-native'
 import { apiFetch } from './api'
 import type { PlatformStatus } from './types'
@@ -13,14 +13,15 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
   const { token } = useAuth()
   const [platform, setPlatform] = useState<PlatformStatus | null>(null)
 
+  // Only the newest request may set the status: after an account switch, a slow answer for the old
+  // account must not land on top of the new one.
+  const latest = useRef(0)
   const refreshPlatform = useCallback(async () => {
-    if (!token) {
-      const data = await apiFetch<PlatformStatus>('/platform/status')
-      setPlatform(data)
-      return
-    }
-    const data = await apiFetch<PlatformStatus>('/platform/status/me', {}, token)
-    setPlatform(data)
+    const request = ++latest.current
+    const data = token
+      ? await apiFetch<PlatformStatus>('/platform/status/me', {}, token)
+      : await apiFetch<PlatformStatus>('/platform/status')
+    if (request === latest.current) setPlatform(data)
   }, [token])
 
   useEffect(() => {

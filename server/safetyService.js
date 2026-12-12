@@ -105,6 +105,13 @@ export async function deleteUserAccount(userId) {
   const { error: feedbackError } = await supabase.from('feedback').update({ user_id: null }).eq('user_id', userId)
   if (feedbackError) throw feedbackError
 
+  // Challenge answers they gave stay in the other person's results, without their name.
+  const { error: challengeError } = await supabase
+    .from('challenge_responses')
+    .update({ responder_name: 'Deleted user', responder_id: null })
+    .eq('responder_id', userId)
+  if (challengeError) throw challengeError
+
   await removeUserAvatars(userId)
 
   // Keep an anonymous tombstone so reports filed about this account stay reviewable.
@@ -124,6 +131,8 @@ export async function deleteUserAccount(userId) {
       referral_code: null,
       favorite_movie_id: null,
       top_movie_ids: [],
+      hated_movie_ids: [],
+      email_verified_at: null,
       taste_vector: {},
       discovery_prefs: {},
       birth_date: null,

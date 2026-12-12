@@ -44,6 +44,8 @@ export default function SettingsScreen() {
 function SettingsForm() {
   const router = useRouter()
   const { user, refreshUser, signOut } = useAuth()
+  const [loggingOut, setLoggingOut] = useState(false)
+  const loggingOutRef = useRef(false)
   const [gender, setGender] = useState<Gender | null>(user?.gender === 'other' ? 'nonbinary' : (user?.gender as Gender | null) ?? null)
   const [interestedIn, setInterestedIn] = useState<Gender[]>(user?.interested_in || [])
   const [minAge, setMinAge] = useState(String(user?.discovery_prefs?.minAge || 18))
@@ -285,9 +287,20 @@ function SettingsForm() {
         title="Log out"
         variant="secondary"
         icon="log-out-outline"
+        loading={loggingOut}
+        disabled={loggingOut}
         onPress={async () => {
-          await signOut()
-          router.replace('/welcome')
+          // One sign-out per tap: a sleeping server can take a while, and repeated taps ran it again.
+          if (loggingOutRef.current) return
+          loggingOutRef.current = true
+          setLoggingOut(true)
+          try {
+            await signOut()
+            router.replace('/welcome')
+          } finally {
+            loggingOutRef.current = false
+            setLoggingOut(false)
+          }
         }}
       />
       <Button title="Delete account" variant="danger" onPress={deleteAccount} />

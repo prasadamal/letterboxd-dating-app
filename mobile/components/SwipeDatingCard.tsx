@@ -1,4 +1,4 @@
-import { useMemo, useRef, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Animated, PanResponder, StyleSheet, Text, useWindowDimensions } from 'react-native'
 import { haptic } from '../lib/haptics'
 import { colors, fonts } from '../lib/theme'
@@ -19,7 +19,7 @@ const SWIPE_THRESHOLD = 110
 
 export function SwipeDatingCard({ profile, onSwipe, onDragChange, actions, disabled = false }: Props) {
   const { width } = useWindowDimensions()
-  const position = useRef(new Animated.ValueXY()).current
+  const [position] = useState(() => new Animated.ValueXY())
   const latest = useRef({ onSwipe, onDragChange, width, disabled })
   latest.current = { onSwipe, onDragChange, width, disabled }
   const fired = useRef(false)
@@ -41,12 +41,12 @@ export function SwipeDatingCard({ profile, onSwipe, onDragChange, actions, disab
           }
           fired.current = true
           haptic.swipe()
+          // Save straight away, so the Like / Pass buttons are locked during the fly-out (a quick tap
+          // there used to save the other answer). The card stays off-screen: the next profile mounts as a
+          // new card, and if the save fails the card comes back (see the effect below).
+          latest.current.onSwipe(action)
           const x = (action === 'like' ? 1 : -1) * latest.current.width * 1.4
-          Animated.timing(position, { toValue: { x, y: g.dy * 0.15 }, duration: 200, useNativeDriver: true }).start(() => {
-            position.setValue({ x: 0, y: 0 })
-            fired.current = false
-            latest.current.onSwipe(action)
-          })
+          Animated.timing(position, { toValue: { x, y: g.dy * 0.15 }, duration: 200, useNativeDriver: true }).start()
         },
         onPanResponderTerminate: () => {
           latest.current.onDragChange?.(false)
@@ -55,6 +55,13 @@ export function SwipeDatingCard({ profile, onSwipe, onDragChange, actions, disab
       }),
     [position]
   )
+
+  // The save finished and this same profile is still showing (it failed): bring the card back.
+  useEffect(() => {
+    if (disabled || !fired.current) return
+    fired.current = false
+    Animated.spring(position, { toValue: { x: 0, y: 0 }, friction: 6, useNativeDriver: true }).start()
+  }, [disabled, position])
 
   const rotate = position.x.interpolate({ inputRange: [-width, 0, width], outputRange: ['-10deg', '0deg', '10deg'] })
   const likeOpacity = position.x.interpolate({ inputRange: [20, SWIPE_THRESHOLD], outputRange: [0, 1], extrapolate: 'clamp' })

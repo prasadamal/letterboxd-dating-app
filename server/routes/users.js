@@ -150,6 +150,11 @@ router.post(
   authMiddleware,
   validateBody(verificationRequestSchema),
   asyncHandler(async (req, res) => {
+    // Asking again must not take away a badge already given (it used to reset it to pending).
+    const current = await findUserById(req.user.id)
+    if (current?.verification_status === 'verified') {
+      return res.json({ user: { id: current.id, verification_status: current.verification_status, verified_at: current.verified_at } })
+    }
     const user = await setUserVerification(req.user.id, 'pending', req.body.notes || 'User requested verification')
     return res.json({ user })
   })

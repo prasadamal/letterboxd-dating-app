@@ -10,6 +10,7 @@ import {
 } from '../datingService.js'
 import { authMiddleware } from '../middleware/auth.js'
 import { validateBody, swipeSchema } from '../middleware/validate.js'
+import { sendFailure } from '../lib/routeErrors.js'
 
 const router = express.Router()
 
@@ -43,8 +44,7 @@ router.post('/swipe', authMiddleware, validateBody(swipeSchema), async (req, res
         details: error.details || null
       })
     }
-    console.error(error)
-    return res.status(400).json({ message: error.message || 'Could not save swipe' })
+    return sendFailure(res, error, 'Could not save swipe')
   }
 })
 
@@ -56,7 +56,7 @@ router.post('/undo', authMiddleware, async (req, res) => {
     if (['DATING_LOCKED', 'DATING_OFF', 'PROFILE_INCOMPLETE'].includes(error.code)) {
       return res.status(403).json({ message: error.message, code: error.code, details: error.details || null })
     }
-    return res.status(400).json({ message: error.message || 'Could not undo swipe' })
+    return sendFailure(res, error, 'Could not undo swipe')
   }
 })
 
@@ -103,7 +103,7 @@ router.post('/referral/apply', authMiddleware, async (req, res) => {
     const result = await applyReferralCode(req.user.id, req.body.code)
     return res.json(result)
   } catch (error) {
-    return res.status(400).json({ message: error.message || 'Invalid referral code' })
+    return sendFailure(res, error, 'Could not apply that referral code')
   }
 })
 

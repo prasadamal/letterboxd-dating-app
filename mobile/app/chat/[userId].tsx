@@ -7,7 +7,7 @@ import { ReportSheet } from '../../components/ReportSheet'
 import { Avatar } from '../../components/ui'
 import { ApiError, apiFetch } from '../../lib/api'
 import { useAuth } from '../../lib/auth'
-import { canSendChat, chatAccess, type ChatAccess } from '../../lib/chatState'
+import { canSendChat, chatAccess, pollSince, withEarlier, type ChatAccess } from '../../lib/chatState'
 import { haptic } from '../../lib/haptics'
 import { subscribeChatChannel } from '../../lib/realtime'
 import { colors, fonts, radii, type } from '../../lib/theme'
@@ -20,6 +20,8 @@ type ChatPayload = {
   waitingOnPeer?: boolean
   chatUnlocked?: boolean
   realtimeChannel?: string
+  // A full page came back, so older messages may exist ("Show earlier").
+  hasEarlier?: boolean
 }
 
 export default function ChatScreen() {
@@ -34,6 +36,14 @@ function ChatConversation({ userId, name, draft }: { userId: string; name?: stri
   const router = useRouter()
   const insets = useSafeAreaInsets()
   const [messages, setMessages] = useState<ChatMessage[]>([])
+  // Older pages loaded with "Show earlier", kept apart so a reload of the latest page doesn't drop them.
+  const [earlier, setEarlier] = useState<ChatMessage[]>([])
+  const [hasEarlier, setHasEarlier] = useState(false)
+  const [loadingEarlier, setLoadingEarlier] = useState(false)
+  const loadingEarlierRef = useRef(false)
+  const earlierLoaded = useRef(false)
+  // Prepending older messages changes the list's size: don't jump to the bottom for that.
+  const keepScroll = useRef(false)
   const [text, setText] = useState(() => (draft ? draft.slice(0, 1000) : ''))
   const [access, setAccess] = useState<ChatAccess>('loading')
   const [realtimeChannel, setRealtimeChannel] = useState<string | null>(null)
@@ -48,14 +58,17 @@ function ChatConversation({ userId, name, draft }: { userId: string; name?: stri
   const sendingRef = useRef(false)
   const loadSequence = useRef(0)
 
-  const mergeMessage = useCallback((msg: ChatMessage) => {
+  // `fromSync`: the message came from a poll, so later polls may start after it. A message we just sent
+  // must not move that point: the other person's message written between the last poll and our send is
+  // older than ours, and polls only ask for messages newer than the point.
+  const mergeMessage = useCallback((msg: ChatMessage, fromSync = true) => {
     setMessages((current) => {
       if (current.some((m) => String(m.id) === String(msg.id))) {
         return current.map((m) => (String(m.id) === String(msg.id) ? { ...m, ...msg } : m))
       }
       return [...current, msg].sort((a, b) => a.created_at.localeCompare(b.created_at))
     })
-    lastSyncRef.current = msg.created_at
+    if (fromSync && (!lastSyncRef.current || msg.created_at > lastSyncRef.current)) lastSyncRef.current = msg.created_at
   }, [])
 
   const loadMessages = useCallback(
@@ -82,6 +95,7 @@ function ChatConversation({ userId, name, draft }: { userId: string; name?: stri
         for (const msg of data.messages) mergeMessage(msg)
       } else if (!since) {
         setMessages(data.messages || [])
+        if (!earlierLoaded.current) setHasEarlier(Boolean(data.hasEarlier))
         const latest = data.messages?.[data.messages.length - 1]?.created_at
         if (latest) lastSyncRef.current = latest
       }
@@ -99,7 +113,7 @@ function ChatConversation({ userId, name, draft }: { userId: string; name?: stri
     loadMessages().catch(() => null)
     const intervalMs = realtimeChannel ? 20000 : 5000
     const timer = setInterval(() => {
-      loadMessages(lastSyncRef.current).catch(() => null)
+      loadMessages(pollSince(lastSyncRef.current)).catch(() => null)
     }, intervalMs)
     return () => clearInterval(timer)
   }, [loadMessages, realtimeChannel, closed])
@@ -108,7 +122,7 @@ function ChatConversation({ userId, name, draft }: { userId: string; name?: stri
     if (!realtimeChannel) return
     // Signals carry no content; fetch what changed through the authenticated API.
     return subscribeChatChannel(realtimeChannel, {
-      onMessage: () => loadMessages(lastSyncRef.current).catch(() => null),
+      onMessage: () => loadMessages(pollSince(lastSyncRef.current)).catch(() => null),
       onRead: () => loadMessages().catch(() => null)
     })
   }, [realtimeChannel, loadMessages])
@@ -123,6 +137,27 @@ function ChatConversation({ userId, name, draft }: { userId: string; name?: stri
       .catch(() => null)
   }, [userId])
 
+  const shown = withEarlier(earlier, messages)
+
+  async function loadEarlier() {
+    const oldest = shown[0]?.created_at
+    if (!userId || !oldest || loadingEarlierRef.current) return
+    loadingEarlierRef.current = true
+    setLoadingEarlier(true)
+    try {
+      const data = await apiFetch<ChatPayload>(`/messages/${userId}?before=${encodeURIComponent(oldest)}`)
+      earlierLoaded.current = true
+      keepScroll.current = true
+      setEarlier((current) => withEarlier(data.messages || [], current))
+      setHasEarlier(Boolean(data.hasEarlier))
+    } catch (err) {
+      Alert.alert('Could not load earlier messages', err instanceof Error ? err.message : 'Try again')
+    } finally {
+      loadingEarlierRef.current = false
+      setLoadingEarlier(false)
+    }
+  }
+
   const sentAny = messages.some((m) => m.from_user_id === user?.id)
   const peerName = peer?.person.name || name || 'Chat'
   const lastMine = [...messages].reverse().find((m) => m.from_user_id === user?.id)
@@ -131,13 +166,15 @@ function ChatConversation({ userId, name, draft }: { userId: string; name?: stri
     if (!userId || !text.trim() || sendingRef.current || !canSendChat(access)) return
     sendingRef.current = true
     setSending(true)
+    const sent = text
     try {
-      const data = await apiFetch<{ message: ChatMessage }>('/messages', { method: 'POST', body: JSON.stringify({ toUserId: userId, text }) })
+      const data = await apiFetch<{ message: ChatMessage }>('/messages', { method: 'POST', body: JSON.stringify({ toUserId: userId, text: sent }) })
       haptic.tap()
-      mergeMessage(data.message)
+      mergeMessage(data.message, false)
       // Sending the first hello consumes the intro slot immediately, even if the follow-up fetch fails.
       if (access === 'intro') setAccess('waiting')
-      setText('')
+      // Keep anything typed while this one was sending.
+      setText((current) => (current === sent ? '' : current))
       await loadMessages()
     } catch (err) {
       Alert.alert('Message not sent', err instanceof Error ? err.message : 'Try again')
@@ -215,12 +252,22 @@ function ChatConversation({ userId, name, draft }: { userId: string; name?: stri
 
       <FlatList
         ref={listRef}
-        data={messages}
+        data={shown}
         keyExtractor={(item) => String(item.id)}
         contentContainerStyle={styles.list}
-        onContentSizeChange={() => listRef.current?.scrollToEnd({ animated: false })}
+        onContentSizeChange={() => {
+          if (keepScroll.current) {
+            keepScroll.current = false
+            return
+          }
+          listRef.current?.scrollToEnd({ animated: false })
+        }}
         ListHeaderComponent={
-          peer && !messages.length && !closed && !friendOnly ? (
+          hasEarlier && shown.length ? (
+            <Pressable onPress={() => { void loadEarlier() }} disabled={loadingEarlier} style={styles.earlier} accessibilityRole="button" accessibilityLabel="Show earlier messages">
+              <Text style={styles.earlierText}>{loadingEarlier ? 'Loading…' : 'Show earlier messages'}</Text>
+            </Pressable>
+          ) : peer && !messages.length && !closed && !friendOnly ? (
             <View style={styles.intro}>
               <Avatar uri={peer.person.photo_url} name={peerName} size={88} ring />
               <Text style={type.h2}>You matched with {peerName}</Text>
@@ -313,6 +360,8 @@ const styles = StyleSheet.create({
   headerScore: { fontFamily: fonts.semi, color: colors.lime, fontSize: 12 },
   list: { padding: 16, gap: 6, flexGrow: 1, justifyContent: 'flex-end' },
   intro: { alignItems: 'center', gap: 8, paddingVertical: 24 },
+  earlier: { alignSelf: 'center', paddingHorizontal: 14, paddingVertical: 8, marginBottom: 8 },
+  earlierText: { color: colors.lime, fontSize: 13 },
   bubbleRow: { alignItems: 'flex-start' },
   bubbleRowMine: { alignItems: 'flex-end' },
   bubble: { maxWidth: '80%', borderRadius: 22, paddingHorizontal: 14, paddingVertical: 10 },
