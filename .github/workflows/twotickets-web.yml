@@ -1,0 +1,64 @@
+name: TwoTickets web version (ariyoo.app/kando)
+
+# Builds the web version of the app (the same screens as the phone app, for iPhone and computers in the
+# browser) and tests it in an iPhone-sized Safari engine and an Android-sized Chrome engine, with a fake
+# API and a fake Google page. It publishes nothing: the build is attached to the run as "twotickets-web"
+# and is copied into the ariyoo.app site repo (apps/corporate-web/kando) by hand. No Expo/EAS build is used.
+on:
+  pull_request:
+    paths: ['mobile/**', '.github/workflows/twotickets-web.yml']
+  push:
+    branches: [main]
+    paths: ['mobile/**', '.github/workflows/twotickets-web.yml']
+  workflow_dispatch:
+    inputs:
+      base_url:
+        description: Path on ariyoo.app the web version is served from
+        default: /kando
+
+permissions:
+  contents: read
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: mobile
+    env:
+      TWOTICKETS_WEB_BASE_URL: ${{ inputs.base_url || '/kando' }}
+      EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: ${{ vars.GOOGLE_WEB_CLIENT_ID || '637012456949-o0g6gcgmjh03aom7bjau323ob1e4omg9.apps.googleusercontent.com' }}
+      CI: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - run: npm ci
+      - name: Check the code first
+        run: npm run typecheck && npm test
+      - name: Build the web version
+        run: npm run build:web
+      - name: Install the test browsers
+        run: |
+          npm install --no-save playwright@1.63.0
+          npx playwright install --with-deps chromium webkit
+      - name: Test in Safari (iPhone) and Chrome (Android) engines
+        run: |
+          node scripts/serve-web.mjs &
+          sleep 2
+          node scripts/web-smoke.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: twotickets-web-smoke
+          path: mobile/web-smoke
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        with:
+          name: twotickets-web
+          path: mobile/dist-web
+          retention-days: 14

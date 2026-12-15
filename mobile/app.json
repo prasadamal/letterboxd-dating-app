@@ -58,7 +58,14 @@
       ]
     },
     "web": {
-      "favicon": "./assets/favicon.png"
+      "favicon": "./assets/favicon.png",
+      "name": "TwoTickets",
+      "shortName": "TwoTickets",
+      "description": "Rate films, find your film personality and people who love the same films.",
+      "themeColor": "#17151D",
+      "backgroundColor": "#17151D",
+      "bundler": "metro",
+      "output": "single"
     },
     "plugins": [
       "expo-router",

@@ -39,6 +39,15 @@ import swaggerUi from 'swagger-ui-express'
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
 
+// Sites allowed to call the API from a browser. The web version of the app runs on ariyoo.app (built from
+// mobile/, see mobile/scripts/build-web.mjs); the phone apps don't send an Origin and aren't affected.
+export const WEB_APP_ORIGINS = ['https://ariyoo.app', 'https://www.ariyoo.app']
+
+export function corsOrigin({ isProduction, clientUrl = env.CLIENT_URL } = {}) {
+  if (!isProduction && !clientUrl) return '*'
+  return [...WEB_APP_ORIGINS, ...(clientUrl ? [clientUrl.replace(/\/$/, '')] : [])]
+}
+
 export function createApp() {
   const app = express()
   const distPath = path.join(__dirname, '..', 'dist')
@@ -57,7 +66,7 @@ export function createApp() {
 
   app.use(
     cors({
-      origin: env.CLIENT_URL || (isProduction ? false : '*'),
+      origin: corsOrigin({ isProduction }),
       credentials: true
     })
   )

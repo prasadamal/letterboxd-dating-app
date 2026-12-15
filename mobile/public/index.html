@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <title>TwoTickets by Ariyoo</title>
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="TwoTickets" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="format-detection" content="telephone=no" />
+    <meta name="robots" content="noindex" />
+    <meta property="og:title" content="TwoTickets: good movies, better company" />
+    <meta property="og:description" content="Rate films, find your film personality and your taste match." />
+    <meta property="og:image" content="https://ariyoo.app__BASE__/icons/icon-512.png" />
+    <link rel="manifest" href="__BASE__/manifest.json" />
+    <link rel="icon" type="image/png" sizes="32x32" href="__BASE__/icons/favicon-32.png" />
+    <link rel="apple-touch-icon" href="__BASE__/icons/apple-touch-icon.png" />
+    <!-- Runs before the app: puts back the address of a screen that was reloaded or opened from a link. -->
+    <script src="__BASE__/restore-path.js"></script>
+    <style id="expo-reset">
+      html, body { height: 100%; background: #17151d; }
+      body { overflow: hidden; margin: 0; -webkit-tap-highlight-color: transparent; overscroll-behavior: none; }
+      #root { display: flex; height: 100%; flex: 1; }
+      input:focus, textarea:focus { outline: none; }
+      /* Safari zooms into text fields under 16px; keep the page still while typing. */
+      @supports (-webkit-touch-callout: none) { input, textarea, select { font-size: 16px !important; } }
+      /* On a computer or tablet, show the app as a phone-width column. The transform keeps sheets and
+         dialogs inside the column. */
+      @media (min-width: 600px) {
+        html { background: #0e0d12; }
+        body { box-sizing: border-box; max-width: 480px; margin: 0 auto; transform: translateZ(0); border-left: 1px solid #2a2733; border-right: 1px solid #2a2733; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45); }
+      }
+    </style>
+  </head>
+  <body>
+    <noscript>TwoTickets needs JavaScript. Turn it on to open the app.</noscript>
+    <div id="root"></div>
+  </body>
+</html>
