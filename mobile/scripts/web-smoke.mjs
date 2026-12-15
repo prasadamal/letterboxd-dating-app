@@ -35,6 +35,7 @@ async function run(name, browserType, device) {
   const errors = []
   const unmocked = new Set()
   page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`))
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(`console: ${m.text().slice(0, 300)}`) })
   let signedIn = false
 
   // The fake API. Unknown calls answer an empty list/object so screens show their empty states.
@@ -71,7 +72,9 @@ async function run(name, browserType, device) {
       console.log(`  ✓ ${label}`)
     } catch (e) {
       await shot(`FAILED-${label.replace(/\W+/g, '-')}`).catch(() => undefined)
-      throw new Error(`${name}: ${label}: ${e.message}\n${errors.join('\n')}`)
+      // The screenshots can't always be fetched, so say in the log what the screen showed.
+      const text = await page.evaluate(() => document.body.innerText).catch(() => '')
+      throw new Error(`${name}: ${label}: ${e.message}\nAt ${page.url()}\nScreen text: ${text.replace(/\s+/g, ' ').slice(0, 1200)}\nAPI calls answered with empty data: ${[...unmocked].join(', ')}\n${errors.join('\n')}`)
     }
   }
   console.log(`${name} (${device})`)
