@@ -59,7 +59,7 @@ async function run(name, browserType, device) {
   await context.route('https://accounts.google.com/**', async (route) => {
     const u = new URL(route.request().url())
     const back = `${u.searchParams.get('redirect_uri')}#state=${u.searchParams.get('state')}&id_token=${fakeIdToken(u.searchParams.get('nonce'))}`
-    return route.fulfill({ status: 302, headers: { Location: back } })
+    return route.fulfill({ status: 200, contentType: 'text/html', body: `<!doctype html><script>location.replace(${JSON.stringify(back)})</script>` })
   })
   // Posters, fonts and other outside files aren't needed for the test.
   await context.route(/^https:\/\/(image\.tmdb\.org|img\.omdbapi\.com|m\.media-amazon\.com|.*\.supabase\.co)\//, (route) => route.abort())
