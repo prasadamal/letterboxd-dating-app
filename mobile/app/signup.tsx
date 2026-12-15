@@ -10,7 +10,7 @@ import { apiFetch } from '../lib/api'
 import { googleSignIn, useAuth } from '../lib/auth'
 import { getGoogleIdToken, googleEnabled } from '../lib/googleAuth'
 import { haptic } from '../lib/haptics'
-import { GENDER_OPTIONS, defaultInterestedIn, toggleInList } from '../lib/profileOptions'
+import { GENDER_OPTIONS, toggleInList } from '../lib/profileOptions'
 import { colors, fonts, radii, type } from '../lib/theme'
 import type { Gender } from '../lib/types'
 import { inPeopleArea, PEOPLE_COUNTRIES } from '../lib/peopleArea'
@@ -237,7 +237,7 @@ export default function SignupScreen() {
             <Text style={type.label}>I am a</Text>
             <View style={styles.chips}>
               {GENDER_OPTIONS.map(({ value, label }) => (
-                <Chip key={value} label={label} selected={form.gender === value} onPress={() => set({ gender: value, interestedIn: form.interestedIn.length ? form.interestedIn : defaultInterestedIn(value) })} accessibilityRole="radio" />
+                <Chip key={value} label={label} selected={form.gender === value} onPress={() => set({ gender: value })} accessibilityRole="radio" />
               ))}
             </View>
             <Text style={[type.label, { marginTop: 12 }]}>Show me</Text>

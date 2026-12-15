@@ -16,13 +16,6 @@ const SHOW_ME = [
   ['nonbinary', 'Non-binary people']
 ]
 
-// Mirrors server/lib/datingEligibility.js defaultInterestedIn.
-function defaultInterestedIn(gender) {
-  if (gender === 'male') return ['female']
-  if (gender === 'female') return ['male']
-  return ['male', 'female', 'nonbinary']
-}
-
 // Short words only, so the titles fit the small posters on phones.
 const SHOWCASE = [
   { id: 1, title: 'Parasite', year: 2019, genres: ['Thriller'] },
@@ -91,6 +84,10 @@ export default function AuthPage({ onAuth }) {
     setError('')
     if (mode === 'signup' && form.datingEnabled && !form.gender) {
       setError('Choose how you identify to use dating, or pick Films & friends.')
+      return
+    }
+    if (mode === 'signup' && form.datingEnabled && !form.interestedIn.length) {
+      setError('Choose who you would like to meet.')
       return
     }
 
@@ -261,7 +258,7 @@ export default function AuthPage({ onAuth }) {
                             type="button"
                             className={form.gender === value ? 'pill active' : 'pill'}
                             aria-pressed={form.gender === value}
-                            onClick={() => update({ gender: value, interestedIn: defaultInterestedIn(value) })}
+                            onClick={() => update({ gender: value })}
                           >
                             {label}
                           </button>

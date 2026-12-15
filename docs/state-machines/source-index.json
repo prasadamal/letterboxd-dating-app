@@ -547,7 +547,7 @@
           "text": "user.verification_status === 'verified' ? 'Verified' : user.verification_status === 'pending' ? 'Under review' : 'Not verified'"
         },
         {
-          "line": 274,
+          "line": 271,
           "text": "right={user.verification_status === 'verified' || user.verification_status === 'pending' ? undefined : <Button title=\"Request\" size=\"sm\" variant=\"secondary\" onPress={requestVerification} />}"
         }
       ]
@@ -1904,35 +1904,35 @@
           "text": "import { useEffect, useState } from 'react'"
         },
         {
-          "line": 36,
+          "line": 29,
           "text": "const [narrow, setNarrow] = useState(() => window.matchMedia(query).matches)"
         },
         {
-          "line": 61,
+          "line": 54,
           "text": "const [mode, setMode] = useState('signup')"
         },
         {
-          "line": 62,
+          "line": 55,
           "text": "const [notice, setNotice] = useState('')"
         },
         {
-          "line": 63,
+          "line": 56,
           "text": "const [devResetUrl, setDevResetUrl] = useState('')"
         },
         {
-          "line": 64,
+          "line": 57,
           "text": "const [form, setForm] = useState(EMPTY_FORM)"
         },
         {
-          "line": 65,
+          "line": 58,
           "text": "const [error, setError] = useState('')"
         },
         {
-          "line": 66,
+          "line": 59,
           "text": "const [busy, setBusy] = useState(false)"
         },
         {
-          "line": 68,
+          "line": 61,
           "text": "const [signupOpen, setSignupOpen] = useState(null)"
         }
       ]
