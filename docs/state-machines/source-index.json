@@ -1001,6 +1001,43 @@
       ]
     },
     {
+      "path": "mobile/lib/googleAuth.web.ts",
+      "evidence": [
+        {
+          "line": 19,
+          "text": "type GoogleResult = { type: 'twotickets-google'; state: string; idToken: string; error: string }"
+        },
+        {
+          "line": 43,
+          "text": "let pending: Promise<string | null> | null = null"
+        },
+        {
+          "line": 50,
+          "text": "const state = randomString()"
+        },
+        {
+          "line": 76,
+          "text": "pending = new Promise<string | null>((resolve, reject) => {"
+        },
+        {
+          "line": 87,
+          "text": "pending = null"
+        },
+        {
+          "line": 133,
+          "text": "const poll = setInterval(() => {"
+        },
+        {
+          "line": 141,
+          "text": "if (closed) setTimeout(() => (readStored(), finish(null)), 800)"
+        },
+        {
+          "line": 143,
+          "text": "const timeout = setTimeout(() => finish(null), WAIT_MS)"
+        }
+      ]
+    },
+    {
       "path": "mobile/lib/inboxState.ts",
       "evidence": [
         {
@@ -1119,6 +1156,15 @@
         {
           "line": 38,
           "text": "export function replaceIds(state: WatchState, owner: string | null, ids: number[]): WatchState {"
+        }
+      ]
+    },
+    {
+      "path": "mobile/lib/webPolyfills.web.ts",
+      "evidence": [
+        {
+          "line": 17,
+          "text": "setTimeout(() => {"
         }
       ]
     },
