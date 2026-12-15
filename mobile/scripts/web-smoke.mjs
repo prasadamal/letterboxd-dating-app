@@ -162,7 +162,7 @@ async function run(name, browserType, device) {
     await page.reload()
     await page.waitForTimeout(4000)
     const after = new URL(page.url()).pathname
-    if (!after.startsWith(BASE)) throw new Error(`reload left the app: ${after}`)
+    if (after !== before) throw new Error(`reload moved from ${before} to ${after}`)
     if (await page.getByText('Find your people.').count()) throw new Error('signed out after reload')
     await shot('7-after-reload')
     console.log(`    ${before} → ${after}`)
