@@ -9,11 +9,14 @@
 //    release checks on, so the Terms and Privacy links point at the live pages.
 // 2. Fills the base path into the files in public/ (index.html, manifest, sign-in helper pages).
 // 3. Moves fonts and icons out of assets/node_modules/, which .gitignore files skip and some hosts won't serve.
-// 4. Checks the output has everything the page needs.
+// 4. Copies index.html into a folder for each screen (settings/index.html, home/index.html…), so a reload or a
+//    link to a screen opens the app on a plain static host such as ariyoo.app, with no rewrite rules.
+//    Screens with an id in the address (a chat) need a host rewrite from <base>/* to <base>/index.html.
+// 5. Checks the output has everything the page needs.
 // No Expo account or EAS build is used: this runs on any computer or in GitHub Actions.
 import { createHash } from 'node:crypto'
 import { spawnSync } from 'node:child_process'
-import { existsSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { extname, join } from 'node:path'
 
 const root = new URL('..', import.meta.url).pathname
@@ -71,7 +74,20 @@ if (existsSync(nm)) {
   writeFileSync(join(out, 'index.html'), html)
 }
 
-const must = ['index.html', 'manifest.json', 'restore-path.js', 'google-callback.html', 'google-callback.js', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'assets/pkg']
+// One copy of index.html per screen. Expo Router addresses drop "(group)" folders: app/(tabs)/home.tsx → /home.
+const appDir = join(root, 'app')
+const screens = walk(appDir)
+  .map((f) => f.slice(appDir.length + 1).replace(/\.tsx$/, ''))
+  .filter((r) => !r.split('/').some((part) => part.startsWith('_') || part.startsWith('+') || part.startsWith('[')))
+  .map((r) => r.split('/').filter((part) => !/^\(.*\)$/.test(part)).join('/'))
+  .filter((r) => r && r !== 'index')
+const indexHtml = readFileSync(join(out, 'index.html'), 'utf8')
+for (const screen of new Set(screens)) {
+  mkdirSync(join(out, screen), { recursive: true })
+  writeFileSync(join(out, screen, 'index.html'), indexHtml)
+}
+
+const must = ['index.html', 'manifest.json', 'settings/index.html', 'home/index.html', 'google-callback.html', 'google-callback.js', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'assets/pkg']
 const missing = must.filter((f) => !existsSync(join(out, f)))
 if (missing.length) {
   console.error(`Missing from the web build: ${missing.join(', ')}`)
@@ -87,4 +103,4 @@ if (leftovers.length) {
   console.error(`Base path not filled in: ${leftovers.join(', ')}`)
   process.exit(1)
 }
-console.log(`Web build ready in dist-web/ (served from ${base}/)`)
+console.log(`Web build ready in dist-web/ (served from ${base}/, ${new Set(screens).size} screen addresses)`)

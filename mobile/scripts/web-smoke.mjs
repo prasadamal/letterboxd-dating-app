@@ -152,7 +152,7 @@ async function run(name, browserType, device) {
     console.log(`    ${before} → ${after}`)
   })
   await step('settings open and alerts show as browser dialogs', async () => {
-    await page.goto(`${APP}settings`)
+    await page.goto(`${APP}settings/`)
     await page.getByText('Delete account').first().waitFor({ timeout: 30_000 })
     await shot('8-settings')
     let dialog = ''

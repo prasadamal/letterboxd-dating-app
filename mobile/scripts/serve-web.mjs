@@ -1,7 +1,6 @@
 #!/usr/bin/env node
-// Serves dist-web/ at http://localhost:4173/kando/ (or the TWOTICKETS_WEB_BASE_URL path) to test the web build.
-// Like ariyoo.app, an address that isn't a file goes to the site's "not found" page, which sends the
-// visitor back into the app (see the ariyoo.app site's 404 page and public/restore-path.js).
+// Serves dist-web/ at http://localhost:4173/kando/ (or the TWOTICKETS_WEB_BASE_URL path) to test the web build,
+// the way ariyoo.app (a Render static site) does: a folder serves its index.html, anything else is 404.
 import { createServer } from 'node:http'
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { extname, join, normalize } from 'node:path'
@@ -20,10 +19,7 @@ createServer((req, res) => {
   let file = normalize(join(dir, path.slice(base.length)))
   if (!file.startsWith(dir)) return res.writeHead(403).end()
   if (existsSync(file) && statSync(file).isDirectory()) file = join(file, 'index.html')
-  if (!existsSync(file)) {
-    // What the site's 404 page does for addresses inside the app.
-    return res.writeHead(302, { Location: `${base}/?to=${encodeURIComponent(path + new URL(req.url, 'http://x').search)}` }).end()
-  }
+  if (!existsSync(file)) return res.writeHead(404, { 'Content-Type': 'text/plain' }).end('not found')
   res.writeHead(200, { 'Content-Type': types[extname(file)] || 'application/octet-stream' })
   res.end(readFileSync(file))
 }).listen(port, () => console.log(`http://localhost:${port}${base}/`))
