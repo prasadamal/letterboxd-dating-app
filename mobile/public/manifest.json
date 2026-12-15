@@ -1,0 +1,19 @@
+{
+  "id": "__BASE__/",
+  "name": "TwoTickets",
+  "short_name": "TwoTickets",
+  "description": "Rate films, find your film personality and people who love the same films.",
+  "lang": "en",
+  "start_url": "__BASE__/",
+  "scope": "__BASE__/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#17151D",
+  "theme_color": "#17151D",
+  "categories": ["entertainment", "social"],
+  "icons": [
+    { "src": "__BASE__/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "__BASE__/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "__BASE__/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

@@ -7,3 +7,7 @@ store/google-play-service-account.json
 
 expo-env.d.ts
 # @end expo-cli
+
+# Web version build (npm run build:web)
+dist-web/
+web-smoke/

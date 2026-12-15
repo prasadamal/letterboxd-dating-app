@@ -13,12 +13,15 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { wakeServer } from '../lib/api'
 import { AuthProvider, useAuth } from '../lib/auth'
 import { PlatformProvider } from '../lib/platform'
+import { installWebPolyfills } from '../lib/webPolyfills'
 import { colors, fonts } from '../lib/theme'
 
 // Shows expo-router's recovery screen instead of a white crash if any screen throws while rendering.
 export { ErrorBoundary } from 'expo-router'
 
 SplashScreen.preventAutoHideAsync().catch(() => null)
+// Web version only: browser stand-ins for Alert and Share (a no-op on phones).
+installWebPolyfills()
 
 // Tapping a push notification opens the right place (the server sends { event, fromUserId | peerId }).
 // `ready` waits for the navigator and for a signed-in member: the app's screens are closed to signed-out
@@ -75,8 +78,12 @@ function NotificationRouting() {
 // Back after signing out can't return into the app.
 // Sign-up stays open either way: its last step (adding a photo) runs after the account is created.
 function AppStack() {
-  const { user } = useAuth()
+  const { user, ready } = useAuth()
   const signedIn = Boolean(user)
+  // Web version: a reload or a link opens straight on a screen (ariyoo.app/kando/settings). Until the saved
+  // sign-in is restored the signed-in screens are closed, which would send the visitor to Today, so wait.
+  // (On phones the splash screen covers this and the app always opens on Today.)
+  if (Platform.OS === 'web' && !ready) return null
   return (
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
       <Stack.Screen name="index" />

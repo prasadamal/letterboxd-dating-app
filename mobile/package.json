@@ -8,6 +8,7 @@
     "android": "expo run:android",
     "ios": "expo run:ios",
     "web": "expo start --web",
+    "build:web": "node scripts/build-web.mjs",
     "typecheck": "tsc --noEmit",
     "build:android": "eas build -p android --profile production",
     "build:ios": "eas build -p ios --profile production",
