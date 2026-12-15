@@ -14,6 +14,7 @@ import { wakeServer } from '../lib/api'
 import { AuthProvider, useAuth } from '../lib/auth'
 import { PlatformProvider } from '../lib/platform'
 import { installWebPolyfills } from '../lib/webPolyfills'
+import { rememberDestination } from '../lib/returnTo'
 import { colors, fonts } from '../lib/theme'
 
 // Shows expo-router's recovery screen instead of a white crash if any screen throws while rendering.
@@ -22,6 +23,8 @@ export { ErrorBoundary } from 'expo-router'
 SplashScreen.preventAutoHideAsync().catch(() => null)
 // Web version only: browser stand-ins for Alert and Share (a no-op on phones).
 installWebPolyfills()
+// Web version only: a signed-out visit to a chat or comparison link opens it after logging in.
+rememberDestination()
 
 // Tapping a push notification opens the right place (the server sends { event, fromUserId | peerId }).
 // `ready` waits for the navigator and for a signed-in member: the app's screens are closed to signed-out

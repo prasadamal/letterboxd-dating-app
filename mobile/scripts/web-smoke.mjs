@@ -33,31 +33,35 @@ function fakeIdToken(nonce) {
   return `${part({ alg: 'RS256', kid: 'test' })}.${part({ nonce, email: user.email, sub: '123' })}.sig`
 }
 
-async function run(name, browserType, device) {
-  const browser = await browserType.launch()
-  const context = await browser.newContext({ ...devices[device] })
-  const page = await context.newPage()
-  const errors = []
+// The fake API. Unknown calls answer an empty object so screens show their empty states.
+async function mockApi(context, state) {
   const unmocked = new Set()
-  page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`))
-  page.on('console', (m) => { if (m.type() === 'error') errors.push(`console: ${m.text().slice(0, 300)}`) })
-  let signedIn = false
 
-  // The fake API. Unknown calls answer an empty list/object so screens show their empty states.
   await context.route(`${API}/**`, async (route) => {
     const url = new URL(route.request().url())
     const path = url.pathname.replace('/api/v1', '')
     const json = (status, body) => route.fulfill({ status, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': ORIGIN }, body: JSON.stringify(body) })
     if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: { 'Access-Control-Allow-Origin': ORIGIN, 'Access-Control-Allow-Headers': 'authorization,content-type', 'Access-Control-Allow-Methods': 'GET,POST,PATCH,PUT,DELETE' } })
     if (path.startsWith('/health')) return json(200, { ok: true })
-    if (path === '/auth/me') return signedIn ? json(200, { user, platform }) : json(401, { message: 'Sign in' })
+    if (path === '/auth/me') return state.signedIn ? json(200, { user, platform }) : json(401, { message: 'Sign in' })
     if (path === '/auth/google') {
       const body = route.request().postDataJSON() || {}
       if (!body.profile) return json(404, { message: 'No TwoTickets account for this Google account yet.', code: 'NEEDS_SIGNUP', email: user.email, name: 'Asha' })
-      signedIn = true
+      state.signedIn = true
       return json(201, { token: 'test-access', refreshToken: 'test-refresh', user: { ...user, name: body.profile.name }, platform, isNew: true })
     }
+    if (path === '/auth/login') {
+      const body = route.request().postDataJSON() || {}
+      if (body.password !== 'right-password') return json(401, { message: 'Wrong email or password' })
+      state.signedIn = true
+      return json(200, { token: 'test-access', refreshToken: 'test-refresh', user, platform })
+    }
     if (path.startsWith('/platform')) return json(200, platform)
+    // A friend's chat, and a chat link with an id that doesn't exist.
+    if (path === '/messages/u-friend') return json(200, { chatUnlocked: true, hasEarlier: false, messages: [{ id: 1, from_user_id: 'u-friend', to_user_id: user.id, text: 'See you at the 7pm show', created_at: '2026-12-15T10:00:00.000Z', read_at: null }] })
+    if (path === '/messages/u-friend/starters') return json(200, { starters: [] })
+    if (path === '/messages/no-such-person') return json(404, { message: 'Not found' })
+    if (path.startsWith('/friends/compare/')) return json(404, { message: 'Not found' })
     // What the Today, Explore and You tabs load, in the shapes the app expects.
     if (path === '/movies/daily') return json(200, { number: 1, movies: films.slice(0, 3) })
     if (path === '/movies/daily/results') return json(404, { message: 'Nothing rated yet' })
@@ -77,6 +81,20 @@ async function run(name, browserType, device) {
   })
   // Posters, fonts and other outside files aren't needed for the test.
   await context.route(/^https:\/\/(image\.tmdb\.org|img\.omdbapi\.com|m\.media-amazon\.com|.*\.supabase\.co)\//, (route) => route.abort())
+
+  return unmocked
+}
+
+async function run(name, browserType, device) {
+  const browser = await browserType.launch()
+  const context = await browser.newContext({ ...devices[device] })
+  const page = await context.newPage()
+  const errors = []
+  page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`))
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(`console: ${m.text().slice(0, 300)}`) })
+  const state = { signedIn: false }
+  const unmockedCalls = await mockApi(context, state)
+  const unmocked = unmockedCalls
 
   const shot = (n) => page.screenshot({ path: `${OUT}/${name}-${n}.png` })
   const step = async (label, fn) => {
@@ -113,7 +131,7 @@ async function run(name, browserType, device) {
     for (const icon of manifest.icons) if (!(await page.request.get(`${ORIGIN}${icon.src}`)).ok()) throw new Error(`missing ${icon.src}`)
   })
   await step('log-in screen offers Google and email', async () => {
-    await page.getByText('I already have a ticket').click()
+    await page.getByRole('button', { name: 'Log in', exact: true }).first().click()
     await page.getByText('Continue with Google').waitFor()
     await page.getByPlaceholder('Email').waitFor()
     await shot('2-login')
@@ -195,6 +213,65 @@ async function run(name, browserType, device) {
   await browser.close()
 }
 
+// Links straight to a screen, opened by someone who isn't signed in yet, and log-in help.
+async function runLinks(name, browserType, device) {
+  const browser = await browserType.launch()
+  const context = await browser.newContext({ ...devices[device] })
+  const page = await context.newPage()
+  const errors = []
+  page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`))
+  const state = { signedIn: false }
+  await mockApi(context, state)
+  const step = async (label, fn) => {
+    try {
+      await fn()
+      console.log(`  ✓ ${label}`)
+    } catch (e) {
+      await page.screenshot({ path: `${OUT}/${name}-links-FAILED-${label.replace(/\W+/g, '-')}.png` }).catch(() => undefined)
+      const text = await page.evaluate(() => document.body.innerText).catch(() => '')
+      throw new Error(`${name}: ${label}: ${e.message}\nAt ${page.url()}\nScreen text: ${text.replace(/\s+/g, ' ').slice(0, 1200)}\n${errors.join('\n')}`)
+    }
+  }
+  console.log(`${name} links (${device})`)
+
+  await step('sign-up opened from a link goes back to the welcome screen', async () => {
+    await page.goto(`${APP}signup`)
+    await page.getByPlaceholder('Your first name').waitFor({ timeout: 60_000 })
+    await page.getByRole('button', { name: 'Back', exact: true }).first().click()
+    await page.getByText('Find your people.').waitFor({ timeout: 15_000 })
+  })
+  await step('a chat link opened while signed out asks to log in, with help for a forgotten password', async () => {
+    await page.goto(`${APP}chat/u-friend`)
+    await page.getByText('Find your people.').waitFor({ timeout: 60_000 })
+    await page.getByRole('button', { name: 'Log in', exact: true }).first().click()
+    await page.getByText(/Forgot your password\? Email support@ariyoo\.app/).waitFor()
+    await page.getByPlaceholder('Email').fill('asha@example.org')
+    await page.getByPlaceholder('Password').fill('wrong-password')
+    await page.getByRole('button', { name: 'Log in', exact: true }).last().click()
+    await page.getByText('Wrong email or password').waitFor()
+    await page.getByText('Email support@ariyoo.app').waitFor()
+  })
+  await step('logging in opens the chat the link pointed to', async () => {
+    await page.getByPlaceholder('Password').fill('right-password')
+    await page.getByRole('button', { name: 'Log in', exact: true }).last().click()
+    await page.getByText('See you at the 7pm show').waitFor({ timeout: 30_000 })
+    if (new URL(page.url()).pathname !== `${BASE}/chat/u-friend`) throw new Error(`opened ${page.url()}`)
+  })
+  await step('a reload of the chat keeps it open', async () => {
+    await page.reload()
+    await page.getByText('See you at the 7pm show').waitFor({ timeout: 30_000 })
+  })
+  await step('a chat link with an id that does not exist shows a message in the app', async () => {
+    await page.goto(`${APP}chat/no-such-person`)
+    await page.getByText('This conversation is no longer available.').waitFor({ timeout: 30_000 })
+  })
+  const crashes = errors.filter((e) => e.startsWith('pageerror'))
+  if (crashes.length) throw new Error(`${name} links: page errors\n${crashes.join('\n')}`)
+  await browser.close()
+}
+
 await run('iphone-safari', webkit, 'iPhone 15')
+await runLinks('iphone-safari', webkit, 'iPhone 15')
 await run('android-chrome', chromium, 'Pixel 7')
+await runLinks('android-chrome', chromium, 'Pixel 7')
 console.log('Web smoke test passed')

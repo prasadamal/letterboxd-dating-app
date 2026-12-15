@@ -11,6 +11,7 @@ import { googleSignIn, useAuth } from '../lib/auth'
 import { getGoogleIdToken, googleEnabled } from '../lib/googleAuth'
 import { haptic } from '../lib/haptics'
 import { GENDER_OPTIONS, toggleInList } from '../lib/profileOptions'
+import { takeDestination } from '../lib/returnTo'
 import { colors, fonts, radii, type } from '../lib/theme'
 import type { Gender } from '../lib/types'
 import { inPeopleArea, PEOPLE_COUNTRIES } from '../lib/peopleArea'
@@ -92,7 +93,10 @@ export default function SignupScreen() {
       setCreated(true)
       haptic.success()
       // An account already existed for this Google account: it's signed in, and the wizard is done.
-      if (!data.isNew) return router.replace('/(tabs)/home')
+      if (!data.isNew) {
+        const destination = takeDestination()
+        return destination ? router.replace(destination as never) : router.replace('/(tabs)/home')
+      }
       setIndex((i) => i + 1)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not create your account')
@@ -116,7 +120,8 @@ export default function SignupScreen() {
 
   function back() {
     setError('')
-    if (index === 0) return router.back()
+    // Opened straight from a link (web version) there's nothing to go back to: go to the welcome screen.
+    if (index === 0) return router.canGoBack() ? router.back() : router.replace('/welcome')
     setIndex((i) => i - 1)
   }
 

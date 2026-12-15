@@ -1,17 +1,24 @@
 import { Ionicons } from '@expo/vector-icons'
 import { useRouter } from 'expo-router'
 import { useRef, useState } from 'react'
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import { KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Button } from '../components/ui'
 import { ApiError } from '../lib/api'
 import { googleSignIn, login, useAuth } from '../lib/auth'
 import { getGoogleIdToken, googleEnabled } from '../lib/googleAuth'
 import { haptic } from '../lib/haptics'
+import { takeDestination } from '../lib/returnTo'
 import { colors, fonts, radii, type } from '../lib/theme'
 
 // Testing builds: sign in with Google, or with the email and password of an existing account. Email
-// sign-up, password reset and email verification are off until email sending is set up.
+// sign-up, password reset and email verification are off until email sending is set up, so anyone who
+// can't log in is pointed to support by email.
+const SUPPORT_EMAIL = 'support@ariyoo.app'
+
+function emailSupport() {
+  Linking.openURL(`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent('TwoTickets: help logging in')}`).catch(() => null)
+}
 export default function LoginScreen() {
   const router = useRouter()
   const insets = useSafeAreaInsets()
@@ -20,6 +27,8 @@ export default function LoginScreen() {
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState('')
+  // After a failed email log-in, help is offered more plainly.
+  const [failedEmail, setFailedEmail] = useState(false)
   const [busy, setBusy] = useState<'email' | 'google' | null>(null)
   // React state lands a frame late: this stops a double tap from signing in twice.
   const working = useRef(false)
@@ -27,7 +36,10 @@ export default function LoginScreen() {
   async function finish(data: Awaited<ReturnType<typeof login>>) {
     await setSession(data.token, data.user, data.platform, data.refreshToken)
     haptic.success()
-    router.replace('/(tabs)/home')
+    // A chat or comparison link opened while signed out (web version) opens now; otherwise Today.
+    const destination = takeDestination()
+    if (destination) router.replace(destination as never)
+    else router.replace('/(tabs)/home')
   }
 
   async function submit() {
@@ -40,6 +52,7 @@ export default function LoginScreen() {
     } catch (err) {
       haptic.warning()
       setError(err instanceof Error ? err.message : 'Something went wrong')
+      setFailedEmail(true)
     } finally {
       working.current = false
       setBusy(null)
@@ -121,6 +134,16 @@ export default function LoginScreen() {
         {!!error && <Text style={styles.error} accessibilityRole="alert">{error}</Text>}
 
         <Button title="Log in" loading={busy === 'email'} disabled={busy !== null} onPress={submit} style={{ marginTop: 8 }} />
+        {failedEmail ? (
+          <View style={styles.help}>
+            <Text style={type.small}>Forgot your password or can&apos;t get in? Email us and we&apos;ll help you back into your account.</Text>
+            <Button title={`Email ${SUPPORT_EMAIL}`} icon="mail-outline" variant="secondary" size="md" onPress={emailSupport} />
+          </View>
+        ) : (
+          <Pressable onPress={emailSupport} accessibilityRole="link" hitSlop={8} style={styles.helpLink}>
+            <Text style={styles.footerLink}>Forgot your password? Email {SUPPORT_EMAIL}</Text>
+          </Pressable>
+        )}
         <View style={styles.footer}>
           <Text style={type.small}>New here?</Text>
           <Pressable onPress={() => router.replace('/signup')} accessibilityRole="button" hitSlop={8}>
@@ -143,5 +166,7 @@ const styles = StyleSheet.create({
   dividerRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   divider: { flex: 1, height: 1, backgroundColor: colors.border },
   footer: { flexDirection: 'row', justifyContent: 'center', gap: 6, marginTop: 'auto', paddingTop: 24 },
-  footerLink: { color: colors.lime, fontSize: 13, fontFamily: fonts.bodyBold }
+  footerLink: { color: colors.lime, fontSize: 13, fontFamily: fonts.bodyBold },
+  helpLink: { alignSelf: 'center', paddingVertical: 4 },
+  help: { gap: 10, padding: 14, borderRadius: radii.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card }
 })

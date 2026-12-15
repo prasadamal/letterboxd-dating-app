@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Serves dist-web/ at http://localhost:4173/kando/ (or the TWOTICKETS_WEB_BASE_URL path) to test the web build,
-// the way ariyoo.app (a Render static site) does: a folder serves its index.html, anything else is 404.
+// the way ariyoo.app (a Render static site) does: a file or folder is served as it is, and any other address
+// under the base gets the app's index.html, like the Render rewrite rule <base>/* -> <base>/index.html.
 import { createServer } from 'node:http'
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { extname, join, normalize } from 'node:path'
@@ -19,7 +20,11 @@ createServer((req, res) => {
   let file = normalize(join(dir, path.slice(base.length)))
   if (!file.startsWith(dir)) return res.writeHead(403).end()
   if (existsSync(file) && statSync(file).isDirectory()) file = join(file, 'index.html')
-  if (!existsSync(file)) return res.writeHead(404, { 'Content-Type': 'text/plain' }).end('not found')
+  if (!existsSync(file)) {
+    // Real files that are missing (a script, an icon) stay "not found"; screen addresses get the app.
+    if (extname(path)) return res.writeHead(404, { 'Content-Type': 'text/plain' }).end('not found')
+    file = join(dir, 'index.html')
+  }
   res.writeHead(200, { 'Content-Type': types[extname(file)] || 'application/octet-stream' })
   res.end(readFileSync(file))
 }).listen(port, () => console.log(`http://localhost:${port}${base}/`))

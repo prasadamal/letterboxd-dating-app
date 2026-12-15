@@ -37,3 +37,19 @@ test('earlier pages go in front of the latest page, each message once', () => {
   assert.deepEqual(JSON.parse(JSON.stringify(withEarlier(earlier, latest).map((m) => m.id))), [1, 2, 3])
   assert.deepEqual(JSON.parse(JSON.stringify(withEarlier([], latest).map((m) => m.id))), [2, 3])
 })
+
+test('a 201-message chat keeps every message after Show earlier, a send and a reload', () => {
+  const { slidOut, withEarlier } = exports_
+  const at = (n) => new Date(Date.UTC(2026, 11, 1, 0, n)).toISOString()
+  const msg = (n) => ({ id: n, created_at: at(n) })
+  const range = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => msg(a + i))
+  // Pages of 100: the latest page is 102-201, Show earlier brings 2-101.
+  const firstLatest = range(102, 201)
+  let earlier = range(2, 101)
+  // One more message (202), then the latest page comes back as 103-202.
+  const nextLatest = range(103, 202)
+  earlier = withEarlier(earlier, slidOut(firstLatest, nextLatest))
+  const shown = JSON.parse(JSON.stringify(withEarlier(earlier, nextLatest).map((m) => m.id)))
+  assert.deepEqual(shown, range(2, 202).map((m) => m.id))
+  assert.equal(slidOut(firstLatest, []).length, 0)
+})
