@@ -20,6 +20,11 @@ const user = {
   bio: '', hobbies: [], avatar_url: '', loved: [], hated: [], dating_enabled: false, google_connected: true,
   referral_code: 'ASHA42', streak: { current: 0, best: 0 }, prompts: [], topFilms: [], hatedFilms: []
 }
+const films = [
+  { id: 1, title: 'Drishyam', year: 2013, genres: ['Thriller'], origin_language: 'ml' },
+  { id: 2, title: 'Kumbalangi Nights', year: 2019, genres: ['Drama'], origin_language: 'ml' },
+  { id: 3, title: 'Spirited Away', year: 2001, genres: ['Animation'], origin_language: 'ja' }
+]
 const platform = { datingOpen: false, apiVersion: '1.2.0', minMobileVersion: '1.0.0', recommendedMobileVersion: '1.0.0' }
 
 // A fake Google ID token: only the app's nonce check reads it (the fake API below accepts anything).
@@ -53,8 +58,16 @@ async function run(name, browserType, device) {
       return json(201, { token: 'test-access', refreshToken: 'test-refresh', user: { ...user, name: body.profile.name }, platform, isNew: true })
     }
     if (path.startsWith('/platform')) return json(200, platform)
+    // What the Today, Explore and You tabs load, in the shapes the app expects.
+    if (path === '/movies/daily') return json(200, { number: 1, movies: films.slice(0, 3) })
+    if (path === '/movies/daily/results') return json(404, { message: 'Nothing rated yet' })
+    if (path === '/friends') return json(200, { friends: [], myCode: 'ASHA42' })
+    if (path === '/movies/watchlist') return json(200, { films: [] })
+    if (path === '/movies/top' || path === '/movies/search') return json(200, { films, nextOffset: null })
+    if (path === '/challenges/today') return json(200, { challenge: null })
+    if (path === '/users/taste-stats') return json(404, { message: 'Not enough ratings yet' })
     unmocked.add(`${route.request().method()} ${path}`)
-    return json(200, route.request().method() === 'GET' ? [] : {})
+    return json(200, {})
   })
   // Google's page: instead of Google, send the pop-up straight back to the app's callback with a token.
   await context.route('https://accounts.google.com/**', async (route) => {
