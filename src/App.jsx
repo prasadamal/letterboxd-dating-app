@@ -8,7 +8,7 @@ import ResetPasswordPage from './pages/ResetPasswordPage.jsx'
 import VerifyEmailPage from './pages/VerifyEmailPage.jsx'
 import TasteCardPage from './pages/TasteCardPage.jsx'
 import ChallengePage from './pages/ChallengePage.jsx'
-import { DeleteAccountPage, PrivacyPage } from './pages/LegalPages.jsx'
+import { DeleteAccountPage, PrivacyPage, TermsPage } from './pages/LegalPages.jsx'
 import HowItWorksPage from './pages/HowItWorksPage.jsx'
 
 export default function App() {
@@ -48,6 +48,7 @@ export default function App() {
       <Route path="/how-matching-works" element={<HowItWorksPage />} />
       <Route path="/faq" element={<HowItWorksPage />} />
       <Route path="/privacy" element={<PrivacyPage />} />
+      <Route path="/terms" element={<TermsPage />} />
       <Route path="/delete-account" element={<DeleteAccountPage />} />
       <Route path="/*" element={user ? <DashboardPage user={user} setUser={setUser} /> : <AuthPage onAuth={setUser} />} />
     </Routes>

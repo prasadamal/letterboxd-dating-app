@@ -31,10 +31,10 @@ npx eas build -p android --profile preview
 | Item | Location in repo |
 |------|------------------|
 | App name, short & full description | `docs/store/google-play/listing.md` |
-| Privacy policy URL | GitHub raw link to `docs/legal/PRIVACY_POLICY.md` (or host on your domain) |
+| Privacy policy URL | `<web URL>/privacy` (terms at `/terms`, deletion at `/delete-account`) |
 | Data safety form answers | `docs/store/google-play/data-safety.md` |
-| Content rating | Dating / Users interact — expect **Mature 17+** |
-| Category | Dating |
+| Content rating | Users interact; target audience 18+ only |
+| Category | Entertainment while People is closed (see `google-play/listing.md`) |
 | Contact email | support@ariyoo.app |
 | Icon 512 | Export from `mobile/assets/icon.png` |
 | Feature graphic 1024×500 | Create from brand (see `docs/store/assets/README.md`) |

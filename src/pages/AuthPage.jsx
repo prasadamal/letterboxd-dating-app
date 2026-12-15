@@ -320,7 +320,7 @@ export default function AuthPage({ onAuth }) {
                   <input type="checkbox" checked={form.termsAccepted} onChange={(e) => update({ termsAccepted: e.target.checked })} required />
                   <span>
                     I'm 18+ and accept the{' '}
-                    <a href="https://github.com/prasadamal/letterboxd-dating-app/blob/main/docs/legal/TERMS_OF_SERVICE.md" target="_blank" rel="noreferrer">
+                    <a href="/terms" target="_blank" rel="noreferrer">
                       Terms
                     </a>{' '}
                     and{' '}

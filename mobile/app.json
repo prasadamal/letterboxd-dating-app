@@ -98,7 +98,7 @@
       "supabaseUrl": "",
       "supabaseAnonKey": "",
       "router": {},
-      "termsUrl": "https://github.com/prasadamal/letterboxd-dating-app/blob/main/docs/legal/TERMS_OF_SERVICE.md",
+      "termsUrl": "https://reelmates-api-kshi.onrender.com/terms",
       "eas": {
         "projectId": "a3bbbbc6-34c1-4388-b870-ef4c49eaad72"
       }

@@ -128,7 +128,7 @@ export default function PeopleScreen() {
       await apiFetch('/users/profile', { method: 'PUT', body: JSON.stringify({ datingEnabled: true }) })
       await refreshUser()
     } catch (err) {
-      setMessage(err instanceof Error ? err.message : 'Could not turn on dates')
+      setMessage(err instanceof Error ? err.message : 'Could not switch it on')
     }
   }
 
@@ -145,7 +145,7 @@ export default function PeopleScreen() {
           <View style={styles.headerActions}>
             <IconButton icon="people-outline" size={40} accessibilityLabel="Film friends" onPress={() => router.push('/friends')} />
             <IconButton icon="arrow-undo" size={40} accessibilityLabel="Undo last swipe" onPress={undo} />
-            <IconButton icon="options-outline" size={40} accessibilityLabel="Date preferences" onPress={() => router.push('/settings')} />
+            <IconButton icon="options-outline" size={40} accessibilityLabel="Who you’d like to meet" onPress={() => router.push('/settings')} />
           </View>
         ) : undefined
       }
@@ -202,9 +202,9 @@ export default function PeopleScreen() {
         <View style={styles.body}>
           {friendsCard}
           <Card>
-            <Text style={type.h3}>💘 Dates are off</Text>
-            <Text style={type.small}>You&apos;re here for film friends. Turn on dates anytime to get a deck ranked by taste match.</Text>
-            <Button title="Turn on dates" icon="heart" variant="secondary" size="md" onPress={turnOnDating} style={styles.cta} />
+            <Text style={type.h3}>🎟️ Someone special is off</Text>
+            <Text style={type.small}>You&apos;re here for films and film friends. Switch it on anytime to meet people ranked by taste match.</Text>
+            <Button title="Switch it on" icon="heart" variant="secondary" size="md" onPress={turnOnDating} style={styles.cta} />
             {!!message && <Text style={styles.error}>{message}</Text>}
           </Card>
         </View>
