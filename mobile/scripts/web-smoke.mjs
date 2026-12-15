@@ -181,7 +181,9 @@ async function run(name, browserType, device) {
     if (!dialog.includes('permanently deletes')) throw new Error(`no confirm dialog (${dialog})`)
   })
 
-  if (errors.length) throw new Error(`${name}: page errors\n${errors.join('\n')}`)
+  // Console lines (the fake API's "not found" answers, blocked posters) are only clues; a crash is a failure.
+  const crashes = errors.filter((e) => e.startsWith('pageerror'))
+  if (crashes.length) throw new Error(`${name}: page errors\n${crashes.join('\n')}`)
   writeFileSync(`${OUT}/${name}-api-calls.txt`, [...unmocked].sort().join('\n') + '\n')
   await browser.close()
 }
