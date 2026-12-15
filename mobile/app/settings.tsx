@@ -7,6 +7,7 @@ import { FeedbackSheet } from '../components/FeedbackSheet'
 import { Button, Card, Chip, FromAriyoo, SectionTitle, Tag } from '../components/ui'
 import { apiFetch } from '../lib/api'
 import { useAuth } from '../lib/auth'
+import { usePlatform } from '../lib/platform'
 import { getGoogleIdToken, googleEnabled } from '../lib/googleAuth'
 import { haptic } from '../lib/haptics'
 import { GENDER_OPTIONS, WEB_URL, defaultInterestedIn, toggleInList } from '../lib/profileOptions'
@@ -44,6 +45,7 @@ export default function SettingsScreen() {
 function SettingsForm() {
   const router = useRouter()
   const { user, refreshUser, signOut } = useAuth()
+  const { platform } = usePlatform()
   const [loggingOut, setLoggingOut] = useState(false)
   const loggingOutRef = useRef(false)
   const [gender, setGender] = useState<Gender | null>(user?.gender === 'other' ? 'nonbinary' : (user?.gender as Gender | null) ?? null)
@@ -78,9 +80,9 @@ function SettingsForm() {
 
   function chooseFilmsOnly() {
     if (!datingOn) return
-    Alert.alert('Pause dates?', "You'll leave the dates deck. Your film friends, matches and chats stay, and you can switch back anytime.", [
+    Alert.alert('Switch off someone special?', "You'll stop being shown to people who could be more than friends. Your film friends, matches and chats stay, and you can switch back anytime.", [
       { text: 'Cancel', style: 'cancel' },
-      { text: 'Pause dates', onPress: () => update({ datingEnabled: false }) }
+      { text: 'Switch off', onPress: () => update({ datingEnabled: false }) }
     ])
   }
 
@@ -175,22 +177,25 @@ function SettingsForm() {
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-      <SectionTitle title="Who you want to meet" />
+      <SectionTitle title="What brings you here" />
       <View style={styles.hereRow}>
         <Pressable style={[styles.here, !datingOn && !needIdentity && styles.hereOn]} onPress={chooseFilmsOnly} accessibilityRole="radio" accessibilityState={{ selected: !datingOn }}>
           <Text style={styles.hereEmoji}>🍿</Text>
-          <Text style={styles.hereTitle}>Film friends</Text>
+          <Text style={styles.hereTitle}>Films + friends</Text>
         </Pressable>
         <Pressable style={[styles.here, (datingOn || needIdentity) && styles.hereOn]} onPress={chooseDating} accessibilityRole="radio" accessibilityState={{ selected: datingOn }}>
-          <Text style={styles.hereEmoji}>💘</Text>
-          <Text style={styles.hereTitle}>Friends + dates</Text>
+          <Text style={styles.hereEmoji}>🎟️</Text>
+          <Text style={styles.hereTitle}>+ Someone special</Text>
         </Pressable>
       </View>
 
       {showPrefs && (
         <>
-          <SectionTitle title={needIdentity ? 'Set up dates' : 'Date preferences'} />
+          <SectionTitle title={needIdentity ? 'Set up someone special' : 'Who you’d like to meet'} />
           <Card>
+            {!platform?.datingLaunched && (
+              <Text style={type.small}>People hasn&apos;t opened yet. Nothing here is shown to anyone until it does.</Text>
+            )}
             <Text style={type.label}>I am a</Text>
             <View style={styles.chips}>
               {GENDER_OPTIONS.map(({ value, label }) => (
@@ -222,7 +227,7 @@ function SettingsForm() {
                 <TextInput style={styles.ageInput} value={minScore} onChangeText={setMinScore} keyboardType="number-pad" placeholder="e.g. 70" placeholderTextColor={colors.faint} maxLength={2} accessibilityLabel="Minimum taste match percent" />
               </>
             ) : null}
-            <Button title={needIdentity ? 'Turn on dates' : 'Save preferences'} size="md" loading={saving} onPress={savePreferences} />
+            <Button title={needIdentity ? 'Switch it on' : 'Save preferences'} size="md" loading={saving} onPress={savePreferences} />
           </Card>
         </>
       )}

@@ -20,11 +20,11 @@ export function PeopleComingSoon({ compact = false, code }: { compact?: boolean;
     <Card style={[styles.card, compact && styles.compact]}>
       {!compact && <Text style={styles.emoji}>🎟️</Text>}
       <Text style={styles.soon}>{outside ? `COMING SOON · STARTING IN ${where.toUpperCase()}` : 'COMING SOON'}</Text>
-      <Text style={compact ? type.h3 : type.h2}>Meet people who love your films</Text>
+      <Text style={compact ? type.h3 : type.h2}>Meet people who love the same films</Text>
       <Text style={compact ? type.small : type.body}>
         {outside
           ? `People is starting in ${where}. Films, your taste match and film friends work wherever you are, and we'll bring People to you next.`
-          : 'Soon you can meet people with your taste, as film friends or, if you want, dates. Every film you rate now makes those first matches better.'}
+          : 'Soon you can meet people with your taste: new film friends and, if you choose, someone special. Every film you rate now makes those first introductions better.'}
       </Text>
       <Button title="Invite friends" icon="paper-plane-outline" variant={compact ? 'secondary' : undefined} size={compact ? 'md' : undefined} onPress={invite} />
     </Card>

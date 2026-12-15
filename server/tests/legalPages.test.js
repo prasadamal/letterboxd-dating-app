@@ -27,6 +27,16 @@ test('the published policy points at the real delete button and the public delet
   const app = read('../../src/App.jsx')
   assert.match(app, /path="\/privacy"/)
   assert.match(app, /path="\/delete-account"/)
+  assert.match(app, /path="\/terms"/)
+  assert.ok(app.indexOf('path="/terms"') < app.indexOf('path="/*"'), 'the terms page comes before the signed-in catch-all')
   const routes = app.indexOf('path="/privacy"')
   assert.ok(routes < app.indexOf('path="/*"'), 'the public pages come before the signed-in catch-all')
+})
+
+test('the app and the web sign-up link to the hosted terms page, not a file on GitHub', () => {
+  const appJson = JSON.parse(read('../../mobile/app.json'))
+  assert.match(appJson.expo.extra.termsUrl, /^https:\/\/[^/]+\/terms$/)
+  assert.match(read('../../mobile/app.config.js'), /termsUrl: `\$\{values\.web\}\/terms`/)
+  assert.doesNotMatch(read('../../src/pages/AuthPage.jsx'), /TERMS_OF_SERVICE\.md/)
+  assert.match(read('../../src/pages/LegalPages.jsx'), /TERMS_OF_SERVICE\.md\?raw/)
 })

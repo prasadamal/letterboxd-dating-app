@@ -503,51 +503,51 @@
           "text": "import { useRef, useState, type ReactNode } from 'react'"
         },
         {
-          "line": 47,
+          "line": 49,
           "text": "const [loggingOut, setLoggingOut] = useState(false)"
         },
         {
-          "line": 49,
+          "line": 51,
           "text": "const [gender, setGender] = useState<Gender | null>(user?.gender === 'other' ? 'nonbinary' : (user?.gender as Gender | null) ?? null)"
         },
         {
-          "line": 50,
+          "line": 52,
           "text": "const [interestedIn, setInterestedIn] = useState<Gender[]>(user?.interested_in || [])"
         },
         {
-          "line": 51,
+          "line": 53,
           "text": "const [minAge, setMinAge] = useState(String(user?.discovery_prefs?.minAge || 18))"
         },
         {
-          "line": 52,
+          "line": 54,
           "text": "const [maxAge, setMaxAge] = useState(String(user?.discovery_prefs?.maxAge || 99))"
         },
         {
-          "line": 53,
+          "line": 55,
           "text": "const [minScore, setMinScore] = useState(user?.discovery_prefs?.minScore ? String(user.discovery_prefs.minScore) : '')"
         },
         {
-          "line": 54,
+          "line": 56,
           "text": "const [needIdentity, setNeedIdentity] = useState(false)"
         },
         {
-          "line": 55,
+          "line": 57,
           "text": "const [saving, setSaving] = useState(false)"
         },
         {
-          "line": 56,
+          "line": 58,
           "text": "const [feedbackOpen, setFeedbackOpen] = useState(false)"
         },
         {
-          "line": 58,
+          "line": 60,
           "text": "const [connectingGoogle, setConnectingGoogle] = useState(false)"
         },
         {
-          "line": 174,
+          "line": 176,
           "text": "user.verification_status === 'verified' ? 'Verified' : user.verification_status === 'pending' ? 'Under review' : 'Not verified'"
         },
         {
-          "line": 269,
+          "line": 274,
           "text": "right={user.verification_status === 'verified' || user.verification_status === 'pending' ? undefined : <Button title=\"Request\" size=\"sm\" variant=\"secondary\" onPress={requestVerification} />}"
         }
       ]

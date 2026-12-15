@@ -181,7 +181,7 @@ export default function SignupScreen() {
           <>
             <Text style={type.h1}>What should we call you?</Text>
             <TextInput style={styles.bigInput} value={form.name} onChangeText={(name) => set({ name })} placeholder="Your first name" placeholderTextColor={colors.faint} autoFocus autoCapitalize="words" returnKeyType="next" onSubmitEditing={next} maxLength={80} />
-            <Text style={type.small}>This is how you&apos;ll appear to friends and matches.</Text>
+            <Text style={type.small}>This is how you&apos;ll appear on your taste profile.</Text>
           </>
         )}
 
@@ -202,32 +202,32 @@ export default function SignupScreen() {
                 <Chip key={country} label={country} selected={form.country.trim().toLowerCase() === country.toLowerCase()} onPress={() => set({ country })} accessibilityRole="radio" />
               ))}
             </View>
-            <Text style={type.small}>So the people you meet here are near you.</Text>
+            <Text style={type.small}>So your films and the people you meet are close to home.</Text>
           </>
         )}
 
         {step === 'here' && (
           <>
-            <Text style={type.h1}>Who do you want to meet?</Text>
+            <Text style={type.h1}>What brings you here?</Text>
             <Option
               emoji="🍿"
-              title="Film friends"
-              body="Daily films, your film personality, and your taste match with friends."
+              title="Films and film friends"
+              body="Rate the daily ten, build your taste profile and see how you match with friends."
               selected={form.dating === false}
               onPress={() => set({ dating: false })}
             />
             <Option
-              emoji="💘"
-              title="Film friends + dates"
+              emoji="🎟️"
+              title="Films, friends and maybe someone special"
               body={
                 inPeopleArea(form.country)
-                  ? 'Everything above, plus dates ranked by how well your taste matches, when they open.'
-                  : `Everything above, plus dates ranked by taste match. Dates are starting in ${PEOPLE_COUNTRIES.join(', ')}; pick this to be ready when they reach you.`
+                  ? 'Everything above. When People opens, we’ll also introduce you to people who could be more than friends, ranked by taste, not looks.'
+                  : `Everything above. People is starting in ${PEOPLE_COUNTRIES.join(', ')}; pick this to be ready when it reaches you.`
               }
               selected={form.dating === true}
               onPress={() => set({ dating: true })}
             />
-            <Text style={type.small}>You can switch anytime in Settings.</Text>
+            <Text style={type.small}>You can change this anytime in Settings.</Text>
           </>
         )}
 
@@ -246,7 +246,7 @@ export default function SignupScreen() {
                 <Chip key={value} label={plural} selected={form.interestedIn.includes(value)} onPress={() => set({ interestedIn: toggleInList(form.interestedIn, value) })} accessibilityRole="checkbox" />
               ))}
             </View>
-            <Text style={type.small}>You only see people who&apos;d want to see you too.</Text>
+            <Text style={type.small}>Used only when People opens. You&apos;ll only see people who&apos;d want to see you too.</Text>
           </>
         )}
 
@@ -275,7 +275,7 @@ export default function SignupScreen() {
             <Text style={type.h1}>Add a photo</Text>
             <Text style={type.body}>
               {form.dating
-                ? 'Matches start with a face. You need a photo to appear to people you could date.'
+                ? 'Optional for now. When People opens, a photo is how someone special finds you.'
                 : 'Optional. It helps friends find you.'}
             </Text>
             <Pressable onPress={pickPhoto} style={styles.photoPick} accessibilityRole="button" accessibilityLabel="Choose a photo">

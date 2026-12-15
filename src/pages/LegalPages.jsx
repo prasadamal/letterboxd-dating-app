@@ -4,9 +4,10 @@ import { BrandMark } from '../components/BrandMark.jsx'
 import { FromAriyoo } from '../components/FromAriyoo.jsx'
 import { inlineRuns, markdownBlocks } from '../lib/markdown.js'
 import privacyPolicy from '../../docs/legal/PRIVACY_POLICY.md?raw'
+import termsOfService from '../../docs/legal/TERMS_OF_SERVICE.md?raw'
 
-// Public pages Google Play links to: the privacy policy and how to delete an account. No sign-in needed.
-// The policy is read from docs/legal/PRIVACY_POLICY.md at build time, so the page and the document never differ.
+// Public pages Google Play and the app link to: the privacy policy, the terms and how to delete an account. No sign-in
+// needed. The policy and terms are read from docs/legal at build time, so the pages and the documents never differ.
 
 const SUPPORT_EMAIL = 'support@ariyoo.app'
 
@@ -28,7 +29,7 @@ function LegalShell({ title, children }) {
         </header>
         {children}
         <nav className="legal-links" aria-label="More">
-          <Link to="/privacy">Privacy Policy</Link> · <Link to="/delete-account">Delete your account</Link> ·{' '}
+          <Link to="/privacy">Privacy Policy</Link> · <Link to="/terms">Terms of Service</Link> · <Link to="/delete-account">Delete your account</Link> ·{' '}
           <Link to="/how-matching-works">How matching works</Link>
         </nav>
         <FromAriyoo className="landing-from" />
@@ -37,10 +38,10 @@ function LegalShell({ title, children }) {
   )
 }
 
-export function PrivacyPage() {
-  const blocks = markdownBlocks(privacyPolicy)
+function LegalDocument({ title, source }) {
+  const blocks = markdownBlocks(source)
   return (
-    <LegalShell title="Privacy Policy">
+    <LegalShell title={title}>
       <article className="panel legal-doc">
         {blocks.map((block, i) => {
           if (block.type === 'h1') return <h1 key={i}>{block.text.replace(/\s+—\s+TwoTickets$/, '')}</h1>
@@ -70,6 +71,14 @@ export function PrivacyPage() {
       </article>
     </LegalShell>
   )
+}
+
+export function PrivacyPage() {
+  return <LegalDocument title="Privacy Policy" source={privacyPolicy} />
+}
+
+export function TermsPage() {
+  return <LegalDocument title="Terms of Service" source={termsOfService} />
 }
 
 export function DeleteAccountPage() {

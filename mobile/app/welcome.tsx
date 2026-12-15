@@ -146,7 +146,7 @@ export default function Welcome() {
           </View>
         </View>
         <Text style={styles.sub}>
-          Love it or hate it, your movie taste finds you a date or your next best friend. Every swipe makes your matches better. 🍿
+          Build your taste profile one film at a time. The people worth meeting, maybe even the one, love the same films you do. 🍿
         </Text>
         {/* How it works, in one glance. */}
         <View style={styles.chips} accessible accessibilityLabel="Swipe right on films you loved, left on ones you didn't.">
