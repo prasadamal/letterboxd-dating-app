@@ -33,10 +33,13 @@ test('the published policy points at the real delete button and the public delet
   assert.ok(routes < app.indexOf('path="/*"'), 'the public pages come before the signed-in catch-all')
 })
 
-test('the app and the web sign-up link to the hosted terms page, not a file on GitHub', () => {
+test('the app links to the policies on ariyoo.app, and the web sign-up to the hosted terms page, not a file on GitHub', () => {
   const appJson = JSON.parse(read('../../mobile/app.json'))
-  assert.match(appJson.expo.extra.termsUrl, /^https:\/\/[^/]+\/terms$/)
-  assert.match(read('../../mobile/app.config.js'), /termsUrl: `\$\{values\.web\}\/terms`/)
+  assert.equal(appJson.expo.extra.privacyPolicyUrl, 'https://ariyoo.app/legal/twotickets/privacy/')
+  assert.equal(appJson.expo.extra.termsUrl, 'https://ariyoo.app/legal/twotickets/terms/')
+  const config = read('../../mobile/app.config.js')
+  assert.ok(config.includes("privacyPolicyUrl: 'https://ariyoo.app/legal/twotickets/privacy/'") && config.includes("termsUrl: 'https://ariyoo.app/legal/twotickets/terms/'"), 'release builds use the same addresses')
+  assert.match(config, /webUrl: values\.web, \.\.\.policies/)
   assert.doesNotMatch(read('../../src/pages/AuthPage.jsx'), /TERMS_OF_SERVICE\.md/)
   assert.match(read('../../src/pages/LegalPages.jsx'), /TERMS_OF_SERVICE\.md\?raw/)
 })
