@@ -226,7 +226,7 @@ No Apple account yet: keep using Expo Go (Stage 1), or on a Mac run `eas build -
 ### 3.5 Push notifications (new match, new message, daily reminder)
 - **iOS:** EAS creates the Apple push key during the first iOS build when you're signed into your Apple account — say yes.
 - **Android:**
-  1. **console.firebase.google.com** → Add project → add an **Android app** with package name `com.twotickets.app`.
+  1. **console.firebase.google.com** → Add project → add an **Android app** with package name `app.ariyoo.twotickets`.
   2. Project settings → **Service accounts** → **Generate new private key** (downloads a JSON — keep it private).
   3. `cd mobile && eas credentials` → Android → production → **Google Service Account** →
      *Manage your Google Service Account Key for Push Notifications (FCM V1)* → upload the JSON.

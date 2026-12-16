@@ -1,4 +1,4 @@
-appId: com.twotickets.app
+appId: app.ariyoo.twotickets
 ---
 - launchApp
 - assertVisible: "TwoTickets"
