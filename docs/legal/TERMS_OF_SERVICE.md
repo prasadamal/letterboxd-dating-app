@@ -32,7 +32,7 @@ The service is provided **“as is”** without warranties. To the extent permit
 
 ## Termination
 
-You may delete your account at any time from **Profile → Delete account**; this permanently removes your data as described in the Privacy Policy. We may terminate access for violations of these terms.
+You may delete your account at any time from **Settings → Delete account**; this permanently removes your data as described in the Privacy Policy. We may terminate access for violations of these terms.
 
 ## Contact
 
