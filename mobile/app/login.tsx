@@ -11,10 +11,13 @@ import { haptic } from '../lib/haptics'
 import { takeDestination } from '../lib/returnTo'
 import { colors, fonts, radii, type } from '../lib/theme'
 
-// Testing builds: sign in with Google, or with the email and password of an existing account. Email
-// sign-up, password reset and email verification are off until email sending is set up, so anyone who
-// can't log in is pointed to support by email.
+// The phone app (Google Play) signs in with Google only. The web version also keeps email and password
+// log-in for existing accounts. Email sign-up, password reset and email verification are off until email
+// sending is set up, so anyone who can't log in is pointed to support by email.
 const SUPPORT_EMAIL = 'support@ariyoo.app'
+const emailLoginShown = Platform.OS === 'web'
+// The API's text for this code says to log in with the password, which the phone app no longer offers.
+const PASSWORD_ACCOUNT_MESSAGE = `This email already has a TwoTickets account with a password. Log in on the web version and connect Google in Settings, or email ${SUPPORT_EMAIL} and we'll help.`
 
 function emailSupport() {
   Linking.openURL(`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent('TwoTickets: help logging in')}`).catch(() => null)
@@ -75,6 +78,11 @@ export default function LoginScreen() {
         return
       }
       haptic.warning()
+      if (!emailLoginShown && err instanceof ApiError && err.code === 'EMAIL_NOT_VERIFIED') {
+        setError(PASSWORD_ACCOUNT_MESSAGE)
+        setFailedEmail(true)
+        return
+      }
       setError(err instanceof Error ? err.message : 'Could not sign in with Google')
     } finally {
       working.current = false
@@ -93,48 +101,69 @@ export default function LoginScreen() {
 
         {googleEnabled && (
           <>
-            <Button title="Continue with Google" icon="logo-google" variant="secondary" loading={busy === 'google'} disabled={busy !== null} onPress={withGoogle} style={{ marginTop: 8 }} />
-            <View style={styles.dividerRow}>
-              <View style={styles.divider} />
-              <Text style={type.small}>or with email</Text>
-              <View style={styles.divider} />
-            </View>
+            <Button title="Continue with Google" icon="logo-google" variant={emailLoginShown ? 'secondary' : 'primary'} loading={busy === 'google'} disabled={busy !== null} onPress={withGoogle} style={{ marginTop: 8 }} />
+            {emailLoginShown && (
+              <View style={styles.dividerRow}>
+                <View style={styles.divider} />
+                <Text style={type.small}>or with email</Text>
+                <View style={styles.divider} />
+              </View>
+            )}
           </>
         )}
+        {!emailLoginShown && !googleEnabled && (
+          <Text style={type.body}>Sign-in isn&apos;t available in this version of the app. Email {SUPPORT_EMAIL} and we&apos;ll help.</Text>
+        )}
 
-        <TextInput
-          style={styles.input}
-          value={email}
-          onChangeText={setEmail}
-          placeholder="Email"
-          placeholderTextColor={colors.faint}
-          autoCapitalize="none"
-          autoComplete="email"
-          keyboardType="email-address"
-          textContentType="emailAddress"
-        />
-        <View style={styles.passwordRow}>
+        {emailLoginShown && (
+          <>
           <TextInput
-            style={[styles.input, styles.passwordInput]}
-            value={password}
-            onChangeText={setPassword}
-            placeholder="Password"
+            style={styles.input}
+            value={email}
+            onChangeText={setEmail}
+            placeholder="Email"
             placeholderTextColor={colors.faint}
-            secureTextEntry={!showPassword}
-            autoComplete="current-password"
-            textContentType="password"
-            returnKeyType="go"
-            onSubmitEditing={submit}
+            autoCapitalize="none"
+            autoComplete="email"
+            keyboardType="email-address"
+            textContentType="emailAddress"
           />
-          <Pressable onPress={() => setShowPassword((v) => !v)} hitSlop={8} accessibilityRole="button" accessibilityLabel={showPassword ? 'Hide password' : 'Show password'} style={styles.eye}>
-            <Ionicons name={showPassword ? 'eye-off-outline' : 'eye-outline'} size={20} color={colors.muted} />
-          </Pressable>
-        </View>
+          <View style={styles.passwordRow}>
+            <TextInput
+              style={[styles.input, styles.passwordInput]}
+              value={password}
+              onChangeText={setPassword}
+              placeholder="Password"
+              placeholderTextColor={colors.faint}
+              secureTextEntry={!showPassword}
+              autoComplete="current-password"
+              textContentType="password"
+              returnKeyType="go"
+              onSubmitEditing={submit}
+            />
+            <Pressable onPress={() => setShowPassword((v) => !v)} hitSlop={8} accessibilityRole="button" accessibilityLabel={showPassword ? 'Hide password' : 'Show password'} style={styles.eye}>
+              <Ionicons name={showPassword ? 'eye-off-outline' : 'eye-outline'} size={20} color={colors.muted} />
+            </Pressable>
+          </View>
 
-        {!!error && <Text style={styles.error} accessibilityRole="alert">{error}</Text>}
+          {!!error && <Text style={styles.error} accessibilityRole="alert">{error}</Text>}
 
-        <Button title="Log in" loading={busy === 'email'} disabled={busy !== null} onPress={submit} style={{ marginTop: 8 }} />
-        {failedEmail ? (
+          <Button title="Log in" loading={busy === 'email'} disabled={busy !== null} onPress={submit} style={{ marginTop: 8 }} />
+          </>
+        )}
+        {!emailLoginShown && !!error && <Text style={styles.error} accessibilityRole="alert">{error}</Text>}
+        {!emailLoginShown ? (
+          failedEmail ? (
+            <View style={styles.help}>
+              <Text style={type.small}>Can&apos;t get in? Email us and we&apos;ll help you back into your account.</Text>
+              <Button title={`Email ${SUPPORT_EMAIL}`} icon="mail-outline" variant="secondary" size="md" onPress={emailSupport} />
+            </View>
+          ) : (
+            <Pressable onPress={emailSupport} accessibilityRole="link" hitSlop={8} style={styles.helpLink}>
+              <Text style={styles.footerLink}>Can&apos;t get in? Email {SUPPORT_EMAIL}</Text>
+            </Pressable>
+          )
+        ) : failedEmail ? (
           <View style={styles.help}>
             <Text style={type.small}>Forgot your password or can&apos;t get in? Email us and we&apos;ll help you back into your account.</Text>
             <Button title={`Email ${SUPPORT_EMAIL}`} icon="mail-outline" variant="secondary" size="md" onPress={emailSupport} />

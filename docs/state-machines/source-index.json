@@ -474,27 +474,27 @@
           "text": "import { useRef, useState } from 'react'"
         },
         {
-          "line": 26,
+          "line": 29,
           "text": "const [email, setEmail] = useState('')"
         },
         {
-          "line": 27,
+          "line": 30,
           "text": "const [password, setPassword] = useState('')"
         },
         {
-          "line": 28,
+          "line": 31,
           "text": "const [showPassword, setShowPassword] = useState(false)"
         },
         {
-          "line": 29,
+          "line": 32,
           "text": "const [error, setError] = useState('')"
         },
         {
-          "line": 31,
+          "line": 34,
           "text": "const [failedEmail, setFailedEmail] = useState(false)"
         },
         {
-          "line": 32,
+          "line": 35,
           "text": "const [busy, setBusy] = useState<'email' | 'google' | null>(null)"
         }
       ]

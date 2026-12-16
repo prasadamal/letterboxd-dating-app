@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased — Google Play app ID and Google-only sign-in on the phone (16 Dec 2026)
+
+- **Android package is now `app.ariyoo.twotickets`** (was `com.twotickets.app`), set before the first Play upload,
+  because Play never lets an app change it afterwards. It installs as a separate app beside older test APKs. The
+  Google Cloud Android OAuth client must use this package name and the Play app-signing SHA-1. The iOS bundle ID
+  is unchanged.
+- **The phone app signs in with Google only.** The log-in screen no longer shows the email and password form on
+  Android or iOS; the web version keeps it for existing accounts. Sign-up was already Google-only. A Google sign-in
+  that finds an older password account with the same unverified email now says to log in on the web version and
+  connect Google in Settings, or to email support. No server endpoint changed.
+
 ## Unreleased — TwoTickets rebrand (1 Dec 2026)
 
 - **Policies open on ariyoo.app.** The app's Privacy Policy and Terms links (Settings and sign-up) now open
