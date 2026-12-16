@@ -31,7 +31,7 @@ npx eas build -p android --profile preview
 | Item | Location in repo |
 |------|------------------|
 | App name, short & full description | `docs/store/google-play/listing.md` |
-| Privacy policy URL | `<web URL>/privacy` (terms at `/terms`, deletion at `/delete-account`) |
+| Privacy policy URL | https://ariyoo.app/legal/twotickets/privacy/ (terms at https://ariyoo.app/legal/twotickets/terms/, deletion at `<web URL>/delete-account`) |
 | Data safety form answers | `docs/store/google-play/data-safety.md` |
 | Content rating | Users interact; target audience 18+ only |
 | Category | Entertainment while People is closed (see `google-play/listing.md`) |

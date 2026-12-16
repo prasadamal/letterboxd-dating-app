@@ -9,13 +9,16 @@ module.exports = ({ config }) => {
   // The web version is served under a path on ariyoo.app (for example /kando). scripts/build-web.mjs sets
   // TWOTICKETS_WEB_BASE_URL; phone builds leave it unset and keep the root path.
   const webBase = (process.env.TWOTICKETS_WEB_BASE_URL || '').replace(/\/$/, '')
+  // The privacy policy and terms open on ariyoo.app (copies of docs/legal), which loads at once; the API's own
+  // /privacy and /terms stay for older app versions but can take a minute to wake on Render's free plan.
+  const policies = { privacyPolicyUrl: 'https://ariyoo.app/legal/twotickets/privacy/', termsUrl: 'https://ariyoo.app/legal/twotickets/terms/' }
   return {
     ...config,
     ...(webBase ? { experiments: { ...config.experiments, baseUrl: webBase } } : {}),
     android,
     extra: {
       ...config.extra,
-      ...(values ? { webUrl: values.web, privacyPolicyUrl: `${values.web}/privacy`, termsUrl: `${values.web}/terms` } : {}),
+      ...(values ? { webUrl: values.web, ...policies } : {}),
       ...(projectId ? { eas: { ...config.extra?.eas, projectId } } : {})
     }
   }

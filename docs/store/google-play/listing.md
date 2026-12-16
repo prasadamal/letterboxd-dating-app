@@ -50,11 +50,13 @@ movies, film, cinema, film diary, ratings, taste, friends
 support@ariyoo.app
 
 ## Privacy policy, terms and account deletion
-- Privacy policy: `<web URL>/privacy`
-- Terms of Service: `<web URL>/terms`
+- Privacy policy: https://ariyoo.app/legal/twotickets/privacy/
+- Terms of Service: https://ariyoo.app/legal/twotickets/terms/
 - Account deletion: `<web URL>/delete-account`
 
-`<web URL>` is the deployed web app (today https://reelmates-api-kshi.onrender.com).
+The policy and terms on ariyoo.app are copies of `docs/legal/PRIVACY_POLICY.md` and `docs/legal/TERMS_OF_SERVICE.md`
+(ariyoo-clone, `apps/corporate-web/legal/twotickets/`): change both together. `<web URL>` is the deployed web app
+(today https://reelmates-api-kshi.onrender.com), which still serves `/privacy` and `/terms` for older app versions.
 
 ## Graphics
 - Icon and feature graphic: `docs/store/assets/` (made by `node scripts/generate-brand-assets.mjs`)

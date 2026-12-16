@@ -99,13 +99,13 @@
       "typedRoutes": true
     },
     "extra": {
-      "privacyPolicyUrl": "https://reelmates-api-kshi.onrender.com/privacy",
+      "privacyPolicyUrl": "https://ariyoo.app/legal/twotickets/privacy/",
       "supportEmail": "support@ariyoo.app",
       "webUrl": "https://twotickets.app",
       "supabaseUrl": "",
       "supabaseAnonKey": "",
       "router": {},
-      "termsUrl": "https://reelmates-api-kshi.onrender.com/terms",
+      "termsUrl": "https://ariyoo.app/legal/twotickets/terms/",
       "eas": {
         "projectId": "a3bbbbc6-34c1-4388-b870-ef4c49eaad72"
       }

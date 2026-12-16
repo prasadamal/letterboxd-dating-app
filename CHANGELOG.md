@@ -2,6 +2,10 @@
 
 ## Unreleased — TwoTickets rebrand (1 Dec 2026)
 
+- **Policies open on ariyoo.app.** The app's Privacy Policy and Terms links (Settings and sign-up) now open
+  https://ariyoo.app/legal/twotickets/privacy/ and https://ariyoo.app/legal/twotickets/terms/, which load at once; the API's own pages could take a minute to wake.
+  The API keeps serving `/privacy` and `/terms` for older versions. The ariyoo.app pages are copies of `docs/legal`:
+  change both together.
 - **Deploy fix.** The server image now copies `docs/legal` into the web build; without it the privacy page's
   import failed and Render refused to build 22bd0b6. A test checks that everything the web app imports from outside
   `src/` reaches the Docker web stage.
