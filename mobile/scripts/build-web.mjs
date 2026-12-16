@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // Builds the web version of TwoTickets (for iPhone and computers, in the browser) into dist-web/.
-// It is served from a path on ariyoo.app: /kando unless TWOTICKETS_WEB_BASE_URL says otherwise.
+// It is served from a path on ariyoo.app: /twotickets unless TWOTICKETS_WEB_BASE_URL says otherwise.
 //
-//   npm run build:web                                  # → dist-web/, for https://ariyoo.app/kando/
+//   npm run build:web                                  # → dist-web/, for https://ariyoo.app/twotickets/
 //   TWOTICKETS_WEB_BASE_URL=/somewhere npm run build:web
 //
 // 1. Exports the app for the web with that base path (app.config.js reads TWOTICKETS_WEB_BASE_URL), with the
@@ -21,9 +21,9 @@ import { extname, join } from 'node:path'
 
 const root = new URL('..', import.meta.url).pathname
 const out = join(root, 'dist-web')
-const base = (process.env.TWOTICKETS_WEB_BASE_URL || '/kando').replace(/\/$/, '')
+const base = (process.env.TWOTICKETS_WEB_BASE_URL || '/twotickets').replace(/\/$/, '')
 if (!/^\/[a-z0-9-]+(\/[a-z0-9-]+)*$/.test(base)) {
-  console.error(`TWOTICKETS_WEB_BASE_URL must look like /kando (got "${base}")`)
+  console.error(`TWOTICKETS_WEB_BASE_URL must look like /twotickets (got "${base}")`)
   process.exit(1)
 }
 

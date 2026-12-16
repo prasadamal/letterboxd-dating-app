@@ -83,7 +83,7 @@ function NotificationRouting() {
 function AppStack() {
   const { user, ready } = useAuth()
   const signedIn = Boolean(user)
-  // Web version: a reload or a link opens straight on a screen (ariyoo.app/kando/settings). Until the saved
+  // Web version: a reload or a link opens straight on a screen (ariyoo.app/twotickets/settings). Until the saved
   // sign-in is restored the signed-in screens are closed, which would send the visitor to Today, so wait.
   // (On phones the splash screen covers this and the app always opens on Today.)
   if (Platform.OS === 'web' && !ready) return null

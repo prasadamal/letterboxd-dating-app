@@ -1,4 +1,4 @@
-// Google sign-in on the web version (ariyoo.app/kando): Google's own sign-in page opens in a pop-up, Google
+// Google sign-in on the web version (ariyoo.app/twotickets): Google's own sign-in page opens in a pop-up, Google
 // sends the ID token back to public/google-callback.html on this site, and that page hands it to this window.
 // The token then goes to our API (/auth/google) exactly as on the phone, which checks it with Google.
 //
@@ -24,7 +24,7 @@ function randomString() {
   return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('')
 }
 
-// The base path the app is served from (for example "/kando"); scripts/build-web.mjs sets it.
+// The base path the app is served from (for example "/twotickets"); scripts/build-web.mjs sets it.
 function basePath(): string {
   return (process.env.EXPO_PUBLIC_WEB_BASE_URL || '').replace(/\/$/, '')
 }

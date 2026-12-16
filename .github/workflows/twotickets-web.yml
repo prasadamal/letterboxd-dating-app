@@ -1,9 +1,9 @@
-name: TwoTickets web version (ariyoo.app/kando)
+name: TwoTickets web version (ariyoo.app/twotickets)
 
 # Builds the web version of the app (the same screens as the phone app, for iPhone and computers in the
 # browser) and tests it in an iPhone-sized Safari engine and an Android-sized Chrome engine, with a fake
 # API and a fake Google page. It publishes nothing: the build is attached to the run as "twotickets-web"
-# and is copied into the ariyoo.app site repo (apps/corporate-web/kando) by hand. No Expo/EAS build is used.
+# and is copied into the ariyoo.app site repo (apps/corporate-web/twotickets) by hand. No Expo/EAS build is used.
 on:
   pull_request:
     paths: ['mobile/**', '.github/workflows/twotickets-web.yml']
@@ -14,7 +14,7 @@ on:
     inputs:
       base_url:
         description: Path on ariyoo.app the web version is served from
-        default: /kando
+        default: /twotickets
 
 permissions:
   contents: read
@@ -27,7 +27,7 @@ jobs:
       run:
         working-directory: mobile
     env:
-      TWOTICKETS_WEB_BASE_URL: ${{ inputs.base_url || '/kando' }}
+      TWOTICKETS_WEB_BASE_URL: ${{ inputs.base_url || '/twotickets' }}
       EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: ${{ vars.GOOGLE_WEB_CLIENT_ID || '637012456949-o0g6gcgmjh03aom7bjau323ob1e4omg9.apps.googleusercontent.com' }}
       CI: '1'
     steps:
