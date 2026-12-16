@@ -20,7 +20,7 @@ Items marked ⬜ need an account, a secret or a decision from the owner, in the 
 
 | Requirement | Status |
 |---|---|
-| In-app account deletion that deletes the data (Apple 5.1.1(v), Play) | ✅ Profile → Delete account erases profile, photo, ratings, swipes, matches, messages, tokens |
+| In-app account deletion that deletes the data (Apple 5.1.1(v), Play) | ✅ Settings → Delete account erases profile, photo, ratings, swipes, matches, messages, tokens |
 | Report **and** block from every place you see another person (Apple 1.2) | ✅ Dating card, Matches (block), Chat (report + block) |
 | Filter objectionable content before posting (Apple 1.2) | ✅ Server filter on chat, bio, name; extend with `CONTENT_BLOCKLIST` |
 | Terms with zero tolerance for abuse, accepted at signup (Apple 1.2) | ✅ Linked on the signup screen and in Profile |
