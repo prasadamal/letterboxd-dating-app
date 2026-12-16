@@ -10,7 +10,7 @@ import { useAuth } from '../lib/auth'
 import { usePlatform } from '../lib/platform'
 import { getGoogleIdToken, googleEnabled } from '../lib/googleAuth'
 import { haptic } from '../lib/haptics'
-import { GENDER_OPTIONS, WEB_URL, defaultInterestedIn, toggleInList } from '../lib/profileOptions'
+import { GENDER_OPTIONS, WEB_URL, toggleInList } from '../lib/profileOptions'
 import { colors, fonts, radii, type } from '../lib/theme'
 import type { Gender } from '../lib/types'
 
@@ -199,10 +199,7 @@ function SettingsForm() {
             <Text style={type.label}>I am a</Text>
             <View style={styles.chips}>
               {GENDER_OPTIONS.map(({ value, label }) => (
-                <Chip key={value} label={label} selected={gender === value} onPress={() => {
-                  setGender(value)
-                  if (!interestedIn.length) setInterestedIn(defaultInterestedIn(value))
-                }} accessibilityRole="radio" />
+                <Chip key={value} label={label} selected={gender === value} onPress={() => setGender(value)} accessibilityRole="radio" />
               ))}
             </View>
             <Text style={type.label}>Show me</Text>

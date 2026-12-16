@@ -186,55 +186,55 @@
           "text": "const [messages, setMessages] = useState<ChatMessage[]>([])"
         },
         {
-          "line": 40,
+          "line": 45,
           "text": "const [earlier, setEarlier] = useState<ChatMessage[]>([])"
         },
         {
-          "line": 41,
+          "line": 46,
           "text": "const [hasEarlier, setHasEarlier] = useState(false)"
         },
         {
-          "line": 42,
+          "line": 47,
           "text": "const [loadingEarlier, setLoadingEarlier] = useState(false)"
         },
         {
-          "line": 47,
+          "line": 52,
           "text": "const [text, setText] = useState(() => (draft ? draft.slice(0, 1000) : ''))"
         },
         {
-          "line": 48,
+          "line": 53,
           "text": "const [access, setAccess] = useState<ChatAccess>('loading')"
         },
         {
-          "line": 49,
+          "line": 54,
           "text": "const [realtimeChannel, setRealtimeChannel] = useState<string | null>(null)"
         },
         {
-          "line": 51,
+          "line": 56,
           "text": "const [reporting, setReporting] = useState(false)"
         },
         {
-          "line": 52,
+          "line": 57,
           "text": "const [starters, setStarters] = useState<string[]>([])"
         },
         {
-          "line": 53,
+          "line": 58,
           "text": "const [peer, setPeer] = useState<TasteComparison | null>(null)"
         },
         {
-          "line": 54,
+          "line": 59,
           "text": "const [sending, setSending] = useState(false)"
         },
         {
-          "line": 55,
+          "line": 60,
           "text": "const [connectionError, setConnectionError] = useState<string | null>(null)"
         },
         {
-          "line": 84,
+          "line": 89,
           "text": "if (err instanceof ApiError && err.status === 404) {"
         },
         {
-          "line": 115,
+          "line": 124,
           "text": "const timer = setInterval(() => {"
         }
       ]
@@ -474,23 +474,27 @@
           "text": "import { useRef, useState } from 'react'"
         },
         {
-          "line": 19,
+          "line": 26,
           "text": "const [email, setEmail] = useState('')"
         },
         {
-          "line": 20,
+          "line": 27,
           "text": "const [password, setPassword] = useState('')"
         },
         {
-          "line": 21,
+          "line": 28,
           "text": "const [showPassword, setShowPassword] = useState(false)"
         },
         {
-          "line": 22,
+          "line": 29,
           "text": "const [error, setError] = useState('')"
         },
         {
-          "line": 23,
+          "line": 31,
+          "text": "const [failedEmail, setFailedEmail] = useState(false)"
+        },
+        {
+          "line": 32,
           "text": "const [busy, setBusy] = useState<'email' | 'google' | null>(null)"
         }
       ]
@@ -547,7 +551,7 @@
           "text": "user.verification_status === 'verified' ? 'Verified' : user.verification_status === 'pending' ? 'Under review' : 'Not verified'"
         },
         {
-          "line": 274,
+          "line": 271,
           "text": "right={user.verification_status === 'verified' || user.verification_status === 'pending' ? undefined : <Button title=\"Request\" size=\"sm\" variant=\"secondary\" onPress={requestVerification} />}"
         }
       ]
@@ -560,27 +564,27 @@
           "text": "import { useCallback, useMemo, useRef, useState } from 'react'"
         },
         {
-          "line": 27,
+          "line": 28,
           "text": "const [index, setIndex] = useState(0)"
         },
         {
-          "line": 28,
+          "line": 29,
           "text": "const [error, setError] = useState('')"
         },
         {
-          "line": 29,
+          "line": 30,
           "text": "const [busy, setBusy] = useState(false)"
         },
         {
-          "line": 30,
+          "line": 31,
           "text": "const [created, setCreated] = useState(false)"
         },
         {
-          "line": 31,
+          "line": 32,
           "text": "const [photoUri, setPhotoUri] = useState<string | null>(null)"
         },
         {
-          "line": 34,
+          "line": 35,
           "text": "const [form, setForm] = useState({"
         }
       ]
@@ -1904,35 +1908,35 @@
           "text": "import { useEffect, useState } from 'react'"
         },
         {
-          "line": 36,
+          "line": 29,
           "text": "const [narrow, setNarrow] = useState(() => window.matchMedia(query).matches)"
         },
         {
-          "line": 61,
+          "line": 54,
           "text": "const [mode, setMode] = useState('signup')"
         },
         {
-          "line": 62,
+          "line": 55,
           "text": "const [notice, setNotice] = useState('')"
         },
         {
-          "line": 63,
+          "line": 56,
           "text": "const [devResetUrl, setDevResetUrl] = useState('')"
         },
         {
-          "line": 64,
+          "line": 57,
           "text": "const [form, setForm] = useState(EMPTY_FORM)"
         },
         {
-          "line": 65,
+          "line": 58,
           "text": "const [error, setError] = useState('')"
         },
         {
-          "line": 66,
+          "line": 59,
           "text": "const [busy, setBusy] = useState(false)"
         },
         {
-          "line": 68,
+          "line": 61,
           "text": "const [signupOpen, setSignupOpen] = useState(null)"
         }
       ]

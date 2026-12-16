@@ -38,3 +38,15 @@ export function withEarlier<T extends Timed>(earlier: T[], latest: T[]): T[] {
   const seen = new Set(latest.map((m) => String(m.id)))
   return [...earlier.filter((m) => !seen.has(String(m.id))), ...latest].sort((a, b) => a.created_at.localeCompare(b.created_at))
 }
+
+/**
+ * When the latest page is fetched again after a new message, its oldest messages move out of it. If older
+ * pages were loaded with "Show earlier", those messages belong in front of the new latest page, or the
+ * conversation shows a gap. Returns the messages of the previous latest page that the new one left out.
+ */
+export function slidOut<T extends Timed>(previousLatest: T[], nextLatest: T[]): T[] {
+  if (!nextLatest.length) return []
+  const first = nextLatest[0].created_at
+  const kept = new Set(nextLatest.map((m) => String(m.id)))
+  return previousLatest.filter((m) => !kept.has(String(m.id)) && m.created_at <= first)
+}

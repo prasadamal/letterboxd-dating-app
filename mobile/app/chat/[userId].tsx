@@ -7,7 +7,7 @@ import { ReportSheet } from '../../components/ReportSheet'
 import { Avatar } from '../../components/ui'
 import { ApiError, apiFetch } from '../../lib/api'
 import { useAuth } from '../../lib/auth'
-import { canSendChat, chatAccess, pollSince, withEarlier, type ChatAccess } from '../../lib/chatState'
+import { canSendChat, chatAccess, pollSince, slidOut, withEarlier, type ChatAccess } from '../../lib/chatState'
 import { haptic } from '../../lib/haptics'
 import { subscribeChatChannel } from '../../lib/realtime'
 import { colors, fonts, radii, type } from '../../lib/theme'
@@ -36,6 +36,11 @@ function ChatConversation({ userId, name, draft }: { userId: string; name?: stri
   const router = useRouter()
   const insets = useSafeAreaInsets()
   const [messages, setMessages] = useState<ChatMessage[]>([])
+  // The latest page as last shown, read when it is fetched again (see slidOut).
+  const latestRef = useRef<ChatMessage[]>([])
+  useEffect(() => {
+    latestRef.current = messages
+  }, [messages])
   // Older pages loaded with "Show earlier", kept apart so a reload of the latest page doesn't drop them.
   const [earlier, setEarlier] = useState<ChatMessage[]>([])
   const [hasEarlier, setHasEarlier] = useState(false)
@@ -94,7 +99,11 @@ function ChatConversation({ userId, name, draft }: { userId: string; name?: stri
       if (since && data.messages?.length) {
         for (const msg of data.messages) mergeMessage(msg)
       } else if (!since) {
-        setMessages(data.messages || [])
+        const next = data.messages || []
+        // Messages that moved out of the latest page stay on screen in front of it.
+        const moved = earlierLoaded.current ? slidOut(latestRef.current, next) : []
+        if (moved.length) setEarlier((current) => withEarlier(current, moved))
+        setMessages(next)
         if (!earlierLoaded.current) setHasEarlier(Boolean(data.hasEarlier))
         const latest = data.messages?.[data.messages.length - 1]?.created_at
         if (latest) lastSyncRef.current = latest

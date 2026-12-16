@@ -158,8 +158,8 @@ export default function Welcome() {
           </View>
         </View>
         <ChunkyButton title="Let’s go!" onPress={() => router.push('/signup')} />
-        <Pressable accessibilityRole="button" accessibilityLabel="I already have an account" onPress={() => router.push('/login')} style={styles.ghost} hitSlop={8}>
-          <Text style={styles.ghostText}>I already have a ticket</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel="Log in" onPress={() => router.push('/login')} style={styles.ghost} hitSlop={8}>
+          <Text style={styles.ghostText}>Log in</Text>
         </Pressable>
         <FromAriyoo />
       </View>

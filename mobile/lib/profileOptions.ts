@@ -12,13 +12,6 @@ export function genderLabel(gender?: string | null) {
   return GENDER_OPTIONS.find((g) => g.value === gender)?.label || ''
 }
 
-// Mirrors server/lib/datingEligibility.js defaultInterestedIn.
-export function defaultInterestedIn(gender: Gender): Gender[] {
-  if (gender === 'male') return ['female']
-  if (gender === 'female') return ['male']
-  return ['male', 'female', 'nonbinary']
-}
-
 export function toggleInList<T>(list: T[], value: T): T[] {
   return list.includes(value) ? list.filter((v) => v !== value) : [...list, value]
 }
