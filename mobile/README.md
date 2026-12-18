@@ -31,17 +31,17 @@ npx eas build -p ios --profile production
 
 Android package: **`app.ariyoo.twotickets`** · iOS bundle ID: **`com.twotickets.app`**
 
-## Web version (ariyoo.app/kando)
+## Web version (ariyoo.app/twotickets)
 
 The same screens in the browser, for iPhone (Safari, Add to Home Screen), Android and computers.
 
 ```bash
-npm run build:web                   # → dist-web/, for https://ariyoo.app/kando/
-node scripts/serve-web.mjs &        # http://localhost:4173/kando/
+npm run build:web                   # → dist-web/, for https://ariyoo.app/twotickets/
+node scripts/serve-web.mjs &        # http://localhost:4173/twotickets/
 node scripts/web-smoke.mjs          # browser test (needs Playwright); WEB_SMOKE_BROWSERS=chromium for Chrome's engine only
 ```
 
-Copy `dist-web/` whole into `apps/corporate-web/kando` in the ariyoo.app site repo. The "TwoTickets web version"
+Copy `dist-web/` whole into `apps/corporate-web/twotickets` in the ariyoo.app site repo. The "TwoTickets web version"
 workflow builds and tests it on every change under `mobile/`.
 
 As a Home Screen app:

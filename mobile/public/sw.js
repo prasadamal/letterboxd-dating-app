@@ -1,11 +1,11 @@
 /*
- * TwoTickets web (ariyoo.app/kando): the offline helper that makes the Home Screen app open at once.
+ * TwoTickets web (ariyoo.app/twotickets): the offline helper that makes the Home Screen app open at once.
  *
  * It keeps a copy of the app's own files: the page, the code, the fonts and icons. Nothing personal is
  * stored here: the TwoTickets API, Google and photos are on other sites and never pass through it, and
  * nothing the app shows (films, people, chats) is kept.
  *
- * - Every address inside the app (/kando/, /kando/settings, /kando/chat/…) opens the saved page, so the app
+ * - Every address inside the app (/twotickets/, /twotickets/settings, /twotickets/chat/…) opens the saved page, so the app
  *   starts without waiting for the network, and links with an id work without help from the host.
  * - Code, fonts and pictures: the saved copy first; their names change with their content.
  * - A new version (scripts/build-web.mjs fills in VERSION and PRECACHE for each build) downloads in the
@@ -16,7 +16,7 @@ const VERSION = 'dev'; // filled in by the build
 const PRECACHE = []; // filled in by the build
 const PREFIX = 'twotickets-app-';
 const CACHE = PREFIX + VERSION;
-const SCOPE = new URL(self.registration.scope).pathname; // "/kando/"
+const SCOPE = new URL(self.registration.scope).pathname; // "/twotickets/"
 const SHELL = SCOPE + 'index.html';
 // Names with a content hash (entry-<md5>.js, Inter_400Regular.<md5>.woff2) never change content.
 const hashed = path => /[.-][0-9a-f]{20,}\.[a-z0-9]+$/.test(path);

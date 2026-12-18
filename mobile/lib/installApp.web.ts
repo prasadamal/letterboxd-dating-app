@@ -1,4 +1,4 @@
-// The web version as a Home Screen app (ariyoo.app/kando).
+// The web version as a Home Screen app (ariyoo.app/twotickets).
 // - isStandalone(): opened from the Home Screen (or installed on a computer), not in a browser tab.
 // - useInstallHelp(): how this browser puts TwoTickets on the Home Screen, or null when it is already there
 //   or the browser can't. Chrome and Edge (Android, computers) have an install prompt; Safari on iPhone has

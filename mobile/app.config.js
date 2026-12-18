@@ -14,7 +14,7 @@ module.exports = ({ config }) => {
     ...(Number.isInteger(versionCode) && versionCode > 0 ? { versionCode } : {}),
     ...(push.googleServicesFile ? { googleServicesFile: push.googleServicesFile } : {})
   }
-  // The web version is served under a path on ariyoo.app (for example /kando). scripts/build-web.mjs sets
+  // The web version is served under a path on ariyoo.app (for example /twotickets). scripts/build-web.mjs sets
   // TWOTICKETS_WEB_BASE_URL; phone builds leave it unset and keep the root path.
   const webBase = (process.env.TWOTICKETS_WEB_BASE_URL || '').replace(/\/$/, '')
   // The privacy policy and terms open on ariyoo.app (copies of docs/legal), which loads at once; the API's own

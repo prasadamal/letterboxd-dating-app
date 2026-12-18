@@ -8,7 +8,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { chromium, devices, webkit } from 'playwright'
 
-const BASE = (process.env.TWOTICKETS_WEB_BASE_URL || '/kando').replace(/\/$/, '')
+const BASE = (process.env.TWOTICKETS_WEB_BASE_URL || '/twotickets').replace(/\/$/, '')
 const ORIGIN = process.env.TWOTICKETS_WEB_ORIGIN || 'http://localhost:4173'
 const APP = `${ORIGIN}${BASE}/`
 const API = 'https://reelmates-api-kshi.onrender.com/api/v1'

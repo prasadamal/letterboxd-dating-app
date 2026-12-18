@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Serves dist-web/ at http://localhost:4173/kando/ (or the TWOTICKETS_WEB_BASE_URL path) to test the web build,
+// Serves dist-web/ at http://localhost:4173/twotickets/ (or the TWOTICKETS_WEB_BASE_URL path) to test the web build,
 // the way ariyoo.app (a Render static site) does: a file or folder is served as it is, and any other address
 // under the base gets the app's index.html, like the Render rewrite rule <base>/* -> <base>/index.html.
 import { createServer } from 'node:http'
@@ -7,7 +7,7 @@ import { existsSync, readFileSync, statSync } from 'node:fs'
 import { extname, join, normalize } from 'node:path'
 
 const dir = new URL('../dist-web', import.meta.url).pathname
-const base = (process.env.TWOTICKETS_WEB_BASE_URL || '/kando').replace(/\/$/, '')
+const base = (process.env.TWOTICKETS_WEB_BASE_URL || '/twotickets').replace(/\/$/, '')
 const port = Number(process.env.PORT || 4173)
 const types = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png',

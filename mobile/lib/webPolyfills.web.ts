@@ -1,4 +1,4 @@
-// The web version (ariyoo.app/kando) runs the same screens as the phone app. Two React Native APIs do
+// The web version (ariyoo.app/twotickets) runs the same screens as the phone app. Two React Native APIs do
 // nothing in a browser, so they get browser versions here, loaded once by app/_layout.tsx (and the iPhone
 // keyboard gets the phone app's behaviour, see fitAboveKeyboard):
 // - Alert.alert: react-native-web ignores it, so "Delete account?" and every error message would vanish.
