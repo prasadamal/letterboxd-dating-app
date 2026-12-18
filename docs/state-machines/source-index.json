@@ -979,27 +979,27 @@
           "text": "import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'"
         },
         {
-          "line": 31,
+          "line": 37,
           "text": "const [user, setUser] = useState<User | null>(null)"
         },
         {
-          "line": 32,
+          "line": 38,
           "text": "const [token, setToken] = useState<string | null>(null)"
         },
         {
-          "line": 33,
+          "line": 39,
           "text": "const [platform, setPlatform] = useState<PlatformStatus | null>(null)"
         },
         {
-          "line": 34,
+          "line": 40,
           "text": "const [ready, setReady] = useState(false)"
         },
         {
-          "line": 35,
+          "line": 41,
           "text": "const [offline, setOffline] = useState(false)"
         },
         {
-          "line": 49,
+          "line": 55,
           "text": "if (err instanceof ApiError && (err.status === 401 || err.status === 404)) await clearTokens()"
         }
       ]
@@ -1091,11 +1091,11 @@
       "path": "mobile/lib/push.ts",
       "evidence": [
         {
-          "line": 43,
+          "line": 46,
           "text": "const status ="
         },
         {
-          "line": 44,
+          "line": 47,
           "text": "permissions.status === 'granted' ? permissions.status : (await Notifications.requestPermissionsAsync()).status"
         }
       ]
@@ -1693,6 +1693,26 @@
         {
           "line": 54,
           "text": "logger.warn('Expo push failed', { status: response.status, text })"
+        },
+        {
+          "line": 62,
+          "text": "logger.warn('Expo push rejected', { failed: summary.failed, errors: summary.errors })"
+        },
+        {
+          "line": 65,
+          "text": "return { delivered: summary.delivered, failed: summary.failed, errors: summary.errors }"
+        },
+        {
+          "line": 78,
+          "text": "return { delivered: 0, failed: tokens.length, errors, dead: [] }"
+        },
+        {
+          "line": 85,
+          "text": "if (ticket?.status === 'ok') return void (delivered += 1)"
+        },
+        {
+          "line": 91,
+          "text": "return { delivered, failed: tokens.length - delivered, errors, dead }"
         }
       ]
     },

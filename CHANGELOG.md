@@ -1,5 +1,22 @@
 # Changelog
 
+## Unreleased — Android push notifications (18 Dec 2026)
+
+- **Why build 10 sends no notifications.** The Android app had no Firebase `google-services.json`, so phones never
+  got a push token, and the app hid the error. `mobile/app.config.js` now adds the file from the Expo Services file
+  variable `GOOGLE_SERVICES_JSON`, the GitHub secret `TWOTICKETS_GOOGLE_SERVICES_JSON`, or a local
+  `mobile/google-services.json` (git-ignored). A file for the wrong package or a broken file stops the build.
+- **Play builds can't ship without it by accident.** The EAS production build and the GitHub AAB workflow stop with a
+  message if the file is missing, unless `TWOTICKETS_ALLOW_NO_PUSH=1` (or "Build without notifications") is set.
+  The test APK still builds without it, with a warning.
+- **No pointless permission prompt.** An Android build without the file no longer asks for notification permission.
+- **Failures are visible.** The app logs why push registration failed (`[push]` in logcat), without the token. The
+  server reads Expo's push tickets: it logs `Expo push rejected` with error counts (`InvalidCredentials` means the
+  FCM V1 key isn't uploaded), and counts only accepted sends as delivered. It still removes `DeviceNotRegistered`
+  tokens.
+- **Owner steps:** `docs/production/PUSH_NOTIFICATIONS.md` (Firebase app, the file variable or secret, the FCM V1 key,
+  then build 11). Not yet tested on a phone.
+
 ## Unreleased — Google Play app ID and Google-only sign-in on the phone (16 Dec 2026)
 
 - **Android package is now `app.ariyoo.twotickets`** (was `com.twotickets.app`), set before the first Play upload,

@@ -56,16 +56,42 @@ async function sendExpoPush(tokens, title, body, data = {}) {
   }
 
   const result = await response.json()
-  await pruneDeadTokens(tokens, result?.data)
-  return { delivered: tokens.length, result }
+  const summary = summarisePushTickets(tokens, result)
+  if (summary.failed) {
+    // InvalidCredentials here means the FCM V1 key isn't uploaded to Expo (docs/production/PUSH_NOTIFICATIONS.md).
+    logger.warn('Expo push rejected', { failed: summary.failed, errors: summary.errors })
+  }
+  await pruneDeadTokens(summary.dead)
+  return { delivered: summary.delivered, failed: summary.failed, errors: summary.errors }
 }
 
-// Expo answers DeviceNotRegistered for uninstalled apps; stop sending to those tokens.
-async function pruneDeadTokens(tokens, tickets) {
-  if (!Array.isArray(tickets)) return
-  const dead = tickets
-    .map((ticket, index) => (ticket?.details?.error === 'DeviceNotRegistered' ? tokens[index] : null))
-    .filter(Boolean)
+/**
+ * Reads Expo's push tickets (one per token, in order). Only tickets with status "ok" count as delivered; the rest
+ * are counted by error code (DeviceNotRegistered, InvalidCredentials, MessageRateExceeded...), never with tokens.
+ * Request-level errors (`errors` in the reply) fail every token.
+ */
+export function summarisePushTickets(tokens, reply) {
+  const errors = {}
+  const count = (code) => { errors[code] = (errors[code] || 0) + 1 }
+  if (Array.isArray(reply?.errors) && reply.errors.length) {
+    for (const err of reply.errors) count(err?.code || 'RequestError')
+    return { delivered: 0, failed: tokens.length, errors, dead: [] }
+  }
+  const tickets = Array.isArray(reply?.data) ? reply.data : []
+  let delivered = 0
+  const dead = []
+  tokens.forEach((token, index) => {
+    const ticket = tickets[index]
+    if (ticket?.status === 'ok') return void (delivered += 1)
+    const code = ticket?.details?.error || (ticket ? 'Error' : 'NoTicket')
+    count(code)
+    // Expo answers DeviceNotRegistered for uninstalled apps; stop sending to those tokens.
+    if (code === 'DeviceNotRegistered') dead.push(token)
+  })
+  return { delivered, failed: tokens.length - delivered, errors, dead }
+}
+
+async function pruneDeadTokens(dead) {
   if (!dead.length) return
   const { error } = await supabase.from('push_tokens').delete().in('token', dead)
   if (error) logger.warn('Pruning dead push tokens failed', { error: error.message })
