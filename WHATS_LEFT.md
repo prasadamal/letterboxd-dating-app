@@ -27,6 +27,10 @@ Where things stand on 4 December 2026, and what is still to do before the Play S
 
 ### Owner only (needs your accounts)
 
+**Android notifications (18 Dec).** Build 10 can't receive notifications because it was built without Firebase's
+`google-services.json`. The code is ready. To turn notifications on, follow `docs/production/PUSH_NOTIFICATIONS.md`:
+add the Firebase app, give the file to the builds, upload the FCM V1 key, then make build 11.
+
 1. **Google Play developer account.** Sign up; approval takes a few days. Nothing can go on Play without it.
 2. **Production build for Play.** Once the account exists: build with EAS (production profile, Play signing key), not the GitHub test build.
 3. **Play Console listing.** Screenshots, description, data safety form, content rating and privacy policy link.

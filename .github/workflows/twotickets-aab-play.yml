@@ -14,12 +14,19 @@ name: TwoTickets AAB for Google Play (GitHub build, no EAS)
 # Use Play App Signing (the default): Google keeps the app signing key, this key only signs uploads.
 # Google sign-in: add this run's upload-key SHA-1 (printed in the summary) and Play's app-signing SHA-1
 # (Play Console → Test and release → App integrity) to the Android OAuth client in Google Cloud.
+# Notifications: TWOTICKETS_GOOGLE_SERVICES_JSON, a repository secret holding the whole google-services.json that
+# Firebase gives for app.ariyoo.twotickets (docs/production/PUSH_NOTIFICATIONS.md). Without it Android phones get no
+# push token, so the run stops unless you tick "Build without notifications".
 on:
   workflow_dispatch:
     inputs:
       version_code:
         description: 'Android version code (a whole number, higher than the last one uploaded to Play)'
         required: true
+      without_push:
+        description: 'Build without notifications (only if the TWOTICKETS_GOOGLE_SERVICES_JSON secret is not set yet)'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -42,6 +49,9 @@ jobs:
       # Stops the build if any of the values above is missing or not a public https address.
       TWOTICKETS_RELEASE_CHECK: '1'
       TWOTICKETS_ANDROID_VERSION_CODE: ${{ inputs.version_code }}
+      # Stops the build without google-services.json (mobile/scripts/push-config.cjs), unless without_push is ticked.
+      TWOTICKETS_REQUIRE_PUSH: '1'
+      TWOTICKETS_ALLOW_NO_PUSH: ${{ inputs.without_push && '1' || '' }}
       CI: '1'
     steps:
       - name: Check the inputs and signing secrets
@@ -51,6 +61,7 @@ jobs:
           STORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
+          GOOGLE_SERVICES: ${{ secrets.TWOTICKETS_GOOGLE_SERVICES_JSON }}
         run: |
           if ! [[ "$TWOTICKETS_ANDROID_VERSION_CODE" =~ ^[1-9][0-9]{0,8}$ ]]; then
             echo "::error::version_code must be a whole number above 0"; exit 1
@@ -58,6 +69,10 @@ jobs:
           for name in KEYSTORE STORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
             if [ -z "${!name}" ]; then echo "::error::The ANDROID_UPLOAD_* secrets are not all set (see the top of this file)"; exit 1; fi
           done
+          if [ -z "$GOOGLE_SERVICES" ] && [ "$TWOTICKETS_ALLOW_NO_PUSH" != 1 ]; then
+            echo "::error::The TWOTICKETS_GOOGLE_SERVICES_JSON secret is not set, so this build would have no notifications (docs/production/PUSH_NOTIFICATIONS.md). Set it, or run again with \"Build without notifications\" ticked."
+            exit 1
+          fi
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
@@ -71,6 +86,10 @@ jobs:
       - run: npm ci
       - name: Check the code first
         run: npm run typecheck && npm test
+      - name: Write google-services.json
+        env:
+          GOOGLE_SERVICES: ${{ secrets.TWOTICKETS_GOOGLE_SERVICES_JSON }}
+        run: if [ -n "$GOOGLE_SERVICES" ]; then printf '%s' "$GOOGLE_SERVICES" > google-services.json; fi
       - name: Generate the Android project
         run: npx expo prebuild --platform android --no-install
       - name: Write the upload keystore
@@ -104,6 +123,7 @@ jobs:
             echo "### $out"
             echo "Version code: $TWOTICKETS_ANDROID_VERSION_CODE"
             echo "Upload key SHA-1 (for the Android OAuth client in Google Cloud): $sha1"
+            if [ -f google-services.json ]; then echo "Notifications: on"; else echo "Notifications: **off** (built without google-services.json)"; fi
           } >> "$GITHUB_STEP_SUMMARY"
       - name: Remove the keystore
         if: always()

@@ -33,6 +33,9 @@ export async function registerDevicePushToken(accessToken: string) {
   if (!projectId) return
 
   if (Platform.OS === 'android') {
+    // Without Firebase's google-services.json in the build (app.config.js), Android can't give a push token:
+    // don't ask for permission that can't be used.
+    if (Constants.expoConfig?.extra?.androidPush !== true) return
     await Notifications.setNotificationChannelAsync('default', {
       name: 'Matches and messages',
       importance: Notifications.AndroidImportance.HIGH

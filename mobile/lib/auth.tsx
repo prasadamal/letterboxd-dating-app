@@ -27,6 +27,12 @@ type AuthContextValue = {
 
 const AuthContext = createContext<AuthContextValue | null>(null)
 
+// Signing in never waits on or fails because of notifications, but a failure is logged (adb logcat) instead of
+// vanishing: build 10 lost every Android push this way without a trace.
+function pushFailed(err: unknown) {
+  console.warn('[push] could not register this phone for notifications:', err instanceof Error ? err.message : err)
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
   const [token, setToken] = useState<string | null>(null)
@@ -43,7 +49,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setToken((await getAccessToken()) ?? stored)
       setUser(data.user)
       setPlatform(data.platform)
-      registerDevicePushToken(stored).catch(() => null)
+      registerDevicePushToken(stored).catch(pushFailed)
     } catch (err) {
       // Only drop the saved session when the server rejects it, never because the phone is offline.
       if (err instanceof ApiError && (err.status === 401 || err.status === 404)) await clearTokens()
@@ -89,7 +95,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setToken(nextToken)
         setUser(nextUser)
         if (nextPlatform) setPlatform(nextPlatform)
-        registerDevicePushToken(nextToken).catch(() => null)
+        registerDevicePushToken(nextToken).catch(pushFailed)
       },
       async refreshUser() {
         if (!token) return

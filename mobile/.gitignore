@@ -11,3 +11,7 @@ expo-env.d.ts
 # Web version build (npm run build:web)
 dist-web/
 web-smoke/
+
+# Firebase config for Android push (scripts/push-config.cjs). Public identifiers, but kept out of this public repo:
+# use the GOOGLE_SERVICES_JSON file variable on expo.dev for builds.
+google-services.json

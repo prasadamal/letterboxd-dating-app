@@ -4,6 +4,8 @@ name: TwoTickets APK (GitHub build, no EAS)
 # Runs on a push to claude/twotickets-apk-build (or the rebrand branch while it is under review),
 # or by hand from the Actions tab once this file is on main. The APK is signed with a throwaway debug key:
 # fine for testers, not for Google Play (use the EAS production build for the store).
+# Notifications work only when the repository secret TWOTICKETS_GOOGLE_SERVICES_JSON is set
+# (docs/production/PUSH_NOTIFICATIONS.md); without it the APK still builds, with notifications off.
 on:
   push:
     branches: [claude/twotickets-apk-build, claude/vigilant-albattani-mg1au5]
@@ -48,6 +50,15 @@ jobs:
       - run: npm ci
       - name: Check the code first
         run: npm run typecheck && npm test
+      - name: Write google-services.json
+        env:
+          GOOGLE_SERVICES: ${{ secrets.TWOTICKETS_GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -n "$GOOGLE_SERVICES" ]; then
+            printf '%s' "$GOOGLE_SERVICES" > google-services.json
+          else
+            echo "::warning::TWOTICKETS_GOOGLE_SERVICES_JSON is not set, so this APK gets no notifications (docs/production/PUSH_NOTIFICATIONS.md)"
+          fi
       - name: Generate the Android project
         run: npx expo prebuild --platform android --no-install
       - name: Build the APK
