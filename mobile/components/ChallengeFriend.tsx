@@ -1,3 +1,4 @@
+import { useRouter } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
 import { Share, StyleSheet, Text, View } from 'react-native'
 import { apiFetch, ApiError } from '../lib/api'
@@ -8,10 +9,13 @@ type Response = { id: string; name: string; score: number; same: number }
 type MyChallenge = { code: string; url: string; shareText: string; responses: Response[] }
 
 // After today's ten: send a link anyone can answer (no app needed) and see how connected you are.
+// Also on the People tab, where today's ten may not be finished yet: then it points to them instead.
 export function ChallengeFriend({ total = 10 }: { total?: number }) {
+  const router = useRouter()
   const [challenge, setChallenge] = useState<MyChallenge | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [needsTen, setNeedsTen] = useState(false)
 
   const load = useCallback(() => {
     apiFetch<{ challenge: MyChallenge | null }>('/challenges/today')
@@ -23,12 +27,14 @@ export function ChallengeFriend({ total = 10 }: { total?: number }) {
   const share = async () => {
     setBusy(true)
     setError('')
+    setNeedsTen(false)
     let made: MyChallenge
     try {
       made = (await apiFetch<{ challenge: MyChallenge }>('/challenges', { method: 'POST' })).challenge
       setChallenge((prev) => ({ ...made, responses: prev?.responses || [] }))
     } catch (e) {
       setError(e instanceof ApiError ? e.message : 'Could not make the link. Try again.')
+      setNeedsTen(e instanceof ApiError && e.code === 'DAILY_NOT_FINISHED')
       setBusy(false)
       return
     }
@@ -57,6 +63,7 @@ export function ChallengeFriend({ total = 10 }: { total?: number }) {
         onPress={share}
       />
       {error ? <Text style={styles.error} selectable>{error}</Text> : null}
+      {needsTen ? <Button title="Play today's films" icon="film-outline" variant="ghost" onPress={() => router.push('/(tabs)/home')} /> : null}
       {responses.length > 0 && (
         <View style={styles.list} accessibilityLabel={`${responses.length} people answered your challenge`}>
           {responses.map((r) => (

@@ -3,6 +3,7 @@ import { useFocusEffect, useRouter } from 'expo-router'
 import { useCallback, useRef, useState } from 'react'
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { ChallengeFriend } from '../../components/ChallengeFriend'
 import { MatchOverlay } from '../../components/MatchOverlay'
 import { PeopleComingSoon } from '../../components/PeopleComingSoon'
 import { ReportSheet } from '../../components/ReportSheet'
@@ -185,6 +186,7 @@ export default function PeopleScreen() {
         {header}
         <View style={styles.body}>
           {friendsCard}
+          <ChallengeFriend />
           <PeopleComingSoon code={myCode} />
           <Card onPress={() => router.push('/(tabs)/home')}>
             <Text style={type.h3}>🎬 Play today&apos;s films</Text>
@@ -201,6 +203,7 @@ export default function PeopleScreen() {
         {header}
         <View style={styles.body}>
           {friendsCard}
+          <ChallengeFriend />
           <Card>
             <Text style={type.h3}>🎟️ Someone special is off</Text>
             <Text style={type.small}>You&apos;re here for films and film friends. Switch it on anytime to meet people ranked by taste match.</Text>

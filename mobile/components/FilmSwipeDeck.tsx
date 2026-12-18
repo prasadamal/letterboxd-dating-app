@@ -4,6 +4,7 @@ import { restoreFailed, visibleQueue } from '../lib/deckQueue'
 import { createPositionStore } from '../lib/deckPositions'
 import { Animated, PanResponder, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View, type ViewStyle } from 'react-native'
 import { haptic } from '../lib/haptics'
+import { markSwipeHintSeen, swipeHintSeen } from '../lib/swipeHint'
 import { colors, fonts, radii } from '../lib/theme'
 import type { Movie, Reaction } from '../lib/types'
 import { IconButton, Poster } from './ui'
@@ -57,6 +58,18 @@ export function FilmSwipeDeck({ movies, total, onRate, undoTitle, onUndo }: Prop
     setQueue(visibleQueue(movies, inFlight.current))
   }, [movies])
 
+  // First film ever on this device: the four directions are drawn on the card until the first answer.
+  const [showGuide, setShowGuide] = useState(false)
+  useEffect(() => {
+    let live = true
+    swipeHintSeen().then((seen) => {
+      if (live && !seen) setShowGuide(true)
+    })
+    return () => {
+      live = false
+    }
+  }, [])
+
   // Films that left the deck drop their position, so one that comes back starts at rest.
   useEffect(() => {
     positions.keepOnly(queue.map((m) => m.id))
@@ -69,6 +82,10 @@ export function FilmSwipeDeck({ movies, total, onRate, undoTitle, onUndo }: Prop
     busy.current = true
     inFlight.current.add(movie.id)
     haptic.swipe()
+    if (showGuide) {
+      setShowGuide(false)
+      markSwipeHintSeen()
+    }
     const to =
       reaction === 'love' ? { x: width * 1.3, y: 40 } : reaction === 'hate' ? { x: -width * 1.3, y: 40 } : { x: 0, y: reaction === 'meh' ? height : -height }
     // This film's own position: it stays off-screen until the card is removed (no reset to the centre).
@@ -174,6 +191,7 @@ export function FilmSwipeDeck({ movies, total, onRate, undoTitle, onUndo }: Prop
                   <Animated.View style={[styles.stamp, styles.stampMeh, { opacity: mehOpacity }]}>
                     <Text style={[styles.stampText, { color: colors.gold }]}>SO-SO</Text>
                   </Animated.View>
+                  {showGuide ? <SwipeGuide /> : null}
                 </Animated.View>
               )
             }
@@ -212,7 +230,38 @@ export function FilmSwipeDeck({ movies, total, onRate, undoTitle, onUndo }: Prop
   )
 }
 
+// Drawn over the first card only; it lets drags through to the card underneath.
+function SwipeGuide() {
+  return (
+    <View pointerEvents="none" style={styles.guide} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <View style={[styles.guideItem, styles.guideUp]}>
+        <Ionicons name="arrow-up" size={22} color={colors.cyan} />
+        <Text style={styles.guideText}>Not seen</Text>
+      </View>
+      <View style={[styles.guideItem, styles.guideLeft]}>
+        <Ionicons name="arrow-back" size={22} color={colors.red} />
+        <Text style={styles.guideText}>Didn&apos;t like</Text>
+      </View>
+      <View style={[styles.guideItem, styles.guideRight]}>
+        <Ionicons name="arrow-forward" size={22} color={colors.lime} />
+        <Text style={styles.guideText}>Loved it</Text>
+      </View>
+      <View style={[styles.guideItem, styles.guideDown]}>
+        <Ionicons name="arrow-down" size={22} color={colors.gold} />
+        <Text style={styles.guideText}>Seen, so-so</Text>
+      </View>
+    </View>
+  )
+}
+
 const styles = StyleSheet.create({
+  guide: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: 28, alignItems: 'center', backgroundColor: 'rgba(0,0,0,0.35)' },
+  guideItem: { position: 'absolute', flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 6, borderRadius: radii.pill, backgroundColor: 'rgba(0,0,0,0.7)' },
+  guideUp: { top: 14, alignSelf: 'center' },
+  guideDown: { bottom: 14, alignSelf: 'center' },
+  guideLeft: { left: 10, top: '46%' },
+  guideRight: { right: 10, top: '46%' },
+  guideText: { fontFamily: fonts.semi, color: colors.text, fontSize: 13 },
   slotRow: { height: 22, flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'stretch', justifyContent: 'center', paddingHorizontal: 8 },
   slotLabel: { fontFamily: fonts.bold, fontSize: 12, letterSpacing: 1, textTransform: 'uppercase', color: colors.lime, flexShrink: 0, maxWidth: '60%' },
   slotNote: { color: colors.muted, fontSize: 12, flexShrink: 1 },

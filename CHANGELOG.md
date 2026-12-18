@@ -1,5 +1,24 @@
 # Changelog
 
+## Unreleased — Reporter fixes: share links, Google set-up error, first-use help (18 Dec 2026)
+
+- **Sign-up screens fit the phone.** The top-four intro, questions and check screen never scroll as a page; only the
+  film list on a question scrolls. The first films offered cover every kind of fan (franchise, auteur, a star's mass
+  film, Indian drama, animation, horror, rom-com, East Asian, world, classic, action) before the regional mix
+  (`FAN_LANES` in `server/lib/films/starterPicks.js`).
+- **Share links open on ariyoo.app.** Taste cards (`/taste/:code`) and friend challenges (`/c/:code`) are screens of
+  the web version, so links shared from the app no longer point at a domain that doesn't answer
+  (`SHARE_PUBLIC_URL`, default `https://ariyoo.app/twotickets`; app builds use the same `WEB_URL`).
+- **Clear Google set-up error.** Google's `DEVELOPER_ERROR` (code 10, the Android OAuth client is missing the app's
+  signing fingerprint) now says so and offers the web version, instead of a bare code.
+- **App error reports.** Screen crashes and unhandled errors are sent, without tokens or message text, to
+  `POST /feedback/client-errors` and logged as `client_error`.
+- **Waking server.** The start-up spinner and the first Today load say the server is waking up after 5 seconds.
+- **First film card** shows the four swipe directions once, until the first answer.
+- **People** shows "Challenge a friend" under Film friends; before today's ten are done it points to them.
+- **Welcome screen** posters no longer cover the title; iOS bundle id is `app.ariyoo.twotickets` like Android.
+- **Privacy policy** (docs/legal) covers the top four, optional age/gender/country and error reports.
+
 ## Unreleased — For film fans anywhere: global taste profile and a three-step sign-up (18 Dec 2026)
 
 - **No home cinema.** Removed everything that put Indian films first: the daily ten's fixed "Indian cinema" slot is
