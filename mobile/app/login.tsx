@@ -6,7 +6,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Button } from '../components/ui'
 import { ApiError } from '../lib/api'
 import { googleSignIn, login, useAuth } from '../lib/auth'
-import { getGoogleIdToken, googleEnabled, googleRedirectWaiting } from '../lib/googleAuth'
+import { GOOGLE_SETUP_MESSAGE, getGoogleIdToken, googleEnabled, googleRedirectWaiting } from '../lib/googleAuth'
+import { WebVersionLink } from '../components/WebVersionLink'
 import { haptic } from '../lib/haptics'
 import { takeDestination } from '../lib/returnTo'
 import { colors, fonts, radii, type } from '../lib/theme'
@@ -161,6 +162,7 @@ export default function LoginScreen() {
           </>
         )}
         {!emailLoginShown && !!error && <Text style={styles.error} accessibilityRole="alert">{error}</Text>}
+        {error === GOOGLE_SETUP_MESSAGE && <WebVersionLink />}
         {!emailLoginShown ? (
           failedEmail ? (
             <View style={styles.help}>

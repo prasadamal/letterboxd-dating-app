@@ -11,6 +11,7 @@ import { useEffect, useRef } from 'react'
 import { Platform } from 'react-native'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { wakeServer } from '../lib/api'
+import { installErrorReports, reportClientError } from '../lib/errorReports'
 import { AuthProvider, useAuth } from '../lib/auth'
 import { PlatformProvider } from '../lib/platform'
 import { installWebPolyfills } from '../lib/webPolyfills'
@@ -22,12 +23,15 @@ import { colors, fonts } from '../lib/theme'
 // (on the web, with the launch screen taken away so it can be seen).
 export function ErrorBoundary(props: ErrorBoundaryProps) {
   useEffect(() => hideWebSplash(), [])
+  useEffect(() => reportClientError('screen-crash', props.error?.message || 'render error', { stack: props.error?.stack, fatal: true }), [props.error])
   return <RouterErrorBoundary {...props} />
 }
 
 SplashScreen.preventAutoHideAsync().catch(() => null)
 // Web version only: browser stand-ins for Alert and Share (a no-op on phones).
 installWebPolyfills()
+// Crash and error reports to our API's logs (lib/errorReports.ts).
+installErrorReports()
 // Web version only: a signed-out visit to a chat or comparison link opens it after logging in.
 rememberDestination()
 
@@ -100,6 +104,9 @@ function AppStack() {
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
       <Stack.Screen name="index" />
       <Stack.Screen name="signup" />
+      {/* Shared links: open for everyone, signed in or not. */}
+      <Stack.Screen name="taste/[code]" />
+      <Stack.Screen name="c/[code]" />
       <Stack.Protected guard={!signedIn}>
         <Stack.Screen name="welcome" />
         <Stack.Screen name="login" />

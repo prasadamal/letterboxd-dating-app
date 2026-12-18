@@ -42,11 +42,13 @@ export async function getDailyMoviesWithCommunity(userId) {
 
 const SQUARE = { love: '🟩', hate: '🟥', meh: '🟨', skip: '⬜' }
 
+// The address at the end of a shared grid: the web version (host and path, e.g. ariyoo.app/twotickets).
 function shareHost() {
   try {
-    return env.APP_PUBLIC_URL ? new URL(env.APP_PUBLIC_URL).host : 'twotickets.app'
+    const url = new URL(env.SHARE_PUBLIC_URL || 'https://ariyoo.app/twotickets')
+    return `${url.host}${url.pathname.replace(/\/$/, '')}`
   } catch {
-    return 'twotickets.app'
+    return 'ariyoo.app/twotickets'
   }
 }
 

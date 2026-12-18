@@ -65,6 +65,7 @@ export const openApiDocument = {
     '/friends/{userId}': { delete: { summary: 'Remove a film friend' } },
     '/friends/compare/{userId}': { get: { summary: 'Compare taste, both people\'s picks (films loved most and films you can\'t stand, with the ones you share), why you match, films on both watchlists and watch-together ideas (friend or match)' } },
     '/feedback': { post: { summary: 'Send feedback ({ category: bug|idea|film|other, message })' } },
+    '/feedback/client-errors': { post: { summary: 'App error report, no sign-in ({ kind, message, stack?, screen?, appVersion?, platform?, fatal? }); logged as client_error' } },
     '/admin/feedback': { get: { summary: 'Feedback inbox (x-admin-key, ?status=new|read|done)' } },
     '/notifications/register': { post: { summary: 'Register Expo push token' } },
     '/safety/block': { post: { summary: 'Block user' } },

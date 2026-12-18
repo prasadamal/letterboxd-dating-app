@@ -101,7 +101,7 @@
     "extra": {
       "privacyPolicyUrl": "https://ariyoo.app/legal/twotickets/privacy/",
       "supportEmail": "support@ariyoo.app",
-      "webUrl": "https://twotickets.app",
+      "webUrl": "https://ariyoo.app/twotickets",
       "supabaseUrl": "",
       "supabaseAnonKey": "",
       "router": {},

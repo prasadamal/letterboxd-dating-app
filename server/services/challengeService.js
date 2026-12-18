@@ -33,7 +33,7 @@ export function normalizeCode(code) {
 }
 
 function publicUrl(code) {
-  const base = (env.APP_PUBLIC_URL || 'https://twotickets.app').replace(/\/$/, '')
+  const base = (env.SHARE_PUBLIC_URL || 'https://ariyoo.app/twotickets').replace(/\/$/, '')
   return `${base}/c/${code}`
 }
 

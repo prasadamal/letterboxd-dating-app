@@ -7,7 +7,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Button, ProgressBar } from '../components/ui'
 import { TopFourPicker } from '../components/TopFourPicker'
 import { googleSignIn, useAuth } from '../lib/auth'
-import { getGoogleIdToken, googleEnabled, googleRedirectDraft, googleRedirectWaiting } from '../lib/googleAuth'
+import { GOOGLE_SETUP_MESSAGE, getGoogleIdToken, googleEnabled, googleRedirectDraft, googleRedirectWaiting } from '../lib/googleAuth'
+import { WebVersionLink } from '../components/WebVersionLink'
 import { haptic } from '../lib/haptics'
 import { takeDestination } from '../lib/returnTo'
 import { markTopFourPending, clearTopFourPending } from '../lib/topFourPending'
@@ -207,6 +208,7 @@ export default function SignupScreen() {
           )}
 
           {!!error && <Text style={styles.error}>{error}</Text>}
+          {error === GOOGLE_SETUP_MESSAGE && <WebVersionLink />}
         </ScrollView>
       )}
 

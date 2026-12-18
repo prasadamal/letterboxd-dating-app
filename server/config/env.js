@@ -38,6 +38,9 @@ const envSchema = z.object({
   RESEND_API_KEY: optional(z.string()),
   EMAIL_FROM: optional(emailSender),
   APP_PUBLIC_URL: optional(z.string().url()),
+  // Where shared links open (challenges, taste cards): the web version on ariyoo.app, which loads at once.
+  // APP_PUBLIC_URL stays for email links (reset password, verify email), which only the API's own site serves.
+  SHARE_PUBLIC_URL: optional(z.string().url()).default('https://ariyoo.app/twotickets'),
   ADMIN_API_KEY: optional(z.string().min(16)),
   CRON_SECRET: optional(z.string().min(16)),
   SENTRY_DSN: optional(z.string().url()),

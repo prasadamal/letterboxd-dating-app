@@ -27,7 +27,7 @@ jobs:
       EXPO_PUBLIC_SUPABASE_URL: https://kounpkxjjkuoabbofgay.supabase.co
       EXPO_PUBLIC_SUPABASE_ANON_KEY: sb_publishable_mGGVjbDjEE9KET5IjaiUmw_nuk-I_gv
       EXPO_PUBLIC_API_URL: https://reelmates-api-kshi.onrender.com/api/v1
-      EXPO_PUBLIC_WEB_URL: https://reelmates-api-kshi.onrender.com
+      EXPO_PUBLIC_WEB_URL: https://ariyoo.app/twotickets
       EXPO_PUBLIC_EAS_PROJECT_ID: a3bbbbc6-34c1-4388-b870-ef4c49eaad72
       # Google sign-in: the OAuth "Web" client ID (public; it must also be in the server's GOOGLE_CLIENT_IDS).
       # A repository variable GOOGLE_WEB_CLIENT_ID overrides it. Empty: the app hides the Google buttons.
