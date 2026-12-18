@@ -4,16 +4,23 @@
   "short_name": "TwoTickets",
   "description": "Rate films, find your film personality and people who love the same films.",
   "lang": "en",
+  "dir": "ltr",
   "start_url": "__BASE__/",
   "scope": "__BASE__/",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#17151D",
   "theme_color": "#17151D",
-  "categories": ["entertainment", "social"],
+  "categories": ["entertainment", "social", "lifestyle"],
+  "prefer_related_applications": false,
   "icons": [
     { "src": "__BASE__/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "__BASE__/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "__BASE__/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    { "src": "__BASE__/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Today’s films", "short_name": "Today", "url": "__BASE__/home", "icons": [{ "src": "__BASE__/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "Explore films", "short_name": "Explore", "url": "__BASE__/taste", "icons": [{ "src": "__BASE__/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "Your taste", "short_name": "You", "url": "__BASE__/profile", "icons": [{ "src": "__BASE__/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }] }
   ]
 }

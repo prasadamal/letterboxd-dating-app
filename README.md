@@ -111,6 +111,7 @@ Tokens live in `mobile/lib/theme.ts`, mirrored for the web in `src/styles/tokens
 | **API** | Express + JWT + bcrypt — `server/` |
 | **Database** | Supabase Postgres (project `moviematch`) |
 | **Web** | React + Vite — `src/`: landing and sign-up, public taste cards, password reset, `/admin`, an older dashboard |
+| **Web version of the app** | The phone app's screens in the browser at ariyoo.app/kando, installable from the Home Screen (offline copy, launch screens, Home Screen Google sign-in) — `mobile/`: `npm run build:web`, copied into the ariyoo.app site repo. See `mobile/README.md` |
 
 ### Main API routes (`/api/v1`)
 

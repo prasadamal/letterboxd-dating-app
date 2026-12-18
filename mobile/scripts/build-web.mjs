@@ -7,17 +7,22 @@
 //
 // 1. Exports the app for the web with that base path (app.config.js reads TWOTICKETS_WEB_BASE_URL), with the
 //    release checks on, so the Terms and Privacy links point at the live pages.
-// 2. Fills the base path into the files in public/ (index.html, manifest, sign-in helper pages).
-// 3. Moves fonts and icons out of assets/node_modules/, which .gitignore files skip and some hosts won't serve.
-// 4. Copies index.html into a folder for each screen (settings/index.html, home/index.html…), so a reload or a
+// 2. Fills the base path into the files in public/ (index.html, manifest, sw.js, sign-in helper pages).
+// 3. Fonts: keeps the Latin, punctuation and symbol letters of the text fonts and stores every font the app
+//    loads as WOFF2 (about 0.5 MB instead of 2 MB). Other scripts fall back to the phone's own fonts.
+// 4. Moves fonts and icons out of assets/node_modules/, which .gitignore files skip and some hosts won't serve.
+// 5. index.html: starts loading the app's fonts with the page, and lists the iPhone launch screens.
+// 6. Copies index.html into a folder for each screen (settings/index.html, home/index.html…), so a reload or a
 //    link to a screen opens the app on a plain static host such as ariyoo.app, with no rewrite rules.
-//    Screens with an id in the address (a chat) need a host rewrite from <base>/* to <base>/index.html.
-// 5. Checks the output has everything the page needs.
+//    Screens with an id in the address (a chat) need a host rewrite from <base>/* to <base>/index.html until
+//    the offline helper (sw.js) is installed; after that it opens every address itself.
+// 7. Fills in the offline helper's list of files and version, and checks the output has everything.
 // No Expo account or EAS build is used: this runs on any computer or in GitHub Actions.
 import { createHash } from 'node:crypto'
 import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
-import { extname, join } from 'node:path'
+import { createRequire } from 'node:module'
+import { basename, dirname, extname, join, relative } from 'node:path'
 
 const root = new URL('..', import.meta.url).pathname
 const out = join(root, 'dist-web')
@@ -57,6 +62,33 @@ for (const file of walk(out)) {
   if (text.includes('__BASE__')) writeFileSync(file, text.split('__BASE__').join(base))
 }
 
+// Fonts. Text fonts keep these letters (Latin with accents, punctuation, currency, arrows and symbols);
+// icon fonts keep everything. All become WOFF2 under a new name, and the code is pointed at it.
+const require = createRequire(import.meta.url)
+const subsetFont = require('subset-font')
+const fontverter = require('fontverter')
+const KEEP = [[0x20, 0x7e], [0xa0, 0x24f], [0x2b0, 0x36f], [0x1e00, 0x1eff], [0x2000, 0x206f], [0x20a0, 0x20cf], [0x2100, 0x214f], [0x2190, 0x21ff], [0x2200, 0x23ff], [0x25a0, 0x27bf], [0xfb00, 0xfb06]]
+let keepText = ''
+for (const [from, to] of KEEP) for (let c = from; c <= to; c++) keepText += String.fromCodePoint(c)
+const fontRenames = new Map() // old address -> new address, both under assets/node_modules/
+const nmDir = join(out, 'assets/node_modules')
+const fontFiles = existsSync(nmDir) ? walk(nmDir).filter((f) => f.endsWith('.ttf') && (f.includes('/@expo-google-fonts/') || /\/Ionicons\.[0-9a-f]{32}\.ttf$/.test(f))) : []
+let fontBytes = [0, 0]
+for (const file of fontFiles) {
+  const source = readFileSync(file)
+  const woff2 = file.includes('/@expo-google-fonts/') ? await subsetFont(source, keepText, { targetFormat: 'woff2' }) : await fontverter.convert(source, 'woff2')
+  const name = basename(file).replace(/\.[0-9a-f]{32}\.ttf$/, `.${createHash('md5').update(woff2).digest('hex')}.woff2`)
+  writeFileSync(join(dirname(file), name), woff2)
+  rmSync(file)
+  fontRenames.set(`${base}/${relative(out, file)}`, `${base}/${relative(out, join(dirname(file), name))}`)
+  fontBytes = [fontBytes[0] + source.length, fontBytes[1] + woff2.length]
+}
+if (!fontFiles.some((f) => f.includes('/Ionicons.')) || !fontFiles.some((f) => f.includes('Inter_400Regular'))) {
+  console.error('Fonts not found in the web build (Ionicons, Inter)')
+  process.exit(1)
+}
+console.log(`Fonts: ${fontFiles.length} files, ${Math.round(fontBytes[0] / 1024)} KB -> ${Math.round(fontBytes[1] / 1024)} KB`)
+
 // Fonts and icons: assets/node_modules/ → assets/pkg/, pointing the code there under a new bundle name.
 const nm = join(out, 'assets/node_modules')
 if (existsSync(nm)) {
@@ -64,12 +96,53 @@ if (existsSync(nm)) {
   const jsDir = join(out, '_expo/static/js/web')
   let html = readFileSync(join(out, 'index.html'), 'utf8')
   for (const name of readdirSync(jsDir).filter((f) => f.endsWith('.js'))) {
-    const code = readFileSync(join(jsDir, name), 'utf8').split(`${base}/assets/node_modules/`).join(`${base}/assets/pkg/`)
+    let code = readFileSync(join(jsDir, name), 'utf8')
+    for (const [from, to] of fontRenames) {
+      if (!code.includes(`"${from}"`)) continue
+      code = code.split(`"${from}"`).join(`"${to}"`)
+      fontRenames.delete(from)
+    }
+    code = code.split(`${base}/assets/node_modules/`).join(`${base}/assets/pkg/`)
     const hash = createHash('md5').update(code).digest('hex')
     const renamed = name.replace(/-[0-9a-f]{32}\.js$/, `-${hash}.js`)
     rmSync(join(jsDir, name))
     writeFileSync(join(jsDir, renamed), code)
     html = html.split(name).join(renamed)
+  }
+  writeFileSync(join(out, 'index.html'), html)
+}
+if (fontRenames.size) {
+  console.error(`The app's code doesn't name these fonts, so they couldn't be renamed: ${[...fontRenames.keys()].join(', ')}`)
+  process.exit(1)
+}
+
+// index.html: the fonts the app waits for (app/_layout.tsx) start loading with the page, not after the code.
+{
+  const layout = readFileSync(join(root, 'app/_layout.tsx'), 'utf8')
+  const wanted = new Set([...layout.matchAll(/\b([A-Z][A-Za-z]+_\d{3}[A-Za-z]+)\b/g)].map((m) => m[1]))
+  const pkg = join(out, 'assets/pkg')
+  const fonts = walk(pkg).filter((f) => f.endsWith('.woff2') && (wanted.has(basename(f).split('.')[0]) || /\/Ionicons\.[0-9a-f]{32}\.woff2$/.test(f)))
+  if (fonts.length !== wanted.size + 1) {
+    console.error(`Preloads: found ${fonts.length} fonts for ${wanted.size + 1} (${[...wanted].join(', ')}, Ionicons)`)
+    process.exit(1)
+  }
+  const links = fonts.map((f) => `<link rel="preload" href="${base}/${relative(out, f)}" as="font" type="font/woff2" crossorigin />`)
+  // iPhone launch screens: public/splash/apple-splash-<width>x<height>@<scale>.png (scripts/make-web-images.mjs).
+  const splashes = readdirSync(join(out, 'splash'))
+    .map((f) => f.match(/^apple-splash-(\d+)x(\d+)@(\d)\.png$/))
+    .filter(Boolean)
+    .map(([file, w, h, s]) => `<link rel="apple-touch-startup-image" media="(device-width: ${w}px) and (device-height: ${h}px) and (-webkit-device-pixel-ratio: ${s}) and (orientation: portrait)" href="${base}/splash/${file}" />`)
+  if (splashes.length < 10) {
+    console.error('iPhone launch screens missing from public/splash (run node scripts/make-web-images.mjs)')
+    process.exit(1)
+  }
+  let html = readFileSync(join(out, 'index.html'), 'utf8')
+  for (const [mark, lines] of [['<!-- font preloads -->', links], ['<!-- apple-touch-startup-image -->', splashes]]) {
+    if (!html.includes(mark)) {
+      console.error(`index.html has no "${mark}"`)
+      process.exit(1)
+    }
+    html = html.replace(mark, lines.join('\n    '))
   }
   writeFileSync(join(out, 'index.html'), html)
 }
@@ -87,7 +160,48 @@ for (const screen of new Set(screens)) {
   writeFileSync(join(out, screen, 'index.html'), indexHtml)
 }
 
-const must = ['index.html', 'manifest.json', 'settings/index.html', 'home/index.html', 'google-callback.html', 'google-callback.js', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'assets/pkg']
+// The offline helper stores, at install, what the app needs to open with no network: the code, the fonts it
+// loads at the start, the pictures on the first screens, the icons, launch picture and sign-in helper pages.
+// Its version (the build time, then a fingerprint of those files) changes with any of them, so each new build
+// installs fresh copies and the browser takes the newest version (sw.js keeps the newest older one too).
+{
+  const files = walk(out).map((f) => relative(out, f))
+  const offline = files
+    .filter(
+      (f) =>
+        f.startsWith('_expo/static/js/web/') ||
+        (f.startsWith('assets/pkg/') && f.endsWith('.woff2') && preloadedInIndex(f)) ||
+        f.startsWith('assets/assets/') ||
+        f.startsWith('assets/pkg/expo-router/assets/react-navigation/') ||
+        ['manifest.json', 'register-sw.js', 'favicon.ico', 'google-callback.html', 'google-callback.js'].includes(f) ||
+        (f.startsWith('icons/') && f !== 'icons/icon-512.png' && f !== 'icons/icon-maskable-512.png')
+    )
+    .sort()
+  if (!offline.some((f) => f.startsWith('_expo/static/js/web/')) || !offline.some((f) => f.includes('Ionicons'))) {
+    console.error('The offline list is missing the app code or the icon font')
+    process.exit(1)
+  }
+  const fingerprint = createHash('md5')
+  for (const f of ['index.html', ...offline]) fingerprint.update(f).update(readFileSync(join(out, f)))
+  const stamp = new Date().toISOString().replace(/[-:]/g, '').slice(0, 13)
+  const version = `${stamp}-${fingerprint.digest('hex').slice(0, 10)}`
+  const swPath = join(out, 'sw.js')
+  const sw = readFileSync(swPath, 'utf8')
+  const filled = sw
+    .replace("const VERSION = 'dev'; // filled in by the build", `const VERSION = '${version}';`)
+    .replace('const PRECACHE = []; // filled in by the build', `const PRECACHE = ${JSON.stringify(offline.map((f) => `${base}/${f}`))};`)
+  if (filled === sw || filled.includes("'dev'") || filled.includes('PRECACHE = []')) {
+    console.error('Could not fill in the offline list in sw.js')
+    process.exit(1)
+  }
+  writeFileSync(swPath, filled)
+  console.log(`Offline helper: ${offline.length} files, version ${version}`)
+}
+function preloadedInIndex(file) {
+  return readFileSync(join(out, 'index.html'), 'utf8').includes(`${base}/${file}`)
+}
+
+const must = ['index.html', 'manifest.json', 'sw.js', 'register-sw.js', 'settings/index.html', 'home/index.html', 'google-callback.html', 'google-callback.js', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/splash.png', 'icons/apple-touch-icon.png', 'assets/pkg']
 const missing = must.filter((f) => !existsSync(join(out, f)))
 if (missing.length) {
   console.error(`Missing from the web build: ${missing.join(', ')}`)

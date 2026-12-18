@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { restoreFailed, visibleQueue } from '../lib/deckQueue'
 import { createPositionStore } from '../lib/deckPositions'
-import { Animated, PanResponder, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native'
+import { Animated, PanResponder, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View, type ViewStyle } from 'react-native'
 import { haptic } from '../lib/haptics'
 import { colors, fonts, radii } from '../lib/theme'
 import type { Movie, Reaction } from '../lib/types'
@@ -17,13 +17,22 @@ type Props = {
   onUndo?: () => void
 }
 
+// Web version: the browser leaves drags on the card to the app, instead of scrolling the page or zooming.
+const dragOnly = (Platform.OS === 'web' ? { touchAction: 'none' } : null) as ViewStyle | null
+
 const SWIPE_X = 110
 const SWIPE_Y = 120
 
 export function FilmSwipeDeck({ movies, total, onRate, undoTitle, onUndo }: Props) {
   const { width, height } = useWindowDimensions()
-  const cardWidth = Math.min(width - 40, 420)
-  const cardHeight = Math.min(Math.round(cardWidth * 1.36), Math.round(height * 0.52))
+  const fullWidth = Math.min(width - 40, 420)
+  const idealHeight = Math.min(Math.round(fullWidth * 1.36), Math.round(height * 0.52))
+  // The height the screen leaves for the card. On short screens (a browser with its toolbars, small phones)
+  // the card gives way, so the buttons, hints and "Finish later" stay above the tab bar.
+  const [room, setRoom] = useState(0)
+  const cardHeight = room ? Math.max(160, Math.min(idealHeight, room - 16)) : idealHeight
+  // A shorter card is also narrower, so it still looks like a poster.
+  const cardWidth = Math.min(fullWidth, Math.round(cardHeight / 1.05))
 
   const [queue, setQueue] = useState<Movie[]>(movies)
   const [error, setError] = useState('')
@@ -131,7 +140,11 @@ export function FilmSwipeDeck({ movies, total, onRate, undoTitle, onUndo }: Prop
         ) : null}
       </View>
 
-      <View style={{ width: cardWidth, height: cardHeight + 16 }}>
+      {/* On the web the cards wait for that measure, so a short window doesn't show them too big for a frame. */}
+      <View
+        style={[styles.cardRoom, { width: cardWidth, height: idealHeight + 16 }, Platform.OS === 'web' && !room && styles.measuring]}
+        onLayout={(e) => setRoom(Math.round(e.nativeEvent.layout.height))}
+      >
         {visible
           .map((movie, i) => {
             if (i === 0) {
@@ -139,7 +152,7 @@ export function FilmSwipeDeck({ movies, total, onRate, undoTitle, onUndo }: Prop
                 <Animated.View
                   key={movie.id}
                   {...responder.panHandlers}
-                  style={[styles.card, { transform: [...position.getTranslateTransform(), { rotate }] }]}
+                  style={[styles.card, dragOnly, { transform: [...position.getTranslateTransform(), { rotate }] }]}
                   accessibilityRole="adjustable"
                   accessibilityLabel={`${movie.title}, ${movie.year}. Swipe right if you liked it, left if you didn't, up if you haven't seen it, down if you saw it and felt so-so.`}
                 >
@@ -198,7 +211,9 @@ const styles = StyleSheet.create({
   slotRow: { height: 22, flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'stretch', justifyContent: 'center', paddingHorizontal: 8 },
   slotLabel: { fontFamily: fonts.bold, fontSize: 12, letterSpacing: 1, textTransform: 'uppercase', color: colors.lime, flexShrink: 0, maxWidth: '60%' },
   slotNote: { color: colors.muted, fontSize: 12, flexShrink: 1 },
-  wrap: { alignItems: 'center', gap: 16 },
+  wrap: { alignItems: 'center', gap: 16, flexShrink: 1 },
+  cardRoom: { flexShrink: 1 },
+  measuring: { opacity: 0 },
   progressRow: { flexDirection: 'row', gap: 5, alignSelf: 'stretch', paddingHorizontal: 20 },
   progressDot: { flex: 1, height: 4, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.12)' },
   progressDotOn: { backgroundColor: colors.lime },

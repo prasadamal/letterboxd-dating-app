@@ -50,7 +50,7 @@ export function Poster({
   }
   // Small posters (e.g. the welcome wall) drop the brand mark and the language, and scale the type down.
   const small = width < 180
-  const padding = small ? 12 : 20
+  const padding = small ? (width < 80 ? Math.max(6, Math.round(width * 0.12)) : 12) : 20
   const titleSize = posterTitleSize(film.title, width, padding)
   const meta = (small ? [film.genres?.[0]] : [film.genres?.[0], film.origin_language]).filter(Boolean).join(' · ')
   return (

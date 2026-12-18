@@ -2,13 +2,13 @@ import { Ionicons } from '@expo/vector-icons'
 import * as ImagePicker from 'expo-image-picker'
 import Constants from 'expo-constants'
 import { useFocusEffect, useRouter } from 'expo-router'
-import { useCallback, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { BackHandler, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Avatar, Button, Chip, ProgressBar } from '../components/ui'
 import { apiFetch } from '../lib/api'
 import { googleSignIn, useAuth } from '../lib/auth'
-import { getGoogleIdToken, googleEnabled } from '../lib/googleAuth'
+import { getGoogleIdToken, googleEnabled, googleRedirectDraft, googleRedirectWaiting } from '../lib/googleAuth'
 import { haptic } from '../lib/haptics'
 import { GENDER_OPTIONS, toggleInList } from '../lib/profileOptions'
 import { takeDestination } from '../lib/returnTo'
@@ -19,34 +19,58 @@ import { inPeopleArea, PEOPLE_COUNTRIES } from '../lib/peopleArea'
 type Step = 'name' | 'age' | 'country' | 'here' | 'identity' | 'account' | 'photo'
 const QUICK_COUNTRIES = ['India', 'United States', 'United Kingdom', 'Canada', 'Australia', 'Germany']
 
+const EMPTY_FORM = {
+  name: '',
+  age: '',
+  country: '',
+  dating: null as boolean | null,
+  gender: null as Gender | null,
+  interestedIn: [] as Gender[],
+  friendCode: '',
+  terms: false
+}
+type Form = typeof EMPTY_FORM
+
+function stepsFor(dating: boolean | null): Step[] {
+  return ['name', 'age', 'country', 'here', ...(dating ? (['identity'] as Step[]) : []), 'account', 'photo']
+}
+
+// Home Screen web app: the answers this wizard noted before going to Google's page, read back with their types.
+function formFromDraft(draft: Record<string, unknown>): Form {
+  const text = (v: unknown) => (typeof v === 'string' ? v.slice(0, 200) : '')
+  return {
+    name: text(draft.name),
+    age: text(draft.age),
+    country: text(draft.country),
+    dating: typeof draft.dating === 'boolean' ? draft.dating : null,
+    gender: typeof draft.gender === 'string' ? (draft.gender as Gender) : null,
+    interestedIn: Array.isArray(draft.interestedIn) ? (draft.interestedIn.filter((g) => typeof g === 'string') as Gender[]) : [],
+    friendCode: text(draft.friendCode),
+    terms: draft.terms === true
+  }
+}
+
 // One question per screen. The account is created at "account" with Google (email sign-up is off in
 // testing builds); "photo" comes after, signed in.
 export default function SignupScreen() {
   const router = useRouter()
   const insets = useSafeAreaInsets()
   const { setSession, refreshUser } = useAuth()
-  const [index, setIndex] = useState(0)
+  // Back from Google's page in the Home Screen web app: the same answers, on the last question.
+  const [resumed] = useState(() => {
+    const draft = googleRedirectWaiting('signup') ? googleRedirectDraft('signup') : null
+    return draft ? formFromDraft(draft) : null
+  })
+  const [form, setForm] = useState<Form>(() => resumed ?? EMPTY_FORM)
+  const [index, setIndex] = useState(() => (resumed ? stepsFor(resumed.dating).indexOf('account') : 0))
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [created, setCreated] = useState(false)
   const [photoUri, setPhotoUri] = useState<string | null>(null)
   // Stops a double tap from opening Google's chooser (and creating the account) twice.
   const creating = useRef(false)
-  const [form, setForm] = useState({
-    name: '',
-    age: '',
-    country: '',
-    dating: null as boolean | null,
-    gender: null as Gender | null,
-    interestedIn: [] as Gender[],
-    friendCode: '',
-    terms: false
-  })
 
-  const steps = useMemo<Step[]>(
-    () => ['name', 'age', 'country', 'here', ...(form.dating ? (['identity'] as Step[]) : []), 'account', 'photo'],
-    [form.dating]
-  )
+  const steps = useMemo<Step[]>(() => stepsFor(form.dating), [form.dating])
   const step = steps[index]
   const set = (patch: Partial<typeof form>) => setForm((current) => ({ ...current, ...patch }))
 
@@ -77,7 +101,8 @@ export default function SignupScreen() {
     creating.current = true
     setBusy(true)
     try {
-      const idToken = await getGoogleIdToken()
+      // The Home Screen web app leaves for Google's page: the answers go with it and come back filled in.
+      const idToken = await getGoogleIdToken({ purpose: 'signup', draft: form })
       if (!idToken) return
       // The wizard's answers stay on screen if anything fails, so trying again needs no retyping.
       const data = await googleSignIn(idToken, {
@@ -105,6 +130,14 @@ export default function SignupScreen() {
       setBusy(false)
     }
   }
+
+  // Back from Google's page in the Home Screen web app: create the account with the answers (after this first render).
+  useEffect(() => {
+    if (!resumed || !googleRedirectWaiting('signup')) return
+    const timer = setTimeout(() => createAccount(), 0)
+    return () => clearTimeout(timer)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the screen opens
+  }, [])
 
   async function next() {
     const problem = validate()
