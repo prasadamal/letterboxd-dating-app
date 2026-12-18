@@ -166,7 +166,7 @@ export function TopFourPicker({ picks, onChange, onSaved }: Props) {
     return (
       <View style={styles.wrap}>
         <Text style={type.h1} accessibilityRole="header">
-          Your top four is two films you love and two you can&apos;t stand
+          Your top four is two films you love and two you can’t stand
         </Text>
         {loading ? (
           <ActivityIndicator color={colors.lime} style={{ marginVertical: 24 }} />
@@ -179,7 +179,7 @@ export function TopFourPicker({ picks, onChange, onSaved }: Props) {
           )
         )}
         <Text style={type.body}>
-          We think a great match isn&apos;t only about the films you both love. The films you both can&apos;t stand say just as much about your taste, and so do the places where you differ.
+          We think a great match isn’t only about the films you both love. The films you both can’t stand say just as much about your taste, and so do the places where you differ.
         </Text>
         <Button
           title="Pick my four"
