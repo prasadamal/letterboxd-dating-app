@@ -172,10 +172,12 @@ async function run(name, browserType, device) {
     await page.getByText('Continue with Google').click()
     await popupPromise
     await page.getByText('Your top four').waitFor({ timeout: 30_000 })
-    await page.getByText('Parasite').waitFor({ timeout: 30_000 })
+    // Each film is one button (its poster also prints the title).
+    const film = (title) => page.getByRole('button', { name: new RegExp(`^${title}, `) })
+    await film('Parasite').waitFor({ timeout: 30_000 })
     await shot('5-top-four')
-    for (const title of ['Parasite', 'Inception']) await page.getByText(title, { exact: true }).click()
-    for (const title of ['Avengers: Endgame', 'Amélie']) await page.getByText(title, { exact: true }).click()
+    for (const title of ['Parasite', 'Inception']) await film(title).click()
+    for (const title of ['Avengers: Endgame', 'Amélie']) await film(title).click()
     await page.getByText('Finish', { exact: true }).click()
     await page.getByText('Today').first().waitFor({ timeout: 30_000 })
     const sent = JSON.stringify(state.picks)
