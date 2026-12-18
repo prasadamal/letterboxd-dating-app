@@ -24,8 +24,9 @@
   share taste): 76% on day one, 88% after a week, 96% after a month.
 - **Anyone can meet anyone:** every fifth deck card is a random **wildcard** from further down, labelled.
 - **Sign-up is three screens:** name, Continue with Google (Terms + 18+ box, optional friend's code), then the **top
-  four**: two films you love and two you can't stand, from a random global mix (`GET /movies/starter-picks`, new on
-  every Shuffle) or search. No age, country, dating or photo questions; age is asked when someone turns on dates
+  four**: two films you love and two you can't stand, from a random global mix (`GET /movies/starter-picks`, nine
+  at a time) or search. One question per screen: an intro page (shared dislikes matter too), then love, love,
+  can't stand, can't stand (heart or thumbs-down on each), then loved and can't-stand films in two rows. No age, country, dating or photo questions; age is asked when someone turns on dates
   (`AGE_REQUIRED`). An app closed before the four are saved comes back to them (`/pick-four`). The server accepts a
   Google sign-up without age or country; older apps that still send them keep working.
 - No database migration: `users.age` and `users.country` are already nullable.

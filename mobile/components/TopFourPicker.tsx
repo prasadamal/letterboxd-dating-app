@@ -1,12 +1,11 @@
 import { Ionicons } from '@expo/vector-icons'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native'
 import { apiFetch } from '../lib/api'
 import { haptic } from '../lib/haptics'
 import { colors, fonts, radii, type } from '../lib/theme'
-import { nextKind, pickedAs, removePick, togglePick, topFourBody, topFourComplete, type PickKind, type TopFour } from '../lib/topFour'
+import { EMPTY_TOP_FOUR, nextQuestion, togglePick, topFourBody, topFourComplete, undoLast, type PickKind, type TopFour } from '../lib/topFour'
 import type { FilmItem, TopFilm } from '../lib/types'
-import { FilmPicksRow } from './FilmPicksRow'
 import { Button, Poster } from './ui'
 
 type Props = {
@@ -16,10 +15,12 @@ type Props = {
   onSaved: () => Promise<void> | void
 }
 
-const KIND_COPY: Record<PickKind, { label: string; icon: 'heart' | 'thumbs-down'; color: string }> = {
-  loved: { label: 'Love', icon: 'heart', color: colors.lime },
-  hated: { label: 'Can’t stand', icon: 'thumbs-down', color: colors.violet }
+const KIND_COPY: Record<PickKind, { row: string; icon: 'heart' | 'thumbs-down'; color: string; tint: string }> = {
+  loved: { row: 'Films you love', icon: 'heart', color: colors.lime, tint: 'rgba(255,113,91,0.18)' },
+  hated: { row: 'Films you can’t stand', icon: 'thumbs-down', color: colors.violet, tint: 'rgba(148,131,230,0.2)' }
 }
+
+const PAGE = 9
 
 const toTop = (film: FilmItem | TopFilm): TopFilm => ({
   id: film.id,
@@ -30,13 +31,16 @@ const toTop = (film: FilmItem | TopFilm): TopFilm => ({
   poster_url: 'poster_url' in film ? film.poster_url : null
 })
 
-// The sign-up's last step: two films you love and two you can't stand, from a random mix of films from
-// everywhere (a new mix on Shuffle) or from search. That is the whole taste profile on day one: matching
-// leads with these four, whoever and wherever the other person is.
+const posterFilm = (film: TopFilm) => ({ ...film, origin_language: film.origin_language ?? undefined })
+
+// The sign-up's last step, one thing at a time: a page that explains the four (people expect a "top four"
+// to be four favourites), then four short questions (two films you love, two you can't stand), then the
+// four in two rows to check before saving. Films come from a random mix from everywhere, or from search.
 export function TopFourPicker({ picks, onChange, onSaved }: Props) {
   const { width } = useWindowDimensions()
-  const [kind, setKind] = useState<PickKind>(nextKind(picks) ?? 'loved')
+  const [intro, setIntro] = useState(() => picks.loved.length + picks.hated.length === 0)
   const [shuffle, setShuffle] = useState(0)
+  const [page, setPage] = useState(0)
   // Each answer is kept with what it answers, so a slow one never shows for a newer shuffle or search.
   const [starter, setStarter] = useState<{ shuffle: number; films: TopFilm[] } | null>(null)
   const [query, setQuery] = useState('')
@@ -44,7 +48,8 @@ export function TopFourPicker({ picks, onChange, onSaved }: Props) {
   const films = starter?.films || []
   const loading = starter?.shuffle !== shuffle
   const q = query.trim()
-  const results = q.length >= 2 && found?.q === q ? found.films : []
+  const searching = q.length >= 2
+  const results = searching && found?.q === q ? found.films : []
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
   // A double tap on Finish must not save twice.
@@ -57,7 +62,7 @@ export function TopFourPicker({ picks, onChange, onSaved }: Props) {
       .catch(() => {
         if (!live) return
         setStarter({ shuffle, films: [] })
-        setError('Couldn’t load films. Search instead, or try Shuffle.')
+        setError('Couldn’t load films. Search instead, or try again.')
       })
     return () => {
       live = false
@@ -78,23 +83,39 @@ export function TopFourPicker({ picks, onChange, onSaved }: Props) {
     }
   }, [q])
 
-  const choose = useCallback(
-    (film: TopFilm) => {
-      const { picks: next, result } = togglePick(picks, kind, film)
-      if (result === 'full') {
-        haptic.warning()
-        setError(kind === 'loved' ? 'You have two films you love. Tap one above to swap it.' : 'You have two you can’t stand. Tap one above to swap it.')
-        return
-      }
-      haptic.select()
-      setError('')
-      onChange(next)
-      // When this list fills up, move on to the other one.
-      const upNext = nextKind(next)
-      if (result !== 'removed' && upNext && upNext !== kind && next[kind].length >= 2) setKind(upNext)
-    },
-    [picks, kind, onChange]
-  )
+  const question = nextQuestion(picks)
+  const taken = new Set([...picks.loved, ...picks.hated].map((f) => f.id))
+  const fresh = films.filter((f) => !taken.has(f.id))
+
+  function choose(film: TopFilm) {
+    if (!question || saving) return
+    const { picks: next, result } = togglePick(picks, question.kind, film)
+    if (result !== 'added') return
+    haptic.select()
+    setError('')
+    setQuery('')
+    onChange(next)
+  }
+
+  function otherFilms() {
+    if ((page + 2) * PAGE > fresh.length) {
+      setPage(0)
+      setShuffle((n) => n + 1)
+    } else setPage((p) => p + 1)
+  }
+
+  function back() {
+    setError('')
+    setQuery('')
+    if (picks.loved.length + picks.hated.length === 0) setIntro(true)
+    else onChange(undoLast(picks))
+  }
+
+  function startAgain() {
+    setError('')
+    onChange(EMPTY_TOP_FOUR)
+    setIntro(true)
+  }
 
   async function save() {
     if (busy.current || !topFourComplete(picks)) return
@@ -113,44 +134,108 @@ export function TopFourPicker({ picks, onChange, onSaved }: Props) {
     }
   }
 
-  const columns = width >= 520 ? 4 : 3
-  const posterWidth = Math.floor((Math.min(width, 560) - 48 - (columns - 1) * 10) / columns)
-  const left = 4 - picks.loved.length - picks.hated.length
-  const list: TopFilm[] = q.length >= 2 ? results.map(toTop) : films
+  const room = Math.min(width, 560) - 48
+  const gridWidth = Math.floor((room - 2 * 10) / 3)
+  const rowWidth = Math.min(132, Math.floor((room - 10) / 2))
+
+  const row = (kind: PickKind, list: TopFilm[]) => {
+    const copy = KIND_COPY[kind]
+    return (
+      <View style={styles.row} accessible accessibilityLabel={`${copy.row}: ${list.map((f) => f.title).join(' and ')}`}>
+        <View style={styles.rowHead}>
+          <Ionicons name={copy.icon} size={16} color={copy.color} />
+          <Text style={[styles.rowLabel, { color: copy.color }]}>{copy.row}</Text>
+        </View>
+        <View style={styles.rowPosters}>
+          {list.map((film) => (
+            <View key={film.id} style={{ width: rowWidth }}>
+              <Poster film={posterFilm(film)} width={rowWidth} />
+              <Text style={styles.filmTitle} numberOfLines={2}>
+                {film.title}
+              </Text>
+            </View>
+          ))}
+        </View>
+      </View>
+    )
+  }
+
+  // 1. What the top four is, with an example from the mix: two loved, two can't stand.
+  if (intro) {
+    const example = films.slice(0, 4)
+    return (
+      <View style={styles.wrap}>
+        <Text style={type.h1} accessibilityRole="header">
+          Your top four is two films you love and two you can&apos;t stand
+        </Text>
+        {loading ? (
+          <ActivityIndicator color={colors.lime} style={{ marginVertical: 24 }} />
+        ) : (
+          example.length === 4 && (
+            <>
+              {row('loved', example.slice(0, 2))}
+              {row('hated', example.slice(2, 4))}
+            </>
+          )
+        )}
+        <Text style={type.body}>
+          We think a great match isn&apos;t only about the films you both love. The films you both can&apos;t stand say just as much about your taste, and so do the places where you differ.
+        </Text>
+        <Button
+          title="Pick my four"
+          icon="arrow-forward"
+          onPress={() => {
+            setError('')
+            setIntro(false)
+          }}
+        />
+      </View>
+    )
+  }
+
+  // 3. All four in: loved films in one row, can't-stand films in another, then save.
+  if (!question) {
+    return (
+      <View style={styles.wrap}>
+        <Text style={type.h1} accessibilityRole="header">
+          Your top four
+        </Text>
+        {row('loved', picks.loved)}
+        {row('hated', picks.hated)}
+        <Text style={type.small}>Looks right? You can change these any time from your profile.</Text>
+        {!!error && <Text style={styles.error}>{error}</Text>}
+        <Button title="Finish" icon="checkmark" onPress={save} loading={saving} />
+        <Button title="Start again" variant="ghost" onPress={startAgain} disabled={saving} />
+      </View>
+    )
+  }
+
+  // 2. One question at a time.
+  const copy = KIND_COPY[question.kind]
+  const list: TopFilm[] = searching ? results.map(toTop).filter((f) => !taken.has(f.id)) : fresh.slice(page * PAGE, page * PAGE + PAGE)
 
   return (
     <View style={styles.wrap}>
-      <FilmPicksRow
-        loved={picks.loved}
-        hated={picks.hated}
-        slots
-        onPressSlot={(slotKind) => setKind(slotKind)}
-        onRemove={(slotKind, index) => {
-          onChange(removePick(picks, slotKind, index))
-          setKind(slotKind)
-        }}
-        disabled={saving}
-      />
+      <View style={styles.topRow}>
+        <Pressable
+          onPress={back}
+          hitSlop={10}
+          accessibilityRole="button"
+          accessibilityLabel={question.step === 1 ? 'Back to what the top four is' : 'Back, undo the last film'}
+          style={styles.backBtn}
+        >
+          <Ionicons name="chevron-back" size={22} color={colors.text} />
+        </Pressable>
+        <Text style={type.small}>{question.step} of 4</Text>
+      </View>
 
-      <View style={styles.toggle} accessibilityRole="radiogroup">
-        {(['loved', 'hated'] as PickKind[]).map((k) => {
-          const on = kind === k
-          const copy = KIND_COPY[k]
-          return (
-            <Pressable
-              key={k}
-              onPress={() => setKind(k)}
-              accessibilityRole="radio"
-              accessibilityState={{ selected: on }}
-              style={[styles.toggleOption, on && { backgroundColor: copy.color }]}
-            >
-              <Ionicons name={copy.icon} size={14} color={on ? colors.onLime : copy.color} />
-              <Text style={[styles.toggleText, on && { color: colors.onLime }]}>
-                {copy.label} {picks[k].length}/2
-              </Text>
-            </Pressable>
-          )
-        })}
+      <View style={styles.qHead}>
+        <View style={[styles.qIcon, { backgroundColor: copy.tint }]}>
+          <Ionicons name={copy.icon} size={22} color={copy.color} />
+        </View>
+        <Text style={[type.h2, styles.qTitle, { color: copy.color }]} accessibilityRole="header">
+          {question.title}
+        </Text>
       </View>
 
       <View style={styles.searchBox}>
@@ -159,7 +244,7 @@ export function TopFourPicker({ picks, onChange, onSaved }: Props) {
           style={styles.search}
           value={query}
           onChangeText={setQuery}
-          placeholder="Any film, director or star, from anywhere"
+          placeholder="Search any film"
           placeholderTextColor={colors.faint}
           autoCorrect={false}
           accessibilityLabel="Search films"
@@ -171,75 +256,56 @@ export function TopFourPicker({ picks, onChange, onSaved }: Props) {
         )}
       </View>
 
-      {!query && (
-        <View style={styles.gridHead}>
-          <Text style={[type.small, { flex: 1 }]}>A random mix from around the world. Not your kind of film? Shuffle or search.</Text>
-          <Button title="Shuffle" icon="shuffle" size="sm" variant="secondary" onPress={() => setShuffle((n) => n + 1)} disabled={loading} />
-        </View>
-      )}
-
-      {loading && !query ? (
+      {loading && !searching ? (
         <ActivityIndicator color={colors.lime} style={{ marginTop: 24 }} />
       ) : (
         <View style={styles.grid}>
-          {list.map((film) => {
-            const as = pickedAs(picks, film.id)
-            const tint = as ? KIND_COPY[as].color : null
-            return (
-              <Pressable
-                key={film.id}
-                onPress={() => choose(film)}
-                disabled={saving}
-                accessibilityRole="button"
-                accessibilityState={{ selected: Boolean(as) }}
-                accessibilityLabel={`${film.title}${film.year ? `, ${film.year}` : ''}${as ? `, picked as ${as === 'loved' ? 'love' : 'can’t stand'}` : ''}`}
-                style={({ pressed }) => [{ width: posterWidth }, pressed && { opacity: 0.85 }]}
-              >
-                <View>
-                  <Poster film={{ ...film, origin_language: film.origin_language ?? undefined }} width={posterWidth} />
-                  {tint && <View pointerEvents="none" style={[styles.ring, { borderColor: tint }]} />}
-                  {as && (
-                    <View style={[styles.mark, { backgroundColor: tint as string }]}>
-                      <Ionicons name={KIND_COPY[as].icon} size={13} color={colors.onLime} />
-                    </View>
-                  )}
-                </View>
-                <Text style={styles.filmTitle} numberOfLines={2}>
-                  {film.title}
-                </Text>
-                {!!film.origin_language && film.origin_language !== 'English' && <Text style={styles.filmMeta}>{film.origin_language}</Text>}
-              </Pressable>
-            )
-          })}
-          {q.length >= 2 && found?.q === q && !results.length && <Text style={type.small}>Nothing yet. Try the original title, a director or a star.</Text>}
+          {list.map((film) => (
+            <Pressable
+              key={film.id}
+              onPress={() => choose(film)}
+              disabled={saving}
+              accessibilityRole="button"
+              accessibilityLabel={`${film.title}${film.year ? `, ${film.year}` : ''}`}
+              style={({ pressed }) => [{ width: gridWidth }, pressed && { opacity: 0.8 }]}
+            >
+              <Poster film={posterFilm(film)} width={gridWidth} />
+              <Text style={styles.filmTitle} numberOfLines={2}>
+                {film.title}
+              </Text>
+            </Pressable>
+          ))}
+          {searching && found?.q === q && !list.length && <Text style={type.small}>Nothing yet. Try the original title, a director or a star.</Text>}
         </View>
       )}
 
-      {!!error && <Text style={styles.error}>{error}</Text>}
+      {!searching && !loading && (
+        <Pressable onPress={otherFilms} accessibilityRole="button" hitSlop={8} style={styles.moreBtn}>
+          <Text style={styles.moreText}>Show other films</Text>
+        </Pressable>
+      )}
 
-      <Button
-        title={left ? `Pick ${left} more` : 'Finish'}
-        icon={left ? undefined : 'checkmark'}
-        onPress={save}
-        loading={saving}
-        disabled={Boolean(left)}
-      />
+      {!!error && <Text style={styles.error}>{error}</Text>}
     </View>
   )
 }
 
 const styles = StyleSheet.create({
   wrap: { gap: 16 },
-  toggle: { flexDirection: 'row', backgroundColor: colors.card, borderRadius: radii.pill, padding: 4, borderWidth: 1, borderColor: colors.border },
-  toggleOption: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 10, borderRadius: radii.pill },
-  toggleText: { fontFamily: fonts.semi, fontSize: 14, color: colors.text },
+  topRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  backBtn: { width: 32, height: 32, justifyContent: 'center' },
+  qHead: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  qIcon: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  qTitle: { flex: 1 },
+  row: { gap: 8 },
+  rowHead: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  rowLabel: { fontFamily: fonts.bodySemi, fontSize: 14 },
+  rowPosters: { flexDirection: 'row', gap: 10 },
   searchBox: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.card, borderRadius: radii.pill, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 16 },
   search: { flex: 1, color: colors.text, fontSize: 16, paddingVertical: 13, fontFamily: 'Inter_400Regular' },
-  gridHead: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  ring: { position: 'absolute', top: -3, left: -3, right: -3, bottom: -3, borderWidth: 3, borderRadius: radii.sm + 3 },
-  mark: { position: 'absolute', top: 6, right: 6, width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   filmTitle: { color: colors.text, fontSize: 12, marginTop: 6, fontFamily: 'Inter_400Regular' },
-  filmMeta: { color: colors.faint, fontSize: 11 },
+  moreBtn: { alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center' },
+  moreText: { color: colors.muted, fontSize: 14, textDecorationLine: 'underline' },
   error: { color: colors.red }
 })

@@ -113,7 +113,7 @@ Code: `server/lib/deckRanking.js`.
 
 ## Sign-up and the top four
 
-Sign-up is three screens: your name, Continue with Google (with the Terms and 18+ box), then your top four: two films you love and two you can't stand. Age and country aren't asked; age is asked when someone turns on dates. The top four are picked from a random mix of well-known films from every region (`server/lib/films/starterPicks.js`: 30 films, English-language 11, South Asia 8, East Asia 5, Europe 3, one each from Latin America, the Middle East & Africa and Southeast Asia; no director, franchise or lead star twice; a new mix on Shuffle) or from search. If the app closes before the four are saved, it comes back to them.
+Sign-up is three screens: your name, Continue with Google (with the Terms and 18+ box), then your top four: two films you love and two you can't stand. Age and country aren't asked; age is asked when someone turns on dates. The top four are picked from a random mix of well-known films from every region (`server/lib/films/starterPicks.js`: 30 films, English-language 11, South Asia 8, East Asia 5, Europe 3, one each from Latin America, the Middle East & Africa and Southeast Asia; no director, franchise or lead star twice; nine at a time, a new mix when they run out) or from search. The step is one question per screen: first a page that explains the four (shared dislikes and differences matter as well as shared likes), then "A film you love", "Another film you love", "A film you can't stand", "Another film you can't stand", each with a heart or thumbs-down, then the four in two rows (loved, can't stand) to check before saving. Back undoes the last film. If the app closes before the four are saved, it comes back to them.
 
 ## Taste profile in words
 

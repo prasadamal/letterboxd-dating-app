@@ -52,3 +52,19 @@ export const topFourBody = (picks: TopFour) => ({ loved: picks.loved.map((f) => 
 /** A member needs the top-four step when their account has no picks at all. */
 export const needsTopFour = (user: { topFilms?: TopFilm[] | null; hatedFilms?: TopFilm[] | null } | null | undefined) =>
   Boolean(user) && !(user?.topFilms?.length || 0) && !(user?.hatedFilms?.length || 0)
+
+/** The question the one-film-per-screen picker asks next, or null once all four are in. */
+export function nextQuestion(picks: TopFour): { kind: PickKind; title: string; step: number } | null {
+  const kind = nextKind(picks)
+  if (!kind) return null
+  const first = picks[kind].length === 0
+  const title = kind === 'loved' ? (first ? 'A film you love' : 'Another film you love') : first ? 'A film you can’t stand' : 'Another film you can’t stand'
+  return { kind, title, step: picks.loved.length + picks.hated.length + 1 }
+}
+
+/** Back on a question takes out the last film picked (can't-stand ones were picked after the loved ones). */
+export function undoLast(picks: TopFour): TopFour {
+  if (picks.hated.length) return { ...picks, hated: picks.hated.slice(0, -1) }
+  if (picks.loved.length) return { ...picks, loved: picks.loved.slice(0, -1) }
+  return picks
+}

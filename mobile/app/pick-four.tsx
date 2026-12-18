@@ -1,12 +1,12 @@
 import { useRouter } from 'expo-router'
 import { useState } from 'react'
-import { ScrollView, StyleSheet, Text } from 'react-native'
+import { ScrollView, StyleSheet } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { TopFourPicker } from '../components/TopFourPicker'
 import { currentPicks } from '../components/FilmPicksPicker'
 import { useAuth } from '../lib/auth'
 import { clearTopFourPending } from '../lib/topFourPending'
-import { colors, type } from '../lib/theme'
+import { colors } from '../lib/theme'
 import type { TopFour } from '../lib/topFour'
 
 // The top four for an account whose sign-up closed before they were saved (app/index.tsx sends people
@@ -25,8 +25,6 @@ export default function PickFourScreen() {
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={[styles.body, { paddingTop: insets.top + 24, paddingBottom: insets.bottom + 24 }]} keyboardShouldPersistTaps="handled">
-      <Text style={type.h1}>Your top four</Text>
-      <Text style={type.body}>Two films you love and two you can&apos;t stand. Any film, any language. It&apos;s how we match you with people who get your taste, anywhere.</Text>
       <TopFourPicker picks={picks} onChange={setPicks} onSaved={done} />
     </ScrollView>
   )

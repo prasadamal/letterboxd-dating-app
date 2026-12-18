@@ -171,13 +171,26 @@ async function run(name, browserType, device) {
     const popupPromise = page.waitForEvent('popup')
     await page.getByText('Continue with Google').click()
     await popupPromise
-    await page.getByText('Your top four').waitFor({ timeout: 30_000 })
+    // First a page that explains the four, then one question per screen, then the four in two rows.
+    await page.getByText('Pick my four').waitFor({ timeout: 30_000 })
+    await page.getByText('two films you love and two you can’t stand').waitFor()
+    await shot('5-top-four-intro')
+    await page.getByText('Pick my four').click()
     // Each film is one button (its poster also prints the title).
     const film = (title) => page.getByRole('button', { name: new RegExp(`^${title}, `) })
-    await film('Parasite').waitFor({ timeout: 30_000 })
-    await shot('5-top-four')
-    for (const title of ['Parasite', 'Inception']) await film(title).click()
-    for (const title of ['Avengers: Endgame', 'Amélie']) await film(title).click()
+    const steps = [
+      ['A film you love', 'Parasite'],
+      ['Another film you love', 'Inception'],
+      ['A film you can’t stand', 'Avengers: Endgame'],
+      ['Another film you can’t stand', 'Amélie']
+    ]
+    for (const [question, title] of steps) {
+      await page.getByText(question, { exact: true }).waitFor({ timeout: 30_000 })
+      if (question === 'A film you love') await shot('5-top-four-question')
+      await film(title).click()
+    }
+    await page.getByText('Films you can’t stand', { exact: true }).waitFor()
+    await shot('5-top-four-review')
     await page.getByText('Finish', { exact: true }).click()
     await page.getByText('Today').first().waitFor({ timeout: 30_000 })
     const sent = JSON.stringify(state.picks)

@@ -179,8 +179,6 @@ export default function SignupScreen() {
 
         {step === 'picks' && (
           <>
-            <Text style={type.h1}>Your top four</Text>
-            <Text style={type.body}>Two films you love and two you can&apos;t stand. Any film, any language. It&apos;s how we match you with people who get your taste, anywhere.</Text>
             <TopFourPicker picks={picks} onChange={setPicks} onSaved={finished} />
           </>
         )}

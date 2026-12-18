@@ -7,7 +7,7 @@ const exports_ = {}
 vm.runInNewContext(ts.transpileModule(fs.readFileSync('lib/topFour.ts', 'utf8'), {
   compilerOptions: { module: ts.ModuleKind.CommonJS }
 }).outputText, { exports: exports_ })
-const { togglePick, removePick, nextKind, topFourComplete, pickedAs, topFourBody, needsTopFour, EMPTY_TOP_FOUR } = exports_
+const { togglePick, removePick, nextKind, nextQuestion, undoLast, topFourComplete, pickedAs, topFourBody, needsTopFour, EMPTY_TOP_FOUR } = exports_
 
 const film = (id) => ({ id, title: `Film ${id}` })
 
@@ -43,4 +43,26 @@ test('the top-four step shows for an account with no picks at all', () => {
   assert.equal(needsTopFour({}), true)
   assert.equal(needsTopFour({ topFilms: [film(1)], hatedFilms: [] }), false)
   assert.equal(needsTopFour(null), false)
+})
+
+test('one question per screen: love, love, can’t stand, can’t stand, then done; Back undoes the last pick', () => {
+  let picks = EMPTY_TOP_FOUR
+  const asked = []
+  for (const id of [1, 2, 3, 4]) {
+    const q = nextQuestion(picks)
+    asked.push([q.step, q.kind, q.title])
+    picks = togglePick(picks, q.kind, film(id)).picks
+  }
+  assert.deepEqual(asked, [
+    [1, 'loved', 'A film you love'],
+    [2, 'loved', 'Another film you love'],
+    [3, 'hated', 'A film you can’t stand'],
+    [4, 'hated', 'Another film you can’t stand']
+  ])
+  assert.equal(nextQuestion(picks), null)
+  picks = undoLast(picks)
+  assert.deepEqual(JSON.parse(JSON.stringify(topFourBody(picks))), { loved: [1, 2], hated: [3] })
+  picks = undoLast(undoLast(undoLast(picks)))
+  assert.equal(nextQuestion(picks).step, 1)
+  assert.equal(undoLast(picks), picks)
 })
