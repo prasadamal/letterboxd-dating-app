@@ -1,12 +1,13 @@
 // The daily ten: the same ten films for everyone each day, each from a different corner of cinema.
 //
-// Every day has ten slots (crowd favourite, hidden gem, new, Indian, world, director's pick, dark,
+// Every day has ten slots (crowd favourite, hidden gem, new, cinema spotlight, world, director's pick, dark,
 // feel-good, blockbuster, art house). One day a week the director and blockbuster slots become a
 // face-off pair (Marvel vs DC, Nolan vs Villeneuve…). Slots are filled most-constrained first; each
 // candidate is scored on how well it fits the slot, how much its answers tell us about people (films
 // that split opinion), how likely a film fan is to have seen it, and how different it is from the
 // films already chosen. Hard rules: no two films by one director or from one franchise or studio, at
-// most five English films, only the hidden gem may be a film most people haven't seen, and a film
+// most five English films, at most three from any other region and two in any other language, only the hidden gem may be a film
+// most people haven't seen, and a film
 // rests for weeks before it comes back. The result depends only on the day, the catalog, the
 // community's answers and what was shown before, so every player gets the same ten.
 import { FACE_OFFS, SIGNATURE_DIRECTORS } from '../../data/filmFacts.js'
@@ -22,8 +23,29 @@ const FAMILIAR = 0.45 // most slots want films at least this likely to be seen (
 const GEM_MAX_SEEN = 0.38
 const FACE_OFF_WEEKDAY = 3 // day number modulo 7
 
-const INDIAN_ROTATION = ['Malayalam', 'Hindi', 'South Indian', 'Malayalam', 'Hindi', 'Other Indian', 'Malayalam']
-const WORLD_ROTATION = ['East Asia', 'Europe', 'East Asia', 'Latin', 'Europe', 'Middle East & beyond', 'East Asia']
+const MAX_PER_REGION = 3 // non-English films from one region (South Asia, East Asia, Europe…) per day
+
+// The spotlight goes round the world's cinemas, one a day, with no home market: every cinema gets its
+// turn, whatever share of the catalog it has. When a cinema has no film ready, the slot takes any
+// non-English film (labelled with its own language).
+export const SPOTLIGHT_ROTATION = [
+  { name: 'Korean', languages: ['Korean'] },
+  { name: 'Hindi', languages: ['Hindi'] },
+  { name: 'French', languages: ['French'] },
+  { name: 'Japanese', languages: ['Japanese'] },
+  { name: 'Spanish & Portuguese', languages: ['Spanish', 'Portuguese'] },
+  { name: 'Tamil', languages: ['Tamil'] },
+  { name: 'Chinese', languages: ['Mandarin', 'Cantonese'] },
+  { name: 'European', region: 'Europe', except: ['French'] },
+  { name: 'Malayalam', languages: ['Malayalam'] },
+  { name: 'Middle East & Africa', region: 'Middle East & Africa' },
+  { name: 'Telugu & Kannada', languages: ['Telugu', 'Kannada'] },
+  { name: 'Southeast Asian', region: 'Southeast Asia' },
+  { name: 'Bengali, Marathi & Punjabi', languages: ['Bengali', 'Marathi', 'Punjabi', 'Gujarati', 'Assamese'] }
+]
+const inSpotlight = (f, spot) =>
+  Boolean(spot) && (spot.languages ? spot.languages.includes(f.language) : f.group === spot.region && !(spot.except || []).includes(f.language))
+const WORLD_ROTATION = ['East Asia', 'Europe', 'South Asia', 'Latin America & Iberia', 'Middle East & Africa', 'East Asia', 'Europe', 'South Asia', 'Southeast Asia']
 
 // Deterministic pseudo-random numbers for one seed (mulberry32 over an FNV hash).
 export function seededRandom(seedText) {
@@ -45,7 +67,7 @@ const matchesSide = (film, side) =>
   (side.family && film.family === side.family) || (side.director && film.director === side.director)
 
 function slotDefinitions(ctx) {
-  const { latestYear, indianToday, worldToday, directorToday, faceOff } = ctx
+  const { latestYear, spotlightToday, worldToday, directorToday, faceOff } = ctx
   const isNew = (f) => f.year >= latestYear - 4
   const slots = {
     crowd: {
@@ -61,7 +83,7 @@ function slotDefinitions(ctx) {
       match: (f, o) =>
         o.pSeen <= GEM_MAX_SEEN &&
         f.popularity <= 52 &&
-        (f.arthouse || ['canon', 'world', 'underseen', 'indian', 'malayalam'].some((t) => f.tags.has(t))),
+        (f.arthouse || f.group !== 'English' || ['canon', 'world', 'underseen'].some((t) => f.tags.has(t))),
       fit: (f, o) => (1 - o.pSeen) * 0.6 + o.pLove * 0.8
     },
     fresh: {
@@ -70,19 +92,19 @@ function slotDefinitions(ctx) {
       match: (f) => isNew(f),
       fit: (f) => (f.year - (latestYear - 4)) / 4
     },
-    indian: {
-      label: 'Indian cinema',
-      labelFor: (f) => (f.indian && f.indian !== 'Other Indian' ? `${f.indian} cinema` : `${f.language} cinema`),
+    spotlight: {
+      label: 'Cinema spotlight',
+      labelFor: (f) => `Spotlight: ${f.language} cinema`,
       familiarity: 0.3,
-      match: (f) => f.indian === indianToday,
-      loose: (f) => Boolean(f.indian),
+      match: (f) => inSpotlight(f, spotlightToday),
+      loose: (f) => f.group !== 'English',
       fit: (f, o) => o.pSeen
     },
     world: {
       label: 'World cinema',
       labelFor: (f) => `World cinema: ${f.language}`,
-      match: (f) => f.group === worldToday,
-      loose: (f) => f.group !== 'English' && f.group !== 'Indian',
+      match: (f) => f.group === worldToday && !inSpotlight(f, spotlightToday),
+      loose: (f) => f.group !== 'English' && !inSpotlight(f, spotlightToday),
       fit: (f, o) => o.pSeen
     },
     auteur: {
@@ -133,15 +155,15 @@ function slotDefinitions(ctx) {
 
 function fillOrder(faceOff) {
   return faceOff
-    ? ['faceA', 'faceB', 'gem', 'indian', 'world', 'fresh', 'art', 'dark', 'light', 'crowd']
-    : ['auteur', 'gem', 'indian', 'world', 'fresh', 'big', 'art', 'dark', 'light', 'crowd']
+    ? ['faceA', 'faceB', 'gem', 'spotlight', 'world', 'fresh', 'art', 'dark', 'light', 'crowd']
+    : ['auteur', 'gem', 'spotlight', 'world', 'fresh', 'big', 'art', 'dark', 'light', 'crowd']
 }
 
 // The order players see: an easy start, light and dark alternating, the hidden gem last.
 function showOrder(faceOff) {
   return faceOff
-    ? ['crowd', 'fresh', 'dark', 'indian', 'faceA', 'faceB', 'world', 'light', 'art', 'gem']
-    : ['crowd', 'fresh', 'dark', 'indian', 'auteur', 'world', 'light', 'big', 'art', 'gem']
+    ? ['crowd', 'fresh', 'dark', 'spotlight', 'faceA', 'faceB', 'world', 'light', 'art', 'gem']
+    : ['crowd', 'fresh', 'dark', 'spotlight', 'auteur', 'world', 'light', 'big', 'art', 'gem']
 }
 
 /** Days since each film / director was last shown, from history = [{ dayNumber, ids }]. */
@@ -208,11 +230,15 @@ export function pickDailySet({ films, odds, dayNumber, history = [], count = DAI
   const faceOff = chooseFaceOff(pool, odds, dayNumber, filmAgo)
   const ctx = {
     latestYear,
-    indianToday: INDIAN_ROTATION[((dayNumber % 7) + 7) % 7],
-    worldToday: WORLD_ROTATION[((Math.floor(dayNumber / 7) + dayNumber) % 7 + 7) % 7],
+    spotlightToday: SPOTLIGHT_ROTATION[((dayNumber % SPOTLIGHT_ROTATION.length) + SPOTLIGHT_ROTATION.length) % SPOTLIGHT_ROTATION.length],
+    worldToday: null,
     directorToday: faceOff ? null : chooseDirector(pool, odds, dayNumber, directorAgo, filmAgo, rng),
     faceOff
   }
+  // The world slot visits a different region from the spotlight's.
+  const spotRegion = ctx.spotlightToday.region || pool.find((f) => inSpotlight(f, ctx.spotlightToday))?.group
+  const worldChoices = WORLD_ROTATION.filter((r) => r !== spotRegion)
+  ctx.worldToday = worldChoices[((Math.floor(dayNumber / 7) + dayNumber) % worldChoices.length + worldChoices.length) % worldChoices.length]
   const slots = slotDefinitions(ctx)
   const noise = new Map(pool.map((f) => [f.id, rng()]))
   const chosen = []
@@ -224,6 +250,8 @@ export function pickDailySet({ films, odds, dayNumber, history = [], count = DAI
     if (f.director && chosen.some((c) => c.film.director === f.director)) return false
     if (f.family && chosen.some((c) => c.film.family === f.family)) return false
     if (f.group === 'English' && chosen.filter((c) => c.film.group === 'English').length >= MAX_ENGLISH) return false
+    if (f.group !== 'English' && chosen.filter((c) => c.film.group === f.group).length >= MAX_PER_REGION) return false
+    if (f.group !== 'English' && chosen.filter((c) => c.film.language === f.language).length >= 2) return false
     if (slot.familiarity === false) return true
     return oddsOf(f).pSeen >= (slot.familiarity ?? FAMILIAR)
   }
@@ -234,6 +262,7 @@ export function pickDailySet({ films, odds, dayNumber, history = [], count = DAI
     let s = 1.0 * slot.fit(f, o) + 0.9 * info + (slot.familiarity === false ? 0 : 0.35 * o.pSeen) + 0.3 * noise.get(f.id)
     if (chosen.some((c) => c.film.primaryGenre === f.primaryGenre)) s -= 0.6
     if (f.group !== 'English' && chosen.some((c) => c.film.language === f.language)) s -= 0.35
+    if (f.group !== 'English') s -= 0.15 * chosen.filter((c) => c.film.group === f.group).length
     if (chosen.some((c) => c.film.decade === f.decade)) s -= 0.2
     const ago = filmAgo.get(f.id)
     if (ago != null && ago <= FILM_SOFT_REST_DAYS) s -= 0.5 * (1 - ago / FILM_SOFT_REST_DAYS)

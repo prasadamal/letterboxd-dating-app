@@ -9,10 +9,14 @@ vm.runInNewContext(ts.transpileModule(fs.readFileSync('lib/peopleArea.ts', 'utf8
 }).outputText, { exports: exports_ })
 const { inPeopleArea, PEOPLE_COUNTRIES } = exports_
 
-test('People starts in India, and the signup wording agrees with the server', () => {
-  assert.deepEqual([...PEOPLE_COUNTRIES], ['India'])
-  for (const c of ['India', ' india', 'Bharat', 'Republic of India']) assert.equal(inPeopleArea(c), true, c)
-  for (const c of ['Indonesia', 'United States', 'Germany']) assert.equal(inPeopleArea(c), false, c)
+test('People is for anywhere, like the server default', () => {
+  assert.equal(PEOPLE_COUNTRIES, null)
+  for (const c of ['India', 'Indonesia', 'United States', 'Germany', 'Brazil', 'Kenya']) assert.equal(inPeopleArea(c), true, c)
+})
+
+test('when the server names countries, other names for a country count as it', () => {
+  for (const c of ['India', ' india', 'Bharat', 'Republic of India']) assert.equal(inPeopleArea(c, ['India']), true, c)
+  for (const c of ['Indonesia', 'United States', 'Germany']) assert.equal(inPeopleArea(c, ['India']), false, c)
 })
 
 test('not typed yet, or no limit: nobody is told "not here" early', () => {

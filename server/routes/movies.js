@@ -4,7 +4,8 @@ import { authMiddleware } from '../middleware/auth.js'
 import { AppError, asyncHandler } from '../middleware/errors.js'
 import { getCollections, getTopFilmsPage, searchFilms } from '../services/filmService.js'
 import { importLetterboxd } from '../services/letterboxdImportService.js'
-import { COLLECTIONS } from '../data/curatedFilmsMeta.js'
+import { COLLECTIONS, LEGACY_COLLECTIONS } from '../data/curatedFilmsMeta.js'
+import { starterPicks } from '../lib/films/starterPicks.js'
 import { recordDailyActivity } from '../services/growthService.js'
 import { dailyNumber, getDailyMoviesWithCommunity, getDailyResults } from '../services/dailyService.js'
 import { addToWatchlist, listWatchlist, parseMovieId, removeFromWatchlist } from '../services/watchlistService.js'
@@ -32,6 +33,16 @@ router.get(
   })
 )
 
+// Films to pick a top four from at sign-up: a random global mix, a new one for each shuffle.
+router.get(
+  '/starter-picks',
+  authMiddleware,
+  asyncHandler(async (req, res) => {
+    const shuffle = Math.min(1000, Math.max(0, Math.floor(Number(req.query.shuffle)) || 0))
+    return res.json({ films: starterPicks(`${req.user.id}:${shuffle}`) })
+  })
+)
+
 router.get(
   '/search',
   authMiddleware,
@@ -41,12 +52,12 @@ router.get(
   })
 )
 
-// People's chart: films ranked by how many people liked them; optional ?collection=malayalam etc.
+// People's chart: films ranked by how many people liked them; optional ?collection=east_asian, canon etc.
 router.get(
   '/top',
   authMiddleware,
   asyncHandler(async (req, res) => {
-    const tag = typeof req.query.collection === 'string' && COLLECTIONS[req.query.collection] ? req.query.collection : undefined
+    const tag = typeof req.query.collection === 'string' && (COLLECTIONS[req.query.collection] || LEGACY_COLLECTIONS[req.query.collection]) ? req.query.collection : undefined
     const limit = Math.min(100, Math.max(1, Number(req.query.limit) || 50))
     const offset = Math.min(100_000, Math.max(0, Math.floor(Number(req.query.offset)) || 0))
     // ?fresh=1 leaves out films the member already answered or logged (Explore and the diary picker).

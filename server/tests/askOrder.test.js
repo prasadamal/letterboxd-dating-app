@@ -34,3 +34,24 @@ test('pages through the ask order skip answered films without repeats', () => {
   assert.equal(new Set(ids).size, 6)
   assert.ok(!ids.includes(ordered[0].id))
 })
+
+test('no cinema fills the screen: equal films are spread across regions', () => {
+  const films = [
+    ...Array.from({ length: 8 }, (_, i) => film(i + 1, { origin_language: 'Malayalam' })),
+    ...Array.from({ length: 3 }, (_, i) => film(20 + i, { origin_language: 'Korean' })),
+    ...Array.from({ length: 3 }, (_, i) => film(30 + i, { origin_language: 'English' }))
+  ]
+  const firstSix = askOrder(films).slice(0, 6).map((f) => f.origin_language)
+  assert.ok(firstSix.filter((l) => l === 'Malayalam').length <= 2, firstSix.join(', '))
+  assert.ok(firstSix.includes('Korean') && firstSix.includes('English'))
+})
+
+test('cinema collections treat every region the same way, by language', async () => {
+  const { inCollection } = await import('../services/filmService.js')
+  assert.equal(inCollection({ origin_language: 'Korean', tags: [] }, 'east_asian'), true)
+  assert.equal(inCollection({ origin_language: 'Tamil', tags: [] }, 'south_asian'), true)
+  assert.equal(inCollection({ origin_language: 'Spanish', tags: [] }, 'latin'), true)
+  assert.equal(inCollection({ origin_language: 'English', tags: [] }, 'english'), true)
+  assert.equal(inCollection({ origin_language: 'Tamil', tags: [] }, 'east_asian'), false)
+  assert.equal(inCollection({ origin_language: 'English', tags: ['canon'] }, 'canon'), true)
+})

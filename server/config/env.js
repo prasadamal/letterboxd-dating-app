@@ -27,7 +27,7 @@ const envSchema = z.object({
   FORCE_DATING_OPEN: optional(z.enum(['true', 'false'])).transform((value) => value === 'true'),
   // Countries where People (meeting new people, dates) can open, comma-separated; "*" for anywhere.
   // Everyone else keeps films and film friends and sees "coming soon".
-  DATING_COUNTRIES: optional(z.string().max(500)).default('India'),
+  DATING_COUNTRIES: optional(z.string().max(500)).default('*'),
   DAILY_MOVIE_COUNT: optional(z.coerce.number().int().min(5).max(20)).default(10),
   RATE_LIMIT_WINDOW_MS: optional(z.coerce.number().int().positive()).default(900000),
   RATE_LIMIT_MAX: optional(z.coerce.number().int().positive()).default(300),

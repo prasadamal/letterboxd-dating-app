@@ -74,7 +74,7 @@ const FAQ = [
   },
   {
     q: 'When can I meet new people?',
-    a: 'Film friends work everywhere today. Meeting new people (People) is coming soon, starting in India.'
+    a: 'Film friends work everywhere today. Meeting new people (People) is coming soon, for film fans anywhere.'
   }
 ]
 

@@ -79,7 +79,7 @@ function NotificationRouting() {
 // Signing in or out changes which screens exist. When a group closes, Expo Router removes its screens
 // from the history, so Android Back after signing in can't return to the welcome or log-in screen, and
 // Back after signing out can't return into the app.
-// Sign-up stays open either way: its last step (adding a photo) runs after the account is created.
+// Sign-up stays open either way: its last step (the top four) runs after the account is created.
 function AppStack() {
   const { user, ready } = useAuth()
   const signedIn = Boolean(user)
@@ -97,6 +97,7 @@ function AppStack() {
       </Stack.Protected>
       <Stack.Protected guard={signedIn}>
         <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="pick-four" />
         <Stack.Screen name="friends" options={{ ...pushedHeader, title: 'Film friends' }} />
         <Stack.Screen name="watchlist" options={{ ...pushedHeader, title: 'Watchlist' }} />
         <Stack.Screen name="diary" options={{ ...pushedHeader, title: 'Film diary' }} />

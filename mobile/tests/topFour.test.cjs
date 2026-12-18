@@ -1,0 +1,46 @@
+const test = require('node:test')
+const assert = require('node:assert/strict')
+const ts = require('typescript')
+const fs = require('node:fs')
+const vm = require('node:vm')
+const exports_ = {}
+vm.runInNewContext(ts.transpileModule(fs.readFileSync('lib/topFour.ts', 'utf8'), {
+  compilerOptions: { module: ts.ModuleKind.CommonJS }
+}).outputText, { exports: exports_ })
+const { togglePick, removePick, nextKind, topFourComplete, pickedAs, topFourBody, needsTopFour, EMPTY_TOP_FOUR } = exports_
+
+const film = (id) => ({ id, title: `Film ${id}` })
+
+test('two loved, then two can’t-stand, then complete', () => {
+  let picks = EMPTY_TOP_FOUR
+  assert.equal(nextKind(picks), 'loved')
+  picks = togglePick(picks, 'loved', film(1)).picks
+  picks = togglePick(picks, 'loved', film(2)).picks
+  assert.equal(nextKind(picks), 'hated')
+  assert.equal(togglePick(picks, 'loved', film(3)).result, 'full')
+  picks = togglePick(picks, 'hated', film(4)).picks
+  assert.equal(topFourComplete(picks), false)
+  picks = togglePick(picks, 'hated', film(5)).picks
+  assert.equal(topFourComplete(picks), true)
+  assert.deepEqual(JSON.parse(JSON.stringify(topFourBody(picks))), { loved: [1, 2], hated: [4, 5] })
+})
+
+test('tapping a chosen film takes it out; a film moves between lists, never in both', () => {
+  let picks = togglePick(EMPTY_TOP_FOUR, 'loved', film(1)).picks
+  const again = togglePick(picks, 'loved', film(1))
+  assert.equal(again.result, 'removed')
+  assert.equal(again.picks.loved.length, 0)
+  const moved = togglePick(picks, 'hated', film(1))
+  assert.equal(moved.result, 'moved')
+  assert.equal(pickedAs(moved.picks, 1), 'hated')
+  assert.equal(moved.picks.loved.length, 0)
+  picks = removePick(moved.picks, 'hated', 0)
+  assert.equal(pickedAs(picks, 1), null)
+})
+
+test('the top-four step shows for an account with no picks at all', () => {
+  assert.equal(needsTopFour({ topFilms: [], hatedFilms: [] }), true)
+  assert.equal(needsTopFour({}), true)
+  assert.equal(needsTopFour({ topFilms: [film(1)], hatedFilms: [] }), false)
+  assert.equal(needsTopFour(null), false)
+})

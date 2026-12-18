@@ -60,7 +60,7 @@ function EditProfileForm() {
     try {
       await apiFetch('/users/profile', {
         method: 'PUT',
-        body: JSON.stringify({ name: name.trim(), country: country.trim(), bio: bio.trim(), prompts: prompts.filter((p) => p.answer.trim()) })
+        body: JSON.stringify({ name: name.trim(), ...(country.trim() ? { country: country.trim() } : {}), bio: bio.trim(), prompts: prompts.filter((p) => p.answer.trim()) })
       })
       await refreshUser()
       haptic.success()
@@ -87,7 +87,7 @@ function EditProfileForm() {
 
         <SectionTitle title="About you" />
         <TextInput style={styles.input} value={name} onChangeText={setName} placeholder="Name" placeholderTextColor={colors.faint} maxLength={80} />
-        <TextInput style={styles.input} value={country} onChangeText={setCountry} placeholder="Country" placeholderTextColor={colors.faint} maxLength={80} />
+        <TextInput style={styles.input} value={country} onChangeText={setCountry} placeholder="Country (optional)" placeholderTextColor={colors.faint} maxLength={80} />
         <TextInput style={[styles.input, styles.multiline]} value={bio} onChangeText={setBio} placeholder="One line about you and films" placeholderTextColor={colors.faint} multiline maxLength={280} />
 
         <SectionTitle title="Your picks" subtitle="Two films you love most, two you can’t stand" />

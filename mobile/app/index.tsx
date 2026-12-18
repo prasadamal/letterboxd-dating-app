@@ -1,13 +1,31 @@
 import { Redirect } from 'expo-router'
+import { useEffect, useState } from 'react'
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native'
 import { Button } from '../components/ui'
 import { useAuth } from '../lib/auth'
+import { needsTopFour } from '../lib/topFour'
+import { topFourPendingFor } from '../lib/topFourPending'
 import { colors, type } from '../lib/theme'
 
 export default function Index() {
   const { user, ready, offline, retryRestore } = useAuth()
+  // A sign-up that closed before its top four were saved comes back to them (only that account, only
+  // while it still has no picks; older accounts are never sent there).
+  const [checked, setChecked] = useState<{ userId: string; pending: boolean } | null>(null)
+  const userId = user?.id
+  useEffect(() => {
+    if (!userId) return
+    let live = true
+    topFourPendingFor(userId)
+      .then((pending) => live && setChecked({ userId, pending }))
+      .catch(() => live && setChecked({ userId, pending: false }))
+    return () => {
+      live = false
+    }
+  }, [userId])
+  const pending = !user ? false : checked?.userId === user.id ? checked.pending : null
 
-  if (!ready) {
+  if (!ready || (user && pending === null)) {
     return (
       <View style={styles.center}>
         <ActivityIndicator color={colors.lime} size="large" />
@@ -27,6 +45,7 @@ export default function Index() {
   }
 
   if (!user) return <Redirect href="/welcome" />
+  if (pending && needsTopFour(user)) return <Redirect href="/pick-four" />
   return <Redirect href="/(tabs)/home" />
 }
 

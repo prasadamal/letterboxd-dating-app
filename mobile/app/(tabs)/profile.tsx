@@ -3,7 +3,7 @@ import { useFocusEffect, useRouter } from 'expo-router'
 import { useCallback, useRef, useState } from 'react'
 import { Alert, Pressable, RefreshControl, ScrollView, Share, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { TasteStatsCard } from '../../components/TasteStatsCard'
+import { TasteDnaCard, TasteStatsCard } from '../../components/TasteStatsCard'
 import { HotTakesCard } from '../../components/HotTakesCard'
 import { currentPicks } from '../../components/FilmPicksPicker'
 import { FilmPicksRow, HATED_PICKS, LOVED_PICKS } from '../../components/FilmPicksRow'
@@ -204,6 +204,7 @@ export default function YouScreen() {
       <HotTakesCard hotTakes={stats?.hotTakes} />
 
       <SectionTitle title="Your taste in numbers" />
+      <TasteDnaCard dna={stats?.dna} />
       <TasteStatsCard stats={stats} />
 
       <Card onPress={() => router.push('/diary')} style={styles.row}>

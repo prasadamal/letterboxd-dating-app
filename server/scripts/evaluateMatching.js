@@ -63,7 +63,7 @@ function affinity(person, filmTokenList) {
 }
 
 function langAffinity(person, film) {
-  const t = `l:${film.group === 'Indian' ? film.indian : film.group}`
+  const t = `l:${film.language}`
   return person.taste.get(t) || 0
 }
 

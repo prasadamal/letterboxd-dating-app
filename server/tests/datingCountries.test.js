@@ -13,12 +13,16 @@ const india = parseCountryList('India')
 const closed = { datingLaunched: false }
 const launched = { datingLaunched: true }
 
-test('People is India-only by default', () => {
-  assert.equal(env.DATING_COUNTRIES, 'India')
+test('People is for anywhere by default; a country list is an option, not the default', () => {
+  assert.equal(env.DATING_COUNTRIES, '*')
+  assert.equal(parseCountryList(env.DATING_COUNTRIES), null)
+  const anywhere = datingAccess(launched, { country: 'Brazil' }, false, null)
+  assert.deepEqual(anywhere, { datingLaunched: true, regionOnly: false, datingCountries: null, inDatingCountry: true })
+  assert.equal(datingAccess(launched, { country: '' }, false, null).datingLaunched, true, 'no country needed')
   assert.deepEqual(india.names, ['India'])
 })
 
-test('other names for India count as India; nothing else does', () => {
+test('with a list (here India): other names for a country count as it; nothing else does', () => {
   for (const name of ['India', ' india ', 'INDIA', 'Bharat', 'Republic of India', 'IN']) assert.equal(countryAllowed(name, india), true, name)
   for (const name of ['Indonesia', 'United Kingdom', '', null, undefined]) assert.equal(countryAllowed(name, india), false, String(name))
   assert.equal(canonicalCountry('Bharat'), 'india')

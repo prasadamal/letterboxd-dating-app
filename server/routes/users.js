@@ -83,9 +83,11 @@ router.put(
     }
     if (prompts) updates.prompts = normalizePrompts(prompts)
     if (datingEnabled !== undefined) updates.dating_enabled = datingEnabled
-    if (datingEnabled === true && !gender) {
+    if (datingEnabled === true && (!gender || age === undefined)) {
       const current = await findUserById(req.user.id)
-      if (!current?.gender) throw new AppError('Choose how you identify before turning on dating.', 400, 'GENDER_REQUIRED')
+      if (!gender && !current?.gender) throw new AppError('Choose how you identify before turning on dating.', 400, 'GENDER_REQUIRED')
+      // Sign-up no longer asks for age (name, Google and four films). Meeting people needs it: 18+.
+      if (age === undefined && !Number.isInteger(current?.age)) throw new AppError('Add your age before turning on dates. TwoTickets is 18+.', 400, 'AGE_REQUIRED')
     }
     updates.last_active_at = new Date().toISOString()
 

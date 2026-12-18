@@ -15,7 +15,7 @@ async function getPeople(userIds) {
   const rows = await selectAllIn(userIds, (ids) =>
     supabase
       .from('user_ratings')
-      .select('user_id, movie_id, rating, movies(genres, origin_language, year, popularity, tags)')
+      .select('user_id, movie_id, rating, movies(title, genres, origin_language, year, popularity, tags)')
       .in('user_id', ids)
       .in('rating', ['love', 'hate'])
       .order('user_id')

@@ -23,9 +23,12 @@
 //    have, is a small sign of shared taste; one having seen it and the other not is a small sign against.
 //    "Seen it, so-so" ('meh') counts as seen but never as liked or not; when both logged stars for it,
 //    close stars count a little.
-// 5. Taste profile. Each person's likes, dislikes and picks become a profile over genre, language,
-//    decade, director, franchise and style. Two people with few films in common still match through it
-//    (Ghibli fan ↔ Shinkai fan). It matters less as real shared films pile up.
+// 5. Taste profile. Each person's likes, dislikes and picks become a profile over genre, language and
+//    region, decade, director, franchise, lead stars, style and how mainstream it is. What someone
+//    hasn't seen counts a little too: a Marvel-only fan who skips every subtitled film and a Nolan fan
+//    who does the same share that habit. Two people with few films in common still match through it
+//    (Ghibli fan ↔ Shinkai fan, two Vijay fans, two Marvel fans). It matters less as real shared films
+//    pile up. No cinema is favoured: Tamil, Korean and English-language films are each one language.
 //
 // Channels 2–4 give a Beta posterior that starts at 50% ("strangers"), blended with the profile by how
 // much direct evidence there is; the picks then lift (or lower) that. Result: score (the percentage
@@ -43,6 +46,10 @@ const EXPOSURE = 0.15 // the "haven't seen" channel is weak
 const PROFILE_HALF = 6 // direct evidence at which the profile channel has half its say
 const MIN_PROFILE_FILMS = 3
 const PICK_WEIGHT = 1.5 // a picked film counts this much in the taste profile (a like counts ~1)
+// "Haven't seen" says where someone doesn't go (a cinema, a franchise, a star). It counts a little, more
+// for a famous film, and only on these kinds of features, never on genre or decade.
+const UNSEEN_WEIGHT = 0.3
+const UNSEEN_KINDS = ['l:', 'r:', 'fam:', 'dir:', 'star:', 'style:']
 // Picks lead on day one and hand over to the daily answers as they pile up: their pull is
 // PICK_HALF / (PICK_HALF + evidence), never below PICK_MIN, so they always stay the biggest single sign.
 // Chosen by simulation (scripts/evaluateMatching.js): about the same early on, better after a month.
@@ -123,6 +130,7 @@ const profileCache = new WeakMap()
 function profileOf(person, oddsOf) {
   if (profileCache.has(person)) return profileCache.get(person)
   const vector = new Map()
+  const unseen = new Map()
   let films = 0
   const add = (info, weight) => {
     for (const token of featureTokens(info.primaryGenre ? info : enrichFilm(info))) {
@@ -147,8 +155,19 @@ function profileOf(person, oddsOf) {
       if (info?.title) add(info, sign * PICK_WEIGHT)
     }
   }
-  const norm = Math.sqrt([...vector.values()].reduce((s, v) => s + v * v, 0))
-  const profile = { vector, norm, films }
+  for (const id of person.skip || []) {
+    const info = person.films?.get(id)
+    if (!info?.title) continue
+    const weight = UNSEEN_WEIGHT * oddsOf(info).pSeen
+    for (const token of featureTokens(info.primaryGenre ? info : enrichFilm(info))) {
+      if (UNSEEN_KINDS.some((kind) => token.startsWith(kind))) unseen.set(token, (unseen.get(token) || 0) - weight)
+    }
+  }
+  // The combined profile: opinions plus a light "doesn't watch" shade.
+  const combined = new Map(vector)
+  for (const [token, value] of unseen) combined.set(token, (combined.get(token) || 0) + value)
+  const norm = Math.sqrt([...combined.values()].reduce((s, v) => s + v * v, 0))
+  const profile = { vector, combined, norm, films }
   profileCache.set(person, profile)
   return profile
 }
@@ -157,28 +176,38 @@ const TOKEN_WORDS = (token) => {
   const [kind, value] = [token.slice(0, token.indexOf(':')), token.slice(token.indexOf(':') + 1)]
   if (kind === 'g') return `${value.toLowerCase()} films`
   if (kind === 'l') return value === 'English' ? 'English-language films' : `${value} cinema`
+  if (kind === 'r') return `films from ${value}`
   if (kind === 'd') return `films from the ${value}s`
   if (kind === 'dir') return `${value}'s films`
+  if (kind === 'star') return `${value} films`
   if (kind === 'fam') return value
   if (token === 'style:arthouse') return 'art-house films'
   if (token === 'style:blockbuster') return 'blockbusters'
+  if (token === 'pop:mainstream') return 'big crowd-pleasers'
+  if (token === 'pop:niche') return 'films few people have seen'
   return null
 }
 
 function profileSimilarity(pa, pb) {
   if (pa.films < MIN_PROFILE_FILMS || pb.films < MIN_PROFILE_FILMS || !pa.norm || !pb.norm) return null
   let dot = 0
+  for (const [token, va] of pa.combined) {
+    const vb = pb.combined.get(token)
+    if (vb != null) dot += va * vb
+  }
+  // Reasons come from opinions only ("haven't seen" is never put as "neither of you likes").
   const shared = []
   for (const [token, va] of pa.vector) {
     const vb = pb.vector.get(token)
     if (vb == null) continue
-    dot += va * vb
-    if (va > 0 && vb > 0) shared.push({ token, w: va * vb, kind: 'love' })
-    if (va < 0 && vb < 0) shared.push({ token, w: va * vb, kind: 'hate' })
+    // Specific bonds (a director, a star, a franchise, a cinema) read better than broad ones.
+    const specific = /^(dir|star|fam|l|r):/.test(token) && token !== 'l:English' ? 1.5 : token.startsWith('pop:') ? 0.5 : 1
+    if (va > 0 && vb > 0) shared.push({ token, w: va * vb * specific, kind: 'love' })
+    if (va < 0 && vb < 0) shared.push({ token, w: va * vb * specific, kind: 'hate' })
   }
   const cos = dot / (pa.norm * pb.norm)
   const reasons = shared
-    .filter((s) => !s.token.startsWith('d:') && !s.token.startsWith('pop:') && !s.token.startsWith('g2:'))
+    .filter((s) => !s.token.startsWith('d:') && !s.token.startsWith('g2:'))
     .sort((x, y) => y.w - x.w)
     .slice(0, 3)
     .map((s) => {

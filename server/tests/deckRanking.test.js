@@ -64,3 +64,20 @@ test('people who share your favourite films come first unless the rest is far ap
   const far = rankDeck([card('great', { score: 95, alpha: 190, beta: 10 }), card('poor', { score: 30, alpha: 30, beta: 70, sharedTop: 1 })], 'me:x')
   assert.equal(far[0].id, 'great')
 })
+
+test('wildcards: every fifth card is someone random from further down, the same all day', async () => {
+  const { withWildcards, WILDCARD_EVERY } = await import('../lib/deckRanking.js')
+  const cards = Array.from({ length: 23 }, (_, i) => ({ id: `p${i}`, score: 90 - i }))
+  const a = withWildcards(cards, 'viewer:2026-12-18')
+  const b = withWildcards(cards, 'viewer:2026-12-18')
+  assert.deepEqual(a.map((c) => c.id), b.map((c) => c.id))
+  assert.equal(a.length, cards.length)
+  assert.equal(new Set(a.map((c) => c.id)).size, cards.length)
+  for (let i = 0; i < a.length; i += 1) {
+    const isSlot = (i + 1) % WILDCARD_EVERY === 0 && i < a.length - 1
+    assert.equal(Boolean(a[i].wildcard), isSlot, `card ${i}`)
+  }
+  // The first four are still the best matches, in order.
+  assert.deepEqual(a.slice(0, 4).map((c) => c.id), ['p0', 'p1', 'p2', 'p3'])
+  assert.deepEqual(withWildcards(cards.slice(0, 4), 'x').map((c) => c.id), ['p0', 'p1', 'p2', 'p3'])
+})

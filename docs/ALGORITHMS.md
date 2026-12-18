@@ -21,7 +21,7 @@ From these, every film gets a primary genre, language group, decade, and blockbu
 - **Seen:** how likely a film fan is to have seen it.
 - **Liked:** how likely they liked it, if they saw it.
 
-The estimates start from the catalog. Seen starts from popularity, with a boost for Indian-language films because the launch audience is in India. Liked starts from the tags: canon films higher, divisive ones lower. Each real "liked", "didn't like" and "haven't seen" answer then moves them. So a film that turns out to be well known locally gets treated as well known.
+The estimates start from the catalog. Seen starts from popularity, the same way for every language: no cinema is the home one. Liked starts from the tags: canon films higher, divisive ones lower. Each real "liked", "didn't like" and "haven't seen" answer then moves them, from players wherever they are. So a film that turns out to be well known among players gets treated as well known.
 
 The same odds measure how much an answer tells you about a person. A film everyone loves tells you little; a film that splits people tells you a lot.
 
@@ -34,9 +34,9 @@ Everyone gets the same ten films each day, one from each "corner" of cinema:
 | Crowd favourite | One almost every fan has seen and liked |
 | New-ish | From the last few years |
 | Dark side | Horror, thriller or crime |
-| Indian cinema | Rotates: Malayalam, Hindi, South Indian, Marathi/Bengali |
+| Cinema spotlight | Goes round the world's cinemas, one a day: Korean, Hindi, French, Japanese, Spanish & Portuguese, Tamil, Chinese, other European, Malayalam, Middle East & Africa, Telugu & Kannada, Southeast Asian, Bengali/Marathi/Punjabi |
 | Director's pick | A film by a signature director, rotating: Nolan, Tarantino, Scorsese, Kubrick, Miyazaki, Bong, Lijo… |
-| World cinema | Rotates: East Asia, Europe, Latin America, Middle East and beyond |
+| World cinema | A different region from the spotlight's, rotating: East Asia, Europe, South Asia, Latin America & Iberia, Middle East & Africa, Southeast Asia |
 | Feel-good | Comedy, romance, musical or animation |
 | Blockbuster | Franchises and big spectacle |
 | Art house | Slow, bold, festival films (or "Divisive" when the day has none) |
@@ -46,7 +46,7 @@ One day a week is a **face-off day**: the director and blockbuster slots become 
 
 **Rules every day:**
 - no director or franchise twice
-- at most five English films
+- at most five English films, at most three from any other region and two in any other language
 - genres, languages and decades spread out
 - only the hidden gem may be a film most people haven't seen
 - a film rests 40 days before it comes back, and a director 14 days
@@ -79,7 +79,7 @@ Code: `server/lib/films/dailyPicker.js` and `server/services/dailySetService.js`
    - Disagreeing on a film everyone loves counts more than disagreeing on a divisive one.
 3. **Stars.** If both logged the film in their diary, the gap between their stars shades the agreement: 8 and 9 are close, 8 and 3 are not.
 4. **Seen or not.** Both having seen a rare film, or both not having seen a famous one, is a small sign of shared taste.
-5. **Taste profile.** Each person's likes, dislikes and picks become a profile over genre, language, decade, director, franchise and style. This lets two people match before they've rated the same films, for example a Ghibli fan and a Shinkai fan. It also gives the "why you match" reasons, like "You both like Malayalam cinema". The profile matters less as real shared films pile up.
+5. **Taste profile.** Each person's likes, dislikes and picks become a profile over genre, language and region, decade, director, franchise (from the hand-written facts, or recognised from the title for films added on demand: Marvel, DC, Bond, KGF, Fast & Furious…), the two lead stars, style (blockbuster, art house) and how mainstream it is. "Haven't seen" counts a little too, on cinema, franchise, director, star and style only: a Marvel-only fan who skips every subtitled film and a Nolan-only fan who does the same share that habit. Every cinema is treated the same way. This lets two people match before they've rated the same films, for example a Ghibli fan and a Shinkai fan, two Vijay fans, or two Marvel fans. It also gives the "why you match" reasons, like "You both like Rajinikanth films" or "You both like Korean cinema". The profile matters less as real shared films pile up. `server/tests/tastePersonas.test.js` checks it on five kinds of fan (Marvel-only, Nolan-only, Rajinikanth, world cinema, Korean cinema): each matches best with their own kind, and nobody is shut out.
 
 Without picks the result starts at 50% ("strangers") and moves with the evidence. Along with the percentage it carries a cautious estimate and a confidence level (low, medium or high). The score is the same both ways.
 
@@ -107,7 +107,17 @@ Dating is two-sided, so a good card is someone you'd like **and** who would like
 - **Not flooded:** people already buried in unanswered likes are shown a bit less, which spreads attention across more profiles.
 - **New this week:** a small lift, so newcomers get a first match early.
 
+**Wildcards.** Every fifth card is someone picked at random from further down the deck, whatever their taste, cinema or country, and the card says so ("Wildcard: a different taste"). Taste leads, but anyone can meet anyone. With People open to anywhere by default (`DATING_COUNTRIES=*`), decks aren't limited to one country.
+
 Code: `server/lib/deckRanking.js`.
+
+## Sign-up and the top four
+
+Sign-up is three screens: your name, Continue with Google (with the Terms and 18+ box), then your top four: two films you love and two you can't stand. Age and country aren't asked; age is asked when someone turns on dates. The top four are picked from a random mix of well-known films from every region (`server/lib/films/starterPicks.js`: 30 films, English-language 11, South Asia 8, East Asia 5, Europe 3, one each from Latin America, the Middle East & Africa and Southeast Asia; no director, franchise or lead star twice; a new mix on Shuffle) or from search. If the app closes before the four are saved, it comes back to them.
+
+## Taste profile in words
+
+The Profile tab shows what matching sees (`server/lib/tasteDna.js`): what your taste keeps coming back to (franchise, director, lead star, cinema), your range (Focused, Mixed, Explorer, and how many cinemas), your style (big-screen entertainers or art house, by genre and blockbuster flag, never by worldwide fame, so a Tamil star's hit and a Marvel film are both entertainers), your eras, what you can't stand and which cinemas you rarely watch.
 
 ## Challenge links
 

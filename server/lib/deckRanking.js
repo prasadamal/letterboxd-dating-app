@@ -18,11 +18,16 @@
 //   newcomer  a small lift in someone's first week, so they get a first match before they leave.
 // Combined as a weighted geometric mean, so a weak factor pulls the value down but cannot zero it;
 // favourites and newcomer multiply on top.
+//
+// Wildcards: every WILDCARD_EVERY-th card is someone picked at random from the rest of the deck,
+// whatever their taste, cinema or country, marked `wildcard`. Taste leads, but anyone can meet anyone:
+// a Marvel fan still meets the occasional world-cinema fan, and nobody stays stuck at the bottom.
 import { seededRandom } from './films/dailyPicker.js'
 
 const W = { taste: 0.6, reply: 0.25, fresh: 0.1, fairness: 0.05 }
 const PER_SHARED_FAVOURITE = 0.15
 const PER_TOP_LINK = 0.04
+export const WILDCARD_EVERY = 5
 
 /**
  * How much shared picks lift a card: { sharedTop: picks you share (films you both love most or both
@@ -81,5 +86,19 @@ export function rankDeck(cards, seed) {
       Math.pow(taste, W.taste) * Math.pow(reply, W.reply) * Math.pow(fresh, W.fresh) * Math.pow(fairness, W.fairness) * newcomer * favouritesBoost(card)
     return { ...card, rankValue: value }
   })
-  return ranked.sort((a, b) => b.rankValue - a.rankValue || (b.sharedTop || 0) - (a.sharedTop || 0) || b.score - a.score)
+  ranked.sort((a, b) => b.rankValue - a.rankValue || (b.sharedTop || 0) - (a.sharedTop || 0) || b.score - a.score)
+  return withWildcards(ranked, seed)
+}
+
+/** Puts a random card from further down at every WILDCARD_EVERY-th place (seeded: same deck all day). */
+export function withWildcards(ranked, seed, every = WILDCARD_EVERY) {
+  if (ranked.length <= every) return ranked
+  const rng = seededRandom(`${seed}:wildcards`)
+  const out = ranked.slice()
+  for (let at = every - 1; at < out.length - 1; at += every) {
+    const pick = at + 1 + Math.floor(rng() * (out.length - at - 1))
+    const [card] = out.splice(pick, 1)
+    out.splice(at, 0, { ...card, wildcard: true })
+  }
+  return out
 }

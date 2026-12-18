@@ -1,10 +1,12 @@
 import { supabase } from '../supabaseClient.js'
 import { selectAll, selectAllIn } from '../lib/paging.js'
-import { COLLECTIONS } from '../data/curatedFilmsMeta.js'
+import { CINEMA_COLLECTIONS, COLLECTIONS } from '../data/curatedFilmsMeta.js'
 import fs from 'node:fs'
 import { canonicalGenres, GENRE_ALIASES } from '../lib/genres.js'
 import { filmPersonality } from '../lib/filmPersonality.js'
-import { posterUrl } from '../lib/films/filmFeatures.js'
+import { tasteDna } from '../lib/tasteDna.js'
+import { getFilmPicksForUsers } from './topFilmsService.js'
+import { languageGroup, posterUrl } from '../lib/films/filmFeatures.js'
 import { filmOdds, informativeness } from '../lib/films/filmStats.js'
 import { hotTakes } from '../lib/hotTakes.js'
 import { buildPeopleIndex, matchGenre, matchLanguage, matchPeople, mergeResults, peopleFilms } from '../lib/filmSearch.js'
@@ -248,24 +250,55 @@ export function chartPage(ranked, { offset = 0, limit = 50, skip = null } = {}) 
 // The order Explore and the diary picker ask in: films a fan has probably seen and that split the people
 // who have, so each answer says the most about someone's taste (and so about who they match). A film
 // everyone loves tells little; one half love and half can't stand tells a lot. Before anyone has voted,
-// the catalogue's priors (popularity, Indian-language boost, canon / divisive tags) decide.
+// the catalogue's priors (popularity, canon / divisive tags) decide. No cinema goes first: the list is
+// spread across regions, so a run of films from the catalogue's biggest cinema never fills the screen
+// (each film's value drops a little for every film from its region among the last REGION_WINDOW asked).
+const REGION_WINDOW = 10
+const REGION_DAMPING = 0.88
 export function askOrder(films) {
   const value = (f) => {
     const odds = filmOdds({ popularity: f.popularity, language: f.origin_language, tags: f.tags }, { likes: f.likes, dislikes: f.dislikes, notSeen: f.notSeen, soSo: f.soSo })
     return informativeness(odds).opinion
   }
-  return films
-    .map((f) => ({ f, v: value(f) }))
+  const sorted = films
+    .map((f) => ({ f, v: value(f), region: languageGroup(f.origin_language) }))
     .sort((a, b) => b.v - a.v || (b.f.popularity || 0) - (a.f.popularity || 0) || a.f.id - b.f.id)
-    .map(({ f }) => ({ ...f, rank: null }))
+  // Greedy spread: from the best few left, take the one with the highest value after damping. Looking
+  // only a few ahead keeps the order close to value order (and fast on the whole catalogue).
+  const out = []
+  const recent = []
+  const left = sorted.slice()
+  while (left.length) {
+    let best = 0
+    let bestValue = -Infinity
+    for (let i = 0; i < Math.min(left.length, 12); i += 1) {
+      const seenHere = recent.filter((r) => r === left[i].region).length
+      const v = left[i].v * REGION_DAMPING ** seenHere
+      if (v > bestValue + 1e-12) {
+        best = i
+        bestValue = v
+      }
+    }
+    const [next] = left.splice(best, 1)
+    out.push(next.f)
+    recent.push(next.region)
+    if (recent.length > REGION_WINDOW) recent.shift()
+  }
+  return out.map((f) => ({ ...f, rank: null }))
 }
 
 // Ranked lists, kept with the chart cache so a member's pages keep their order while they scroll.
+/** A collection is a curated tag, or a cinema (a region, by the film's language). */
+export function inCollection(film, key) {
+  const cinema = CINEMA_COLLECTIONS[key]
+  return cinema ? languageGroup(film.origin_language) === cinema.region : (film.tags || []).includes(key)
+}
+
 function ordered(all, tag, fresh) {
   const key = `${fresh ? 'ask' : 'chart'}|${tag || ''}`
   const cache = (orderCache.source === all ? orderCache : (orderCache = { source: all, lists: new Map() })).lists
   if (!cache.has(key)) {
-    const pool = tag ? all.filter((f) => f.tags.includes(tag)) : all
+    const pool = tag ? all.filter((f) => inCollection(f, tag)) : all
     cache.set(key, fresh ? askOrder(pool) : rankChart(pool))
   }
   return cache.get(key)
@@ -286,7 +319,9 @@ export async function getTopFilmsPage(userId, { tag, limit = 50, offset = 0, fre
 
 export async function getCollections() {
   const all = await loadChart()
-  return Object.entries(COLLECTIONS).map(([key, name]) => ({ key, name, count: all.filter((f) => f.tags.includes(key)).length }))
+  return Object.entries(COLLECTIONS)
+    .map(([key, name]) => ({ key, name, count: all.filter((f) => inCollection(f, key)).length }))
+    .filter((c) => c.count > 0)
 }
 
 function topCounts(values, n = 5) {
@@ -311,7 +346,7 @@ export async function getTasteStats(userId) {
   const rows = await selectAll(() =>
     supabase
       .from('user_ratings')
-      .select('movie_id, rating, movies(genres, origin_language, year, popularity, tags)')
+      .select('movie_id, rating, movies(title, genres, origin_language, year, popularity, tags)')
       .eq('user_id', userId)
       .order('movie_id')
   )
@@ -329,6 +364,10 @@ export async function getTasteStats(userId) {
     topDecades: topCounts(liked.map((r) => decade(r.movies?.year)), 4),
     leastLikedGenres: topCounts(disliked.flatMap((r) => canonicalGenres(r.movies?.genres)), 3),
     personality: filmPersonality(rows.filter((r) => r.movies).map((r) => ({ rating: r.rating, ...r.movies }))),
-    hotTakes: hotTakes(rows.map((r) => ({ movieId: r.movie_id, rating: r.rating })), await filmsById)
+    hotTakes: hotTakes(rows.map((r) => ({ movieId: r.movie_id, rating: r.rating })), await filmsById),
+    dna: tasteDna(
+      rows.filter((r) => r.movies).map((r) => ({ rating: r.rating, ...r.movies })),
+      (await getFilmPicksForUsers([userId]).catch(() => new Map())).get(userId) || {}
+    )
   }
 }

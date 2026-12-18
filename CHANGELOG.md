@@ -1,5 +1,35 @@
 # Changelog
 
+## Unreleased — For film fans anywhere: global taste profile and a three-step sign-up (18 Dec 2026)
+
+- **No home cinema.** Removed everything that put Indian films first: the daily ten's fixed "Indian cinema" slot is
+  now a **cinema spotlight** that goes round the world (Korean, Hindi, French, Japanese, Spanish & Portuguese, Tamil,
+  Chinese, European, Malayalam, Middle East & Africa, Telugu & Kannada, Southeast Asian, Bengali/Marathi/Punjabi), with
+  at most three films from one non-English region and two in one language a day (over a simulated year South Asian
+  films go from 32% of the daily ten to 22%, other non-English cinema from 22% to 29%). The "home market" boost that
+  assumed Indian films were better known is gone. Explore's ask order is spread across regions. The "Desi Cinephile"
+  personality is replaced by **Cinema Loyalist** for any one cinema ("Korean Cinema Loyalist", "Malayalam Cinema
+  Loyalist"). Chart collections are now each region's cinema, by language (old "indian"/"malayalam" keys still work).
+  Wikidata film search stores names in 23 languages, not only English and Indian scripts.
+- **People is for anywhere** by default (`DATING_COUNTRIES` default `*`, was `India`); the app no longer says People
+  starts in India. Dates stay closed by the admin switch until they open.
+- **A taste profile for every kind of fan.** Matching's profile now has each film's own language and its region, the
+  two lead stars, franchises recognised from the title (Marvel, DC, Bond, KGF, Fast & Furious… for films added on
+  demand), and a light "doesn't watch" shade from *Haven't seen* answers (cinema, franchise, director, star, style).
+  A big action film led by a marquee star counts as a blockbuster in any language. New personalities: **Franchise
+  Faithful** ("Marvel Faithful"), **Auteur Devotee** ("Nolan Devotee"), **Star Follower** ("Rajinikanth Fan Club").
+  The Profile tab shows a **taste profile in words** (`/users/taste-stats` → `dna`): anchors, range, style, eras,
+  can't stand, rarely watch. New test `server/tests/tastePersonas.test.js`: Marvel-only, Nolan-only, Rajinikanth,
+  world-cinema and Korean-cinema fans each match best with their own kind. Matching simulation (top-5 who really
+  share taste): 76% on day one, 88% after a week, 96% after a month.
+- **Anyone can meet anyone:** every fifth deck card is a random **wildcard** from further down, labelled.
+- **Sign-up is three screens:** name, Continue with Google (Terms + 18+ box, optional friend's code), then the **top
+  four**: two films you love and two you can't stand, from a random global mix (`GET /movies/starter-picks`, new on
+  every Shuffle) or search. No age, country, dating or photo questions; age is asked when someone turns on dates
+  (`AGE_REQUIRED`). An app closed before the four are saved comes back to them (`/pick-four`). The server accepts a
+  Google sign-up without age or country; older apps that still send them keep working.
+- No database migration: `users.age` and `users.country` are already nullable.
+
 ## Unreleased — Google Play app ID and Google-only sign-in on the phone (16 Dec 2026)
 
 - **Android package is now `app.ariyoo.twotickets`** (was `com.twotickets.app`), set before the first Play upload,

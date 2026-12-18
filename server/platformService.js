@@ -135,7 +135,7 @@ async function hasAnyMatch(userId) {
 // Status as one member sees it: dating is open for them when it is open everywhere or in their country.
 // `regionOnly` means the deck is limited to people in the same country. `includeMatches` adds hasMatches,
 // which the app uses to keep Chats visible for people who paused dating.
-// With DATING_COUNTRIES set (India by default), dates open only for people in those countries, and decks
+// With DATING_COUNTRIES set to a list (default "*": anywhere), dates open only for people in those countries, and decks
 // stay within one country even after the global launch; everyone else sees "coming soon".
 export function datingAccess(status, user, regionOpen, list = parseCountryList(env.DATING_COUNTRIES)) {
   const inArea = countryAllowed(user?.country, list)
