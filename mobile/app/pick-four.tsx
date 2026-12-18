@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router'
 import { useState } from 'react'
-import { ScrollView, StyleSheet } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { TopFourPicker } from '../components/TopFourPicker'
 import { currentPicks } from '../components/FilmPicksPicker'
@@ -24,13 +24,14 @@ export default function PickFourScreen() {
   }
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={[styles.body, { paddingTop: insets.top + 24, paddingBottom: insets.bottom + 24 }]} keyboardShouldPersistTaps="handled">
+    // Fits the screen; only the picker's list of films scrolls.
+    <View style={[styles.screen, styles.body, { paddingTop: insets.top + 24, paddingBottom: insets.bottom + 16 }]}>
       <TopFourPicker picks={picks} onChange={setPicks} onSaved={done} />
-    </ScrollView>
+    </View>
   )
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
-  body: { paddingHorizontal: 24, gap: 16 }
+  body: { paddingHorizontal: 24 }
 })

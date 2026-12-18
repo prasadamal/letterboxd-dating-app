@@ -165,49 +165,50 @@ export default function SignupScreen() {
         </View>
       </View>
 
-      <ScrollView contentContainerStyle={[styles.body, step === 'picks' && { paddingBottom: insets.bottom + 24 }]} keyboardShouldPersistTaps="handled">
-        {step === 'name' && (
-          <>
-            <Text style={type.h1}>What should we call you?</Text>
-            <TextInput style={styles.bigInput} value={form.name} onChangeText={(name) => set({ name })} placeholder="Your first name" placeholderTextColor={colors.faint} autoFocus autoCapitalize="words" returnKeyType="next" onSubmitEditing={next} maxLength={80} />
-            <Text style={type.small}>This is how you&apos;ll appear on your taste profile.</Text>
-          </>
-        )}
+      {step === 'picks' ? (
+        // The top four fills the screen and never scrolls as a page; only its list of films scrolls.
+        <View style={[styles.picks, { paddingBottom: insets.bottom + 16 }]}>
+          <TopFourPicker picks={picks} onChange={setPicks} onSaved={finished} />
+        </View>
+      ) : (
+        <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled" bounces={false}>
+          {step === 'name' && (
+            <>
+              <Text style={type.h1}>What should we call you?</Text>
+              <TextInput style={styles.bigInput} value={form.name} onChangeText={(name) => set({ name })} placeholder="Your first name" placeholderTextColor={colors.faint} autoFocus autoCapitalize="words" returnKeyType="next" onSubmitEditing={next} maxLength={80} />
+              <Text style={type.small}>This is how you&apos;ll appear on your taste profile.</Text>
+            </>
+          )}
 
-        {step === 'account' && (
-          <>
-            <Text style={type.h1}>Hi {form.name.trim().split(' ')[0]}, save your taste</Text>
-            <Text style={type.body}>
-              {googleEnabled
-                ? 'Sign up with your Google account. No new password to remember.'
-                : 'Sign-up isn’t open in this test version yet. Already have an account? Log in instead.'}
-            </Text>
-            <Pressable style={styles.termsRow} onPress={() => set({ terms: !form.terms })} accessibilityRole="checkbox" accessibilityState={{ checked: form.terms }}>
-              <View style={[styles.checkbox, form.terms && styles.checkboxOn]}>{form.terms && <Ionicons name="checkmark" size={14} color={colors.onLime} />}</View>
-              <Text style={styles.termsText}>
-                I&apos;m 18+ and accept the{' '}
-                <Text style={styles.link} onPress={() => Linking.openURL(String(Constants.expoConfig?.extra?.termsUrl))}>Terms</Text> (zero tolerance for abuse) and the{' '}
-                <Text style={styles.link} onPress={() => Linking.openURL(String(Constants.expoConfig?.extra?.privacyPolicyUrl))}>Privacy Policy</Text>.
+          {step === 'account' && (
+            <>
+              <Text style={type.h1}>Hi {form.name.trim().split(' ')[0]}, save your taste</Text>
+              <Text style={type.body}>
+                {googleEnabled
+                  ? 'Sign up with your Google account. No new password to remember.'
+                  : 'Sign-up isn’t open in this test version yet. Already have an account? Log in instead.'}
               </Text>
-            </Pressable>
-            {showCode ? (
-              <TextInput style={styles.input} value={form.friendCode} onChangeText={(friendCode) => set({ friendCode })} placeholder="Friend's code" placeholderTextColor={colors.faint} autoCapitalize="characters" autoCorrect={false} autoFocus />
-            ) : (
-              <Pressable onPress={() => setShowCode(true)} accessibilityRole="button" hitSlop={8}>
-                <Text style={styles.codeLink}>Have a friend&apos;s code?</Text>
+              <Pressable style={styles.termsRow} onPress={() => set({ terms: !form.terms })} accessibilityRole="checkbox" accessibilityState={{ checked: form.terms }}>
+                <View style={[styles.checkbox, form.terms && styles.checkboxOn]}>{form.terms && <Ionicons name="checkmark" size={14} color={colors.onLime} />}</View>
+                <Text style={styles.termsText}>
+                  I&apos;m 18+ and accept the{' '}
+                  <Text style={styles.link} onPress={() => Linking.openURL(String(Constants.expoConfig?.extra?.termsUrl))}>Terms</Text> (zero tolerance for abuse) and the{' '}
+                  <Text style={styles.link} onPress={() => Linking.openURL(String(Constants.expoConfig?.extra?.privacyPolicyUrl))}>Privacy Policy</Text>.
+                </Text>
               </Pressable>
-            )}
-          </>
-        )}
+              {showCode ? (
+                <TextInput style={styles.input} value={form.friendCode} onChangeText={(friendCode) => set({ friendCode })} placeholder="Friend's code" placeholderTextColor={colors.faint} autoCapitalize="characters" autoCorrect={false} autoFocus />
+              ) : (
+                <Pressable onPress={() => setShowCode(true)} accessibilityRole="button" hitSlop={8}>
+                  <Text style={styles.codeLink}>Have a friend&apos;s code?</Text>
+                </Pressable>
+              )}
+            </>
+          )}
 
-        {step === 'picks' && (
-          <>
-            <TopFourPicker picks={picks} onChange={setPicks} onSaved={finished} />
-          </>
-        )}
-
-        {!!error && <Text style={styles.error}>{error}</Text>}
-      </ScrollView>
+          {!!error && <Text style={styles.error}>{error}</Text>}
+        </ScrollView>
+      )}
 
       {step !== 'picks' && (
         <View style={[styles.footer, { paddingBottom: insets.bottom + 16 }]}>
@@ -225,6 +226,7 @@ const styles = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingBottom: 8 },
   backBtn: { width: 32 },
   body: { padding: 24, gap: 16, flexGrow: 1 },
+  picks: { flex: 1, paddingHorizontal: 24, paddingTop: 16 },
   bigInput: { fontFamily: fonts.display, fontSize: 30, color: colors.text, borderBottomWidth: 2, borderBottomColor: colors.lime, paddingVertical: 10 },
   input: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: radii.md, color: colors.text, paddingHorizontal: 16, paddingVertical: 15, fontSize: 16 },
   termsRow: { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },

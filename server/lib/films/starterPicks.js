@@ -1,9 +1,16 @@
 // Films to choose the top four from at sign-up: a random spread of well-known films from every part of
 // the world, different for each person and each shuffle, so nobody's first screen says "this app is for
-// one cinema". Each region gets a fixed number of places (English-language films the most, because they
-// travel furthest; then South Asia, East Asia, Europe, Latin America, the Middle East and Africa and
-// Southeast Asia), filled at random from that region's better-known films, with no director, franchise
-// or lead star twice and South Asian places spread over its cinemas. Searching finds anything else.
+// one cinema" or "this app is for cinephiles". Two passes:
+//  1. Every kind of film fan first (FAN_LANES): a superhero or franchise fan, a big-director fan, a fan of
+//     an Indian star's mass entertainers, an Indian drama fan, an animation or anime fan, a horror fan, a
+//     romance or comedy fan, a Korean / East Asian cinema fan, a world-cinema fan, a classics fan and an
+//     action fan each find a film of theirs among the first ones shown, in random order.
+//  2. The rest by region: each region gets a fixed number of places (English-language films the most,
+//     because they travel furthest; then South Asia, East Asia, Europe, Latin America, the Middle East and
+//     Africa and Southeast Asia), counting the films from pass 1, filled at random from that region's
+//     better-known films.
+// No director, franchise or lead star twice, South Asian places spread over its cinemas. Searching finds
+// anything else.
 import { movieCatalog } from '../../movieCatalog.js'
 import { enrichFilm, posterUrl } from './filmFeatures.js'
 import { seededRandom } from './dailyPicker.js'
@@ -20,6 +27,30 @@ const PLACES = {
 }
 // Per region, how deep into the most popular films to draw from.
 const POOL_DEPTH = { English: 70, 'South Asia': 60, 'East Asia': 25, Europe: 20 }
+
+const AUTEURS = new Set([
+  'Christopher Nolan', 'Quentin Tarantino', 'Martin Scorsese', 'Steven Spielberg', 'Stanley Kubrick', 'Denis Villeneuve',
+  'David Fincher', 'Wes Anderson', 'Paul Thomas Anderson', 'Alfred Hitchcock', 'Francis Ford Coppola', 'James Cameron',
+  'Ridley Scott', 'Greta Gerwig', 'Jordan Peele', 'Guillermo del Toro', 'Alfonso Cuarón', 'Coen brothers', 'Joel Coen'
+])
+const isGenre = (f, genre) => f.primaryGenre === genre || f.genres.includes(genre)
+const WORLD = new Set(['Europe', 'Latin America & Iberia', 'Middle East & Africa'])
+
+/** One lane per kind of film fan; each gets a film among the first ones shown. Exported for the test. */
+export const FAN_LANES = {
+  franchise: (f) => Boolean(f.family) && f.blockbuster && !isGenre(f, 'Animation'),
+  auteur: (f) => Boolean(f.director && AUTEURS.has(f.director)),
+  starMass: (f) => f.group === 'South Asia' && f.blockbuster,
+  indianDrama: (f) => f.group === 'South Asia' && !f.blockbuster && !isGenre(f, 'Action'),
+  animation: (f) => isGenre(f, 'Animation'),
+  horror: (f) => isGenre(f, 'Horror'),
+  romcom: (f) => (isGenre(f, 'Romance') || f.primaryGenre === 'Comedy') && !isGenre(f, 'Animation'),
+  eastAsia: (f) => f.group === 'East Asia' && !isGenre(f, 'Animation'),
+  world: (f) => WORLD.has(f.group),
+  classic: (f) => (f.year || 2000) < 1980,
+  action: (f) => f.group === 'English' && !f.family && ['Action', 'Thriller', 'Crime', 'Sci-Fi'].includes(f.primaryGenre)
+}
+const LANE_DEPTH = 30
 
 let enriched = null
 const catalog = () => (enriched ??= movieCatalog.filter((f) => f.in_deck !== false).map((f) => ({ row: f, f: enrichFilm(f) })))
@@ -41,8 +72,30 @@ export function starterPicks(seed, { count = STARTER_COUNT, films = catalog() } 
     if (f.stars[0]) used.star.add(f.stars[0])
     used.language.set(f.language, (used.language.get(f.language) || 0) + 1)
   }
+  const shuffled = (pool) =>
+    pool
+      .map((entry) => ({ entry, r: rng() }))
+      .sort((a, b) => a.r - b.r)
+      .map(({ entry }) => entry)
+  const byPopularity = (a, b) => b.f.popularity - a.f.popularity || a.f.id - b.f.id
+
+  // Pass 1: a film for every kind of fan, lanes in random order.
+  const first = []
+  const picked = new Set()
+  for (const lane of shuffled(Object.keys(FAN_LANES))) {
+    const test = FAN_LANES[lane]
+    const pool = shuffled(films.filter(({ f }) => test(f)).sort(byPopularity).slice(0, LANE_DEPTH))
+    const entry = pool.find((e) => !picked.has(e.f.id) && fits(e))
+    if (!entry) continue
+    take(entry)
+    picked.add(entry.f.id)
+    first.push(entry)
+  }
+
+  // Pass 2: the other places by region, counting pass 1.
   const chosen = []
-  for (const [region, places] of Object.entries(PLACES)) {
+  for (const [region, regionPlaces] of Object.entries(PLACES)) {
+    const places = regionPlaces - first.filter(({ f }) => f.group === region).length
     const pool = films
       .filter(({ f }) => f.group === region)
       .sort((a, b) => b.f.popularity - a.f.popularity || a.f.id - b.f.id)
@@ -53,18 +106,16 @@ export function starterPicks(seed, { count = STARTER_COUNT, films = catalog() } 
     let n = 0
     for (const entry of pool) {
       if (n >= places) break
-      if (!fits(entry)) continue
+      if (picked.has(entry.f.id) || !fits(entry)) continue
       take(entry)
       chosen.push(entry)
       n += 1
     }
   }
-  // Shuffle the whole grid, so no region sits on top.
-  return chosen
-    .map((entry) => ({ entry, r: rng() }))
-    .sort((a, b) => a.r - b.r)
+  // The every-fan films first (already in random order), then the rest shuffled, so no region sits on top.
+  return [...first, ...shuffled(chosen)]
     .slice(0, count)
-    .map(({ entry: { row, f } }) => ({
+    .map(({ row, f }) => ({
       id: row.id,
       title: row.title,
       year: row.year,

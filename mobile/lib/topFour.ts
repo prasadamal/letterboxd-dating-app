@@ -68,3 +68,18 @@ export function undoLast(picks: TopFour): TopFour {
   if (picks.loved.length) return { ...picks, loved: picks.loved.slice(0, -1) }
   return picks
 }
+
+// The top four's two rows (loved, can't stand) on the intro and check screens: they get the space left on
+// the screen, so the screen never scrolls. Poster height is 1.45 × width (components/ui/Poster.tsx).
+const ROW_GAP = 10
+const ROW_LABEL = 22 // the "Films you love" line
+const ROW_TITLE = 34 // two lines of title under a poster
+
+/** Poster width for the rows in a w × h box: one above the other (2 + 2) or side by side (four across), whichever is bigger. */
+export function rowsLayout(w: number, h: number): { stacked: boolean; poster: number } {
+  if (w <= 0 || h <= 0) return { stacked: true, poster: 0 }
+  const stackedW = Math.min((w - ROW_GAP) / 2, (h - ROW_GAP - 2 * (ROW_LABEL + 8 + ROW_TITLE)) / 2 / 1.45)
+  const acrossW = Math.min((w - 3 * ROW_GAP - 12) / 4, (h - ROW_LABEL - 8 - ROW_TITLE) / 1.45)
+  const stacked = stackedW >= acrossW
+  return { stacked, poster: Math.max(0, Math.floor(Math.min(140, stacked ? stackedW : acrossW))) }
+}

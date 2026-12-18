@@ -7,7 +7,7 @@ const exports_ = {}
 vm.runInNewContext(ts.transpileModule(fs.readFileSync('lib/topFour.ts', 'utf8'), {
   compilerOptions: { module: ts.ModuleKind.CommonJS }
 }).outputText, { exports: exports_ })
-const { togglePick, removePick, nextKind, nextQuestion, undoLast, topFourComplete, pickedAs, topFourBody, needsTopFour, EMPTY_TOP_FOUR } = exports_
+const { togglePick, removePick, nextKind, nextQuestion, undoLast, topFourComplete, pickedAs, topFourBody, needsTopFour, rowsLayout, EMPTY_TOP_FOUR } = exports_
 
 const film = (id) => ({ id, title: `Film ${id}` })
 
@@ -65,4 +65,20 @@ test('one question per screen: love, love, can’t stand, can’t stand, then do
   picks = undoLast(undoLast(undoLast(picks)))
   assert.equal(nextQuestion(picks).step, 1)
   assert.equal(undoLast(picks), picks)
+})
+
+test('the four fit the space they get: no page scroll, on a small phone or a big one', () => {
+  for (const [w, h] of [[272, 200], [327, 300], [342, 420], [342, 600], [512, 700]]) {
+    const { stacked, poster } = rowsLayout(w, h)
+    assert.ok(poster > 40, `${w}x${h}: posters too small (${poster})`)
+    const used = stacked ? 10 + 2 * (22 + 8 + 34 + poster * 1.45) : 22 + 8 + 34 + poster * 1.45
+    assert.ok(used <= h + 1, `${w}x${h}: needs ${used}`)
+    const across = stacked ? 2 * poster + 10 : 4 * poster + 3 * 10 + 12
+    assert.ok(across <= w + 1, `${w}x${h}: ${across} wide`)
+  }
+  // Short space: the four go side by side; tall space: two rows. Never bigger than 140.
+  assert.equal(rowsLayout(342, 200).stacked, false)
+  assert.equal(rowsLayout(342, 700).stacked, true)
+  assert.ok(rowsLayout(2000, 2000).poster <= 140)
+  assert.equal(rowsLayout(0, 0).poster, 0)
 })

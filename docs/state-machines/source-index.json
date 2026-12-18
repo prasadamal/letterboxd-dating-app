@@ -1007,39 +1007,39 @@
           "text": "import { useEffect, useRef, useState } from 'react'"
         },
         {
-          "line": 41,
+          "line": 43,
           "text": "const [intro, setIntro] = useState(() => picks.loved.length + picks.hated.length === 0)"
         },
         {
-          "line": 42,
+          "line": 44,
           "text": "const [shuffle, setShuffle] = useState(0)"
         },
         {
-          "line": 43,
-          "text": "const [page, setPage] = useState(0)"
+          "line": 45,
+          "text": "const [rowsBox, setRowsBox] = useState({ w: 0, h: 0 })"
         },
         {
-          "line": 45,
+          "line": 48,
           "text": "const [starter, setStarter] = useState<{ shuffle: number; films: TopFilm[] } | null>(null)"
         },
         {
-          "line": 46,
+          "line": 49,
           "text": "const [query, setQuery] = useState('')"
         },
         {
-          "line": 47,
+          "line": 50,
           "text": "const [found, setFound] = useState<{ q: string; films: FilmItem[] } | null>(null)"
         },
         {
-          "line": 53,
+          "line": 56,
           "text": "const [error, setError] = useState('')"
         },
         {
-          "line": 54,
+          "line": 57,
           "text": "const [saving, setSaving] = useState(false)"
         },
         {
-          "line": 75,
+          "line": 78,
           "text": "const timer = setTimeout(() => {"
         }
       ]

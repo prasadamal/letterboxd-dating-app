@@ -32,3 +32,17 @@ test('no director or franchise twice', () => {
   assert.equal(new Set(directors).size, directors.length)
   assert.equal(new Set(families).size, families.length)
 })
+
+test('every kind of film fan finds a film of theirs among the first ones shown', async () => {
+  const { FAN_LANES } = await import('../lib/films/starterPicks.js')
+  const { enrichFilm } = await import('../lib/films/filmFeatures.js')
+  const { movieCatalog } = await import('../movieCatalog.js')
+  const byId = new Map(movieCatalog.map((f) => [f.id, enrichFilm(f)]))
+  const lanes = Object.keys(FAN_LANES)
+  for (const seed of ['a', 'b', 'c', 'user-42:0', 'user-42:1', 'user-7:3']) {
+    // The first screen of the list (about a dozen films) covers every lane: Marvel, Nolan, Rajinikanth,
+    // a drama, anime, horror, romance, Korean, world, classic and action fans all see one of theirs.
+    const firstScreen = starterPicks(seed).slice(0, lanes.length).map((f) => byId.get(f.id))
+    for (const lane of lanes) assert.ok(firstScreen.some((f) => FAN_LANES[lane](f)), `${seed}: no film for the ${lane} fan`)
+  }
+})
