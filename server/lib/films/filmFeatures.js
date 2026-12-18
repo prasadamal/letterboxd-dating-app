@@ -45,18 +45,20 @@ export function filmDetails(film) {
   return { director, cast: (w?.cast || []).slice(0, 3), runtime: w?.runtime || null }
 }
 
-const INDIAN = {
-  Hindi: 'Hindi',
-  Malayalam: 'Malayalam',
-  Tamil: 'South Indian',
-  Telugu: 'South Indian',
-  Kannada: 'South Indian',
-  Bengali: 'Other Indian',
-  Marathi: 'Other Indian'
+// Every cinema is treated the same way: a film's language is its own taste signal ("Korean cinema",
+// "Tamil cinema", "French cinema"), and its region groups neighbouring cinemas. No region is the home
+// market: TwoTickets is for film fans anywhere.
+const REGIONS = {
+  'South Asia': ['Hindi', 'Malayalam', 'Tamil', 'Telugu', 'Kannada', 'Bengali', 'Marathi', 'Punjabi', 'Gujarati', 'Assamese', 'Urdu', 'Sinhala', 'Nepali'],
+  'East Asia': ['Japanese', 'Korean', 'Mandarin', 'Cantonese', 'Chinese', 'Taiwanese'],
+  'Southeast Asia': ['Thai', 'Indonesian', 'Filipino', 'Tagalog', 'Vietnamese', 'Malay'],
+  Europe: ['French', 'Italian', 'German', 'Swedish', 'Danish', 'Norwegian', 'Finnish', 'Russian', 'Polish', 'Dutch', 'Greek', 'Hungarian', 'Czech', 'Romanian', 'Macedonian', 'Icelandic', 'Irish'],
+  'Latin America & Iberia': ['Spanish', 'Portuguese', 'Catalan'],
+  'Middle East & Africa': ['Arabic', 'Persian', 'Turkish', 'Hebrew', 'Swahili', 'Amharic', 'Yoruba', 'Zulu', 'Wolof', 'Kurdish']
 }
-const EAST_ASIA = new Set(['Japanese', 'Korean', 'Mandarin', 'Cantonese'])
-const EUROPE = new Set(['French', 'Italian', 'German', 'Swedish', 'Danish', 'Norwegian', 'Russian', 'Turkish', 'Macedonian'])
-const LATIN = new Set(['Spanish', 'Portuguese'])
+const REGION_OF = new Map(Object.entries(REGIONS).flatMap(([region, languages]) => languages.map((l) => [l, region])))
+// Kept for the older label: languages counted as South Asian (Indian) cinema.
+export const SOUTH_ASIAN_LANGUAGES = new Set(REGIONS['South Asia'])
 const BLOCKBUSTER_FAMILIES = new Set([
   'Marvel', 'DC', 'Star Wars', 'The Lord of the Rings', 'Harry Potter', 'Indiana Jones', 'Avatar', 'Baahubali',
   'The Matrix', 'Mad Max', 'Dune', 'Spider-Verse', 'Godzilla', 'Alien', 'Pixar', 'Disney Animation'
@@ -67,17 +69,89 @@ export const LIGHT_GENRES = new Set(['Comedy', 'Romance', 'Musical', 'Animation'
 
 export const factsKey = (film) => `${film.title}|${film.year}`
 
-export function languageGroup(language) {
-  if (!language || language === 'English') return 'English'
-  if (INDIAN[language]) return 'Indian'
-  if (EAST_ASIA.has(language)) return 'East Asia'
-  if (EUROPE.has(language)) return 'Europe'
-  if (LATIN.has(language)) return 'Latin'
-  return 'Middle East & beyond'
+// Franchises and shared universes, recognised from the title for films that have no hand-written facts
+// (films added on demand from Wikidata search). First match wins, so the longer names come first.
+const TITLE_FAMILIES = [
+  [/\b(avengers|iron man|captain america|thor\b|guardians of the galaxy|black panther|doctor strange|ant-man|captain marvel|black widow|shang-chi|eternals|the marvels|deadpool|wolverine|x-men)\b|^logan$/i, 'Marvel'],
+  [/\bspider-man\b(?!.*spider-verse)/i, 'Marvel'],
+  [/\bspider-verse\b/i, 'Spider-Verse'],
+  [/\b(batman|dark knight|superman|man of steel|wonder woman|justice league|aquaman|the flash|shazam|suicide squad|black adam)\b|^joker(: folie à deux)?$/i, 'DC'],
+  [/\b(star wars|rogue one|the mandalorian)\b/i, 'Star Wars'],
+  [/\b(harry potter|fantastic beasts)\b/i, 'Harry Potter'],
+  [/\b(lord of the rings|the hobbit)\b/i, 'The Lord of the Rings'],
+  [/\bjames bond\b|^(dr\. no|goldfinger|skyfall|spectre|casino royale|quantum of solace|no time to die|goldeneye)$/i, 'James Bond'],
+  [/\bmission: impossible\b/i, 'Mission: Impossible'],
+  [/\b(fast & furious|fast and furious|the fast and the furious|furious \d|fast five|fast x)\b/i, 'Fast & Furious'],
+  [/\bjohn wick\b/i, 'John Wick'],
+  [/\b(jurassic park|jurassic world)\b/i, 'Jurassic Park'],
+  [/\btransformers\b/i, 'Transformers'],
+  [/\bpirates of the caribbean\b/i, 'Pirates of the Caribbean'],
+  [/\b(toy story|finding nemo|finding dory|the incredibles|incredibles 2|inside out|monsters, inc)\b|^cars( \d)?$/i, 'Pixar'],
+  [/\bthe matrix\b/i, 'The Matrix'],
+  [/\bmad max\b/i, 'Mad Max'],
+  [/\bindiana jones\b/i, 'Indiana Jones'],
+  [/^(alien|aliens|alien 3|alien: .+|prometheus)$/i, 'Alien'],
+  [/\bgodzilla\b/i, 'Godzilla'],
+  [/\bdune\b/i, 'Dune'],
+  [/\bavatar\b/i, 'Avatar'],
+  [/\bbaahubali\b/i, 'Baahubali'],
+  [/\bk\.?g\.?f\b/i, 'KGF'],
+  [/\bpushpa\b/i, 'Pushpa'],
+  [/\bdhoom\b/i, 'Dhoom'],
+  [/\b(singham|sooryavanshi|simmba)\b/i, 'Cop Universe'],
+  [/\bdrishyam\b/i, 'Drishyam'],
+  [/\b(lucifer|l2: empuraan|empuraan)\b/i, 'Lucifer'],
+  [/\bip man\b/i, 'Ip Man'],
+  [/\b(train to busan|peninsula)\b/i, 'Train to Busan'],
+  [/\b(the conjuring|annabelle|the nun)\b/i, 'The Conjuring'],
+  [/\bscream\b/i, 'Scream'],
+  [/\bshrek\b/i, 'Shrek'],
+  [/\b(despicable me|minions)\b/i, 'Despicable Me'],
+  [/\b(the hunger games|mockingjay|catching fire)\b/i, 'The Hunger Games'],
+  [/\btwilight\b/i, 'Twilight'],
+  [/\b(rocky|creed)\b/i, 'Rocky'],
+  [/\bterminator\b/i, 'The Terminator'],
+  [/\bthe godfather\b/i, 'The Godfather']
+]
+
+// Franchises made in one language: a Tamil film called "Joker" is not DC.
+const FAMILY_LANGUAGE = { Baahubali: 'Telugu', KGF: 'Kannada', Pushpa: 'Telugu', Dhoom: 'Hindi', 'Cop Universe': 'Hindi', Drishyam: null, Lucifer: 'Malayalam', 'Ip Man': 'Cantonese', 'Train to Busan': 'Korean' }
+
+/** The franchise a title belongs to (Marvel, DC, James Bond, KGF...), or null. */
+export function familyFromTitle(title, language) {
+  const name = String(title || '')
+  for (const [pattern, family] of TITLE_FAMILIES) {
+    if (!pattern.test(name)) continue
+    const expected = family in FAMILY_LANGUAGE ? FAMILY_LANGUAGE[family] : 'English'
+    if (language && expected && expected !== language && !(family === 'KGF' && ['Kannada', 'Hindi', 'Telugu', 'Tamil'].includes(language))) return null
+    return family
+  }
+  return null
 }
 
-export function indianGroup(language) {
-  return INDIAN[language] || null
+/** The film's lead actors (top-billed two), from Wikidata. A star-led taste ("anything with Vijay") shows up here. */
+export function leadStars(film) {
+  return (wikidata[factsKey(film)]?.cast || []).slice(0, 2)
+}
+
+// Marquee stars: top-billed in at least MARQUEE_FILMS catalog films (Rajinikanth, Shah Rukh Khan,
+// Leonardo DiCaprio, Song Kang-ho…). A big action or fantasy film led by one is a crowd-pleaser in its
+// market even when its worldwide popularity estimate is modest, so it counts as a blockbuster too.
+const MARQUEE_FILMS = 4
+const MARQUEE = (() => {
+  const counts = new Map()
+  for (const facts of Object.values(wikidata)) {
+    const lead = facts?.cast?.[0]
+    if (lead) counts.set(lead, (counts.get(lead) || 0) + 1)
+  }
+  return new Set([...counts].filter(([, n]) => n >= MARQUEE_FILMS).map(([name]) => name))
+})()
+export const isMarqueeStar = (name) => MARQUEE.has(name)
+
+/** The film's region: English, South Asia, East Asia, Southeast Asia, Europe, Latin America & Iberia, Middle East & Africa or Other. */
+export function languageGroup(language) {
+  if (!language || language === 'English') return 'English'
+  return REGION_OF.get(language) || 'Other'
 }
 
 /** One film with everything the picker and matching need. Pure; safe to call on any catalog row. */
@@ -88,16 +162,18 @@ export function enrichFilm(film) {
   const popularity = Number.isFinite(film.popularity) ? film.popularity : 55
   const tags = new Set(film.tags || [])
   const language = film.origin_language || 'English'
-  const family = facts.f || null
+  const family = facts.f || familyFromTitle(film.title, film.origin_language)
   const arthouse =
     Boolean(facts.art) ||
     ((tags.has('canon') || tags.has('world')) && popularity <= 62 && ['Drama', 'Romance'].includes(primaryGenre))
-  // Franchises and big studio animation, or a big English/Indian spectacle from 1975 on. Not indie (A24).
+  // Franchises and big studio animation, or a big crowd-pleasing spectacle from 1975 on, in any language
+  // (Hollywood, Telugu, Korean or Hong Kong): famous worldwide, or led by a marquee star. Not indie (A24).
   const group = languageGroup(language)
+  const lead = leadStars(film)[0]
   const blockbuster =
     family !== 'A24' &&
     ((family && BLOCKBUSTER_FAMILIES.has(family) && popularity >= 55) ||
-      (popularity >= 78 && BIG_GENRES.has(primaryGenre) && (group === 'English' || group === 'Indian') && (film.year || 0) >= 1975))
+      (BIG_GENRES.has(primaryGenre) && (film.year || 0) >= 1975 && (popularity >= 78 || (lead && MARQUEE.has(lead) && popularity >= 44))))
   return {
     id: film.id,
     title: film.title,
@@ -106,11 +182,11 @@ export function enrichFilm(film) {
     primaryGenre,
     language,
     group,
-    indian: indianGroup(language),
     decade: Math.floor((film.year || 2000) / 10) * 10,
     popularity,
     tags,
     director: facts.d || wikidata[factsKey(film)]?.directors?.[0] || null,
+    stars: leadStars(film),
     family,
     duplicateOf: facts.dup || null,
     arthouse,
@@ -123,9 +199,13 @@ export function enrichFilm(film) {
 /** Feature tokens for the taste-vector channel of matching (see lib/tasteMatch.js). */
 export function featureTokens(film) {
   const f = film.primaryGenre ? film : enrichFilm(film)
-  const tokens = [`g:${f.primaryGenre}`, `l:${f.group === 'Indian' ? f.indian : f.group}`, `d:${f.decade}`]
+  // Language and region both: a Tamil-cinema fan and a Telugu-cinema fan share South Asia; a Korean
+  // thriller fan and a Japanese anime fan share East Asia; English-language films are one "language".
+  const tokens = [`g:${f.primaryGenre}`, `l:${f.language}`, `d:${f.decade}`]
+  if (f.group !== 'English') tokens.push(`r:${f.group}`)
   for (const genre of f.genres.slice(1, 3)) tokens.push(`g2:${genre}`)
   if (f.director) tokens.push(`dir:${f.director}`)
+  for (const star of f.stars || []) tokens.push(`star:${star}`)
   if (f.family) tokens.push(`fam:${f.family}`)
   if (f.arthouse) tokens.push('style:arthouse')
   if (f.blockbuster) tokens.push('style:blockbuster')

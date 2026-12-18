@@ -1,6 +1,6 @@
-// Where People (meeting new people, dates) is starting. Only for wording before sign-in (the signup
-// wizard): once signed in, the server's datingCountries / inDatingCountry decide, and it enforces them.
-export const PEOPLE_COUNTRIES = ['India']
+// Where People (meeting new people, dates) can open. null: anywhere. Only for wording before sign-in:
+// once signed in, the server's datingCountries / inDatingCountry decide, and it enforces them.
+export const PEOPLE_COUNTRIES: string[] | null = null
 
 const ALIASES: Record<string, string> = { bharat: 'india', hindustan: 'india', 'republic of india': 'india', in: 'india', ind: 'india' }
 

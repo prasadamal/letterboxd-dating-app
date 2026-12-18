@@ -15,7 +15,7 @@ Use these when filling the Data safety form. Re-check them whenever the app star
 |------|-----------|-----------|---------|
 | Personal info → Email address | Yes | Required | Account management |
 | Personal info → Name | Yes | Required | App functionality (profile) |
-| Personal info → Other info (age, country, bio) | Yes | Required | App functionality (matching) |
+| Personal info → Other info (age, country, bio) | Yes | Optional (sign-up asks only for a name; age is asked when someone turns on dates) | App functionality (matching) |
 | Personal info → Other info (gender, who you'd like to meet) | Yes | Optional (only if someone picks "maybe someone special") | App functionality (matching when People opens) |
 | Personal info → User IDs | Yes | Required | Account management |
 | Photos and videos → Photos | Yes | Optional (needed for dating) | App functionality (profile photo) |

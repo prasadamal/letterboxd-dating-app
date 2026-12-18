@@ -37,7 +37,7 @@ function datingOff() {
 }
 
 // Decks stay within one country: before the global launch for a country that opened on its own, and always
-// while People is limited to DATING_COUNTRIES (India for now).
+// while People can be limited to DATING_COUNTRIES (anywhere unless that is set).
 function inDatingArea(status, self, other) {
   return !status.regionOnly || sameCountry(self.country, other.country)
 }
@@ -341,7 +341,8 @@ export async function getDatingDeckWithMeta(userId, limit = 1) {
   // Same order all day.
   const ranked = rankDeck(scored, `${userId}:${new Date().toISOString().slice(0, 10)}`)
     .slice(0, limit)
-    .map((entry) => entry.card)
+    // A wildcard is a random card (any taste, any cinema); apps may label it.
+    .map((entry) => (entry.wildcard ? { ...entry.card, wildcard: true } : entry.card))
   const deck = await withTopFilms(await withPersonalities(ranked))
 
   const { data: statsRow } = await supabase

@@ -64,15 +64,17 @@ export const signupSchema = z
     path: ['gender']
   })
 
-// Google sign-in. `profile` (the signup wizard's answers) is only needed to create a new account; without
-// it, an unknown Google account gets NEEDS_SIGNUP so the app can run the wizard first.
+// Google sign-in. `profile` (the sign-up's answers) is only needed to create a new account; without it, an
+// unknown Google account gets NEEDS_SIGNUP so the app can run sign-up first. Sign-up asks only for a name
+// (and Google), then the member's four films; age and country are optional (older apps send them; age is
+// asked when someone turns on dates). The terms box, with its 18+ line, is still required.
 export const googleSignInSchema = z.object({
   idToken: z.string().min(20).max(5000),
   profile: z
     .object({
-      name: z.string().min(2).max(80),
-      age: z.coerce.number().int().min(18).max(100),
-      country: countryField,
+      name: z.string().trim().min(2).max(80),
+      age: z.coerce.number().int().min(18).max(100).optional(),
+      country: countryField.optional(),
       gender: z.enum(['male', 'female', 'nonbinary']).optional(),
       interestedIn: z.array(z.enum(['male', 'female', 'nonbinary'])).min(1).max(3).optional(),
       datingEnabled: z.boolean().optional(),
@@ -80,6 +82,7 @@ export const googleSignInSchema = z.object({
       referralCode: z.string().max(32).optional()
     })
     .refine((body) => body.datingEnabled === false || Boolean(body.gender), { message: 'Choose how you identify to use dating', path: ['gender'] })
+    .refine((body) => body.datingEnabled !== true || body.age !== undefined, { message: 'Add your age to use dating', path: ['age'] })
     .optional()
 })
 

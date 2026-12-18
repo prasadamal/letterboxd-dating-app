@@ -25,6 +25,15 @@ const films = [
   { id: 2, title: 'Kumbalangi Nights', year: 2019, genres: ['Drama'], origin_language: 'ml' },
   { id: 3, title: 'Spirited Away', year: 2001, genres: ['Animation'], origin_language: 'ja' }
 ]
+// The sign-up's random global mix (GET /movies/starter-picks).
+const starterFilms = [
+  { id: 11, title: 'Avengers: Endgame', year: 2019, genres: ['Action'], origin_language: 'English' },
+  { id: 12, title: 'Parasite', year: 2019, genres: ['Thriller'], origin_language: 'Korean' },
+  { id: 13, title: 'Inception', year: 2010, genres: ['Sci-Fi'], origin_language: 'English' },
+  { id: 14, title: 'Jailer', year: 2023, genres: ['Action'], origin_language: 'Tamil' },
+  { id: 15, title: 'Amélie', year: 2001, genres: ['Romance'], origin_language: 'French' },
+  { id: 16, title: 'City of God', year: 2002, genres: ['Crime'], origin_language: 'Portuguese' }
+]
 const platform = { datingOpen: false, apiVersion: '1.2.0', minMobileVersion: '1.0.0', recommendedMobileVersion: '1.0.0' }
 
 // A fake Google ID token: only the app's nonce check reads it (the fake API below accepts anything).
@@ -70,6 +79,11 @@ async function mockApi(context, state) {
     if (path === '/movies/top' || path === '/movies/search') return json(200, { films, nextOffset: null })
     if (path === '/challenges/today') return json(200, { challenge: null })
     if (path === '/users/taste-stats') return json(404, { message: 'Not enough ratings yet' })
+    if (path === '/movies/starter-picks') return json(200, { films: starterFilms })
+    if (path === '/users/film-picks' && route.request().method() === 'PUT') {
+      state.picks = route.request().postDataJSON()
+      return json(200, { user })
+    }
     unmocked.add(`${route.request().method()} ${path}`)
     return json(200, {})
   })
@@ -144,41 +158,51 @@ async function run(name, browserType, device) {
     await page.getByPlaceholder('Your first name').waitFor({ timeout: 30_000 })
     await shot('3-signup-name')
   })
-  await step('sign-up questions work with the keyboard and taps', async () => {
+  await step('sign-up is a name, then Google', async () => {
     await page.getByPlaceholder('Your first name').fill('Asha')
     await page.getByText('Continue', { exact: true }).click()
-    await page.getByPlaceholder('Age').fill('27')
-    await page.getByText('Continue', { exact: true }).click()
-    await page.getByPlaceholder('Country').fill('India')
-    await page.getByText('Continue', { exact: true }).click()
-    await page.getByText('Films, friends and maybe someone special').click()
-    await page.getByText('Continue', { exact: true }).click()
-    // Picking "Man" must not choose who to show: the member picks that themselves.
-    await page.getByText('Man', { exact: true }).click()
-    await page.waitForTimeout(300)
-    const preChecked = await page.getByRole('checkbox', { checked: true }).count()
-    if (preChecked) throw new Error(`"Show me" was filled in for them (${preChecked} checked)`)
-    await page.getByText('Women', { exact: true }).click()
-    await page.getByText('Continue', { exact: true }).click()
-    await page.getByText('Save your taste').waitFor()
+    // No age, country or dating questions: straight to Google.
+    await page.getByText('save your taste').waitFor()
+    if (await page.getByPlaceholder('Age').count()) throw new Error('sign-up still asks for age')
     await shot('4-signup-account')
   })
-  await step('Google creates the account and the app opens', async () => {
+  await step('Google creates the account, then the top four: two loved, two can’t stand', async () => {
     await page.getByRole('checkbox').click()
     const popupPromise = page.waitForEvent('popup')
     await page.getByText('Continue with Google').click()
     await popupPromise
-    await page.getByText('Add a photo').waitFor({ timeout: 30_000 })
-    await page.getByText('Skip for now').click()
+    // First a page that explains the four, then one question per screen, then the four in two rows.
+    await page.getByText('Pick my four').waitFor({ timeout: 30_000 })
+    await page.getByText('two films you love and two you can’t stand').waitFor()
+    await shot('5-top-four-intro')
+    await page.getByText('Pick my four').click()
+    // Each film is one button (its poster also prints the title).
+    const film = (title) => page.getByRole('button', { name: new RegExp(`^${title}, `) })
+    const steps = [
+      ['A film you love', 'Parasite'],
+      ['Another film you love', 'Inception'],
+      ['A film you can’t stand', 'Avengers: Endgame'],
+      ['Another film you can’t stand', 'Amélie']
+    ]
+    for (const [question, title] of steps) {
+      await page.getByText(question, { exact: true }).waitFor({ timeout: 30_000 })
+      if (question === 'A film you love') await shot('5-top-four-question')
+      await film(title).click()
+    }
+    await page.getByText('Films you can’t stand', { exact: true }).waitFor()
+    await shot('5-top-four-review')
+    await page.getByText('Finish', { exact: true }).click()
     await page.getByText('Today').first().waitFor({ timeout: 30_000 })
+    const sent = JSON.stringify(state.picks)
+    if (sent !== JSON.stringify({ loved: [12, 13], hated: [11, 15] })) throw new Error(`saved picks ${sent}`)
     await page.waitForTimeout(2500)
-    await shot('5-home')
+    await shot('6-home')
   })
   await step('tabs open without a crash', async () => {
     for (const tab of ['Explore', 'You']) {
       await page.getByText(tab, { exact: true }).last().click()
       await page.waitForTimeout(2000)
-      await shot(`6-tab-${tab}`)
+      await shot(`7-tab-${tab}`)
     }
     if (await page.getByText('Something went wrong').count()) throw new Error('error screen shown')
   })
@@ -189,13 +213,21 @@ async function run(name, browserType, device) {
     const after = new URL(page.url()).pathname
     if (after !== before) throw new Error(`reload moved from ${before} to ${after}`)
     if (await page.getByText('Find your people.').count()) throw new Error('signed out after reload')
-    await shot('7-after-reload')
+    await shot('8-after-reload')
     console.log(`    ${before} → ${after}`)
   })
   await step('settings open and alerts show as browser dialogs', async () => {
     await page.goto(`${APP}settings/`)
     await page.getByText('Delete account').first().waitFor({ timeout: 30_000 })
-    await shot('8-settings')
+    await shot('9-settings')
+    // Turning on dates asks who you are; picking "Man" must not choose who to show for them.
+    await page.getByText('+ Someone special').click()
+    await page.getByText('Man', { exact: true }).waitFor()
+    const before = await page.getByRole('checkbox', { checked: true }).count()
+    await page.getByText('Man', { exact: true }).click()
+    await page.waitForTimeout(300)
+    const after = await page.getByRole('checkbox', { checked: true }).count()
+    if (after !== before) throw new Error(`"Show me" was filled in for them (${after - before} checked)`)
     let dialog = ''
     page.once('dialog', async (d) => {
       dialog = d.message()

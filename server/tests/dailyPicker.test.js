@@ -74,7 +74,7 @@ test('one hidden gem and one crowd favourite every day; labels tell the truth', 
     assert.equal(slots.filter((s) => s === 'crowd').length, 1)
     for (const p of day.films) {
       const f = byId.get(p.id)
-      if (p.slot === 'indian') assert.ok(p.label.startsWith(f.language) || p.label.startsWith(f.indian), `${p.label} for ${f.title}`)
+      if (p.slot === 'spotlight') assert.equal(p.label, `Spotlight: ${f.language} cinema`)
       if (p.slot === 'world') assert.equal(p.label, `World cinema: ${f.language}`)
       if (p.slot === 'auteur') assert.equal(p.label, `Director's pick: ${f.director}`)
       if (p.label === 'Art house') assert.ok(f.arthouse, f.title)
@@ -94,6 +94,24 @@ test('face-off days show one film from each side, side by side', () => {
     assert.ok(on(a, spec.a) && on(b, spec.b), `${day.faceOff}: ${a.title} vs ${b.title}`)
     assert.equal(day.films.indexOf(pair[1]) - day.films.indexOf(pair[0]), 1)
   }
+})
+
+test('no home cinema: the spotlight goes round the world, and no region or language crowds a day', () => {
+  const spotlit = new Set()
+  for (const day of year) {
+    const list = day.films.map((p) => byId.get(p.id))
+    for (const p of day.films) if (p.slot === 'spotlight') spotlit.add(byId.get(p.id).group)
+    const regions = new Map()
+    const languages = new Map()
+    for (const f of list) {
+      if (f.group === 'English') continue
+      regions.set(f.group, (regions.get(f.group) || 0) + 1)
+      languages.set(f.language, (languages.get(f.language) || 0) + 1)
+    }
+    for (const [region, n] of regions) assert.ok(n <= 3, `day ${day.day}: ${n} from ${region}`)
+    for (const [language, n] of languages) assert.ok(n <= 2, `day ${day.day}: ${n} in ${language}`)
+  }
+  for (const region of ['South Asia', 'East Asia', 'Europe', 'Latin America & Iberia', 'Middle East & Africa']) assert.ok(spotlit.has(region), `${region} never in the spotlight`)
 })
 
 test('films rest before coming back, and duplicates never appear', () => {
@@ -117,7 +135,9 @@ test('community answers move a film between "known" and "hidden"', () => {
   assert.ok(loved.pLove > 0.9)
   // A film everyone loves tells little; one that splits people tells the most.
   assert.ok(informativeness({ pSeen: 0.9, pLove: 0.5 }).opinion > informativeness({ pSeen: 0.9, pLove: 0.95 }).opinion)
-  assert.ok(seenPrior(36, 'Malayalam') > seenPrior(36, 'English'))
+  // No home market: a film's language never changes how likely people are thought to have seen it.
+  assert.equal(seenPrior(36, 'Malayalam'), seenPrior(36, 'English'))
+  assert.equal(seenPrior(36, 'Korean'), seenPrior(36, 'Hindi'))
 })
 
 test('Wikidata facts: details for cards, and directors that agree with the hand-written list', async () => {

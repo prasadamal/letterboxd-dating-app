@@ -37,7 +37,8 @@ matching or the people's chart.
 
 `score = (likes + 2) / (likes + dislikes + 4)` — the share of likes, pulled toward 50% until enough people have voted,
 so one early like can't top the chart. Films with votes are ranked by score; films nobody has rated yet follow, most
-famous first. Filter by collection: The canon, World cinema, Indian cinema, Malayalam cinema, Crowd favourites,
+famous first. Filter by collection: The canon, Crowd favourites, each region's cinema (by language: English-language,
+South Asian, East Asian, European, Latin American & Iberian, Middle East & African, Southeast Asian), World cinema,
 Underseen gems, Love it or hate it, Most debated (from the curated list in `server/data/curatedFilmList.txt`).
 Cached 5 minutes. Code: `server/services/filmService.js` (tests: `server/tests/filmChart.test.js`).
 
@@ -63,10 +64,15 @@ A shareable identity from what someone liked, compared with the catalog as a who
 (`server/lib/filmPersonality.js`, tests: `server/tests/personality.test.js`).
 
 - Revealed after **8 likes + dislikes** (until then: *Fresh Reel* with progress dots). *Haven't seen* doesn't count.
-- Each signal (romance, thrillers, horror, sci-fi/fantasy, animation, feel-good, action, drama, documentaries, Indian
-  cinema, other non-English cinema, the canon, underseen gems) gets `share² / baseline`: *share* is the fraction of
+- Each signal (romance, thrillers, horror, sci-fi/fantasy, animation, feel-good, action, drama, documentaries, the
+  canon, underseen gems) gets `share² / baseline`: *share* is the fraction of
   your liked films that match it, *baseline* the fraction of the catalog that does (floor 3%). That rewards both how
   much of your taste it is and how unusual that is: lots of romance (7% of the catalog) says more than lots of drama.
+- **Focus signals** compete on the same scale: one cinema (≥ 50% of your likes in one non-English language →
+  "Korean Cinema Loyalist", "Malayalam Cinema Loyalist"; every language the same), one franchise (≥ 30% →
+  "Marvel Faithful"), one director (≥ 25% → "Nolan Devotee") or one lead star (≥ 30% → "Rajinikanth Fan Club"), each
+  with at least 3 liked films. *World Cinema Nomad* needs liked films in at least three non-English languages, none
+  of them most of it.
 - The best signal with **≥ 30%** of your likes and **≥ 1.5×** its catalog share wins. Nothing qualifies → **Genre
   Hopper**. Without the lift rule, a mixed taste in a catalog that is 36% non-English always came out *World Cinema
   Nomad*.

@@ -1,26 +1,27 @@
 import { Ionicons } from '@expo/vector-icons'
-import * as ImagePicker from 'expo-image-picker'
 import Constants from 'expo-constants'
 import { useFocusEffect, useRouter } from 'expo-router'
-import { useCallback, useMemo, useRef, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { BackHandler, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { Avatar, Button, Chip, ProgressBar } from '../components/ui'
-import { apiFetch } from '../lib/api'
+import { Button, ProgressBar } from '../components/ui'
+import { TopFourPicker } from '../components/TopFourPicker'
 import { googleSignIn, useAuth } from '../lib/auth'
 import { getGoogleIdToken, googleEnabled } from '../lib/googleAuth'
 import { haptic } from '../lib/haptics'
-import { GENDER_OPTIONS, toggleInList } from '../lib/profileOptions'
 import { takeDestination } from '../lib/returnTo'
+import { markTopFourPending, clearTopFourPending } from '../lib/topFourPending'
+import { EMPTY_TOP_FOUR, type TopFour } from '../lib/topFour'
 import { colors, fonts, radii, type } from '../lib/theme'
-import type { Gender } from '../lib/types'
-import { inPeopleArea, PEOPLE_COUNTRIES } from '../lib/peopleArea'
 
-type Step = 'name' | 'age' | 'country' | 'here' | 'identity' | 'account' | 'photo'
-const QUICK_COUNTRIES = ['India', 'United States', 'United Kingdom', 'Canada', 'Australia', 'Germany']
+type Step = 'name' | 'account' | 'picks'
+const STEPS: Step[] = ['name', 'account', 'picks']
 
-// One question per screen. The account is created at "account" with Google (email sign-up is off in
-// testing builds); "photo" comes after, signed in.
+// Three screens, nothing else: your name, Continue with Google, and your top four (two films you love,
+// two you can't stand). No age, country or dating questions: TwoTickets is for any film fan anywhere,
+// and dates (with age and who you'd like to meet) are turned on later in Settings, by those who want them.
+// The account is created at "account"; "picks" comes after, signed in, and can't be skipped (an app
+// closed mid-way comes back to it, see app/index.tsx).
 export default function SignupScreen() {
   const router = useRouter()
   const insets = useSafeAreaInsets()
@@ -29,41 +30,19 @@ export default function SignupScreen() {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [created, setCreated] = useState(false)
-  const [photoUri, setPhotoUri] = useState<string | null>(null)
+  const [picks, setPicks] = useState<TopFour>(EMPTY_TOP_FOUR)
+  const [showCode, setShowCode] = useState(false)
   // Stops a double tap from opening Google's chooser (and creating the account) twice.
   const creating = useRef(false)
-  const [form, setForm] = useState({
-    name: '',
-    age: '',
-    country: '',
-    dating: null as boolean | null,
-    gender: null as Gender | null,
-    interestedIn: [] as Gender[],
-    friendCode: '',
-    terms: false
-  })
+  const [form, setForm] = useState({ name: '', friendCode: '', terms: false })
 
-  const steps = useMemo<Step[]>(
-    () => ['name', 'age', 'country', 'here', ...(form.dating ? (['identity'] as Step[]) : []), 'account', 'photo'],
-    [form.dating]
-  )
-  const step = steps[index]
+  const step = STEPS[index]
   const set = (patch: Partial<typeof form>) => setForm((current) => ({ ...current, ...patch }))
 
   function validate(): string {
-    const age = Number(form.age)
     switch (step) {
       case 'name':
         return form.name.trim().length >= 2 ? '' : 'Tell us what to call you.'
-      case 'age':
-        return Number.isInteger(age) && age >= 18 && age <= 100 ? '' : 'TwoTickets is for people 18 and over.'
-      case 'country':
-        return form.country.trim().length >= 2 ? '' : 'Where are you based?'
-      case 'here':
-        return form.dating === null ? 'Pick one. You can change it later.' : ''
-      case 'identity':
-        if (!form.gender) return 'Choose how you identify.'
-        return form.interestedIn.length ? '' : 'Choose who you would like to meet.'
       case 'account':
         if (!googleEnabled) return 'Sign-up isn’t open in this test version yet.'
         return form.terms ? '' : 'Please accept the Terms and Privacy Policy.'
@@ -82,21 +61,20 @@ export default function SignupScreen() {
       // The wizard's answers stay on screen if anything fails, so trying again needs no retyping.
       const data = await googleSignIn(idToken, {
         name: form.name.trim(),
-        age: Number(form.age),
-        country: form.country.trim(),
-        datingEnabled: Boolean(form.dating),
-        ...(form.dating ? { gender: form.gender, interestedIn: form.interestedIn } : {}),
+        datingEnabled: false,
         termsAccepted: true,
         ...(form.friendCode.trim() ? { referralCode: form.friendCode.trim().toUpperCase() } : {})
       })
       await setSession(data.token, data.user, data.platform, data.refreshToken)
       setCreated(true)
       haptic.success()
-      // An account already existed for this Google account: it's signed in, and the wizard is done.
+      // An account already existed for this Google account: it's signed in, and sign-up is done.
       if (!data.isNew) {
         const destination = takeDestination()
         return destination ? router.replace(destination as never) : router.replace('/(tabs)/home')
       }
+      // If the app closes before the four are saved, it comes back to them.
+      await markTopFourPending(data.user.id).catch(() => null)
       setIndex((i) => i + 1)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not create your account')
@@ -114,8 +92,14 @@ export default function SignupScreen() {
       return
     }
     if (step === 'account') return createAccount()
-    if (step === 'photo') return router.replace('/(tabs)/home')
-    setIndex((i) => Math.min(i + 1, steps.length - 1))
+    setIndex((i) => Math.min(i + 1, STEPS.length - 1))
+  }
+
+  async function finished() {
+    await clearTopFourPending().catch(() => null)
+    await refreshUser().catch(() => null)
+    const destination = takeDestination()
+    return destination ? router.replace(destination as never) : router.replace('/(tabs)/home')
   }
 
   function back() {
@@ -126,45 +110,22 @@ export default function SignupScreen() {
   }
 
   // Android's Back button steps back through the questions like the on-screen arrow, instead of closing
-  // the wizard and losing the answers. On the photo step the account already exists: Back goes home.
+  // the wizard and losing the answers. Once the account exists, Back stays on the top four: they finish it.
   useFocusEffect(
     useCallback(() => {
       const sub = BackHandler.addEventListener('hardwareBackPress', () => {
         if (busy) return true
-        if (step === 'photo' || created) {
-          router.replace('/(tabs)/home')
-          return true
-        }
+        if (step === 'picks' || created) return true
         if (index === 0) return false
         setError('')
         setIndex((i) => i - 1)
         return true
       })
       return () => sub.remove()
-    }, [busy, step, created, index, router])
+    }, [busy, step, created, index])
   )
 
-  async function pickPhoto() {
-    const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1], quality: 0.5, base64: true })
-    const asset = result.assets?.[0]
-    if (result.canceled || !asset?.base64) return
-    setBusy(true)
-    setError('')
-    try {
-      await apiFetch('/users/avatar', {
-        method: 'POST',
-        body: JSON.stringify({ imageBase64: asset.base64, contentType: asset.mimeType === 'image/png' ? 'image/png' : 'image/jpeg' })
-      })
-      setPhotoUri(asset.uri)
-      await refreshUser().catch(() => null)
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Upload failed. Try another photo.')
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  const progress = ((index + 1) / steps.length) * 100
+  const progress = ((index + 1) / STEPS.length) * 100
 
   return (
     <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
@@ -181,7 +142,7 @@ export default function SignupScreen() {
         </View>
       </View>
 
-      <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={[styles.body, step === 'picks' && { paddingBottom: insets.bottom + 24 }]} keyboardShouldPersistTaps="handled">
         {step === 'name' && (
           <>
             <Text style={type.h1}>What should we call you?</Text>
@@ -190,80 +151,14 @@ export default function SignupScreen() {
           </>
         )}
 
-        {step === 'age' && (
-          <>
-            <Text style={type.h1}>How old are you, {form.name.trim().split(' ')[0]}?</Text>
-            <TextInput style={styles.bigInput} value={form.age} onChangeText={(age) => set({ age: age.replace(/[^0-9]/g, '') })} placeholder="Age" placeholderTextColor={colors.faint} keyboardType="number-pad" autoFocus maxLength={3} returnKeyType="next" onSubmitEditing={next} />
-            <Text style={type.small}>TwoTickets is 18+. We show your age on your profile.</Text>
-          </>
-        )}
-
-        {step === 'country' && (
-          <>
-            <Text style={type.h1}>Where are you based?</Text>
-            <TextInput style={styles.bigInput} value={form.country} onChangeText={(country) => set({ country })} placeholder="Country" placeholderTextColor={colors.faint} autoFocus autoCapitalize="words" returnKeyType="next" onSubmitEditing={next} maxLength={80} />
-            <View style={styles.chips}>
-              {QUICK_COUNTRIES.map((country) => (
-                <Chip key={country} label={country} selected={form.country.trim().toLowerCase() === country.toLowerCase()} onPress={() => set({ country })} accessibilityRole="radio" />
-              ))}
-            </View>
-            <Text style={type.small}>So your films and the people you meet are close to home.</Text>
-          </>
-        )}
-
-        {step === 'here' && (
-          <>
-            <Text style={type.h1}>What brings you here?</Text>
-            <Option
-              emoji="🍿"
-              title="Films and film friends"
-              body="Rate the daily ten, build your taste profile and see how you match with friends."
-              selected={form.dating === false}
-              onPress={() => set({ dating: false })}
-            />
-            <Option
-              emoji="🎟️"
-              title="Films, friends and maybe someone special"
-              body={
-                inPeopleArea(form.country)
-                  ? 'Everything above. When People opens, we’ll also introduce you to people who could be more than friends, ranked by taste, not looks.'
-                  : `Everything above. People is starting in ${PEOPLE_COUNTRIES.join(', ')}; pick this to be ready when it reaches you.`
-              }
-              selected={form.dating === true}
-              onPress={() => set({ dating: true })}
-            />
-            <Text style={type.small}>You can change this anytime in Settings.</Text>
-          </>
-        )}
-
-        {step === 'identity' && (
-          <>
-            <Text style={type.h1}>A little about you</Text>
-            <Text style={type.label}>I am a</Text>
-            <View style={styles.chips}>
-              {GENDER_OPTIONS.map(({ value, label }) => (
-                <Chip key={value} label={label} selected={form.gender === value} onPress={() => set({ gender: value })} accessibilityRole="radio" />
-              ))}
-            </View>
-            <Text style={[type.label, { marginTop: 12 }]}>Show me</Text>
-            <View style={styles.chips}>
-              {GENDER_OPTIONS.map(({ value, plural }) => (
-                <Chip key={value} label={plural} selected={form.interestedIn.includes(value)} onPress={() => set({ interestedIn: toggleInList(form.interestedIn, value) })} accessibilityRole="checkbox" />
-              ))}
-            </View>
-            <Text style={type.small}>Used only when People opens. You&apos;ll only see people who&apos;d want to see you too.</Text>
-          </>
-        )}
-
         {step === 'account' && (
           <>
-            <Text style={type.h1}>Save your taste</Text>
+            <Text style={type.h1}>Hi {form.name.trim().split(' ')[0]}, save your taste</Text>
             <Text style={type.body}>
               {googleEnabled
-                ? 'Create your account with Google. No new password to remember.'
+                ? 'Sign up with your Google account. No new password to remember.'
                 : 'Sign-up isn’t open in this test version yet. Already have an account? Log in instead.'}
             </Text>
-            <TextInput style={styles.input} value={form.friendCode} onChangeText={(friendCode) => set({ friendCode })} placeholder="Friend's code (optional)" placeholderTextColor={colors.faint} autoCapitalize="characters" autoCorrect={false} />
             <Pressable style={styles.termsRow} onPress={() => set({ terms: !form.terms })} accessibilityRole="checkbox" accessibilityState={{ checked: form.terms }}>
               <View style={[styles.checkbox, form.terms && styles.checkboxOn]}>{form.terms && <Ionicons name="checkmark" size={14} color={colors.onLime} />}</View>
               <Text style={styles.termsText}>
@@ -272,67 +167,33 @@ export default function SignupScreen() {
                 <Text style={styles.link} onPress={() => Linking.openURL(String(Constants.expoConfig?.extra?.privacyPolicyUrl))}>Privacy Policy</Text>.
               </Text>
             </Pressable>
+            {showCode ? (
+              <TextInput style={styles.input} value={form.friendCode} onChangeText={(friendCode) => set({ friendCode })} placeholder="Friend's code" placeholderTextColor={colors.faint} autoCapitalize="characters" autoCorrect={false} autoFocus />
+            ) : (
+              <Pressable onPress={() => setShowCode(true)} accessibilityRole="button" hitSlop={8}>
+                <Text style={styles.codeLink}>Have a friend&apos;s code?</Text>
+              </Pressable>
+            )}
           </>
         )}
 
-        {step === 'photo' && (
+        {step === 'picks' && (
           <>
-            <Text style={type.h1}>Add a photo</Text>
-            <Text style={type.body}>
-              {form.dating
-                ? 'Optional for now. When People opens, a photo is how someone special finds you.'
-                : 'Optional. It helps friends find you.'}
-            </Text>
-            <Pressable onPress={pickPhoto} style={styles.photoPick} accessibilityRole="button" accessibilityLabel="Choose a photo">
-              {photoUri ? <Avatar uri={photoUri} name={form.name} size={168} ring /> : (
-                <View style={styles.photoEmpty}>
-                  <Ionicons name="camera-outline" size={36} color={colors.lime} />
-                  <Text style={[type.small, { color: colors.soft }]}>Tap to choose</Text>
-                </View>
-              )}
-            </Pressable>
+            <TopFourPicker picks={picks} onChange={setPicks} onSaved={finished} />
           </>
         )}
 
         {!!error && <Text style={styles.error}>{error}</Text>}
       </ScrollView>
 
-      <View style={[styles.footer, { paddingBottom: insets.bottom + 16 }]}>
-        {step === 'photo' ? (
-          <>
-            <Button title={photoUri ? "Let's go" : 'Upload a photo'} icon={photoUri ? 'arrow-forward' : 'image-outline'} loading={busy} onPress={photoUri ? next : pickPhoto} />
-            {!photoUri && <Button title="Skip for now" variant="ghost" onPress={() => router.replace('/(tabs)/home')} />}
-          </>
-        ) : (
+      {step !== 'picks' && (
+        <View style={[styles.footer, { paddingBottom: insets.bottom + 16 }]}>
           <Button title={step === 'account' ? 'Continue with Google' : 'Continue'} icon={step === 'account' ? 'logo-google' : 'arrow-forward'} loading={busy} disabled={step === 'account' && !googleEnabled} onPress={next} />
-        )}
-        {step === 'account' && !googleEnabled && (
-          <Button title="Log in" variant="ghost" onPress={() => router.replace('/login')} />
-        )}
-        {index === 0 && <Button title="I already have an account" variant="ghost" onPress={() => router.replace('/login')} />}
-      </View>
+          {step === 'account' && !googleEnabled && <Button title="Log in" variant="ghost" onPress={() => router.replace('/login')} />}
+          {index === 0 && <Button title="I already have an account" variant="ghost" onPress={() => router.replace('/login')} />}
+        </View>
+      )}
     </KeyboardAvoidingView>
-  )
-}
-
-function Option({ emoji, title, body, selected, onPress }: { emoji: string; title: string; body: string; selected: boolean; onPress: () => void }) {
-  return (
-    <Pressable
-      onPress={() => {
-        haptic.select()
-        onPress()
-      }}
-      accessibilityRole="radio"
-      accessibilityState={{ selected }}
-      style={[styles.option, selected && styles.optionOn]}
-    >
-      <Text style={styles.optionEmoji}>{emoji}</Text>
-      <View style={{ flex: 1, gap: 4 }}>
-        <Text style={type.h3}>{title}</Text>
-        <Text style={type.small}>{body}</Text>
-      </View>
-      <Ionicons name={selected ? 'radio-button-on' : 'radio-button-off'} size={22} color={selected ? colors.lime : colors.faint} />
-    </Pressable>
   )
 }
 
@@ -343,17 +204,12 @@ const styles = StyleSheet.create({
   body: { padding: 24, gap: 16, flexGrow: 1 },
   bigInput: { fontFamily: fonts.display, fontSize: 30, color: colors.text, borderBottomWidth: 2, borderBottomColor: colors.lime, paddingVertical: 10 },
   input: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: radii.md, color: colors.text, paddingHorizontal: 16, paddingVertical: 15, fontSize: 16 },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  option: { flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: colors.card, borderRadius: radii.lg, borderWidth: 1.5, borderColor: colors.border, padding: 18 },
-  optionOn: { borderColor: colors.lime, backgroundColor: 'rgba(255, 113, 91, 0.07)' },
-  optionEmoji: { fontSize: 34 },
   termsRow: { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
   checkbox: { width: 22, height: 22, borderRadius: 7, borderWidth: 1.5, borderColor: colors.borderStrong, alignItems: 'center', justifyContent: 'center', marginTop: 1 },
   checkboxOn: { backgroundColor: colors.lime, borderColor: colors.lime },
   termsText: { flex: 1, color: colors.muted, fontSize: 13, lineHeight: 19 },
   link: { color: colors.text, textDecorationLine: 'underline' },
-  photoPick: { alignSelf: 'center', marginTop: 12 },
-  photoEmpty: { width: 168, height: 168, borderRadius: 84, borderWidth: 2, borderStyle: 'dashed', borderColor: colors.borderStrong, alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: colors.card },
+  codeLink: { color: colors.muted, fontSize: 14, textDecorationLine: 'underline' },
   error: { color: colors.red, fontSize: 14 },
   footer: { paddingHorizontal: 24, gap: 4 }
 })

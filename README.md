@@ -31,16 +31,18 @@ last and can be skipped. There is no filler bio.
 
 ### 3. Film personality
 
-Revealed after 8 likes/dislikes: one of 14 archetypes (Hopeless Romantic 💘, Midnight Thrill-Seeker 🔪, Desi
-Cinephile 🪔, World Cinema Nomad 🌏, Hidden Gem Hunter 💎, Genre Hopper 🎲…) plus trait chips ("Tough critic 🧐",
-"Subtitles on 🌏"). It rewards what is *distinctive* about your taste compared with the catalog, not just big genres.
+Revealed after 8 likes/dislikes: a genre archetype (Hopeless Romantic 💘, Midnight Thrill-Seeker 🔪, World Cinema
+Nomad 🌏, Hidden Gem Hunter 💎, Genre Hopper 🎲…) or a focus one named after what your taste is built on: one cinema
+("Korean Cinema Loyalist" 🎟️), one franchise ("Marvel Faithful" 🦸), one director ("Nolan Devotee" 🎬) or one star
+("Rajinikanth Fan Club" ⭐). Plus trait chips ("Tough critic 🧐", "Subtitles on 🌏"). No cinema is the home one. It rewards what is *distinctive* about your taste compared with the catalog, not just big genres.
 Shown on You, on friend and match cards, in conversation starters and on the public taste card. See
 `docs/design/MATCHING.md`.
 
 ### 4. Explore
 
 Search the whole catalog (436 films), rate anything you've seen, and browse the **People's chart** (films ranked by
-members) with collections: the canon, world cinema, Indian and Malayalam cinema, crowd favourites, underseen gems…
+members) with collections: the canon, crowd favourites, each region's cinema (English-language, South Asian, East
+Asian, European, Latin American, Middle Eastern & African, Southeast Asian), underseen gems…
 
 ### 5. Film friends & taste card
 

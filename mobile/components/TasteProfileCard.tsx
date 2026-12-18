@@ -37,6 +37,7 @@ type Props = {
     | 'personality'
     | 'hotTake'
     | 'verification_status'
+    | 'wildcard'
   >
   compact?: boolean
   // Deck buttons, drawn on the photo's bottom edge so they never cover the details.
@@ -171,6 +172,7 @@ export function TasteProfileCard({ profile, compact = false, actions }: Props) {
         </View>
         <View style={[styles.photoText, Boolean(actions) && { bottom: 50 }]}>
           <View style={styles.badges}>
+            {profile.wildcard && <Tag label="Wildcard: a different taste" tone="violet" icon="shuffle" />}
             <PersonalityBadge personality={profile.personality} />
             <HotTakeBadge badge={profile.hotTake} onPhoto />
           </View>

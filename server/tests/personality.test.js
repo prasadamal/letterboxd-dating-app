@@ -5,7 +5,7 @@ import { ARCHETYPES, MIN_RATED, filmPersonality, personalityBadge } from '../lib
 // A small fake catalog keeps the baselines predictable: 10% romance, 20% Indian, 40% drama…
 const baselines = {
   romantic: 0.1, thrill: 0.15, horror: 0.06, scifi: 0.1, animation: 0.1, feelgood: 0.1, action: 0.1,
-  drama: 0.3, docs: 0.03, desi: 0.2, world: 0.36, canon: 0.15, gems: 0.26
+  drama: 0.3, docs: 0.03, canon: 0.15, gems: 0.26
 }
 const film = (rating, genres, extra = {}) => ({ rating, genres, origin_language: 'English', year: 2010, popularity: 70, tags: [], ...extra })
 const many = (n, make) => Array.from({ length: n }, (_, i) => make(i))
@@ -37,15 +37,31 @@ test('a distinctive genre beats a common one', () => {
   assert.ok(p.ready)
 })
 
-test('Indian languages make a Desi Cinephile; other subtitles across genres make a World Cinema Nomad', () => {
-  const desi = filmPersonality(many(10, (i) => film(i < 8 ? 'love' : 'hate', ['Drama'], { origin_language: i % 2 ? 'Malayalam' : 'Hindi' })), { baselines })
-  assert.equal(desi.key, 'desi')
+test('one cinema makes a Cinema Loyalist, whichever cinema it is; subtitles across languages make a World Cinema Nomad', () => {
+  for (const language of ['Malayalam', 'Korean', 'Spanish']) {
+    const loyal = filmPersonality(many(10, (i) => film(i < 8 ? 'love' : 'hate', ['Drama'], { origin_language: language })), { baselines })
+    assert.equal(loyal.key, 'language')
+    assert.equal(loyal.name, `${language} Cinema Loyalist`)
+  }
   const genres = ['Drama', 'Comedy', 'Romance', 'Thriller']
   const world = filmPersonality(
-    many(12, (i) => film(i < 11 ? 'love' : 'hate', [genres[i % 4]], { origin_language: ['Korean', 'Japanese', 'French'][i % 3] })),
+    many(12, (i) => film(i < 11 ? 'love' : 'hate', [genres[i % 4]], { origin_language: ['Korean', 'Hindi', 'French'][i % 3] })),
     { baselines }
   )
   assert.equal(world.key, 'world')
+})
+
+test('a franchise, a director or a star can be the whole personality', () => {
+  const titled = (titles, extra = {}) => titles.map(([title, year]) => film('love', ['Action'], { title, year, ...extra }))
+  const marvel = filmPersonality(
+    [...titled([['Iron Man', 2008], ['The Avengers', 2012], ['Thor: Ragnarok', 2017], ['Black Panther', 2018], ['Avengers: Endgame', 2019]]), ...many(4, () => film('hate', ['Drama'], { origin_language: 'Korean' }))],
+    { baselines }
+  )
+  assert.equal(marvel.key, 'family')
+  assert.equal(marvel.name, 'Marvel Faithful')
+  const nolan = filmPersonality(titled([['Inception', 2010], ['Interstellar', 2014], ['The Prestige', 2006], ['Memento', 2000], ['Tenet', 2020], ['Dunkirk', 2017], ['Oppenheimer', 2023], ['The Dark Knight', 2008]]), { baselines })
+  assert.equal(nolan.key, 'director')
+  assert.equal(nolan.name, 'Nolan Devotee')
 })
 
 test('a common signal needs real lift: a casual mix is a Genre Hopper', () => {

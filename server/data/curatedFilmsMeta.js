@@ -145,16 +145,29 @@ export const curatedFilmsMeta = {
 }
 
 // Section labels from the curated list → collection keys shown in the app.
+// Cinemas, by region, every one the same way (no home cinema). A film is in one by its language.
+export const CINEMA_COLLECTIONS = {
+  english: { name: 'English-language', region: 'English' },
+  south_asian: { name: 'South Asian cinema', region: 'South Asia' },
+  east_asian: { name: 'East Asian cinema', region: 'East Asia' },
+  european: { name: 'European cinema', region: 'Europe' },
+  latin: { name: 'Latin American & Iberian cinema', region: 'Latin America & Iberia' },
+  mena_africa: { name: 'Middle East & African cinema', region: 'Middle East & Africa' },
+  southeast_asian: { name: 'Southeast Asian cinema', region: 'Southeast Asia' }
+}
+
 export const COLLECTIONS = {
   canon: 'All-time canon',
-  world: 'World cinema',
-  indian: 'Indian cinema',
-  malayalam: 'Malayalam cinema',
   crowd: 'Crowd-pleasers',
+  ...Object.fromEntries(Object.entries(CINEMA_COLLECTIONS).map(([key, c]) => [key, c.name])),
+  world: 'World cinema',
   underseen: 'Underseen gems',
   divisive: 'Love it or hate it',
   debated: 'Is it overrated?'
 }
+
+// Older app versions may still ask for these; they keep working but are no longer listed.
+export const LEGACY_COLLECTIONS = { indian: 'Indian cinema', malayalam: 'Malayalam cinema' }
 
 export function collectionsFromSections(sectionText) {
   const tags = new Set()

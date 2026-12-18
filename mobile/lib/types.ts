@@ -47,7 +47,8 @@ export type User = {
   id: string
   email: string
   name: string
-  age: number
+  // Null for accounts made with the short sign-up (name, Google, top four) until dates are turned on.
+  age: number | null
   city: string
   country: string
   gender: Gender | 'other' | null
@@ -104,6 +105,8 @@ export type MatchConfidence = 'none' | 'low' | 'medium' | 'high'
 
 export type DatingProfile = User & {
   score: number
+  // A random card in the deck (any taste, any cinema), so anyone can meet anyone.
+  wildcard?: boolean
   // False when the score is only the 50% starting point (nothing to go on yet): no % is shown.
   scored?: boolean
   // Shared picks, the strongest part of the match: films you both love most and films you both can't
@@ -213,6 +216,18 @@ export type TasteStats = {
   leastLikedGenres: { name: string; count: number }[]
   personality?: Personality
   hotTakes?: HotTakes
+  // Your taste profile in plain words (server/lib/tasteDna.js). Missing from older servers.
+  dna?: TasteDna
+}
+
+export type TasteDna = {
+  anchors: { kind: 'family' | 'director' | 'star' | 'language'; name: string; count: number }[]
+  range: { label: 'Explorer' | 'Focused' | 'Mixed'; cinemas: number; regions: number; main: string | null } | null
+  style: { label: string; entertainersPercent: number } | null
+  eras: string[]
+  cantStand: string[]
+  rarelyWatches: string[]
+  rated: number
 }
 
 export type HotTakeBadgeData = { key: string; name: string; emoji: string; count: number }

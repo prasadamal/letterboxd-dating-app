@@ -467,6 +467,31 @@
       ]
     },
     {
+      "path": "mobile/app/index.tsx",
+      "evidence": [
+        {
+          "line": 2,
+          "text": "import { useEffect, useState } from 'react'"
+        },
+        {
+          "line": 14,
+          "text": "const [checked, setChecked] = useState<{ userId: string; pending: boolean } | null>(null)"
+        },
+        {
+          "line": 21,
+          "text": ".catch(() => live && setChecked({ userId, pending: false }))"
+        },
+        {
+          "line": 26,
+          "text": "const pending = !user ? false : checked?.userId === user.id ? checked.pending : null"
+        },
+        {
+          "line": 28,
+          "text": "if (!ready || (user && pending === null)) {"
+        }
+      ]
+    },
+    {
       "path": "mobile/app/login.tsx",
       "evidence": [
         {
@@ -496,6 +521,19 @@
         {
           "line": 35,
           "text": "const [busy, setBusy] = useState<'email' | 'google' | null>(null)"
+        }
+      ]
+    },
+    {
+      "path": "mobile/app/pick-four.tsx",
+      "evidence": [
+        {
+          "line": 2,
+          "text": "import { useState } from 'react'"
+        },
+        {
+          "line": 18,
+          "text": "const [picks, setPicks] = useState<TopFour>(() => (user ? currentPicks(user) : { loved: [], hated: [] }))"
         }
       ]
     },
@@ -535,23 +573,27 @@
           "text": "const [needIdentity, setNeedIdentity] = useState(false)"
         },
         {
-          "line": 57,
+          "line": 58,
+          "text": "const [myAge, setMyAge] = useState(user?.age ? String(user.age) : '')"
+        },
+        {
+          "line": 59,
           "text": "const [saving, setSaving] = useState(false)"
         },
         {
-          "line": 58,
+          "line": 60,
           "text": "const [feedbackOpen, setFeedbackOpen] = useState(false)"
         },
         {
-          "line": 60,
+          "line": 62,
           "text": "const [connectingGoogle, setConnectingGoogle] = useState(false)"
         },
         {
-          "line": 176,
+          "line": 182,
           "text": "user.verification_status === 'verified' ? 'Verified' : user.verification_status === 'pending' ? 'Under review' : 'Not verified'"
         },
         {
-          "line": 271,
+          "line": 283,
           "text": "right={user.verification_status === 'verified' || user.verification_status === 'pending' ? undefined : <Button title=\"Request\" size=\"sm\" variant=\"secondary\" onPress={requestVerification} />}"
         }
       ]
@@ -560,32 +602,36 @@
       "path": "mobile/app/signup.tsx",
       "evidence": [
         {
-          "line": 5,
-          "text": "import { useCallback, useMemo, useRef, useState } from 'react'"
-        },
-        {
-          "line": 28,
-          "text": "const [index, setIndex] = useState(0)"
+          "line": 4,
+          "text": "import { useCallback, useRef, useState } from 'react'"
         },
         {
           "line": 29,
-          "text": "const [error, setError] = useState('')"
+          "text": "const [index, setIndex] = useState(0)"
         },
         {
           "line": 30,
-          "text": "const [busy, setBusy] = useState(false)"
+          "text": "const [error, setError] = useState('')"
         },
         {
           "line": 31,
-          "text": "const [created, setCreated] = useState(false)"
+          "text": "const [busy, setBusy] = useState(false)"
         },
         {
           "line": 32,
-          "text": "const [photoUri, setPhotoUri] = useState<string | null>(null)"
+          "text": "const [created, setCreated] = useState(false)"
         },
         {
-          "line": 35,
-          "text": "const [form, setForm] = useState({"
+          "line": 33,
+          "text": "const [picks, setPicks] = useState<TopFour>(EMPTY_TOP_FOUR)"
+        },
+        {
+          "line": 34,
+          "text": "const [showCode, setShowCode] = useState(false)"
+        },
+        {
+          "line": 37,
+          "text": "const [form, setForm] = useState({ name: '', friendCode: '', terms: false })"
         }
       ]
     },
@@ -907,12 +953,57 @@
           "text": "import { useState, type ReactNode } from 'react'"
         },
         {
-          "line": 165,
+          "line": 166,
           "text": "{profile.verification_status === 'verified' && ("
         },
         {
-          "line": 205,
+          "line": 207,
           "text": "const [failed, setFailed] = useState(false)"
+        }
+      ]
+    },
+    {
+      "path": "mobile/components/TopFourPicker.tsx",
+      "evidence": [
+        {
+          "line": 2,
+          "text": "import { useEffect, useRef, useState } from 'react'"
+        },
+        {
+          "line": 41,
+          "text": "const [intro, setIntro] = useState(() => picks.loved.length + picks.hated.length === 0)"
+        },
+        {
+          "line": 42,
+          "text": "const [shuffle, setShuffle] = useState(0)"
+        },
+        {
+          "line": 43,
+          "text": "const [page, setPage] = useState(0)"
+        },
+        {
+          "line": 45,
+          "text": "const [starter, setStarter] = useState<{ shuffle: number; films: TopFilm[] } | null>(null)"
+        },
+        {
+          "line": 46,
+          "text": "const [query, setQuery] = useState('')"
+        },
+        {
+          "line": 47,
+          "text": "const [found, setFound] = useState<{ q: string; films: FilmItem[] } | null>(null)"
+        },
+        {
+          "line": 53,
+          "text": "const [error, setError] = useState('')"
+        },
+        {
+          "line": 54,
+          "text": "const [saving, setSaving] = useState(false)"
+        },
+        {
+          "line": 75,
+          "text": "const timer = setTimeout(() => {"
         }
       ]
     },
@@ -1108,7 +1199,7 @@
           "text": "freeze?: { ready: boolean; pending: boolean; usedOn: string | null }"
         },
         {
-          "line": 67,
+          "line": 68,
           "text": "plus?: { active: boolean; until: string | null }"
         }
       ]
@@ -1192,7 +1283,7 @@
           "text": "const pending = new Map()"
         },
         {
-          "line": 422,
+          "line": 423,
           "text": "const status = await assertDatingLaunched(self)"
         }
       ]
@@ -1258,19 +1349,19 @@
       "path": "server/lib/films/wikidataSearch.js",
       "evidence": [
         {
-          "line": 12,
+          "line": 14,
           "text": "constructor(message, { status = 0, retryAfterMs = 0 } = {}) {"
         },
         {
-          "line": 15,
+          "line": 17,
           "text": "this.status = status"
         },
         {
-          "line": 160,
+          "line": 162,
           "text": "if (!res.ok) throw new WikidataError(`Wikidata ${res.status}`, { status: res.status, retryAfterMs: retryAfterMs(res.headers?.get?.('retry-after')) })"
         },
         {
-          "line": 165,
+          "line": 167,
           "text": "throw new WikidataError('Wikidata sent an unreadable answer', { status: res.status })"
         }
       ]
@@ -1323,7 +1414,7 @@
       "path": "server/openapi/spec.js",
       "evidence": [
         {
-          "line": 67,
+          "line": 68,
           "text": "'/admin/feedback': { get: { summary: 'Feedback inbox (x-admin-key, ?status=new|read|done)' } },"
         }
       ]
@@ -1433,19 +1524,19 @@
       "path": "server/routes/users.js",
       "evidence": [
         {
-          "line": 93,
+          "line": 95,
           "text": "const state = await syncProfileCompletion(req.user.id)"
         },
         {
-          "line": 112,
+          "line": 114,
           "text": "const state = await saveProfilePhotoRecord(req.user.id, publicUrl, true)"
         },
         {
-          "line": 155,
+          "line": 157,
           "text": "if (current?.verification_status === 'verified') {"
         },
         {
-          "line": 156,
+          "line": 158,
           "text": "return res.json({ user: { id: current.id, verification_status: current.verification_status, verified_at: current.verified_at } })"
         }
       ]

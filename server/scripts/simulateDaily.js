@@ -31,6 +31,8 @@ export function simulate(daysToRun, startDay = 20800) {
     report.seenExpected.push(seen)
     report.gemsPerDay.push(list.filter((f) => odds.get(f.id).pSeen < 0.38).length)
     for (const p of picks) report.slotCounts[p.slot] = (report.slotCounts[p.slot] || 0) + 1
+    report.regionCounts = report.regionCounts || {}
+    for (const f of list) report.regionCounts[f.group] = (report.regionCounts[f.group] || 0) + 1
     if (faceOff) report.faceOffs += 1
     for (const id of ids) {
       if (lastDay.has(id)) report.minGapDays = Math.min(report.minGapDays, d - lastDay.get(id))
@@ -58,6 +60,8 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   console.log(`Different languages per day: avg ${avg(r.languagesPerDay)}, lowest ${Math.min(...r.languagesPerDay)}`)
   console.log(`Different decades per day: avg ${avg(r.decadesPerDay)}, lowest ${Math.min(...r.decadesPerDay)}`)
   console.log(`Most English films in a day: ${r.englishMax}`)
+  const total = Object.values(r.regionCounts).reduce((a, b) => a + b, 0)
+  console.log(`Films by region: ${Object.entries(r.regionCounts).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${Math.round((100 * v) / total)}%`).join(', ')}`)
   console.log(`Shortest gap before a film came back: ${r.minGapDays} days; films used: ${r.distinct.size}`)
   console.log(`Face-off days: ${r.faceOffs}`)
   console.log('Slots filled:', JSON.stringify(r.slotCounts))

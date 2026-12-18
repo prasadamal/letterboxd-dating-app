@@ -54,6 +54,8 @@ function SettingsForm() {
   const [maxAge, setMaxAge] = useState(String(user?.discovery_prefs?.maxAge || 99))
   const [minScore, setMinScore] = useState(user?.discovery_prefs?.minScore ? String(user.discovery_prefs.minScore) : '')
   const [needIdentity, setNeedIdentity] = useState(false)
+  // Sign-up doesn't ask for age; dates do (18+), so it's asked here the first time dates are turned on.
+  const [myAge, setMyAge] = useState(user?.age ? String(user.age) : '')
   const [saving, setSaving] = useState(false)
   const [feedbackOpen, setFeedbackOpen] = useState(false)
   const connecting = useRef(false)
@@ -88,7 +90,7 @@ function SettingsForm() {
 
   function chooseDating() {
     if (datingOn) return
-    if (!user?.gender) {
+    if (!user?.gender || !user?.age) {
       setNeedIdentity(true)
       return
     }
@@ -98,9 +100,13 @@ function SettingsForm() {
   async function savePreferences() {
     if (!gender) return Alert.alert('Choose how you identify')
     if (!interestedIn.length) return Alert.alert('Show me', 'Choose at least one group you would like to meet.')
+    const age = Number(myAge)
+    const askAge = !user?.age
+    if (askAge && !(Number.isInteger(age) && age >= 18 && age <= 100)) return Alert.alert('Your age', 'Dates on TwoTickets are for people 18 and over.')
     const ok = await update({
       gender,
       interestedIn,
+      ...(askAge ? { age } : {}),
       ...(needIdentity ? { datingEnabled: true } : {}),
       discoveryPrefs: {
         minAge: Number(minAge) || 18,
@@ -195,6 +201,12 @@ function SettingsForm() {
           <Card>
             {!platform?.datingLaunched && (
               <Text style={type.small}>People hasn&apos;t opened yet. Nothing here is shown to anyone until it does.</Text>
+            )}
+            {!user.age && (
+              <>
+                <Text style={type.label}>My age</Text>
+                <TextInput style={[styles.ageInput, { alignSelf: 'flex-start' }]} value={myAge} onChangeText={(v) => setMyAge(v.replace(/[^0-9]/g, ''))} keyboardType="number-pad" maxLength={3} placeholder="18+" placeholderTextColor={colors.faint} accessibilityLabel="Your age" />
+              </>
             )}
             <Text style={type.label}>I am a</Text>
             <View style={styles.chips}>

@@ -4,7 +4,9 @@
 // limited to film items, and the type is checked again in SPARQL.
 const ENDPOINT = 'https://query.wikidata.org/sparql'
 const FILM_TYPES = ['Q11424', 'Q24869', 'Q202866', 'Q93204', 'Q20650540', 'Q29168811', 'Q226730', 'Q1257444']
-const NAME_LANGUAGES = ['en', 'mul', 'ml', 'hi', 'ta', 'te', 'kn', 'bn', 'mr']
+// The names a film is stored under (so local search finds it in any of these scripts): English, the
+// shared label, and the world's big film languages, South Asian, East Asian, European and others alike.
+const NAME_LANGUAGES = ['en', 'mul', 'hi', 'ml', 'ta', 'te', 'kn', 'bn', 'mr', 'ko', 'ja', 'zh', 'es', 'pt', 'fr', 'de', 'it', 'ru', 'ar', 'fa', 'tr', 'th', 'id']
 const MAX_RESULTS = 15
 export const DEFAULT_USER_AGENT = 'TwoTickets/1.2 (film search; https://www.wikidata.org/wiki/Wikidata:Data_access)'
 

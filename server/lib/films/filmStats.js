@@ -6,19 +6,16 @@
 //   pLove  chance they liked it, given seen     prior from tags (canon higher, divisive lower)
 
 const SEEN_PRIOR_STRENGTH = 12
-// TwoTickets launches in India: Indian-language films are far better known to its players than the
-// worldwide popularity estimate suggests. Real "haven't seen" answers correct this either way.
-export const HOME_MARKET_BOOST = 12
-const INDIAN_LANGUAGES = new Set(['Hindi', 'Malayalam', 'Tamil', 'Telugu', 'Kannada', 'Bengali', 'Marathi'])
+// No cinema gets a home-market head start: every film starts from its popularity, and real "seen it" /
+// "haven't seen it" answers from players, wherever they are, move it from there.
 const LOVE_PRIOR_STRENGTH = 8
 
 const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x))
 const logistic = (x) => 1 / (1 + Math.exp(-x))
 
 /** Prior chance that someone who loves films has seen it (popularity 90 → 0.98, 60 → 0.64, 36 → 0.11). */
-export function seenPrior(popularity, language) {
-  let p = Number.isFinite(popularity) ? popularity : 55
-  if (INDIAN_LANGUAGES.has(language)) p += HOME_MARKET_BOOST
+export function seenPrior(popularity) {
+  const p = Number.isFinite(popularity) ? popularity : 55
   return clamp(logistic((p - 55) / 9), 0.04, 0.98)
 }
 
@@ -38,7 +35,7 @@ export function filmOdds(film, counts) {
   const soSo = counts?.soSo || 0
   const opinions = likes + dislikes
   const seen = opinions + soSo
-  const pSeen = (seen + SEEN_PRIOR_STRENGTH * seenPrior(film?.popularity, film?.language || film?.origin_language)) / (seen + notSeen + SEEN_PRIOR_STRENGTH)
+  const pSeen = (seen + SEEN_PRIOR_STRENGTH * seenPrior(film?.popularity)) / (seen + notSeen + SEEN_PRIOR_STRENGTH)
   // Liked, given an opinion: "so-so" says the film was seen, not whether it was liked.
   const pLove = (likes + LOVE_PRIOR_STRENGTH * lovePrior(film)) / (opinions + LOVE_PRIOR_STRENGTH)
   return { pSeen: clamp(pSeen, 0.02, 0.99), pLove: clamp(pLove, 0.03, 0.97), votes: seen + notSeen }

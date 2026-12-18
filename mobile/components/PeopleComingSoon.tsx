@@ -7,11 +7,11 @@ import { Button, Card } from './ui'
 // Meeting new people (friends who share your taste and, for those who want them, dates) hasn't opened
 // yet. One message everywhere: it's coming soon. No country progress or gender counts: they made the app
 // read as a dating app waiting to launch, when films and friends work today.
-// People starts in India: elsewhere it says so, and that films and film friends already work there.
+// People is for anywhere. Only if the server names a list of countries does it say where it starts.
 export function PeopleComingSoon({ compact = false, code }: { compact?: boolean; code?: string | null }) {
   const { platform } = usePlatform()
-  const outside = platform?.inDatingCountry === false
-  const where = platform?.datingCountries?.join(', ') || 'India'
+  const where = platform?.datingCountries?.join(', ') || ''
+  const outside = platform?.inDatingCountry === false && Boolean(where)
   const invite = () =>
     Share.share({
       message: `Join me on TwoTickets: swipe films and see how our taste matches 🎬${code ? ` My code: ${code}` : ''} ${WEB_URL}`
