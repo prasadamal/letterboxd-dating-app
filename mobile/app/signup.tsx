@@ -156,7 +156,7 @@ export default function SignupScreen() {
             <Text style={type.h1}>Hi {form.name.trim().split(' ')[0]}, save your taste</Text>
             <Text style={type.body}>
               {googleEnabled
-                ? 'Continue with Google. No new password to remember.'
+                ? 'Sign up with your Google account. No new password to remember.'
                 : 'Sign-up isn’t open in this test version yet. Already have an account? Log in instead.'}
             </Text>
             <Pressable style={styles.termsRow} onPress={() => set({ terms: !form.terms })} accessibilityRole="checkbox" accessibilityState={{ checked: form.terms }}>

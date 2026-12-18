@@ -203,7 +203,8 @@ function profileSimilarity(pa, pb) {
     // Specific bonds (a director, a star, a franchise, a cinema) read better than broad ones.
     const specific = /^(dir|star|fam|l|r):/.test(token) && token !== 'l:English' ? 1.5 : token.startsWith('pop:') ? 0.5 : 1
     if (va > 0 && vb > 0) shared.push({ token, w: va * vb * specific, kind: 'love' })
-    if (va < 0 && vb < 0) shared.push({ token, w: va * vb * specific, kind: 'hate' })
+    // "Neither of you likes English-language films" overreaches (a few disliked blockbusters say it): skip it.
+    if (va < 0 && vb < 0 && token !== 'l:English') shared.push({ token, w: va * vb * specific, kind: 'hate' })
   }
   const cos = dot / (pa.norm * pb.norm)
   const reasons = shared

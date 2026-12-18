@@ -1410,7 +1410,7 @@
       "path": "server/openapi/spec.js",
       "evidence": [
         {
-          "line": 67,
+          "line": 68,
           "text": "'/admin/feedback': { get: { summary: 'Feedback inbox (x-admin-key, ?status=new|read|done)' } },"
         }
       ]
