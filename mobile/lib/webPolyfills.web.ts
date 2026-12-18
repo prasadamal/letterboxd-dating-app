@@ -1,5 +1,6 @@
 // The web version (ariyoo.app/kando) runs the same screens as the phone app. Two React Native APIs do
-// nothing in a browser, so they get browser versions here, loaded once by app/_layout.tsx:
+// nothing in a browser, so they get browser versions here, loaded once by app/_layout.tsx (and the iPhone
+// keyboard gets the phone app's behaviour, see fitAboveKeyboard):
 // - Alert.alert: react-native-web ignores it, so "Delete account?" and every error message would vanish.
 //   Browsers' own dialogs stand in: an OK message, or OK/Cancel for a question.
 // - Share.share: uses the browser's share sheet where there is one (Safari on iPhone), otherwise copies
@@ -61,6 +62,42 @@ async function webShare(content: ShareContent) {
   return { action: Share.sharedAction }
 }
 
+// iPhone and iPad: the keyboard covers the bottom of the page instead of making it shorter, and Safari slides
+// the whole app up to show the text box, pushing the screen's header out of sight (and sometimes leaving the
+// app slid up after the keyboard closes). While someone types, the app is made as tall as the part of the
+// screen above the keyboard, so a chat's header stays and its text box sits on the keyboard, as in the phone
+// app. Android does this itself (interactive-widget=resizes-content in index.html).
+function fitAboveKeyboard() {
+  const viewport = window.visualViewport
+  const ua = navigator.userAgent
+  const apple = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)
+  if (!viewport || !apple) return
+  const root = document.documentElement
+  let frame = 0
+  const update = () => {
+    cancelAnimationFrame(frame)
+    frame = requestAnimationFrame(() => {
+      const field = document.activeElement
+      const typing = field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement || (field instanceof HTMLElement && field.isContentEditable)
+      const keyboard = window.innerHeight - viewport.height
+      if (typing && keyboard > 120) {
+        const height = `${Math.round(viewport.height)}px`
+        if (root.style.height !== height) root.style.height = height
+        if (window.scrollY || viewport.offsetTop) window.scrollTo(0, 0)
+      } else if (root.style.height) {
+        root.style.height = ''
+        window.scrollTo(0, 0)
+      } else if (window.scrollY) {
+        // Keyboard gone but the app left slid up: put it back.
+        window.scrollTo(0, 0)
+      }
+    })
+  }
+  viewport.addEventListener('resize', update)
+  viewport.addEventListener('scroll', update)
+  window.addEventListener('focusout', () => setTimeout(update, 60))
+}
+
 let installed = false
 
 export function installWebPolyfills() {
@@ -68,4 +105,5 @@ export function installWebPolyfills() {
   installed = true
   ;(Alert as unknown as { alert: typeof webAlert }).alert = webAlert
   ;(Share as unknown as { share: typeof webShare }).share = webShare
+  fitAboveKeyboard()
 }

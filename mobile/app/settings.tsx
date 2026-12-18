@@ -1,14 +1,15 @@
 import { Ionicons } from '@expo/vector-icons'
 import Constants from 'expo-constants'
 import { useRouter } from 'expo-router'
-import { useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Alert, Linking, Pressable, ScrollView, Share, StyleSheet, Switch, Text, TextInput, View } from 'react-native'
 import { FeedbackSheet } from '../components/FeedbackSheet'
+import { InstallAppCard } from '../components/InstallAppCard'
 import { Button, Card, Chip, FromAriyoo, SectionTitle, Tag } from '../components/ui'
 import { apiFetch } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { usePlatform } from '../lib/platform'
-import { getGoogleIdToken, googleEnabled } from '../lib/googleAuth'
+import { getGoogleIdToken, googleEnabled, googleRedirectWaiting } from '../lib/googleAuth'
 import { haptic } from '../lib/haptics'
 import { GENDER_OPTIONS, WEB_URL, toggleInList } from '../lib/profileOptions'
 import { colors, fonts, radii, type } from '../lib/theme'
@@ -60,6 +61,14 @@ function SettingsForm() {
   const [feedbackOpen, setFeedbackOpen] = useState(false)
   const connecting = useRef(false)
   const [connectingGoogle, setConnectingGoogle] = useState(false)
+
+  // Home Screen web app: back from Google's page, finish connecting it (after this first render).
+  useEffect(() => {
+    if (!googleRedirectWaiting('connect')) return
+    const timer = setTimeout(() => connectGoogle(), 0)
+    return () => clearTimeout(timer)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the screen opens
+  }, [])
 
   if (!user) return null
   const datingOn = user.dating_enabled !== false
@@ -133,7 +142,7 @@ function SettingsForm() {
     connecting.current = true
     setConnectingGoogle(true)
     try {
-      const idToken = await getGoogleIdToken()
+      const idToken = await getGoogleIdToken({ purpose: 'connect' })
       if (!idToken) return
       const data = await apiFetch<{ email: string }>('/auth/google/connect', { method: 'POST', body: JSON.stringify({ idToken }) })
       await refreshUser()
@@ -283,6 +292,9 @@ function SettingsForm() {
           right={user.verification_status === 'verified' || user.verification_status === 'pending' ? undefined : <Button title="Request" size="sm" variant="secondary" onPress={requestVerification} />}
         />
       </Card>
+
+      {/* Web version in a browser tab only. */}
+      <InstallAppCard place="settings" />
 
       <SectionTitle title="Your films" />
       <Card style={styles.group}>

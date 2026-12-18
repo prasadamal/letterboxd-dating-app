@@ -4,7 +4,7 @@ import { SpaceGrotesk_500Medium, SpaceGrotesk_600SemiBold, SpaceGrotesk_700Bold 
 import { Fredoka_600SemiBold, Fredoka_700Bold } from '@expo-google-fonts/fredoka'
 import { useFonts } from 'expo-font'
 import * as Notifications from 'expo-notifications'
-import { Stack, useRouter } from 'expo-router'
+import { ErrorBoundary as RouterErrorBoundary, Stack, useRouter, type ErrorBoundaryProps } from 'expo-router'
 import * as SplashScreen from 'expo-splash-screen'
 import { StatusBar } from 'expo-status-bar'
 import { useEffect, useRef } from 'react'
@@ -14,11 +14,16 @@ import { wakeServer } from '../lib/api'
 import { AuthProvider, useAuth } from '../lib/auth'
 import { PlatformProvider } from '../lib/platform'
 import { installWebPolyfills } from '../lib/webPolyfills'
+import { hideWebSplash } from '../lib/webSplash'
 import { rememberDestination } from '../lib/returnTo'
 import { colors, fonts } from '../lib/theme'
 
-// Shows expo-router's recovery screen instead of a white crash if any screen throws while rendering.
-export { ErrorBoundary } from 'expo-router'
+// Shows expo-router's recovery screen instead of a white crash if any screen throws while rendering
+// (on the web, with the launch screen taken away so it can be seen).
+export function ErrorBoundary(props: ErrorBoundaryProps) {
+  useEffect(() => hideWebSplash(), [])
+  return <RouterErrorBoundary {...props} />
+}
 
 SplashScreen.preventAutoHideAsync().catch(() => null)
 // Web version only: browser stand-ins for Alert and Share (a no-op on phones).
@@ -83,6 +88,10 @@ function NotificationRouting() {
 function AppStack() {
   const { user, ready } = useAuth()
   const signedIn = Boolean(user)
+  // Web version: the launch screen in index.html stays until the first screen is drawn.
+  useEffect(() => {
+    if (ready) hideWebSplash()
+  }, [ready])
   // Web version: a reload or a link opens straight on a screen (ariyoo.app/kando/settings). Until the saved
   // sign-in is restored the signed-in screens are closed, which would send the visitor to Today, so wait.
   // (On phones the splash screen covers this and the app always opens on Today.)

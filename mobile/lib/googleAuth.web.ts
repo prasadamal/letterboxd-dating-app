@@ -1,11 +1,19 @@
-// Google sign-in on the web version (ariyoo.app/kando): Google's own sign-in page opens in a pop-up, Google
-// sends the ID token back to public/google-callback.html on this site, and that page hands it to this window.
-// The token then goes to our API (/auth/google) exactly as on the phone, which checks it with Google.
+// Google sign-in on the web version (ariyoo.app/kando). Google's own sign-in page opens, Google sends the ID
+// token back to public/google-callback.html on this site, and that page hands it to the app. The token then
+// goes to our API (/auth/google) exactly as on the phone, which checks it with Google.
+//
+// Two ways to open Google's page:
+// - In a browser tab: a pop-up, so the page underneath (a half-filled sign-up) stays as it is.
+// - Opened from the Home Screen (installed as an app): the app itself goes to Google's page and comes back.
+//   A pop-up there opens in a separate browser sheet that can't hand the answer back (iPhone keeps its
+//   storage apart), so the old way left people waiting. The screen that asked notes what it needs to carry
+//   on (the sign-up answers) before leaving, and finishes when the app opens again (googleRedirectWaiting).
 //
 // Google Cloud setup (once, on the OAuth "Web" client EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID):
 //   Authorized JavaScript origins: https://ariyoo.app
 //   Authorized redirect URIs:      https://ariyoo.app<base>/google-callback.html
 // The pop-up is opened straight from the button press (no waiting first), so browsers don't block it.
+import { isStandalone } from './installApp'
 
 export const GOOGLE_WEB_CLIENT_ID = (process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID || '').trim()
 export const googleEnabled = Boolean(GOOGLE_WEB_CLIENT_ID) && typeof window !== 'undefined'
@@ -13,10 +21,20 @@ export const googleEnabled = Boolean(GOOGLE_WEB_CLIENT_ID) && typeof window !== 
 export class GoogleSignInError extends Error {}
 
 const RESULT_KEY = 'twotickets_google_result'
+// Set before the app goes to Google's page (Home Screen app); read by google-callback.js and by the app.
+const REDIRECT_KEY = 'twotickets_google_redirect'
 // Long enough to pick an account and type a password; after this the button works again.
 const WAIT_MS = 5 * 60_000
+// A trip to Google's page older than this is forgotten.
+const REDIRECT_MAX_AGE_MS = 15 * 60_000
 
 type GoogleResult = { type: 'twotickets-google'; state: string; idToken: string; error: string }
+
+/** What the Google sign-in is for: each screen only finishes its own trip to Google's page. */
+export type GooglePurpose = 'login' | 'signup' | 'connect'
+export type GoogleOptions = { purpose?: GooglePurpose; draft?: Record<string, unknown> }
+
+type RedirectTrip = { state: string; nonce: string; purpose: GooglePurpose; returnTo: string; at: number; draft?: Record<string, unknown> }
 
 function randomString() {
   const bytes = new Uint8Array(16)
@@ -40,30 +58,129 @@ function tokenNonce(idToken: string): string | null {
   }
 }
 
-let pending: Promise<string | null> | null = null
+function readJson<T>(key: string): T | null {
+  try {
+    const raw = localStorage.getItem(key)
+    return raw ? (JSON.parse(raw) as T) : null
+  } catch {
+    return null
+  }
+}
 
-/** Opens Google's sign-in in a pop-up. Returns the ID token, or null if the member closed it. */
-export function getGoogleIdToken(): Promise<string | null> {
-  if (!googleEnabled) return Promise.reject(new GoogleSignInError('Google sign-in isn’t available here yet.'))
-  if (pending) return pending
+function forget(...keys: string[]) {
+  for (const key of keys) {
+    try {
+      localStorage.removeItem(key)
+    } catch {
+      // storage off: nothing was kept
+    }
+  }
+}
 
-  const state = randomString()
-  const nonce = randomString()
-  const redirectUri = `${window.location.origin}${basePath()}/google-callback.html`
-  const url =
+function currentTrip(): RedirectTrip | null {
+  const trip = readJson<RedirectTrip>(REDIRECT_KEY)
+  if (!trip || typeof trip.state !== 'string' || Date.now() - Number(trip.at) > REDIRECT_MAX_AGE_MS) return null
+  return trip
+}
+
+function finishedTrip(purpose: GooglePurpose): { trip: RedirectTrip; result: GoogleResult } | null {
+  const trip = currentTrip()
+  const result = readJson<GoogleResult>(RESULT_KEY)
+  if (!trip || trip.purpose !== purpose || !result || result.type !== 'twotickets-google' || result.state !== trip.state) return null
+  return { trip, result }
+}
+
+/** True when the app has just come back from Google's page for this screen: call the same handler as the button. */
+export function googleRedirectWaiting(purpose: GooglePurpose): boolean {
+  return typeof window !== 'undefined' && finishedTrip(purpose) !== null
+}
+
+/** What the screen noted before going to Google's page (the sign-up answers), if it has just come back. */
+export function googleRedirectDraft(purpose: GooglePurpose): Record<string, unknown> | null {
+  if (typeof window === 'undefined') return null
+  return finishedTrip(purpose)?.trip.draft ?? null
+}
+
+function checkResult(result: GoogleResult, nonce: string): string | null {
+  if (result.error) {
+    // access_denied: the member backed out on Google's page.
+    if (result.error === 'access_denied') return null
+    throw new GoogleSignInError('Could not sign in with Google. Try again.')
+  }
+  if (!result.idToken || tokenNonce(result.idToken) !== nonce) {
+    throw new GoogleSignInError('Google didn’t confirm your account. Try again.')
+  }
+  return result.idToken
+}
+
+function googleUrl(state: string, nonce: string) {
+  return (
     'https://accounts.google.com/o/oauth2/v2/auth?' +
     new URLSearchParams({
       client_id: GOOGLE_WEB_CLIENT_ID,
-      redirect_uri: redirectUri,
+      redirect_uri: `${window.location.origin}${basePath()}/google-callback.html`,
       response_type: 'id_token',
       scope: 'openid email profile',
       prompt: 'select_account',
       state,
       nonce
     }).toString()
+  )
+}
+
+// Home Screen app: leave for Google's page. The promise settles only if the member comes straight back
+// without signing in (Back, or Done on iPhone's bar), which shows this same page again.
+function goToGoogle(purpose: GooglePurpose, draft?: Record<string, unknown>): Promise<string | null> {
+  const state = randomString()
+  const nonce = randomString()
+  const trip: RedirectTrip = { state, nonce, purpose, returnTo: window.location.pathname + window.location.search, at: Date.now(), ...(draft ? { draft } : {}) }
+  try {
+    localStorage.removeItem(RESULT_KEY)
+    localStorage.setItem(REDIRECT_KEY, JSON.stringify(trip))
+  } catch {
+    return Promise.reject(new GoogleSignInError('This browser is set to keep nothing, so Google sign-in can’t finish. Open TwoTickets in Safari or Chrome and try again.'))
+  }
+  return new Promise<string | null>((resolve) => {
+    const back = (event: PageTransitionEvent) => {
+      if (!event.persisted) return
+      window.removeEventListener('pageshow', back)
+      forget(REDIRECT_KEY)
+      resolve(null)
+    }
+    window.addEventListener('pageshow', back)
+    window.location.assign(googleUrl(state, nonce))
+  })
+}
+
+let pending: Promise<string | null> | null = null
+
+/**
+ * Opens Google's sign-in. Returns the ID token, or null if the member closed it. In the Home Screen app this
+ * leaves for Google's page; when the app opens again, googleRedirectWaiting(purpose) is true and calling this
+ * again with the same purpose returns the answer.
+ */
+export function getGoogleIdToken(options: GoogleOptions = {}): Promise<string | null> {
+  if (!googleEnabled) return Promise.reject(new GoogleSignInError('Google sign-in isn’t available here yet.'))
+  const purpose = options.purpose ?? 'login'
+  const back = finishedTrip(purpose)
+  if (back) {
+    forget(REDIRECT_KEY, RESULT_KEY)
+    try {
+      return Promise.resolve(checkResult(back.result, back.trip.nonce))
+    } catch (err) {
+      return Promise.reject(err)
+    }
+  }
+  if (pending) return pending
+  if (isStandalone()) return goToGoogle(purpose, options.draft)
+
+  const state = randomString()
+  const nonce = randomString()
+  const url = googleUrl(state, nonce)
 
   try {
     localStorage.removeItem(RESULT_KEY)
+    localStorage.removeItem(REDIRECT_KEY)
   } catch {
     // storage off: the pop-up's message still arrives
   }
@@ -95,15 +212,11 @@ export function getGoogleIdToken(): Promise<string | null> {
       } catch {
         // nothing to clear
       }
-      if (result.error) {
-        // access_denied: the member backed out on Google's page.
-        if (result.error === 'access_denied') return finish(null)
-        return finish(null, new GoogleSignInError('Could not sign in with Google. Try again.'))
+      try {
+        finish(checkResult(result, nonce))
+      } catch (err) {
+        finish(null, err as Error)
       }
-      if (!result.idToken || tokenNonce(result.idToken) !== nonce) {
-        return finish(null, new GoogleSignInError('Google didn’t confirm your account. Try again.'))
-      }
-      finish(result.idToken)
     }
     const readStored = () => {
       try {

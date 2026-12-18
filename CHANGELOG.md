@@ -48,6 +48,33 @@
 - **Owner steps:** `docs/production/PUSH_NOTIFICATIONS.md` (Firebase app, the file variable or secret, the FCM V1 key,
   then build 11). Not yet tested on a phone.
 
+## Unreleased — Web version as a Home Screen app, and smoother (18 Dec 2026)
+
+The web version (ariyoo.app/kando, `mobile/`: `npm run build:web`) now works as an app from the Home Screen.
+
+- **Opens at once, even offline.** An offline helper (`mobile/public/sw.js`) keeps the app's own files (page, code,
+  fonts, icons; nothing personal, no API answers) after the first visit, so the Home Screen app starts without
+  waiting for the network and every address inside the app (a chat link too) opens without a host rewrite. A new
+  build downloads in the background and is used on the next start; an app left open offers "Tap to reload" and
+  reloads itself after half an hour away.
+- **Launch screen instead of a blank page.** The logo shows while the app loads (`#tt-splash` in
+  `public/index.html`), with iPhone launch screens for every iPhone size (`public/splash/`, drawn by
+  `scripts/make-web-images.mjs`) so opening from the Home Screen goes straight from one to the other.
+- **Google sign-in from the Home Screen.** An iPhone Home Screen app can't get an answer back from a pop-up, so there
+  sign-in goes to Google's page and back; log-in, sign-up (with its answers kept) and Connect Google finish when
+  the app opens again. Browser tabs keep the pop-up.
+- **"Put TwoTickets on your Home Screen"** on Today (can be put away) and in Settings: an Add to Home Screen button
+  where the browser has one (Chrome, Edge), the Share → Add to Home Screen steps on iPhone. Nothing changes on phones.
+- **Lighter first visit.** Fonts are trimmed to the letters the app uses and stored as WOFF2 (about 0.5 MB instead
+  of 2 MB loaded) and start loading with the page. The manifest gains a maskable icon for Android and shortcuts to
+  Today, Explore and You.
+- **Feels like the phone app.** No text selection, long-press menus or double-tap zoom on buttons; the swipe card
+  keeps drags from the browser; on Android the keyboard shrinks the page, and on iPhone the app fits above the
+  keyboard so a chat's header stays. On short screens (a browser with toolbars, small phones) the Today card gets
+  smaller so the buttons and "Finish later" stay above the tab bar, and small posters size their titles to fit.
+- The web smoke test covers the Home Screen sign-in and opening offline (`WEB_SMOKE_BROWSERS=chromium` runs only
+  Chrome's engine).
+
 ## Unreleased — Google Play app ID and Google-only sign-in on the phone (16 Dec 2026)
 
 - **Android package is now `app.ariyoo.twotickets`** (was `com.twotickets.app`), set before the first Play upload,

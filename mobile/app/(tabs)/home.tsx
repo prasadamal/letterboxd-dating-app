@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { DailyResultsCard } from '../../components/DailyResultsCard'
 import { FilmSwipeDeck } from '../../components/FilmSwipeDeck'
 import { PeopleComingSoon } from '../../components/PeopleComingSoon'
+import { InstallAppCard } from '../../components/InstallAppCard'
 import { Avatar, Button, Card, MatchPill, SectionTitle, TAB_BAR_SPACE } from '../../components/ui'
 import { apiFetch } from '../../lib/api'
 import { restoreFailed, undoPlan, type Answer } from '../../lib/deckQueue'
@@ -280,6 +281,9 @@ export default function TodayScreen() {
       )}
 
       {results && results.played > 0 && <DailyResultsCard results={results} />}
+
+      {/* Web version in a browser tab: how to put it on the Home Screen (nothing on phones). */}
+      <InstallAppCard place="today" />
 
       <SectionTitle title="Your film people" action={friends.length ? 'See all' : undefined} onAction={() => router.push('/friends')} />
       {friends.length ? (

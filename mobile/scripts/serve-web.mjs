@@ -11,7 +11,7 @@ const base = (process.env.TWOTICKETS_WEB_BASE_URL || '/kando').replace(/\/$/, ''
 const port = Number(process.env.PORT || 4173)
 const types = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png',
-  '.ico': 'image/x-icon', '.ttf': 'font/ttf', '.css': 'text/css', '.svg': 'image/svg+xml', '.jpg': 'image/jpeg'
+  '.ico': 'image/x-icon', '.ttf': 'font/ttf', '.woff2': 'font/woff2', '.css': 'text/css', '.svg': 'image/svg+xml', '.jpg': 'image/jpeg'
 }
 createServer((req, res) => {
   const path = decodeURIComponent(new URL(req.url, 'http://x').pathname)

@@ -1,12 +1,12 @@
 import { Ionicons } from '@expo/vector-icons'
 import { useRouter } from 'expo-router'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Button } from '../components/ui'
 import { ApiError } from '../lib/api'
 import { googleSignIn, login, useAuth } from '../lib/auth'
-import { getGoogleIdToken, googleEnabled } from '../lib/googleAuth'
+import { getGoogleIdToken, googleEnabled, googleRedirectWaiting } from '../lib/googleAuth'
 import { haptic } from '../lib/haptics'
 import { takeDestination } from '../lib/returnTo'
 import { colors, fonts, radii, type } from '../lib/theme'
@@ -68,7 +68,7 @@ export default function LoginScreen() {
     setError('')
     setBusy('google')
     try {
-      const idToken = await getGoogleIdToken()
+      const idToken = await getGoogleIdToken({ purpose: 'login' })
       if (!idToken) return
       await finish(await googleSignIn(idToken))
     } catch (err) {
@@ -89,6 +89,15 @@ export default function LoginScreen() {
       setBusy(null)
     }
   }
+
+  // Home Screen web app: back from Google's page, finish signing in as if the button had just been tapped
+  // (after this first render).
+  useEffect(() => {
+    if (!googleRedirectWaiting('login')) return
+    const timer = setTimeout(() => withGoogle(), 0)
+    return () => clearTimeout(timer)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the screen opens
+  }, [])
 
   return (
     <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>

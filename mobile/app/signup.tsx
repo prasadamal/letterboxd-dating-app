@@ -1,13 +1,13 @@
 import { Ionicons } from '@expo/vector-icons'
 import Constants from 'expo-constants'
 import { useFocusEffect, useRouter } from 'expo-router'
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { BackHandler, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Button, ProgressBar } from '../components/ui'
 import { TopFourPicker } from '../components/TopFourPicker'
 import { googleSignIn, useAuth } from '../lib/auth'
-import { getGoogleIdToken, googleEnabled } from '../lib/googleAuth'
+import { getGoogleIdToken, googleEnabled, googleRedirectDraft, googleRedirectWaiting } from '../lib/googleAuth'
 import { haptic } from '../lib/haptics'
 import { takeDestination } from '../lib/returnTo'
 import { markTopFourPending, clearTopFourPending } from '../lib/topFourPending'
@@ -16,6 +16,15 @@ import { colors, fonts, radii, type } from '../lib/theme'
 
 type Step = 'name' | 'account' | 'picks'
 const STEPS: Step[] = ['name', 'account', 'picks']
+
+type Form = { name: string; friendCode: string; terms: boolean }
+const EMPTY_FORM: Form = { name: '', friendCode: '', terms: false }
+
+// Home Screen web app: the answers this wizard noted before going to Google's page, read back with their types.
+function formFromDraft(draft: Record<string, unknown>): Form {
+  const text = (v: unknown) => (typeof v === 'string' ? v.slice(0, 200) : '')
+  return { name: text(draft.name), friendCode: text(draft.friendCode), terms: draft.terms === true }
+}
 
 // Three screens, nothing else: your name, Continue with Google, and your top four (two films you love,
 // two you can't stand). No age, country or dating questions: TwoTickets is for any film fan anywhere,
@@ -26,7 +35,12 @@ export default function SignupScreen() {
   const router = useRouter()
   const insets = useSafeAreaInsets()
   const { setSession, refreshUser } = useAuth()
-  const [index, setIndex] = useState(0)
+  // Back from Google's page in the Home Screen web app: the same answers, on the Google step.
+  const [resumed] = useState(() => {
+    const draft = googleRedirectWaiting('signup') ? googleRedirectDraft('signup') : null
+    return draft ? formFromDraft(draft) : null
+  })
+  const [index, setIndex] = useState(() => (resumed ? STEPS.indexOf('account') : 0))
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [created, setCreated] = useState(false)
@@ -34,7 +48,7 @@ export default function SignupScreen() {
   const [showCode, setShowCode] = useState(false)
   // Stops a double tap from opening Google's chooser (and creating the account) twice.
   const creating = useRef(false)
-  const [form, setForm] = useState({ name: '', friendCode: '', terms: false })
+  const [form, setForm] = useState<Form>(() => resumed ?? EMPTY_FORM)
 
   const step = STEPS[index]
   const set = (patch: Partial<typeof form>) => setForm((current) => ({ ...current, ...patch }))
@@ -56,7 +70,8 @@ export default function SignupScreen() {
     creating.current = true
     setBusy(true)
     try {
-      const idToken = await getGoogleIdToken()
+      // The Home Screen web app leaves for Google's page: the answers go with it and come back filled in.
+      const idToken = await getGoogleIdToken({ purpose: 'signup', draft: form })
       if (!idToken) return
       // The wizard's answers stay on screen if anything fails, so trying again needs no retyping.
       const data = await googleSignIn(idToken, {
@@ -83,6 +98,14 @@ export default function SignupScreen() {
       setBusy(false)
     }
   }
+
+  // Back from Google's page in the Home Screen web app: create the account with the answers (after this first render).
+  useEffect(() => {
+    if (!resumed || !googleRedirectWaiting('signup')) return
+    const timer = setTimeout(() => createAccount(), 0)
+    return () => clearTimeout(timer)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the screen opens
+  }, [])
 
   async function next() {
     const problem = validate()

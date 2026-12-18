@@ -24,8 +24,19 @@ function google(): GoogleModule {
 
 export class GoogleSignInError extends Error {}
 
+// The web version (googleAuth.web.ts) can leave for Google's page and finish when the app opens again; on the
+// phone Google's chooser opens over the app, so there is never anything waiting.
+export type GooglePurpose = 'login' | 'signup' | 'connect'
+export type GoogleOptions = { purpose?: GooglePurpose; draft?: Record<string, unknown> }
+export function googleRedirectWaiting(_purpose: GooglePurpose): boolean {
+  return false
+}
+export function googleRedirectDraft(_purpose: GooglePurpose): Record<string, unknown> | null {
+  return null
+}
+
 /** Opens Google's account chooser. Returns the ID token, or null if the member backed out. */
-export async function getGoogleIdToken(): Promise<string | null> {
+export async function getGoogleIdToken(_options?: GoogleOptions): Promise<string | null> {
   if (!googleEnabled) throw new GoogleSignInError('Google sign-in isn’t available in this version of the app.')
   const { GoogleSignin, isErrorWithCode, statusCodes } = google()
   try {

@@ -36,12 +36,13 @@ export function posterArt(film: { id: number; genres?: string[] }) {
 }
 
 // Title size for a poster of the given width: shrinks for long titles, and never so big that the longest
-// word has to break mid-word (display glyphs average ~0.62em wide).
+// word has to break mid-word (display glyphs average ~0.62em wide). At least 11, except on tiny posters (the
+// welcome wall on a short browser window), where the longest word still fits down to 7.
 export function posterTitleSize(title: string, width: number, padding = 20) {
-  const inner = Math.max(40, width - padding * 2)
+  const inner = Math.max(1, width - padding * 2)
   const longestWord = Math.max(1, ...title.split(/\s+/).map((word) => word.length))
   const byWord = inner / (longestWord * 0.62)
   const base = width / 6.2
   const factor = title.length > 34 ? 0.55 : title.length > 22 ? 0.68 : title.length > 12 ? 0.82 : 1
-  return Math.round(Math.max(11, Math.min(base * factor, byWord)))
+  return Math.round(Math.max(Math.min(11, byWord), 7, Math.min(base * factor, byWord)))
 }

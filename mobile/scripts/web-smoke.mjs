@@ -56,6 +56,7 @@ async function mockApi(context, state) {
     if (path === '/auth/google') {
       const body = route.request().postDataJSON() || {}
       if (!body.profile) return json(404, { message: 'No TwoTickets account for this Google account yet.', code: 'NEEDS_SIGNUP', email: user.email, name: 'Asha' })
+      state.profiles = [...(state.profiles || []), body.profile]
       state.signedIn = true
       return json(201, { token: 'test-access', refreshToken: 'test-refresh', user: { ...user, name: body.profile.name }, platform, isNew: true })
     }
@@ -128,6 +129,7 @@ async function run(name, browserType, device) {
     await page.goto(APP)
     await page.getByText('Find your people.').waitFor({ timeout: 60_000 })
     if (!page.url().startsWith(`${ORIGIN}${BASE}/`)) throw new Error(`left the app address: ${page.url()}`)
+    await page.locator('#tt-splash').waitFor({ state: 'detached', timeout: 5_000 })
     await shot('1-welcome')
   })
   await step('page is set up for the Home Screen', async () => {
@@ -143,6 +145,12 @@ async function run(name, browserType, device) {
     const manifest = await (await page.request.get(`${ORIGIN}${BASE}/manifest.json`)).json()
     if (manifest.start_url !== `${BASE}/` || manifest.scope !== `${BASE}/`) throw new Error(JSON.stringify(manifest))
     for (const icon of manifest.icons) if (!(await page.request.get(`${ORIGIN}${icon.src}`)).ok()) throw new Error(`missing ${icon.src}`)
+    if (!manifest.icons.some((icon) => icon.purpose === 'maskable')) throw new Error('no maskable icon')
+    const startup = await page.evaluate(() => [...document.querySelectorAll('link[rel="apple-touch-startup-image"]')].map((l) => l.getAttribute('href')))
+    if (startup.length < 10) throw new Error(`${startup.length} iPhone launch screens`)
+    for (const href of startup) if (!(await page.request.get(`${ORIGIN}${href}`)).ok()) throw new Error(`missing ${href}`)
+    const scope = await page.evaluate(() => navigator.serviceWorker.ready.then((r) => r.scope))
+    if (scope !== `${ORIGIN}${BASE}/`) throw new Error(`offline helper scope ${scope}`)
   })
   await step('log-in screen offers Google and email', async () => {
     await page.getByRole('button', { name: 'Log in', exact: true }).first().click()
@@ -228,6 +236,9 @@ async function run(name, browserType, device) {
     await page.waitForTimeout(300)
     const after = await page.getByRole('checkbox', { checked: true }).count()
     if (after !== before) throw new Error(`"Show me" was filled in for them (${after - before} checked)`)
+    // In a browser tab, Settings says how to put the app on the Home Screen.
+    await page.getByText('Put TwoTickets on your Home Screen').waitFor()
+    await page.getByText(device.startsWith('iPhone') ? 'Choose Add to Home Screen, then Add.' : 'Tap Add to Home screen or Install app.').waitFor()
     let dialog = ''
     page.once('dialog', async (d) => {
       dialog = d.message()
@@ -302,8 +313,125 @@ async function runLinks(name, browserType, device) {
   await browser.close()
 }
 
-await run('iphone-safari', webkit, 'iPhone 15')
-await runLinks('iphone-safari', webkit, 'iPhone 15')
-await run('android-chrome', chromium, 'Pixel 7')
-await runLinks('android-chrome', chromium, 'Pixel 7')
+// Opened from the Home Screen: Google sign-in leaves for Google's page and comes back (a pop-up there can't
+// hand the answer back on iPhone), and sign-up keeps its answers across the trip.
+async function runHomeScreen(name, browserType, device) {
+  const browser = await browserType.launch()
+  const context = await browser.newContext({ ...devices[device] })
+  await context.addInitScript(() => {
+    Object.defineProperty(navigator, 'standalone', { value: true, configurable: true })
+    const real = window.matchMedia.bind(window)
+    window.matchMedia = (query) =>
+      /display-mode:\s*standalone/.test(query)
+        ? { matches: true, media: query, onchange: null, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {}, dispatchEvent: () => false }
+        : real(query)
+  })
+  const page = await context.newPage()
+  const errors = []
+  page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`))
+  page.on('popup', () => errors.push('pageerror: a pop-up opened in the Home Screen app'))
+  const state = { signedIn: false }
+  await mockApi(context, state)
+  const step = async (label, fn) => {
+    try {
+      await fn()
+      console.log(`  ✓ ${label}`)
+    } catch (e) {
+      await page.screenshot({ path: `${OUT}/${name}-FAILED-${label.replace(/\W+/g, '-')}.png` }).catch(() => undefined)
+      const text = await page.evaluate(() => document.body.innerText).catch(() => '')
+      throw new Error(`${name}: ${label}: ${e.message}\nAt ${page.url()}\nScreen text: ${text.replace(/\s+/g, ' ').slice(0, 1200)}\n${errors.join('\n')}`)
+    }
+  }
+  console.log(`${name} (${device}, opened from the Home Screen)`)
+
+  await step('opens without the Home Screen help', async () => {
+    await page.goto(APP)
+    await page.getByText('Find your people.').waitFor({ timeout: 60_000 })
+    await page.locator('#tt-splash').waitFor({ state: 'detached', timeout: 5_000 })
+  })
+  await step('Google on the log-in screen goes to Google and back, then asks the new member a few questions', async () => {
+    await page.getByRole('button', { name: 'Log in', exact: true }).first().click()
+    await page.getByText('Continue with Google').click()
+    await page.getByPlaceholder('Your first name').waitFor({ timeout: 30_000 })
+    if (new URL(page.url()).pathname !== `${BASE}/signup`) throw new Error(`ended at ${page.url()}`)
+  })
+  await step('sign-up answers come back from Google with the member, and the account is made with them', async () => {
+    await page.getByPlaceholder('Your first name').fill('Meera')
+    await page.getByText('Continue', { exact: true }).click()
+    await page.getByPlaceholder('Age').fill('31')
+    await page.getByText('Continue', { exact: true }).click()
+    await page.getByPlaceholder('Country').fill('India')
+    await page.getByText('Continue', { exact: true }).click()
+    await page.getByText('Films and film friends', { exact: true }).click()
+    await page.getByText('Continue', { exact: true }).click()
+    await page.getByText('Save your taste').waitFor()
+    await page.getByRole('checkbox').click()
+    await page.getByText('Continue with Google').click()
+    await page.getByText('Add a photo').waitFor({ timeout: 30_000 })
+    const profile = state.profiles?.at(-1)
+    if (!profile || profile.name !== 'Meera' || profile.age !== 31 || profile.country !== 'India') throw new Error(`account made with ${JSON.stringify(profile)}`)
+    const left = await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('twotickets_google')))
+    if (left.length) throw new Error(`left in storage: ${left.join(', ')}`)
+  })
+  const crashes = errors.filter((e) => e.startsWith('pageerror'))
+  if (crashes.length) throw new Error(`${name}: page errors\n${crashes.join('\n')}`)
+  await browser.close()
+}
+
+// After one visit the app opens with ariyoo.app out of reach, on any screen, links with an id included.
+async function runOffline(name, browserType, device) {
+  const browser = await browserType.launch()
+  const context = await browser.newContext({ ...devices[device] })
+  await context.addInitScript(() => localStorage.setItem('twotickets_session', JSON.stringify({ accessToken: 'test-access', refreshToken: 'test-refresh' })))
+  const page = await context.newPage()
+  const errors = []
+  page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`))
+  const state = { signedIn: true }
+  await mockApi(context, state)
+  const step = async (label, fn) => {
+    try {
+      await fn()
+      console.log(`  ✓ ${label}`)
+    } catch (e) {
+      await page.screenshot({ path: `${OUT}/${name}-FAILED-${label.replace(/\W+/g, '-')}.png` }).catch(() => undefined)
+      const text = await page.evaluate(() => document.body.innerText).catch(() => '')
+      throw new Error(`${name}: ${label}: ${e.message}\nAt ${page.url()}\nScreen text: ${text.replace(/\s+/g, ' ').slice(0, 1200)}\n${errors.join('\n')}`)
+    }
+  }
+  console.log(`${name} (${device})`)
+  await step('the first visit stores the app', async () => {
+    await page.goto(APP)
+    await page.getByText('Today').first().waitFor({ timeout: 60_000 })
+    await page.evaluate(() => navigator.serviceWorker.ready)
+    await page.waitForFunction(async () => (await caches.keys()).some((k) => k.startsWith('twotickets-app-')), null, { timeout: 30_000 })
+  })
+  await step('with the site out of reach, the app opens on Today and on a chat link', async () => {
+    await context.route(`${ORIGIN}/**`, (route) => route.abort('internetdisconnected'))
+    const opened = await page.goto(APP)
+    if (!opened?.fromServiceWorker()) throw new Error('the page did not come from the offline copy')
+    if (await page.evaluate(() => fetch('manifest.json?not-stored').then(() => true, () => false))) throw new Error('the site is still reachable')
+    await page.getByText('Today').first().waitFor({ timeout: 30_000 })
+    await page.locator('#tt-splash').waitFor({ state: 'detached', timeout: 10_000 })
+    await page.goto(`${APP}chat/u-friend`)
+    await page.getByText('See you at the 7pm show').waitFor({ timeout: 30_000 })
+    await page.screenshot({ path: `${OUT}/${name}-chat.png` })
+  })
+  const crashes = errors.filter((e) => e.startsWith('pageerror'))
+  if (crashes.length) throw new Error(`${name}: page errors\n${crashes.join('\n')}`)
+  await browser.close()
+}
+
+// WEB_SMOKE_BROWSERS=chromium runs only the Chrome engine (for computers without WebKit installed).
+const only = (process.env.WEB_SMOKE_BROWSERS || 'webkit,chromium').split(',')
+if (only.includes('webkit')) {
+  await run('iphone-safari', webkit, 'iPhone 15')
+  await runLinks('iphone-safari', webkit, 'iPhone 15')
+  await runHomeScreen('iphone-home-screen', webkit, 'iPhone 15')
+}
+if (only.includes('chromium')) {
+  await run('android-chrome', chromium, 'Pixel 7')
+  await runLinks('android-chrome', chromium, 'Pixel 7')
+  await runHomeScreen('android-home-screen', chromium, 'Pixel 7')
+  await runOffline('android-offline', chromium, 'Pixel 7')
+}
 console.log('Web smoke test passed')
