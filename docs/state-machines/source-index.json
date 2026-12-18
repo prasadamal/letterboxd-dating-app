@@ -967,38 +967,42 @@
       "evidence": [
         {
           "line": 2,
-          "text": "import { useCallback, useEffect, useRef, useState } from 'react'"
-        },
-        {
-          "line": 38,
-          "text": "const [kind, setKind] = useState<PickKind>(nextKind(picks) ?? 'loved')"
-        },
-        {
-          "line": 39,
-          "text": "const [shuffle, setShuffle] = useState(0)"
+          "text": "import { useEffect, useRef, useState } from 'react'"
         },
         {
           "line": 41,
-          "text": "const [starter, setStarter] = useState<{ shuffle: number; films: TopFilm[] } | null>(null)"
+          "text": "const [intro, setIntro] = useState(() => picks.loved.length + picks.hated.length === 0)"
         },
         {
           "line": 42,
-          "text": "const [query, setQuery] = useState('')"
+          "text": "const [shuffle, setShuffle] = useState(0)"
         },
         {
           "line": 43,
+          "text": "const [page, setPage] = useState(0)"
+        },
+        {
+          "line": 45,
+          "text": "const [starter, setStarter] = useState<{ shuffle: number; films: TopFilm[] } | null>(null)"
+        },
+        {
+          "line": 46,
+          "text": "const [query, setQuery] = useState('')"
+        },
+        {
+          "line": 47,
           "text": "const [found, setFound] = useState<{ q: string; films: FilmItem[] } | null>(null)"
         },
         {
-          "line": 48,
+          "line": 53,
           "text": "const [error, setError] = useState('')"
         },
         {
-          "line": 49,
+          "line": 54,
           "text": "const [saving, setSaving] = useState(false)"
         },
         {
-          "line": 70,
+          "line": 75,
           "text": "const timer = setTimeout(() => {"
         }
       ]
