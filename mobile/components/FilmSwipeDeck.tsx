@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { restoreFailed, visibleQueue } from '../lib/deckQueue'
 import { createPositionStore } from '../lib/deckPositions'
 import { Animated, PanResponder, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View, type ViewStyle } from 'react-native'
@@ -45,10 +45,13 @@ export function FilmSwipeDeck({ movies, total, onRate, undoTitle, onUndo }: Prop
   const busy = useRef(false)
   // Films swiped but not yet saved: kept out of the deck even if the parent list still has them.
   const inFlight = useRef(new Set<Movie['id']>())
+  // The latest queue and onRate for the swipe handlers, updated after each render (never during one).
   const queueRef = useRef(queue)
-  queueRef.current = queue
   const onRateRef = useRef(onRate)
-  onRateRef.current = onRate
+  useLayoutEffect(() => {
+    queueRef.current = queue
+    onRateRef.current = onRate
+  })
 
   useEffect(() => {
     setQueue(visibleQueue(movies, inFlight.current))
@@ -88,7 +91,9 @@ export function FilmSwipeDeck({ movies, total, onRate, undoTitle, onUndo }: Prop
 
   // The responder is created once; it calls the latest commit through a ref.
   const commitRef = useRef(commit)
-  commitRef.current = commit
+  useLayoutEffect(() => {
+    commitRef.current = commit
+  })
   const responder = useMemo(
     () =>
       PanResponder.create({

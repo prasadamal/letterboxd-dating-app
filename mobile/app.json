@@ -15,7 +15,7 @@
     },
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "com.twotickets.app",
+      "bundleIdentifier": "app.ariyoo.twotickets",
       "buildNumber": "9",
       "infoPlist": {
         "NSAppTransportSecurity": {

@@ -106,7 +106,7 @@ Hindi, Telugu cinema are an edge) with:
 
 6. THE TWOTICKETS REBRAND (1 Dec 2026)
 --------------------------------------
-- Done in code: app name TwoTickets, store name "TwoTickets: Movie Dating", Android/iOS id
+- Done in code: app name TwoTickets, Play store name "TwoTickets: Film Taste Match" (App Store draft still says "Movie Dating"; change it before an iOS submission), Android/iOS id
   com.twotickets.app (the app was never on a store, so this was the moment to change it; testers'
   old ReelMates APK installs as a separate app, uninstall it), link scheme twotickets:// (the old
   reelmates:// still opens the app), Midnight/Coral/Cream/Lilac colours, Space Grotesk + Inter,
@@ -133,7 +133,7 @@ Hindi, Telugu cinema are an edge) with:
 -----------------------------
 - Check and register the name: twotickets.app domain (also fixes email below), the @twotickets.app
   handles, and a trademark search (India: IP India, classes 9 and 45). None of this is done yet.
-- Decide when dating opens: the store name says "Movie Dating" but no country is open (gate 50+50).
+- Decide when dating opens: People is open anywhere by default (DATING_COUNTRIES *) but dates stay closed until the admin switch.
 - Add GitHub secrets TWOTICKETS_CRON_SECRET (copy CRON_SECRET from Render) and TWOTICKETS_API_URL
   so daily reminders and weekly cleanup run.
 - Email is not configured (RESEND_API_KEY, EMAIL_FROM): password reset and verification don't

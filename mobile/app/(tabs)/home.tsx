@@ -17,6 +17,7 @@ import { WEB_URL } from '../../lib/profileOptions'
 import { isSaved, refreshWatchlist } from '../../lib/watchlist'
 import { freezeNote, streakExplainer } from '../../lib/streakFreeze'
 import { colors, fonts, radii, type } from '../../lib/theme'
+import { SLOW_HINT, useSlowHint } from '../../lib/useSlowHint'
 import { scoreKnown } from '../../lib/matchScore'
 import type { DailyResults, Friend, Movie, Reaction, Streak } from '../../lib/types'
 
@@ -198,6 +199,8 @@ export default function TodayScreen() {
     </View>
   )
 
+  // The first open after a quiet spell can wait for the server to wake: say so after 5 s.
+  const slowFirstLoad = useSlowHint(movies === null && !error)
   if (movies === null) {
     return (
       <View style={[styles.center, { paddingTop: insets.top }]}>
@@ -207,7 +210,10 @@ export default function TodayScreen() {
             <Button title="Try again" variant="secondary" onPress={load} />
           </>
         ) : (
-          <ActivityIndicator color={colors.lime} size="large" />
+          <>
+            <ActivityIndicator color={colors.lime} size="large" />
+            {slowFirstLoad && <Text style={[type.small, { textAlign: 'center', maxWidth: 300 }]}>{SLOW_HINT}</Text>}
+          </>
         )}
       </View>
     )

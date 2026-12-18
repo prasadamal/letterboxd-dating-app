@@ -52,7 +52,7 @@ npx eas build -p android --profile preview
 | Privacy policy URL | Same as Play |
 | Age rating | 17+ (Mature themes / user-generated content) |
 | Category | Social Networking or Lifestyle |
-| Bundle ID | `com.twotickets.app` |
+| Bundle ID | `app.ariyoo.twotickets` |
 | Encryption | Uses standard HTTPS only → **ITSAppUsesNonExemptEncryption: false** (already in app.json) |
 | Screenshots | 6.7" + 5.5" iPhone sets (see assets README) |
 

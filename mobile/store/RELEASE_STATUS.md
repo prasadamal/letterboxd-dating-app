@@ -1,28 +1,42 @@
 # Android and iOS release status
 
-The mobile source targets both platforms. JavaScript bundle export is not a signed Android AAB/APK or iOS IPA and does not prove native runtime behaviour.
+Updated 18 December 2026. The mobile source targets both platforms. A JavaScript bundle export is not a signed
+Android AAB/APK or iOS IPA and does not prove native runtime behaviour.
+
+## Where it stands
+- **Android:** build 10 (1.6.5) is in Closed testing on Google Play, package `app.ariyoo.twotickets`. Build 11 adds
+  the three-step sign-up with a top four, push notifications (once Firebase is set up), share links on ariyoo.app
+  and error reports.
+- **iOS:** no build yet. The bundle ID is `app.ariyoo.twotickets`, the same as Android (set before the first App
+  Store upload, after which it can't change).
+- **Sign-in:** the phone app signs in and signs up with Google only. Password accounts made earlier can still log
+  in; password sign-up is closed in production.
 
 ## Required owner configuration
-1. Link this app to the owner's Expo project with `npx eas-cli@latest init`. Android package `app.ariyoo.twotickets` (ariyoo.app is owned); iOS bundle ID is still `com.twotickets.app`.
-2. In Expo's preview and production environments set EXPO_PUBLIC_API_URL (HTTPS, ending /api/v1), EXPO_PUBLIC_WEB_URL (deployed web app), and EXPO_PUBLIC_EAS_PROJECT_ID (project UUID). Keep all service-role and signing secrets out of EXPO_PUBLIC variables.
-3. Deploy the API with database migrations and working email delivery. Verify password reset and verification links on the deployed web host.
-4. Configure Android signing/FCM and Apple signing/APNs in the owner's accounts. Provide the real App Store Connect app ID and Google Play service account securely through EAS submission configuration.
-5. Build preview Android APK and iOS device build, then test on physical phones. Use production AAB for Play and production iOS build for TestFlight.
+1. Expo project linked (`EXPO_PUBLIC_EAS_PROJECT_ID`). In Expo's preview and production environments:
+   `EXPO_PUBLIC_API_URL` (HTTPS, ending /api/v1), `EXPO_PUBLIC_WEB_URL` (`https://ariyoo.app/twotickets`, where
+   shared links open) and `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`. Keep service-role and signing secrets out of
+   `EXPO_PUBLIC_` variables.
+2. Google sign-in: an Android OAuth client for `app.ariyoo.twotickets` with the **Play app-signing SHA-1** and
+   the EAS upload SHA-1, and the OAuth consent screen **In production**. Without these Google answers
+   DEVELOPER_ERROR and the app shows "Google sign-in isn't set up for this version of the app yet".
+3. Push: Firebase `google-services.json` and the FCM V1 key (`docs/production/PUSH_NOTIFICATIONS.md`).
+4. Apple signing and APNs, and the App Store Connect app ID, before the first iOS build.
 
 ## Checks
-Run `npm ci`, `npm test`, `npm run typecheck`, `npm run lint`, and `npx expo export --platform android --platform ios` from mobile. `npm run check:release` requires the three environment values above and rejects missing/placeholder configuration. CI executes tests, typecheck, lint and both bundles.
-
-The new mobile tests cover offline refresh, server failures, rejected credentials, concurrent refresh, and release configuration. Lint retains compiler diagnostics as warnings for existing imperative Animated refs and initial async effect loading; these are not native performance certification.
+Run `npm ci`, `npm test`, `npm run typecheck`, `npm run lint` and `npx expo export --platform android --platform ios`
+from mobile. `npm run check:release` requires the values above and rejects missing or placeholder configuration.
+CI runs tests, type check, lint and both bundles; the web workflow runs the browser smoke test
+(`scripts/web-smoke.mjs`) on Safari's and Chrome's engines.
 
 ## Device acceptance gate
-- Fresh install, signup, login, restart with saved session and token renewal.
-- Airplane mode during expiration, recovery, logout and account switching.
-- Profile photo picker, denied permissions, camera-free operation.
-- Daily swipes, matching, chat, blocking/reporting and permanent deletion.
-- Push permission denial, notification cold start and account-specific delivery.
-- Password reset and verified email, legal/support URLs and accessible keyboard/screen-reader flows.
-- No paid upgrade promises until store purchases and restore are implemented/tested.
+- Fresh install, Google sign-up (name, Google, top four), log-in, restart with a saved session and token renewal.
+- Airplane mode during expiry, recovery, log-out and account switching.
+- Today's swipes in all four directions (love, nah, haven't seen, seen it so-so), matching, chat, blocking and
+  reporting, and permanent deletion from Settings.
+- Push permission denial, a notification opening the app from cold, and delivery to the right account.
+- Shared taste-card and challenge links opening on ariyoo.app/twotickets.
+- Legal and support links, keyboard and screen-reader flows.
+- No paid upgrade promises until store purchases and restore are built and tested.
 
-No signed build, store submission, production deployment or physical-device test is claimed by this branch.
-
-Logout calls now require bearer authentication. The mobile HTTP client retries expired sessions and revokes the latest rotated refresh token. A regression test covers this retry. Offline sign-out cannot guarantee remote revocation.
+No physical-device test is claimed by this file.

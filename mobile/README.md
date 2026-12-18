@@ -29,7 +29,7 @@ npx eas build -p android --profile production
 npx eas build -p ios --profile production
 ```
 
-Android package: **`app.ariyoo.twotickets`** · iOS bundle ID: **`com.twotickets.app`**
+Android package: **`app.ariyoo.twotickets`** · iOS bundle ID: **`app.ariyoo.twotickets`** (same as Android; set before the first App Store upload)
 
 ## Web version (ariyoo.app/twotickets)
 

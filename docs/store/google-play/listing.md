@@ -24,7 +24,7 @@ directors, stars and cinemas you keep coming back to, your film personality, and
 your taste matches anyone's, wherever they are.
 
 **What you can do today**
-- Rate the daily ten: everyone gets the same 10 films a day. Loved it, didn't, or haven't seen it, and see how the crowd voted.
+- Rate the daily ten: everyone gets the same 10 films a day. Loved it, didn't, seen it but so-so, or haven't seen it, and see how the crowd voted.
 - Build your taste profile: your top four, and a film personality like Marvel Faithful, Nolan Devotee, Korean Cinema Loyalist or World Cinema Nomad.
 - Explore and search: any film, director, actor, language or genre.
 - Keep a film diary and a watchlist, or bring yours over from Letterboxd.

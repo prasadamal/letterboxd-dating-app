@@ -274,7 +274,7 @@ Once the Expo project exists and the GitHub repo is linked to it (expo.dev → p
    save the JSON as `mobile/store/google-play-service-account.json` (git-ignored). Otherwise upload the `.aab` by hand.
 
 ### 4.3 App Store
-1. **App Store Connect** → My Apps → **+** → New app → iOS, name *TwoTickets*, bundle ID `com.twotickets.app`, SKU `twotickets`.
+1. **App Store Connect** → My Apps → **+** → New app → iOS, name *TwoTickets*, bundle ID `app.ariyoo.twotickets`, SKU `twotickets`.
 2. Copy the numeric **Apple ID** of the app and your **Team ID**, and fill `submit.production.ios` in `mobile/eas.json`
    (`appleId` = your Apple account email, `ascAppId`, `appleTeamId`).
 3. **App Privacy:** declare email, name, photos, user content (messages), identifiers (push token), usage data; all linked

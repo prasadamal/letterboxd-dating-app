@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Animated, PanResponder, StyleSheet, Text, useWindowDimensions } from 'react-native'
 import { haptic } from '../lib/haptics'
 import { colors, fonts } from '../lib/theme'
@@ -20,8 +20,11 @@ const SWIPE_THRESHOLD = 110
 export function SwipeDatingCard({ profile, onSwipe, onDragChange, actions, disabled = false }: Props) {
   const { width } = useWindowDimensions()
   const [position] = useState(() => new Animated.ValueXY())
+  // The latest props for the drag handlers, updated after each render (never during one).
   const latest = useRef({ onSwipe, onDragChange, width, disabled })
-  latest.current = { onSwipe, onDragChange, width, disabled }
+  useLayoutEffect(() => {
+    latest.current = { onSwipe, onDragChange, width, disabled }
+  })
   const fired = useRef(false)
 
   const responder = useMemo(

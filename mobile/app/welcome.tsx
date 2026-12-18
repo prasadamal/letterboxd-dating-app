@@ -7,13 +7,13 @@ import { haptic } from '../lib/haptics'
 import { colors, fonts } from '../lib/theme'
 
 // Posters as stickers, each with the reaction someone might give it. Positions are for a 390pt-wide screen and a
-// 380pt-tall sticker area, and scale with the real one.
+// 380pt-tall sticker area, and scale with the real one. No sticker or reaction covers another poster's title.
 const STICKERS = [
   { film: { id: 2, title: 'Spirited Away', year: 2001, genres: ['Animation'] }, x: -14, y: 52, r: -12, react: '❤️' },
   { film: { id: 12, title: 'La La Land', year: 2016, genres: ['Musical'] }, x: 120, y: 26, r: 6, react: '🍿' },
-  { film: { id: 10, title: 'Paddington 2', year: 2017, genres: ['Comedy'] }, x: 262, y: 70, r: -7, react: '😭' },
+  { film: { id: 10, title: 'Paddington 2', year: 2017, genres: ['Comedy'] }, x: 262, y: 34, r: -7, react: '😭' },
   { film: { id: 3, title: 'Kumbalangi Nights', year: 2019, genres: ['Drama'] }, x: 40, y: 206, r: 8, react: '🔥' },
-  { film: { id: 7, title: 'Before Sunrise', year: 1995, genres: ['Romance'] }, x: 212, y: 214, r: -9, react: '🙈' }
+  { film: { id: 7, title: 'Before Sunrise', year: 1995, genres: ['Romance'] }, x: 224, y: 222, r: -9, react: '🙈' }
 ]
 const BASE_W = 390
 const BASE_H = 380
@@ -68,7 +68,8 @@ function Sticker({ item, index, scale, offsetX, still }: { item: (typeof STICKER
   return (
     <Animated.View style={[styles.sticker, { left: offsetX + item.x * scale, top: item.y * scale, transform: [{ translateY }, { rotate }] }]}>
       <View style={styles.stickerEdge}>
-        <Poster film={item.film} width={w} height={h} style={styles.stickerPoster} />
+        {/* Too small for a readable title (short screens): the poster's big first letter instead of a broken word. */}
+        <Poster film={item.film} width={w} height={h} variant={w < 72 ? 'thumb' : 'full'} style={styles.stickerPoster} />
       </View>
       <View style={[styles.react, { width: badge, height: badge, borderRadius: badge / 2, right: -badge * 0.35, top: -badge * 0.35 }]}>
         <Text style={{ fontSize: Math.round(22 * scale) }}>{item.react}</Text>
@@ -148,15 +149,8 @@ export default function Welcome() {
         <Text style={styles.sub}>
           Build your taste profile one film at a time. The people worth meeting, maybe even the one, love the same films you do. 🍿
         </Text>
-        {/* How it works, in one glance. */}
-        <View style={styles.chips} accessible accessibilityLabel="Swipe right on films you loved, left on ones you didn't.">
-          <View style={[styles.chip, styles.chipLove]}>
-            <Text style={[styles.chipText, { color: colors.onLime }]}>❤️ Loved it →</Text>
-          </View>
-          <View style={[styles.chip, styles.chipNah]}>
-            <Text style={styles.chipText}>← Nah ✖️</Text>
-          </View>
-        </View>
+        {/* How it works, in one glance: plain words, not pills, so nothing here looks like a button that does nothing. */}
+        <Text style={styles.how}>Swipe right if you loved a film, left if you didn’t, up if you haven’t seen it.</Text>
         <ChunkyButton title="Let’s go!" onPress={() => router.push('/signup')} />
         <Pressable accessibilityRole="button" accessibilityLabel="Log in" onPress={() => router.push('/login')} style={styles.ghost} hitSlop={8}>
           <Text style={styles.ghostText}>Log in</Text>
@@ -195,11 +189,7 @@ const styles = StyleSheet.create({
   heroAccent: { color: colors.lime },
   squiggle: { position: 'absolute', left: 0, bottom: -2, width: '100%', height: 10 },
   sub: { fontFamily: fonts.body, color: colors.muted, fontSize: 15, lineHeight: 22 },
-  chips: { flexDirection: 'row', gap: 8, marginBottom: 4 },
-  chip: { flex: 1, borderRadius: 999, paddingVertical: 10, alignItems: 'center' },
-  chipLove: { backgroundColor: colors.lime, transform: [{ rotate: '-2deg' }] },
-  chipNah: { backgroundColor: colors.cardHigh, borderWidth: 2, borderColor: colors.borderStrong, transform: [{ rotate: '2deg' }] },
-  chipText: { fontFamily: fonts.funSemi, fontSize: 15, color: colors.text },
+  how: { fontFamily: fonts.body, color: colors.faint, fontSize: 13, lineHeight: 18 },
   chunkyBase: { height: 60, borderRadius: 22, backgroundColor: '#B9442F', marginTop: 6 },
   chunkyTop: { height: 60, borderRadius: 22, backgroundColor: colors.lime, alignItems: 'center', justifyContent: 'center' },
   chunkyText: { fontFamily: fonts.fun, fontSize: 21, color: colors.onLime },

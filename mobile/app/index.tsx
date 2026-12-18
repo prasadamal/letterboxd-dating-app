@@ -6,6 +6,7 @@ import { useAuth } from '../lib/auth'
 import { needsTopFour } from '../lib/topFour'
 import { topFourPendingFor } from '../lib/topFourPending'
 import { colors, type } from '../lib/theme'
+import { SLOW_HINT, useSlowHint } from '../lib/useSlowHint'
 
 export default function Index() {
   const { user, ready, offline, retryRestore } = useAuth()
@@ -24,11 +25,15 @@ export default function Index() {
     }
   }, [userId])
   const pending = !user ? false : checked?.userId === user.id ? checked.pending : null
+  const waiting = !ready || (Boolean(user) && pending === null)
+  // A first open after a quiet spell waits for the server to wake: after 5 s, say so instead of a bare spinner.
+  const slow = useSlowHint(waiting)
 
-  if (!ready || (user && pending === null)) {
+  if (waiting) {
     return (
       <View style={styles.center}>
         <ActivityIndicator color={colors.lime} size="large" />
+        {slow && <Text style={[type.small, styles.hint]}>{SLOW_HINT}</Text>}
       </View>
     )
   }
@@ -51,5 +56,6 @@ export default function Index() {
 
 const styles = StyleSheet.create({
   center: { flex: 1, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 10 },
-  emoji: { fontSize: 44 }
+  emoji: { fontSize: 44 },
+  hint: { textAlign: 'center', maxWidth: 300, marginTop: 8 }
 })

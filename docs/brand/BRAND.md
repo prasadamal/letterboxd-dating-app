@@ -23,7 +23,7 @@ Personality: cinematic, witty, nostalgic, intimate, youthful and inclusive.
 | Wordmark | **twotickets**, lowercase, Space Grotesk Bold, tight letter-spacing (−4%) |
 | Symbol | Two overlapping cinema tickets (lilac behind, coral in front): two people coming together |
 | Tagline | **Good movies. Better company.** (permanent; set in capitals with wide spacing when used as a strap line) |
-| Store name | TwoTickets: Movie Dating |
+| Store name | TwoTickets: Film Taste Match (Google Play) |
 
 The wordmark, the twin-ticket symbol and the tagline are the permanent identity. Keep them the same on every final asset.
 
@@ -148,7 +148,7 @@ typography with the brand colours, so the grid reads as one piece.
 
 ## 5. App Store marketing
 
-- App name: **TwoTickets: Movie Dating**
+- App name: **TwoTickets: Film Taste Match**
 - Subtitle: **Find love through movies**
 - Full listings: `docs/store/google-play/listing.md`, `docs/store/app-store/listing.md`
 - Screenshot headlines: `docs/store/assets/README.md`

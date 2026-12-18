@@ -1,5 +1,5 @@
 import { LinearGradient } from 'expo-linear-gradient'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Animated, Modal, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { colors, fonts, type } from '../lib/theme'
@@ -20,8 +20,8 @@ type Props = {
 // The "It's a match" moment: both faces, the taste match and a straight path to saying hi.
 export function MatchOverlay({ match, me, onChat, onClose }: Props) {
   const insets = useSafeAreaInsets()
-  const scale = useRef(new Animated.Value(0.6)).current
-  const opacity = useRef(new Animated.Value(0)).current
+  const [scale] = useState(() => new Animated.Value(0.6))
+  const [opacity] = useState(() => new Animated.Value(0))
 
   useEffect(() => {
     if (!match) return
