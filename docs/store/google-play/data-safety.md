@@ -7,7 +7,7 @@ Use these when filling the Data safety form. Re-check them whenever the app star
 | Collects or shares user data? | Collects: yes. Shares with third parties: **no** (processors acting for us don't count as sharing) |
 | Data encrypted in transit | Yes (HTTPS) |
 | Users can request deletion | Yes — **in the app** (Settings → Delete account) and by emailing support |
-| Account deletion URL (required by Play) | `<web URL>/delete-account` (public page explaining in-app and email deletion) |
+| Account deletion URL (required by Play) | https://ariyoo.app/legal/twotickets/delete-account/ (public page explaining in-app and email deletion) |
 
 ### Data types
 

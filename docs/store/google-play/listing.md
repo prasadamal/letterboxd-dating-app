@@ -55,7 +55,7 @@ support@ariyoo.app
 ## Privacy policy, terms and account deletion
 - Privacy policy: https://ariyoo.app/legal/twotickets/privacy/
 - Terms of Service: https://ariyoo.app/legal/twotickets/terms/
-- Account deletion: `<web URL>/delete-account`
+- Account deletion: https://ariyoo.app/legal/twotickets/delete-account/
 
 The policy and terms on ariyoo.app are copies of `docs/legal/PRIVACY_POLICY.md` and `docs/legal/TERMS_OF_SERVICE.md`
 (ariyoo-clone, `apps/corporate-web/legal/twotickets/`): change both together. `<web URL>` is the deployed web app

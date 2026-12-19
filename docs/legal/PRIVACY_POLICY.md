@@ -46,7 +46,7 @@ Passwords are stored as **bcrypt** hashes, data is encrypted in transit (HTTPS),
 
 ## Retention
 
-We keep your data while your account exists. **Delete your account in the app (Settings → Delete account)** to permanently erase your profile, photo, ratings, likes, matches, messages (including your conversations with others) and device tokens. We keep only an anonymous record of reports involving your account, for safety, and short-lived server logs. If you can't open the app, ask for deletion at **https://reelmates-api-kshi.onrender.com/delete-account** or by emailing **support@ariyoo.app** from your account's email address.
+We keep your data while your account exists. **Delete your account in the app (Settings → Delete account)** to permanently erase your profile, photo, ratings, likes, matches, messages (including your conversations with others) and device tokens. We keep only an anonymous record of reports involving your account, for safety, and short-lived server logs. If you can't open the app, see **https://ariyoo.app/legal/twotickets/delete-account/** or email **support@ariyoo.app** from your account's email address.
 
 ## Your rights
 
