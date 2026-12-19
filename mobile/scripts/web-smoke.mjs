@@ -102,9 +102,14 @@ async function mockApi(context, state) {
   return unmocked
 }
 
+// The offline helper (service worker) is blocked in the runs that use the fake API: once it controls a page,
+// Safari's engine (WebKit) sends the page's requests past Playwright's routing, so a fake sign-in reached the
+// real server. The helper is checked in a session of its own below, and in full by the offline run.
+const MOCKED = { serviceWorkers: 'block' }
+
 async function run(name, browserType, device) {
   const browser = await browserType.launch()
-  const context = await browser.newContext({ ...devices[device] })
+  const context = await browser.newContext({ ...devices[device], ...MOCKED })
   const page = await context.newPage()
   const errors = []
   page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`))
@@ -151,8 +156,17 @@ async function run(name, browserType, device) {
     const startup = await page.evaluate(() => [...document.querySelectorAll('link[rel="apple-touch-startup-image"]')].map((l) => l.getAttribute('href')))
     if (startup.length < 10) throw new Error(`${startup.length} iPhone launch screens`)
     for (const href of startup) if (!(await page.request.get(`${ORIGIN}${href}`)).ok()) throw new Error(`missing ${href}`)
-    const scope = await page.evaluate(() => navigator.serviceWorker.ready.then((r) => r.scope))
-    if (scope !== `${ORIGIN}${BASE}/`) throw new Error(`offline helper scope ${scope}`)
+    // The offline helper, in a session where it may run (the fake API isn't needed to register it).
+    const own = await browser.newContext({ ...devices[device] })
+    await own.route(`${API}/**`, (route) => route.abort())
+    try {
+      const swPage = await own.newPage()
+      await swPage.goto(APP)
+      const scope = await swPage.evaluate(() => navigator.serviceWorker.ready.then((r) => r.scope))
+      if (scope !== `${ORIGIN}${BASE}/`) throw new Error(`offline helper scope ${scope}`)
+    } finally {
+      await own.close()
+    }
   })
   await step('log-in screen offers Google and email', async () => {
     await page.getByRole('button', { name: 'Log in', exact: true }).first().click()
@@ -265,7 +279,7 @@ async function run(name, browserType, device) {
 // Links straight to a screen, opened by someone who isn't signed in yet, and log-in help.
 async function runLinks(name, browserType, device) {
   const browser = await browserType.launch()
-  const context = await browser.newContext({ ...devices[device] })
+  const context = await browser.newContext({ ...devices[device], ...MOCKED })
   const page = await context.newPage()
   const errors = []
   page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`))
@@ -334,7 +348,7 @@ async function runLinks(name, browserType, device) {
 // hand the answer back on iPhone), and sign-up keeps its answers across the trip.
 async function runHomeScreen(name, browserType, device) {
   const browser = await browserType.launch()
-  const context = await browser.newContext({ ...devices[device] })
+  const context = await browser.newContext({ ...devices[device], ...MOCKED })
   await context.addInitScript(() => {
     Object.defineProperty(navigator, 'standalone', { value: true, configurable: true })
     const real = window.matchMedia.bind(window)
