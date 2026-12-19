@@ -43,7 +43,7 @@ export default function YouScreen() {
   }
 
   async function openShareSheet(code: string) {
-    const url = `${WEB_URL}/taste/${code}`
+    const url = `${WEB_URL}/card/?code=${code}`
     const label = stats?.personality?.ready ? `I'm a ${stats.personality.emoji} ${stats.personality.name} on TwoTickets.` : "Here's my film taste on TwoTickets."
     await Share.share({ message: `${label} How well does yours match? ${url}`, url })
   }

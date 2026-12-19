@@ -3,7 +3,9 @@
 const KEY = 'twotickets_return_to'
 const SESSION_KEY = 'twotickets_session'
 // Screens anyone can open; every other screen needs a sign-in.
-const OPEN = new Set(['', '/', '/welcome', '/login', '/signup', '/google-callback.html'])
+const OPEN = new Set(['', '/', '/welcome', '/login', '/signup', '/google-callback.html', '/c', '/card'])
+// Shared links (a taste card, a friend's challenge) open for everyone, so there is nothing to come back to.
+const SHARED = /^\/(taste|c)\//
 
 function base() {
   return (process.env.EXPO_PUBLIC_WEB_BASE_URL || '').replace(/\/$/, '')
@@ -16,7 +18,7 @@ export function rememberDestination() {
     const prefix = base()
     const path = window.location.pathname.startsWith(prefix) ? window.location.pathname.slice(prefix.length) : window.location.pathname
     const clean = path.replace(/\/$/, '')
-    if (OPEN.has(clean) || !/^\/[A-Za-z0-9/_-]+$/.test(clean)) return
+    if (OPEN.has(clean) || SHARED.test(clean) || !/^\/[A-Za-z0-9/_-]+$/.test(clean)) return
     sessionStorage.setItem(KEY, clean + window.location.search)
   } catch {
     // storage off: logging in opens Today

@@ -6,8 +6,10 @@
   film list on a question scrolls. The first films offered cover every kind of fan (franchise, auteur, a star's mass
   film, Indian drama, animation, horror, rom-com, East Asian, world, classic, action) before the regional mix
   (`FAN_LANES` in `server/lib/films/starterPicks.js`).
-- **Share links open on ariyoo.app.** Taste cards (`/taste/:code`) and friend challenges (`/c/:code`) are screens of
-  the web version, so links shared from the app no longer point at a domain that doesn't answer
+- **Share links open on ariyoo.app.** Taste cards (`/card/?code=`) and friend challenges (`/c/?code=`) are screens
+  of the web version, so links shared from the app no longer point at a domain that doesn't answer. They use a query
+  string because ariyoo.app is a static site with one page per screen (`/taste/<code>` and `/c/<code>` still open
+  inside the app)
   (`SHARE_PUBLIC_URL`, default `https://ariyoo.app/twotickets`; app builds use the same `WEB_URL`).
 - **Clear Google set-up error.** Google's `DEVELOPER_ERROR` (code 10, the Android OAuth client is missing the app's
   signing fingerprint) now says so and offers the web version, instead of a bare code.

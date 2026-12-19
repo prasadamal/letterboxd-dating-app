@@ -1814,7 +1814,7 @@
       "path": "server/services/challengeService.js",
       "evidence": [
         {
-          "line": 58,
+          "line": 59,
           "text": "if (!data || data.owner?.deleted_at || data.owner?.is_active === false) throw new AppError('Challenge not found', 404, 'NOT_FOUND')"
         }
       ]

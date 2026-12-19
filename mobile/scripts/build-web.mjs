@@ -153,6 +153,8 @@ const screens = walk(appDir)
   .map((f) => f.slice(appDir.length + 1).replace(/\.tsx$/, ''))
   .filter((r) => !r.split('/').some((part) => part.startsWith('_') || part.startsWith('+') || part.startsWith('[')))
   .map((r) => r.split('/').filter((part) => !/^\(.*\)$/.test(part)).join('/'))
+  // A folder's index screen is the folder's own address: app/c/index.tsx → /c/.
+  .map((r) => r.replace(/\/index$/, ''))
   .filter((r) => r && r !== 'index')
 const indexHtml = readFileSync(join(out, 'index.html'), 'utf8')
 for (const screen of new Set(screens)) {

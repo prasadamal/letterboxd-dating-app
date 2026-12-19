@@ -72,6 +72,8 @@ async function mockApi(context, state) {
     if (path === '/messages/u-friend/starters') return json(200, { starters: [] })
     if (path === '/messages/no-such-person') return json(404, { message: 'Not found' })
     if (path.startsWith('/friends/compare/')) return json(404, { message: 'Not found' })
+    // Shared links: a challenge and a taste card that don't exist (the screens say so, no sign-in asked).
+    if (path.startsWith('/public/challenges/') || path.startsWith('/public/taste/')) return json(404, { message: 'Not found' })
     // What the Today, Explore and You tabs load, in the shapes the app expects.
     if (path === '/movies/daily') return json(200, { number: 1, movies: films.slice(0, 3) })
     if (path === '/movies/daily/results') return json(404, { message: 'Nothing rated yet' })
@@ -286,6 +288,17 @@ async function runLinks(name, browserType, device) {
     await page.getByPlaceholder('Your first name').waitFor({ timeout: 60_000 })
     await page.getByRole('button', { name: 'Back', exact: true }).first().click()
     await page.getByText('Find your people.').waitFor({ timeout: 15_000 })
+  })
+  await step('shared links (challenge, taste card) open for someone signed out, at addresses a static site serves', async () => {
+    const pages = [
+      ['c/?code=NOPE2345', 'This challenge isn’t available'],
+      ['card/?code=nope', 'This taste card isn’t available']
+    ]
+    for (const [address, text] of pages) {
+      await page.goto(`${APP}${address}`)
+      await page.getByText(text).waitFor({ timeout: 60_000 })
+      if (!page.url().includes(address)) throw new Error(`${address} moved to ${page.url()}`)
+    }
   })
   await step('a chat link opened while signed out asks to log in, with help for a forgotten password', async () => {
     await page.goto(`${APP}chat/u-friend`)

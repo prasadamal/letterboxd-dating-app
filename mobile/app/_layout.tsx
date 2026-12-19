@@ -107,6 +107,8 @@ function AppStack() {
       {/* Shared links: open for everyone, signed in or not. */}
       <Stack.Screen name="taste/[code]" />
       <Stack.Screen name="c/[code]" />
+      <Stack.Screen name="c/index" />
+      <Stack.Screen name="card/index" />
       <Stack.Protected guard={!signedIn}>
         <Stack.Screen name="welcome" />
         <Stack.Screen name="login" />

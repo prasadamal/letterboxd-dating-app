@@ -34,7 +34,8 @@ export function normalizeCode(code) {
 
 function publicUrl(code) {
   const base = (env.SHARE_PUBLIC_URL || 'https://ariyoo.app/twotickets').replace(/\/$/, '')
-  return `${base}/c/${code}`
+  // A query string, not /c/<code>: ariyoo.app is a static site with one page per screen, not per code.
+  return `${base}/c/?code=${code}`
 }
 
 export function shareText(name, number, url) {
