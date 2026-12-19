@@ -83,7 +83,7 @@ const renders = [
   { file: 'mobile/assets/favicon.png', ...W(48, 48), svg: svg(48, 48, placed(48, 1.05, { id: 'fa' }), midnight), opaque: true },
   { file: 'public/favicon.png', ...W(64, 64), svg: svg(64, 64, placed(64, 1.05, { id: 'fw' })) },
   { file: 'public/apple-touch-icon.png', ...W(180, 180), svg: svg(180, 180, placed(180, 0.9, { id: 'at' }), midnight), opaque: true },
-  { file: 'docs/brand/logo-mark.png', ...W(1024, 1024), svg: svg(1024, 1024, placed(1024, 1, { id: 'pm' })) },
+  // docs/brand/logo-mark.png is the ticket-buddies mark (from the app icon art), not drawn here, so it isn't overwritten.
   { file: 'docs/brand/logo-lockup.png', ...W(1200, 400), svg: lockup, opaque: true },
   { file: 'mobile/assets/brand-mark.png', ...W(192, 192), svg: svg(192, 192, placed(192, 1.08, { id: 'bm' })) },
   // Google Play feature graphic.

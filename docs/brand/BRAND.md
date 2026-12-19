@@ -28,7 +28,8 @@ Personality: cinematic, witty, nostalgic, intimate, youthful and inclusive.
 The wordmark, the twin-ticket symbol and the tagline are the permanent identity. Keep them the same on every final asset.
 
 Logo files (all drawn by `node scripts/generate-brand-assets.mjs` from `scripts/brand/logo.mjs`):
-- `logo-mark.svg` / `logo-mark.png`: symbol on transparent
+- `logo-mark.png`: the ticket-buddies mark (the app icon's two tickets under a heart) on transparent, 1024 px, cut from `mobile/assets/splash-icon.png`; not drawn by the script
+- `logo-mark.svg`: the older twin-ticket symbol, drawn by the script
 - `logo-mark-on-midnight.svg`: symbol on the midnight background
 - `logo-lockup.svg` / `logo-lockup.png`: symbol + wordmark
 - `identity-sheet.png`: colours and type on one page
