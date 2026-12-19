@@ -4,8 +4,6 @@ import { CINEMA_COLLECTIONS, COLLECTIONS } from '../data/curatedFilmsMeta.js'
 import fs from 'node:fs'
 import { canonicalGenres, GENRE_ALIASES } from '../lib/genres.js'
 import { filmPersonality } from '../lib/filmPersonality.js'
-import { tasteDna } from '../lib/tasteDna.js'
-import { getFilmPicksForUsers } from './topFilmsService.js'
 import { languageGroup, posterUrl } from '../lib/films/filmFeatures.js'
 import { filmOdds, informativeness } from '../lib/films/filmStats.js'
 import { hotTakes } from '../lib/hotTakes.js'
@@ -364,10 +362,6 @@ export async function getTasteStats(userId) {
     topDecades: topCounts(liked.map((r) => decade(r.movies?.year)), 4),
     leastLikedGenres: topCounts(disliked.flatMap((r) => canonicalGenres(r.movies?.genres)), 3),
     personality: filmPersonality(rows.filter((r) => r.movies).map((r) => ({ rating: r.rating, ...r.movies }))),
-    hotTakes: hotTakes(rows.map((r) => ({ movieId: r.movie_id, rating: r.rating })), await filmsById),
-    dna: tasteDna(
-      rows.filter((r) => r.movies).map((r) => ({ rating: r.rating, ...r.movies })),
-      (await getFilmPicksForUsers([userId]).catch(() => new Map())).get(userId) || {}
-    )
+    hotTakes: hotTakes(rows.map((r) => ({ movieId: r.movie_id, rating: r.rating })), await filmsById)
   }
 }

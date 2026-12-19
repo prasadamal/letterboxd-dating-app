@@ -216,18 +216,6 @@ export type TasteStats = {
   leastLikedGenres: { name: string; count: number }[]
   personality?: Personality
   hotTakes?: HotTakes
-  // Your taste profile in plain words (server/lib/tasteDna.js). Missing from older servers.
-  dna?: TasteDna
-}
-
-export type TasteDna = {
-  anchors: { kind: 'family' | 'director' | 'star' | 'language'; name: string; count: number }[]
-  range: { label: 'Explorer' | 'Focused' | 'Mixed'; cinemas: number; regions: number; main: string | null } | null
-  style: { label: string; entertainersPercent: number } | null
-  eras: string[]
-  cantStand: string[]
-  rarelyWatches: string[]
-  rated: number
 }
 
 export type HotTakeBadgeData = { key: string; name: string; emoji: string; count: number }

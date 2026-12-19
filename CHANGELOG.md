@@ -18,6 +18,8 @@
 - **Waking server.** The start-up spinner and the first Today load say the server is waking up after 5 seconds.
 - **First film card** shows the four swipe directions once, until the first answer.
 - **People** shows "Challenge a friend" under Film friends; before today's ten are done it points to them.
+- **Removed the "taste profile in words" card** from the You tab (and `dna` from `/users/taste-stats`). Matching is
+  unchanged: it still uses franchises, directors, stars, cinemas and "haven't seen" answers.
 - **Welcome screen** posters no longer cover the title; iOS bundle id is `app.ariyoo.twotickets` like Android.
 - **Privacy policy** (docs/legal) covers the top four, optional age/gender/country and error reports.
 
@@ -39,8 +41,7 @@
   demand), and a light "doesn't watch" shade from *Haven't seen* answers (cinema, franchise, director, star, style).
   A big action film led by a marquee star counts as a blockbuster in any language. New personalities: **Franchise
   Faithful** ("Marvel Faithful"), **Auteur Devotee** ("Nolan Devotee"), **Star Follower** ("Rajinikanth Fan Club").
-  The Profile tab shows a **taste profile in words** (`/users/taste-stats` → `dna`): anchors, range, style, eras,
-  can't stand, rarely watch. New test `server/tests/tastePersonas.test.js`: Marvel-only, Nolan-only, Rajinikanth,
+  New test `server/tests/tastePersonas.test.js`: Marvel-only, Nolan-only, Rajinikanth,
   world-cinema and Korean-cinema fans each match best with their own kind. Matching simulation (top-5 who really
   share taste): 76% on day one, 88% after a week, 96% after a month.
 - **Anyone can meet anyone:** every fifth deck card is a random **wildcard** from further down, labelled.
