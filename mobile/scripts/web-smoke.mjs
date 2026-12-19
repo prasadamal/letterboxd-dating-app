@@ -168,10 +168,11 @@ async function run(name, browserType, device) {
       await own.close()
     }
   })
-  await step('log-in screen offers Google and email', async () => {
+  await step('log-in screen offers Google, with email only behind Tester login', async () => {
     await page.getByRole('button', { name: 'Log in', exact: true }).first().click()
     await page.getByText('Continue with Google').waitFor()
-    await page.getByPlaceholder('Email').waitFor()
+    await page.getByText('Tester login', { exact: true }).waitFor()
+    if (await page.getByPlaceholder('Email').count()) throw new Error('email log-in shown before Tester login')
     await shot('2-login')
   })
   await step('Google on the log-in screen opens Google, then asks the new member a few questions', async () => {
@@ -182,12 +183,17 @@ async function run(name, browserType, device) {
     await page.getByPlaceholder('Your first name').waitFor({ timeout: 30_000 })
     await shot('3-signup-name')
   })
-  await step('sign-up is a name, then Google', async () => {
+  await step('sign-up is a name and age (18+), then Google', async () => {
     await page.getByPlaceholder('Your first name').fill('Asha')
     await page.getByText('Continue', { exact: true }).click()
-    // No age, country or dating questions: straight to Google.
+    await page.getByText('Add your age.').waitFor()
+    await page.getByLabel('Your age').fill('16')
+    await page.getByText('Continue', { exact: true }).click()
+    await page.getByText('TwoTickets is for people 18 and over.', { exact: true }).waitFor()
+    await page.getByLabel('Your age').fill('27')
+    await page.getByText('Continue', { exact: true }).click()
+    // No country or dating questions: straight to Google.
     await page.getByText('save your taste').waitFor()
-    if (await page.getByPlaceholder('Age').count()) throw new Error('sign-up still asks for age')
     await shot('4-signup-account')
   })
   await step('Google creates the account, then the top four: two loved, two can’t stand', async () => {
@@ -318,6 +324,7 @@ async function runLinks(name, browserType, device) {
     await page.goto(`${APP}chat/u-friend`)
     await page.getByText('Find your people.').waitFor({ timeout: 60_000 })
     await page.getByRole('button', { name: 'Log in', exact: true }).first().click()
+    await page.getByText('Tester login', { exact: true }).click()
     await page.getByText(/Forgot your password\? Email support@ariyoo\.app/).waitFor()
     await page.getByPlaceholder('Email').fill('asha@example.org')
     await page.getByPlaceholder('Password').fill('wrong-password')
@@ -388,6 +395,7 @@ async function runHomeScreen(name, browserType, device) {
   })
   await step('sign-up answers come back from Google with the member, and the account is made with them', async () => {
     await page.getByPlaceholder('Your first name').fill('Meera')
+    await page.getByLabel('Your age').fill('31')
     await page.getByText('Continue', { exact: true }).click()
     await page.getByText('save your taste').waitFor()
     await page.getByRole('checkbox').click()
@@ -397,7 +405,7 @@ async function runHomeScreen(name, browserType, device) {
     // Back from Google's page: the account is made with the name, code and Terms box, then the top four.
     await page.getByText('Pick my four').waitFor({ timeout: 30_000 })
     const profile = state.profiles?.at(-1)
-    if (!profile || profile.name !== 'Meera' || profile.referralCode !== 'ASHA42') throw new Error(`account made with ${JSON.stringify(profile)}`)
+    if (!profile || profile.name !== 'Meera' || profile.age !== 31 || profile.referralCode !== 'ASHA42') throw new Error(`account made with ${JSON.stringify(profile)}`)
     const left = await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('twotickets_google')))
     if (left.length) throw new Error(`left in storage: ${left.join(', ')}`)
   })

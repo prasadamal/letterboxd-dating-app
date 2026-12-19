@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased — Age at sign-up, Google-only sign-in (20 Dec 2026)
+
+- **Sign-up asks for age** on the first screen, under the name (18+; under 18 can't continue; not shown on the
+  profile). The server still accepts a Google sign-up without age, so phone builds 10 and 11 keep working; older
+  accounts without an age are asked when they turn on dates, as before.
+- **Google sign-in for everyone.** The web version's email and password form is hidden behind a small "Tester
+  login" link (testers' password accounts keep working). Email sign-up stays closed (`PASSWORD_SIGNUP` off) and
+  there is no password reset.
+
 ## Unreleased — Reporter fixes: share links, Google set-up error, first-use help (18 Dec 2026)
 
 - **Sign-up screens fit the phone.** The top-four intro, questions and check screen never scroll as a page; only the

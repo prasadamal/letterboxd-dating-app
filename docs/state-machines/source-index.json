@@ -556,7 +556,11 @@
           "text": "const [busy, setBusy] = useState<'email' | 'google' | null>(null)"
         },
         {
-          "line": 98,
+          "line": 40,
+          "text": "const [testerOpen, setTesterOpen] = useState(false)"
+        },
+        {
+          "line": 103,
           "text": "const timer = setTimeout(() => withGoogle(), 0)"
         }
       ]
@@ -647,39 +651,39 @@
           "text": "import { useCallback, useEffect, useRef, useState } from 'react'"
         },
         {
-          "line": 40,
+          "line": 41,
           "text": "const [resumed] = useState(() => {"
         },
         {
-          "line": 44,
+          "line": 45,
           "text": "const [index, setIndex] = useState(() => (resumed ? STEPS.indexOf('account') : 0))"
         },
         {
-          "line": 45,
+          "line": 46,
           "text": "const [error, setError] = useState('')"
         },
         {
-          "line": 46,
+          "line": 47,
           "text": "const [busy, setBusy] = useState(false)"
         },
         {
-          "line": 47,
+          "line": 48,
           "text": "const [created, setCreated] = useState(false)"
         },
         {
-          "line": 48,
+          "line": 49,
           "text": "const [picks, setPicks] = useState<TopFour>(EMPTY_TOP_FOUR)"
         },
         {
-          "line": 49,
+          "line": 50,
           "text": "const [showCode, setShowCode] = useState(false)"
         },
         {
-          "line": 52,
+          "line": 54,
           "text": "const [form, setForm] = useState<Form>(() => resumed ?? EMPTY_FORM)"
         },
         {
-          "line": 106,
+          "line": 110,
           "text": "const timer = setTimeout(() => createAccount(), 0)"
         }
       ]
