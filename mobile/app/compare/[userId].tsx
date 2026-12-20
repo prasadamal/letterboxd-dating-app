@@ -2,13 +2,15 @@ import { Stack, useLocalSearchParams, useRouter } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { ActivityIndicator, ScrollView, Share, StyleSheet, Text, View } from 'react-native'
 import { FilmPicksRow } from '../../components/FilmPicksRow'
+import { ReactionPill } from '../../components/ReactionPill'
+import { WatchlistButton } from '../../components/WatchlistButton'
 import { WhyYouMatch } from '../../components/WhyYouMatch'
-import { Avatar, Button, Card, FavouritesChip, PersonalityBadge, SectionTitle, Tag } from '../../components/ui'
+import { Avatar, Button, Card, FavouritesChip, PersonalityBadge, Poster, SectionTitle, Tag } from '../../components/ui'
 import { apiFetch } from '../../lib/api'
 import { useAuth } from '../../lib/auth'
 import { colors, fonts, radii, type } from '../../lib/theme'
 import { scoreKnown } from '../../lib/matchScore'
-import type { TasteComparison } from '../../lib/types'
+import type { CompareLead, TasteComparison } from '../../lib/types'
 
 const RELATION = {
   same: { text: 'You love it most too!', tone: 'lime' as const },
@@ -26,6 +28,37 @@ function verdict(score: number, sharedPicks: number) {
   if (score >= 55) return 'Good overlap'
   if (score >= 45) return 'Still figuring it out'
   return 'Opposites attract?'
+}
+
+// One lead film: its poster, title and both answers (or, for a next watch, why it's suggested).
+function LeadCard({ label, color, lead, name, note }: { label: string; color: string; lead: CompareLead; name: string; note?: string }) {
+  return (
+    <Card style={styles.lead}>
+      <Text style={[styles.leadLabel, { color }]}>{label}</Text>
+      <View style={styles.leadRow}>
+        <Poster film={lead.film} width={56} variant="thumb" />
+        <View style={{ flex: 1, gap: 6 }}>
+          <Text style={styles.leadTitle}>{lead.film.title}</Text>
+          {note ? <Text style={type.small}>{note}</Text> : null}
+          <View style={styles.leadAnswers}>
+            {lead.mine ? (
+              <View style={styles.leadAnswer}>
+                <Text style={styles.leadWho}>You</Text>
+                <ReactionPill reaction={lead.mine} who="You" />
+              </View>
+            ) : null}
+            {lead.theirs ? (
+              <View style={styles.leadAnswer}>
+                <Text style={styles.leadWho} numberOfLines={1}>{name}</Text>
+                <ReactionPill reaction={lead.theirs} who={name} />
+              </View>
+            ) : null}
+          </View>
+        </View>
+        <WatchlistButton filmId={lead.film.id} title={lead.film.title} />
+      </View>
+    </Card>
+  )
 }
 
 // Taste comparison with a film friend or match, plus "watch together" ideas.
@@ -49,6 +82,8 @@ export default function CompareScreen() {
   const iPicked = hasPicks(data?.myTopFilms) || hasPicks(data?.myHatedFilms)
   // No films rated in common and no shared picks: the 50% would be made up, so no number is shown.
   const known = data ? scoreKnown(data) : false
+  const h = data?.highlights
+  const lead = h && (h.bothLoved || h.split || h.nextWatch) ? h : null
   const samePersonality = data?.person.personality && data.myPersonality && data.person.personality.key === data.myPersonality.key
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
@@ -64,11 +99,14 @@ export default function CompareScreen() {
                 <Avatar uri={data.person.photo_url} name={data.person.name} size={84} ring />
               </View>
             </View>
+            <Text style={type.h2}>You and {data.person.name}</Text>
             {known ? (
               <>
                 <Text style={styles.score}>{data.score}%</Text>
                 <Text style={type.h3}>{verdict(data.score, sharedPicks.length)}</Text>
               </>
+            ) : lead ? (
+              <Text style={type.small}>From the films you’ve both answered. No score yet.</Text>
             ) : (
               <>
                 <Text style={styles.unknown}>🎬</Text>
@@ -81,6 +119,25 @@ export default function CompareScreen() {
               {data.sharedCount} {data.sharedCount === 1 ? 'film' : 'films'} rated alike{data.conflicts ? ` · ${data.conflicts} you disagree on` : ''}
             </Text>}
           </View>
+
+          {/* The films behind the match lead: one both loved, one split, one to watch next. */}
+          {lead?.bothLoved && <LeadCard label="YOU BOTH LOVED" color={colors.green} lead={lead.bothLoved} name={data.person.name} />}
+          {lead?.split && <LeadCard label="YOU SPLIT ON" color={colors.gold} lead={lead.split} name={data.person.name} />}
+          {lead?.nextWatch && (
+            <LeadCard
+              label={lead.nextWatch.forWhom === 'both' ? 'NEITHER OF YOU HAS SEEN' : 'WATCH NEXT'}
+              color={colors.cyan}
+              lead={lead.nextWatch}
+              name={data.person.name}
+              note={
+                lead.nextWatch.forWhom === 'both'
+                  ? 'A possible next watch for you both.'
+                  : lead.nextWatch.forWhom === 'you'
+                    ? `${data.person.name} loved it and you haven’t seen it.`
+                    : `You loved it and ${data.person.name} hasn’t seen it.`
+              }
+            />
+          )}
 
           <WhyYouMatch reasons={data.reasons || []} surface={colors.bg} />
 
@@ -245,7 +302,7 @@ const styles = StyleSheet.create({
   error: { color: colors.red, marginTop: 24, textAlign: 'center' },
   hero: { alignItems: 'center', gap: 6, paddingVertical: 8 },
   faces: { flexDirection: 'row', marginBottom: 6 },
-  score: { fontFamily: fonts.display, color: colors.lime, fontSize: 72, lineHeight: 76, letterSpacing: -3 },
+  score: { fontFamily: fonts.display, color: colors.lime, fontSize: 48, lineHeight: 54, letterSpacing: -2 },
   unknown: { fontSize: 56, lineHeight: 70 },
   personalities: { flexDirection: 'row', gap: 12 },
   personality: { flex: 1, gap: 6 },
@@ -255,5 +312,12 @@ const styles = StyleSheet.create({
   clashLabel: { fontFamily: fonts.semi, color: colors.violet, fontSize: 11, letterSpacing: 1.3 },
   clashText: { color: colors.soft, fontSize: 14, lineHeight: 20 },
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  card: { borderRadius: radii.lg }
+  card: { borderRadius: radii.lg },
+  lead: { gap: 8 },
+  leadLabel: { fontFamily: fonts.bold, fontSize: 11, letterSpacing: 1.3 },
+  leadRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  leadTitle: { fontFamily: fonts.bold, color: colors.text, fontSize: 16 },
+  leadAnswers: { gap: 4 },
+  leadAnswer: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  leadWho: { color: colors.muted, fontSize: 12, width: 64 }
 })

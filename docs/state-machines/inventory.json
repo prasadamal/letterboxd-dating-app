@@ -312,6 +312,14 @@
       "transitions": "picking (0–3 of the member's seen films) → making link (one ref blocks a second tap) → link ready / error (picks kept) → shared; friend: loading → answering (one of four answers per film, name) → sent → side by side (no percentage) / ended (410 after 30 days) / full (409 at 200 answers); owner: list → expand a friend's answers",
       "decision": "New Dec 2026. Lives beside the daily ten-film challenge (`kind` 'daily' / 'three'; one-per-day applies to daily only). Only the owner's answers to the three films are stored on the link; no public profile. Abuse limits: 10 new links per member per 15 min, 20 per 24 h, answers per address as before (20 per 15 min), 200 answers per link, links end after 30 days. A 'not seen' answer can't be shared. Compare leads with one both loved, one split, one next watch; an empty category is left out. Needs the migration before the server code. Covered by `server/tests/threeChallenge.test.js`, `mobile/tests/threeCompare.test.cjs`.",
       "inventory": "README.md"
+    },
+    {
+      "id": "R40",
+      "flow": "Compare leads with films",
+      "sources": "`mobile/app/compare/[userId].tsx`, `server/lib/compareHighlights.js`, `server/services/friendsService.js` (`compareWith`)",
+      "transitions": "loading → compared (lead films: both loved / split / next watch, each null when none) / error",
+      "decision": "New Dec 2026. Pure and deterministic for the same ratings; ties break by film id. Older servers send no `highlights` and the screen shows as before. The headline percentage is smaller and only shown when known. Covered by `server/tests/compareHighlights.test.js`.",
+      "inventory": "README.md"
     }
   ]
 }

@@ -178,7 +178,16 @@ export type Collection = { key: string; name: string; count: number }
 
 export type Friend = DatingProfile
 
+export type CompareLead = {
+  id: number
+  mine: Reaction | null
+  theirs: Reaction | null
+  film: { id: number; title: string; year?: number | null; genres?: string[]; origin_language?: string; poster_url?: string | null }
+}
+
 export type TasteComparison = {
+  // One both loved, one split, one to watch next; a category with no film is null. Older servers send none.
+  highlights?: { bothLoved: CompareLead | null; split: CompareLead | null; nextWatch: (CompareLead & { forWhom: 'both' | 'you' | 'them' }) | null }
   person: DatingProfile
   myPersonality?: PersonalityBadgeData | null
   score: number
