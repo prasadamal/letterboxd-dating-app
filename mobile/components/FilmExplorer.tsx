@@ -125,7 +125,7 @@ export function FilmExplorer({ moreSignal = 0 }: { moreSignal?: number }) {
       {!loading && searching && !films.length ? <Text style={type.small}>Nothing found for “{query.trim()}”. Tell us in Settings → Send feedback.</Text> : null}
       <View style={{ gap: 10 }}>
         {films.map((film) => (
-          <FilmRow key={film.id} film={film} onRate={rate} showSave />
+          <FilmRow key={film.id} film={film} onRate={rate} showSave editorial />
         ))}
       </View>
       {loading && films.length > 0 ? <ActivityIndicator color={colors.lime} style={{ marginVertical: 12 }} /> : null}
