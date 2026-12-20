@@ -11,6 +11,7 @@ import { Avatar, Button, Card, IconButton, Notice, PersonalityCard, SectionTitle
 import { apiFetch } from '../../lib/api'
 import { useAuth } from '../../lib/auth'
 import { WEB_URL, genderLabel } from '../../lib/profileOptions'
+import { confirmMakePublic } from '../../lib/tasteCardConsent'
 import { colors, fonts, radii, type } from '../../lib/theme'
 import type { TasteStats } from '../../lib/types'
 
@@ -58,22 +59,24 @@ export default function YouScreen() {
         await openShareSheet(code)
         return
       }
-      const yes = await new Promise<boolean>((resolve) =>
-        Alert.alert(
-          'Make your taste card public?',
-          'Anyone with the link will see your first name, film personality, picks, a few films you liked and your top genres. Never your photo, age, place or contact details. You can make it private again here or in Settings.',
-          [
-            { text: 'Cancel', style: 'cancel', onPress: () => resolve(false) },
-            { text: 'Make public & share', onPress: () => resolve(true) }
-          ],
-          { cancelable: true, onDismiss: () => resolve(false) }
-        )
-      )
-      if (!yes) return
+      if (!(await confirmMakePublic())) return
       await setCardPublic(true)
       await openShareSheet(code)
     } catch (err) {
       Alert.alert('Could not share', err instanceof Error ? err.message : 'Try again')
+    } finally {
+      sharing.current = false
+    }
+  }
+
+  // A deliberate yes before the card goes public; nothing is shared until then.
+  async function makeCardPublic() {
+    if (sharing.current) return
+    sharing.current = true
+    try {
+      if (await confirmMakePublic()) await setCardPublic(true)
+    } catch (err) {
+      Alert.alert('Could not update', err instanceof Error ? err.message : 'Try again')
     } finally {
       sharing.current = false
     }
@@ -136,20 +139,29 @@ export default function YouScreen() {
 
       {personality && <PersonalityCard personality={personality} />}
 
-      <View style={styles.shareRow}>
-        <Button title="Share my taste card" icon="share-social" onPress={shareTasteCard} style={{ flex: 1 }} disabled={!user.referral_code} />
-      </View>
-      <View style={styles.cardStatus}>
-        <Ionicons name={user.taste_card_public ? 'globe-outline' : 'lock-closed-outline'} size={14} color={colors.muted} />
-        <Text style={[type.small, { flexShrink: 1 }]}>
-          {user.taste_card_public ? 'Your taste card is public: anyone with the link can see it.' : 'Your taste card is private until you share it.'}
+      <Card style={styles.tasteCard}>
+        <View style={styles.tasteHead}>
+          <Text style={type.h3}>Taste Card</Text>
+          <View style={[styles.state, user.taste_card_public && styles.statePublic]} accessibilityLabel={user.taste_card_public ? 'Public' : 'Private'}>
+            <Ionicons name={user.taste_card_public ? 'globe-outline' : 'lock-closed-outline'} size={14} color={user.taste_card_public ? colors.green : colors.soft} />
+            <Text style={[styles.stateText, user.taste_card_public && { color: colors.green }]}>{user.taste_card_public ? 'Public' : 'Private'}</Text>
+          </View>
+        </View>
+        <Text style={type.small}>
+          {user.taste_card_public ? 'Anyone with your link can see this card.' : 'Only you can see this card. No link works yet.'}
         </Text>
-        {user.taste_card_public && (
-          <Pressable onPress={makeCardPrivate} hitSlop={10} accessibilityRole="button" accessibilityLabel="Make your taste card private">
-            <Text style={styles.cardStatusAction}>Make private</Text>
-          </Pressable>
+        <Button title="Preview as a visitor" icon="eye-outline" variant="secondary" size="md" onPress={() => router.push('/card-preview')} />
+        {user.taste_card_public ? (
+          <>
+            <Button title="Share my taste card" icon="share-social" size="md" onPress={shareTasteCard} disabled={!user.referral_code} />
+            <Pressable onPress={makeCardPrivate} hitSlop={10} accessibilityRole="button" accessibilityLabel="Make your taste card private" style={{ alignSelf: 'center' }}>
+              <Text style={styles.cardStatusAction}>Make private</Text>
+            </Pressable>
+          </>
+        ) : (
+          <Button title="Make public…" icon="globe-outline" size="md" onPress={makeCardPublic} disabled={!user.referral_code} />
         )}
-      </View>
+      </Card>
 
       <View style={styles.tiles}>
         <StatTile value={stats?.liked ?? '–'} label="Liked" color={colors.pink} />
@@ -239,7 +251,6 @@ export default function YouScreen() {
 }
 
 const styles = StyleSheet.create({
-  cardStatus: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, flexWrap: 'wrap', marginTop: -4 },
   cardStatusAction: { fontFamily: fonts.semi, fontSize: 13, color: colors.lime },
   screen: { flex: 1, backgroundColor: colors.bg },
   content: { paddingHorizontal: 20, gap: 14, paddingBottom: TAB_BAR_SPACE },
@@ -247,7 +258,11 @@ const styles = StyleSheet.create({
   topActions: { flexDirection: 'row', gap: 8 },
   hero: { alignItems: 'center', gap: 8, marginTop: 4 },
   addPhoto: { position: 'absolute', right: 2, bottom: 2, width: 30, height: 30, borderRadius: 15, backgroundColor: colors.lime, alignItems: 'center', justifyContent: 'center', borderWidth: 3, borderColor: colors.bg },
-  shareRow: { flexDirection: 'row', gap: 10 },
+  tasteCard: { gap: 10 },
+  tasteHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  state: { flexDirection: 'row', alignItems: 'center', gap: 5, borderRadius: radii.pill, paddingHorizontal: 10, paddingVertical: 5, backgroundColor: colors.cardHigh },
+  statePublic: { backgroundColor: 'rgba(95,211,160,0.15)' },
+  stateText: { fontFamily: fonts.semi, fontSize: 12, color: colors.soft },
   tiles: { flexDirection: 'row', gap: 8 },
   prompt: { backgroundColor: colors.card, borderRadius: radii.lg, borderWidth: 1, borderColor: colors.border, padding: 16, gap: 6 },
   promptQuestion: { fontFamily: fonts.semi, color: colors.lime, fontSize: 13 },

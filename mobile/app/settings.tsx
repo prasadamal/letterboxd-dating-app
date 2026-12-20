@@ -13,6 +13,7 @@ import { getGoogleIdToken, googleEnabled, googleRedirectWaiting } from '../lib/g
 import { haptic } from '../lib/haptics'
 import { GENDER_OPTIONS, WEB_URL, toggleInList } from '../lib/profileOptions'
 import { colors, fonts, radii, type } from '../lib/theme'
+import { confirmMakePublic } from '../lib/tasteCardConsent'
 import type { Gender } from '../lib/types'
 
 function Row({ icon, title, subtitle, right, onPress }: { icon: React.ComponentProps<typeof Ionicons>['name']; title: string; subtitle?: string; right?: ReactNode; onPress?: () => void }) {
@@ -127,7 +128,9 @@ function SettingsForm() {
     if (ok) setNeedIdentity(false)
   }
 
+  // Turning it on is a deliberate yes (the same question as on the You tab); turning it off is immediate.
   async function setTasteCardPublic(isPublic: boolean) {
+    if (isPublic && !(await confirmMakePublic())) return
     try {
       await apiFetch('/users/taste-card', { method: 'PUT', body: JSON.stringify({ public: isPublic }) })
       await refreshUser()
@@ -255,7 +258,7 @@ function SettingsForm() {
         <Row
           icon="globe-outline"
           title="Public taste card"
-          subtitle="Anyone with your link sees your first name, favourite, rarest likes and top genres. Never your photo, age or location."
+          subtitle="Off: nobody can open your link. On: anyone with it sees your first name, personality, picks, top genres and counts. Never your email, exact location or chats."
           right={<Switch value={Boolean(user.taste_card_public)} onValueChange={setTasteCardPublic} trackColor={{ true: colors.lime, false: colors.cardHigh }} thumbColor="#fff" />}
         />
       </Card>

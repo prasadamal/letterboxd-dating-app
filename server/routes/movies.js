@@ -2,10 +2,10 @@ import express from 'express'
 import { deleteUserRating, getMovieById, getUserRating, rateMovie, ensureUserProfile } from '../db.js'
 import { authMiddleware } from '../middleware/auth.js'
 import { AppError, asyncHandler } from '../middleware/errors.js'
-import { getCollections, getTopFilmsPage, searchFilms } from '../services/filmService.js'
+import { filmsAlreadySeenBy, getCollections, getTopFilmsPage, searchFilms } from '../services/filmService.js'
 import { importLetterboxd } from '../services/letterboxdImportService.js'
 import { COLLECTIONS, LEGACY_COLLECTIONS } from '../data/curatedFilmsMeta.js'
-import { starterPicks } from '../lib/films/starterPicks.js'
+import { editorialPicks, starterPicks } from '../lib/films/starterPicks.js'
 import { recordDailyActivity } from '../services/growthService.js'
 import { dailyNumber, getDailyMoviesWithCommunity, getDailyResults } from '../services/dailyService.js'
 import { addToWatchlist, listWatchlist, parseMovieId, removeFromWatchlist } from '../services/watchlistService.js'
@@ -40,6 +40,27 @@ router.get(
   asyncHandler(async (req, res) => {
     const shuffle = Math.min(1000, Math.max(0, Math.floor(Number(req.query.shuffle)) || 0))
     return res.json({ films: starterPicks(`${req.user.id}:${shuffle}`) })
+  })
+)
+
+// Explore's editorial picks: 15 unanswered films, a global mix; ?shuffle=N gives a new mix.
+router.get(
+  '/editorial',
+  authMiddleware,
+  asyncHandler(async (req, res) => {
+    const shuffle = Math.min(1000, Math.max(0, Math.floor(Number(req.query.shuffle)) || 0))
+    const answered = await filmsAlreadySeenBy(req.user.id)
+    const films = editorialPicks(`${req.user.id}:${shuffle}`, answered).map((f) => ({
+      id: f.id,
+      title: f.title,
+      year: f.year,
+      genres: f.genres,
+      origin_language: f.origin_language,
+      poster_url: f.poster_url,
+      tags: [],
+      myRating: null
+    }))
+    return res.json({ films, shuffle })
   })
 )
 

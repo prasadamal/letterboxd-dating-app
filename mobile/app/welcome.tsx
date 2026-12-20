@@ -2,6 +2,7 @@ import { useRouter } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { AccessibilityInfo, Animated, Easing, Image, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { WelcomeHook } from '../components/WelcomeHook'
 import { FromAriyoo, Poster } from '../components/ui'
 import { haptic } from '../lib/haptics'
 import { colors, fonts } from '../lib/theme'
@@ -121,6 +122,26 @@ export default function Welcome() {
   const scale = Math.min(width / BASE_W, area / BASE_H)
   const offsetX = (width - BASE_W * scale) / 2
   const heroSize = Math.round(Math.min(44, width * 0.105))
+  // After the first screen, the hook: a short film back-and-forth, then on to sign-up.
+  const [hook, setHook] = useState(false)
+
+  if (hook) {
+    return (
+      <View style={[styles.screen, styles.hookScreen, { paddingTop: insets.top + 24, paddingBottom: insets.bottom + 20 }]}>
+        <View style={styles.logoRow} accessible accessibilityRole="header" accessibilityLabel="TwoTickets">
+          <BouncyMark size={40} still={still} />
+          <Text style={[styles.logo, { fontSize: 24 }]}>twotickets</Text>
+        </View>
+        <View style={{ flex: 1, justifyContent: 'center' }}>
+          <WelcomeHook still={still} />
+        </View>
+        <ChunkyButton title="Continue" onPress={() => router.push('/signup')} />
+        <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={() => setHook(false)} style={styles.ghost} hitSlop={8}>
+          <Text style={styles.ghostText}>Back</Text>
+        </Pressable>
+      </View>
+    )
+  }
 
   return (
     <View style={styles.screen}>
@@ -151,7 +172,7 @@ export default function Welcome() {
         </Text>
         {/* How it works, in one glance: plain words, not pills, so nothing here looks like a button that does nothing. */}
         <Text style={styles.how}>Swipe right if you loved a film, left if you didn’t, up if you haven’t seen it.</Text>
-        <ChunkyButton title="Let’s go!" onPress={() => router.push('/signup')} />
+        <ChunkyButton title="Let’s go!" onPress={() => setHook(true)} />
         <Pressable accessibilityRole="button" accessibilityLabel="Log in" onPress={() => router.push('/login')} style={styles.ghost} hitSlop={8}>
           <Text style={styles.ghostText}>Log in</Text>
         </Pressable>
@@ -182,6 +203,7 @@ const styles = StyleSheet.create({
   stickerPoster: { borderRadius: 16, padding: 10 },
   react: { position: 'absolute', backgroundColor: CREAM, borderWidth: 3, borderColor: colors.bg, alignItems: 'center', justifyContent: 'center', elevation: 8 },
   content: { paddingHorizontal: 24, gap: 14 },
+  hookScreen: { paddingHorizontal: 24, gap: 14 },
   logoRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   logo: { fontFamily: fonts.fun, fontSize: 30, color: colors.text, letterSpacing: -0.5 },
   hero: { fontFamily: fonts.fun, color: colors.text, letterSpacing: -0.5 },

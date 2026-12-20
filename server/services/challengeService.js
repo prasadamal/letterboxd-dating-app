@@ -13,6 +13,15 @@ import { filmDetails, posterUrl } from '../lib/films/filmFeatures.js'
 import { getCommunityOdds } from './filmOddsService.js'
 import { notifyUser } from './notificationService.js'
 import { dailyNumber } from './dailyService.js'
+import {
+  RESPONSES_PER_CHALLENGE,
+  SEEN,
+  THREE_PER_DAY,
+  isExpired,
+  threeExpiry,
+  threeShareText,
+  validateThreePick
+} from '../lib/threeChallenge.js'
 
 const ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789' // no 0/O, 1/I/L
 const CODE_LENGTH = 8
@@ -52,11 +61,12 @@ async function films(ids) {
 async function readChallenge(code) {
   const { data, error } = await supabase
     .from('challenges')
-    .select('code, owner_id, day, movie_ids, answers, owner:users!challenges_owner_id_fkey(display_name, deleted_at, is_active)')
+    .select('code, owner_id, day, kind, expires_at, movie_ids, answers, owner:users!challenges_owner_id_fkey(display_name, deleted_at, is_active)')
     .eq('code', code)
     .maybeSingle()
   if (error) throw error
   if (!data || data.owner?.deleted_at || data.owner?.is_active === false) throw new AppError('Challenge not found', 404, 'NOT_FOUND')
+  if (isExpired(data.expires_at)) throw new AppError('This challenge has ended. Ask for a new link.', 410, 'CHALLENGE_ENDED')
   return data
 }
 
@@ -74,7 +84,13 @@ export async function createChallenge(userId, now = new Date()) {
     throw new AppError("Rate all of today's films first, then challenge a friend.", 409, 'DAILY_NOT_FINISHED')
   }
 
-  const { data: existing, error: existingError } = await supabase.from('challenges').select('code').eq('owner_id', userId).eq('day', day).maybeSingle()
+  const { data: existing, error: existingError } = await supabase
+    .from('challenges')
+    .select('code')
+    .eq('owner_id', userId)
+    .eq('day', day)
+    .eq('kind', 'daily')
+    .maybeSingle()
   if (existingError) throw existingError
   let code = existing?.code
   if (code) {
@@ -86,11 +102,11 @@ export async function createChallenge(userId, now = new Date()) {
   } else {
     for (let attempt = 0; attempt < 5 && !code; attempt += 1) {
       const candidate = newCode()
-      const { error: insertError } = await supabase.from('challenges').insert({ code: candidate, owner_id: userId, day, movie_ids: ids, answers })
+      const { error: insertError } = await supabase.from('challenges').insert({ code: candidate, owner_id: userId, day, kind: 'daily', movie_ids: ids, answers })
       if (!insertError) code = candidate
       else if (insertError.code === '23505') {
         // Either the code was taken (try another) or a second tap already created today's challenge.
-        const { data: raced } = await supabase.from('challenges').select('code').eq('owner_id', userId).eq('day', day).maybeSingle()
+        const { data: raced } = await supabase.from('challenges').select('code').eq('owner_id', userId).eq('day', day).eq('kind', 'daily').maybeSingle()
         if (raced?.code) code = raced.code
       } else throw insertError
     }
@@ -109,12 +125,14 @@ export async function getPublicChallenge(rawCode) {
   const challenge = await readChallenge(code)
   const [list, set, countResult] = await Promise.all([
     films(challenge.movie_ids),
-    getDailySet(challenge.day).catch(() => null),
+    challenge.kind === 'three' ? null : getDailySet(challenge.day).catch(() => null),
     supabase.from('challenge_responses').select('id', { count: 'exact', head: true }).eq('code', code)
   ])
-  const slots = slotInfo(set)
+  const kind = challenge.kind === 'three' ? 'three' : 'daily'
+  const slots = kind === 'daily' ? slotInfo(set) : new Map()
   return {
     code,
+    kind,
     name: firstName(challenge.owner?.display_name),
     day: challenge.day,
     number: dayNumberLabel(challenge.day),
@@ -163,6 +181,16 @@ export async function answerChallenge(rawCode, { name, answers }, viewerId = nul
     throw new AppError(error.message, 400, 'ANSWERS_INCOMPLETE')
   }
 
+  // A link that leaked can't fill the table: each challenge takes a set number of answers.
+  const { count: answeredSoFar, error: countError } = await supabase
+    .from('challenge_responses')
+    .select('id', { count: 'exact', head: true })
+    .eq('code', code)
+  if (countError) throw countError
+  if ((answeredSoFar || 0) >= RESPONSES_PER_CHALLENGE) {
+    throw new AppError('This challenge has all the answers it can take. Ask for a new link.', 409, 'CHALLENGE_FULL')
+  }
+
   const [list, odds] = await Promise.all([films(challenge.movie_ids), getCommunityOdds()])
   const titles = new Map(list.map((f) => [f.id, f.title]))
   const result = scoreChallenge({ filmIds: challenge.movie_ids, mine, theirs: challenge.answers, odds, titles })
@@ -179,19 +207,35 @@ export async function answerChallenge(rawCode, { name, answers }, viewerId = nul
   // few an hour per challenge, so a replayed link can't be used to keep notifying the owner.
   shouldNotifyOwner(code, challenge.owner_id, viewerId)
     .then((ok) => ok && notifyUser(challenge.owner_id, 'challenge_answered', {
-      title: `${cleanName} took your film challenge`,
-      body: `${result.score}% connected · ${result.verdict.title}`,
-      code
+      title: challenge.kind === 'three' ? `${cleanName} answered your three films` : `${cleanName} took your film challenge`,
+      body: challenge.kind === 'three' ? `See where you agree and what to watch next.` : `${result.score}% connected · ${result.verdict.title}`,
+      code,
+      kind: challenge.kind === 'three' ? 'three' : 'daily'
     }))
     .catch(() => null)
 
-  return { id: row.id, owner, name: cleanName, day: challenge.day, number: dayNumberLabel(challenge.day), ...result, filmsInfo: list }
+  return {
+    id: row.id,
+    kind: challenge.kind === 'three' ? 'three' : 'daily',
+    owner,
+    name: cleanName,
+    day: challenge.day,
+    number: dayNumberLabel(challenge.day),
+    ...result,
+    filmsInfo: list
+  }
 }
 
 /** The member's challenge for today (if any) and who has answered it, best match first. */
 export async function getMyChallenge(userId, now = new Date()) {
   const day = utcDay(now)
-  const { data: challenge, error } = await supabase.from('challenges').select('code, day').eq('owner_id', userId).eq('day', day).maybeSingle()
+  const { data: challenge, error } = await supabase
+    .from('challenges')
+    .select('code, day')
+    .eq('owner_id', userId)
+    .eq('day', day)
+    .eq('kind', 'daily')
+    .maybeSingle()
   if (error) throw error
   if (!challenge) return { challenge: null }
   const { data: rows, error: responsesError } = await supabase
@@ -215,5 +259,116 @@ export async function getMyChallenge(userId, now = new Date()) {
         .map((r) => ({ id: r.id, name: r.responder_name, score: r.score, same: r.same_count, at: r.created_at }))
         .sort((a, b) => b.score - a.score)
     }
+  }
+}
+
+// ---- Three-film friend challenges ----------------------------------------------------------------
+
+const THREE_SHOWN = 10 // newest links listed for the owner
+const RATED_SHOWN = 60 // newest seen films offered to pick from
+
+/** Films the member has seen and answered, newest first: what they can pick three from. */
+export async function threePickOptions(userId) {
+  const { data, error } = await supabase
+    .from('user_ratings')
+    .select('movie_id, rating, rated_at')
+    .eq('user_id', userId)
+    .in('rating', SEEN)
+    .order('rated_at', { ascending: false })
+    .limit(RATED_SHOWN)
+  if (error) throw error
+  const rows = data || []
+  const list = rows.length ? await films(rows.map((r) => r.movie_id)) : []
+  const answerOf = new Map(rows.map((r) => [r.movie_id, r.rating]))
+  return list.map((f) => ({ ...f, answer: answerOf.get(f.id) }))
+}
+
+/** Make a three-film link from films the member already rated. Only these three answers are stored on it. */
+export async function createThreeChallenge(userId, movieIds, now = new Date()) {
+  const wanted = Array.isArray(movieIds) ? movieIds.map(Number).filter((id) => Number.isSafeInteger(id) && id > 0).slice(0, 3) : []
+  const { data: rated, error } = wanted.length
+    ? await supabase.from('user_ratings').select('movie_id, rating').eq('user_id', userId).in('movie_id', wanted)
+    : { data: [], error: null }
+  if (error) throw error
+  let pick
+  try {
+    pick = validateThreePick(movieIds, new Map((rated || []).map((r) => [r.movie_id, r.rating])))
+  } catch (err) {
+    throw new AppError(err.message, 400, 'PICK_INVALID')
+  }
+
+  const { count, error: countError } = await supabase
+    .from('challenges')
+    .select('code', { count: 'exact', head: true })
+    .eq('owner_id', userId)
+    .eq('kind', 'three')
+    .gte('created_at', new Date(now.getTime() - 86_400_000).toISOString())
+  if (countError) throw countError
+  if ((count || 0) >= THREE_PER_DAY) throw new AppError("That's a lot of challenges for one day. Try again tomorrow.", 429, 'TOO_MANY_CHALLENGES')
+
+  let code = null
+  for (let attempt = 0; attempt < 5 && !code; attempt += 1) {
+    const candidate = newCode()
+    const { error: insertError } = await supabase.from('challenges').insert({
+      code: candidate,
+      owner_id: userId,
+      day: utcDay(now),
+      kind: 'three',
+      expires_at: threeExpiry(now),
+      movie_ids: pick.ids,
+      answers: pick.answers
+    })
+    if (!insertError) code = candidate
+    else if (insertError.code !== '23505') throw insertError
+  }
+  if (!code) throw new AppError('Could not create the challenge. Try again.', 500, 'CHALLENGE_FAILED')
+
+  const list = await films(pick.ids)
+  const url = publicUrl(code)
+  return { code, url, films: list, shareText: threeShareText(list.map((f) => f.title), url) }
+}
+
+/** The member's newest three-film links, each with who answered and how, for the side-by-side view. */
+export async function getMyThreeChallenges(userId) {
+  const { data: rows, error } = await supabase
+    .from('challenges')
+    .select('code, movie_ids, answers, created_at, expires_at')
+    .eq('owner_id', userId)
+    .eq('kind', 'three')
+    .order('created_at', { ascending: false })
+    .limit(THREE_SHOWN)
+  if (error) throw error
+  const challenges = rows || []
+  if (!challenges.length) return { challenges: [] }
+  const ids = [...new Set(challenges.flatMap((c) => c.movie_ids || []))]
+  const [list, responsesResult] = await Promise.all([
+    films(ids),
+    supabase
+      .from('challenge_responses')
+      .select('id, code, responder_name, answers, created_at')
+      .in('code', challenges.map((c) => c.code))
+      .order('created_at', { ascending: false })
+      .limit(RESPONSES_SHOWN * THREE_SHOWN)
+  ])
+  if (responsesResult.error) throw responsesResult.error
+  const filmById = new Map(list.map((f) => [f.id, f]))
+  const byCode = new Map()
+  for (const r of responsesResult.data || []) {
+    const bucket = byCode.get(r.code) || []
+    if (bucket.length < RESPONSES_SHOWN) bucket.push({ id: r.id, name: r.responder_name, answers: r.answers, at: r.created_at })
+    byCode.set(r.code, bucket)
+  }
+  return {
+    challenges: challenges.map((c) => ({
+      code: c.code,
+      url: publicUrl(c.code),
+      createdAt: c.created_at,
+      expiresAt: c.expires_at,
+      ended: isExpired(c.expires_at),
+      films: (c.movie_ids || []).map((id) => filmById.get(id)).filter(Boolean),
+      mine: c.answers,
+      shareText: threeShareText((c.movie_ids || []).map((id) => filmById.get(id)?.title).filter(Boolean), publicUrl(c.code)),
+      responses: byCode.get(c.code) || []
+    }))
   }
 }

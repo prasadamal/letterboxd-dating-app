@@ -3,7 +3,10 @@ import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useEffect, useMemo, useState } from 'react'
 import { ActivityIndicator, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { Ionicons } from '@expo/vector-icons'
+import { ThreeCompareView } from '../../components/ThreeCompareView'
 import { Button, FromAriyoo, Poster } from '../../components/ui'
+import { REACTIONS } from '../../lib/reactions'
 import { apiFetch } from '../../lib/api'
 import { useAuth } from '../../lib/auth'
 import { colors, fonts, radii, type } from '../../lib/theme'
@@ -11,8 +14,9 @@ import { SLOW_HINT, useSlowHint } from '../../lib/useSlowHint'
 
 type Answer = 'love' | 'hate' | 'meh' | 'skip'
 type ChallengeFilm = { id: number; title: string; year?: number; genres?: string[]; origin_language?: string; poster_url?: string | null }
-type Challenge = { name: string; number: number; films: ChallengeFilm[] }
+type Challenge = { kind?: 'daily' | 'three'; name: string; number: number; films: ChallengeFilm[] }
 type Result = {
+  kind?: 'daily' | 'three'
   owner: string
   score: number
   same: number
@@ -22,12 +26,6 @@ type Result = {
   filmsInfo?: { id: number; title: string }[]
 }
 
-const CHOICES: { value: Answer; label: string }[] = [
-  { value: 'love', label: 'Liked' },
-  { value: 'hate', label: 'Didn’t' },
-  { value: 'meh', label: 'So-so' },
-  { value: 'skip', label: 'Haven’t seen' }
-]
 const WORD: Record<Answer, string> = { love: 'Liked', hate: 'Didn’t like', meh: 'Seen it, so-so', skip: 'Haven’t seen' }
 
 // A friend's daily challenge, opened from their link (ariyoo.app/twotickets/c/<code>): answer the same films,
@@ -51,7 +49,14 @@ export default function ChallengeScreen() {
     let live = true
     apiFetch<{ challenge: Challenge }>(`/public/challenges/${encodeURIComponent(code)}`)
       .then((data) => live && setChallenge(data.challenge))
-      .catch(() => live && setError('This challenge isn’t available. The link may be mistyped.'))
+      .catch((err) =>
+        live &&
+        setError(
+          err && typeof err === 'object' && 'code' in err && err.code === 'CHALLENGE_ENDED'
+            ? 'This challenge has ended. Ask for a new link.'
+            : 'This challenge isn’t available. The link may be mistyped.'
+        )
+      )
     return () => {
       live = false
     }
@@ -98,7 +103,31 @@ export default function ChallengeScreen() {
         </View>
       )}
 
-      {challenge && result && (
+      {challenge && result && (result.kind === 'three' || challenge.kind === 'three') && (
+        <>
+          <View style={styles.hero}>
+            <Text style={type.h1} accessibilityRole="header">
+              You and {result.owner}
+            </Text>
+            <Text style={type.body}>
+              Same answer on {result.same} of {result.total} films.
+            </Text>
+          </View>
+          <View style={styles.panel}>
+            <ThreeCompareView
+              films={films}
+              a={Object.fromEntries(result.films.map((f) => [f.id, f.mine]))}
+              b={Object.fromEntries(result.films.map((f) => [f.id, f.theirs]))}
+              aName="You"
+              bName={result.owner}
+            />
+          </View>
+          {/* Optional: the result is already here without an account. */}
+          <Button title={user ? 'Open TwoTickets' : 'Get your own taste profile'} variant="secondary" onPress={open} />
+        </>
+      )}
+
+      {challenge && result && result.kind !== 'three' && challenge.kind !== 'three' && (
         <>
           <View style={styles.hero}>
             <Text style={type.label}>You and {result.owner}</Text>
@@ -136,15 +165,24 @@ export default function ChallengeScreen() {
 
       {challenge && !result && (
         <>
-          <View style={styles.hero}>
-            <Text style={type.label}>TwoTickets Daily #{challenge.number}</Text>
-            <Text style={type.h1} accessibilityRole="header">
-              {challenge.name} challenged you
-            </Text>
-            <Text style={type.body}>
-              Rate the same {films.length} films. You’ll see {challenge.name}’s answers and how connected you are when you’re done.
-            </Text>
-          </View>
+          {challenge.kind === 'three' ? (
+            <View style={styles.hero}>
+              <Text style={type.h1} accessibilityRole="header">
+                {challenge.name} sent you {films.length} films
+              </Text>
+              <Text style={type.body}>Pick one answer for each. No sign-up. You’ll see {challenge.name}’s answers next to yours.</Text>
+            </View>
+          ) : (
+            <View style={styles.hero}>
+              <Text style={type.label}>TwoTickets Daily #{challenge.number}</Text>
+              <Text style={type.h1} accessibilityRole="header">
+                {challenge.name} challenged you
+              </Text>
+              <Text style={type.body}>
+                Rate the same {films.length} films. You’ll see {challenge.name}’s answers and how connected you are when you’re done.
+              </Text>
+            </View>
+          )}
           <TextInput
             style={styles.input}
             value={name}
@@ -163,16 +201,18 @@ export default function ChallengeScreen() {
                 </Text>
                 <Text style={styles.filmTitle}>{film.title}</Text>
                 <View style={styles.choices} accessibilityRole="radiogroup" accessibilityLabel={`Your answer for ${film.title}`}>
-                  {CHOICES.map((choice) => {
-                    const on = answers[film.id] === choice.value
+                  {REACTIONS.map((choice) => {
+                    const on = answers[film.id] === choice.key
                     return (
                       <Pressable
-                        key={choice.value}
-                        onPress={() => setAnswers((prev) => ({ ...prev, [film.id]: choice.value }))}
+                        key={choice.key}
+                        onPress={() => setAnswers((prev) => ({ ...prev, [film.id]: choice.key }))}
                         accessibilityRole="radio"
                         accessibilityState={{ checked: on }}
-                        style={[styles.choice, on && styles.choiceOn]}
+                        accessibilityLabel={choice.label}
+                        style={[styles.choice, on && { backgroundColor: choice.color, borderColor: choice.color }]}
                       >
+                        <Ionicons name={choice.icon} size={14} color={on ? colors.onLime : choice.color} />
                         <Text style={[styles.choiceText, on && styles.choiceTextOn]}>{choice.label}</Text>
                       </Pressable>
                     )
@@ -185,7 +225,12 @@ export default function ChallengeScreen() {
             {answered} of {films.length} answered{!name.trim() && answered === films.length ? ' · add your name above' : ''}
           </Text>
           {!!error && <Text style={styles.error}>{error}</Text>}
-          <Button title={`See how connected you are with ${challenge.name}`} onPress={submit} loading={sending} disabled={!ready} />
+          <Button
+            title={challenge.kind === 'three' ? 'See how we compare' : `See how connected you are with ${challenge.name}`}
+            onPress={submit}
+            loading={sending}
+            disabled={!ready}
+          />
           <Text style={type.small}>Only your first name and these answers are shared with {challenge.name}.</Text>
         </>
       )}
@@ -208,8 +253,7 @@ const styles = StyleSheet.create({
   film: { flexDirection: 'row', gap: 12, backgroundColor: colors.card, borderRadius: radii.md, padding: 12, borderWidth: 1, borderColor: colors.border },
   filmTitle: { fontFamily: fonts.semi, fontSize: 16, color: colors.text },
   choices: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  choice: { borderRadius: radii.pill, borderWidth: 1, borderColor: colors.borderStrong, paddingHorizontal: 12, paddingVertical: 8, minHeight: 36 },
-  choiceOn: { backgroundColor: colors.lime, borderColor: colors.lime },
+  choice: { flexDirection: 'row', alignItems: 'center', gap: 5, borderRadius: radii.pill, borderWidth: 1, borderColor: colors.borderStrong, paddingHorizontal: 12, paddingVertical: 8, minHeight: 36 },
   choiceText: { color: colors.text, fontSize: 13 },
   choiceTextOn: { color: colors.onLime },
   error: { color: colors.red }

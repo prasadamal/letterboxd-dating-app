@@ -14,6 +14,7 @@
 import { movieCatalog } from '../../movieCatalog.js'
 import { enrichFilm, posterUrl } from './filmFeatures.js'
 import { seededRandom } from './dailyPicker.js'
+import { seriesPlaces } from '../../config/deckMix.js'
 
 export const STARTER_COUNT = 30
 const PLACES = {
@@ -125,4 +126,30 @@ export function starterPicks(seed, { count = STARTER_COUNT, films = catalog() } 
       director: f.director,
       family: f.family
     }))
+}
+
+export const EDITORIAL_COUNT = 15
+const isSeries = (row) => Boolean(row.kind) && row.kind !== 'film'
+
+/**
+ * Explore's editorial picks: 15 films (and series, as far as the catalogue has them; see config/deckMix.js)
+ * the member hasn't answered, as a global mix of every kind of fan's films, modern and classic. A new mix
+ * for each shuffle; the same seed always gives the same picks.
+ */
+export function editorialPicks(seed, answered = new Set(), { count = EDITORIAL_COUNT, films = catalog() } = {}) {
+  const open = films.filter(({ row }) => !answered.has(row.id))
+  const series = open.filter(({ row }) => isSeries(row))
+  const wantSeries = seriesPlaces(count, series.length)
+  const seriesPicks = wantSeries ? starterPicks(`editorial-series:${seed}`, { count: wantSeries, films: series }) : []
+  const filmPicks = starterPicks(`editorial:${seed}`, { count: count - seriesPicks.length, films: open.filter(({ row }) => !isSeries(row)) })
+  // Series spread through the list rather than bunched at the end.
+  const out = []
+  const step = seriesPicks.length ? Math.max(1, Math.floor(count / seriesPicks.length)) : 0
+  let s = 0
+  for (const film of filmPicks) {
+    if (step && out.length % step === step - 1 && s < seriesPicks.length) out.push(seriesPicks[s++])
+    out.push(film)
+  }
+  while (s < seriesPicks.length) out.push(seriesPicks[s++])
+  return out.slice(0, count)
 }

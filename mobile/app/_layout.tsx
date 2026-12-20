@@ -56,6 +56,8 @@ function useNotificationRouting(ready: boolean) {
         router.push({ pathname: '/chat/[userId]', params: { userId: data.fromUserId } })
       } else if (data.event === 'new_match') {
         router.push('/(tabs)/messages')
+      } else if (data.event === 'challenge_answered' && data.kind === 'three') {
+        router.push('/friend-challenge')
       } else if (data.event === 'daily_game') {
         router.push('/(tabs)/home')
       }
@@ -117,6 +119,8 @@ function AppStack() {
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="pick-four" />
         <Stack.Screen name="friends" options={{ ...pushedHeader, title: 'Film friends' }} />
+        <Stack.Screen name="friend-challenge" options={{ ...pushedHeader, title: 'Friend challenge' }} />
+        <Stack.Screen name="card-preview" options={{ ...pushedHeader, title: 'Taste Card preview' }} />
         <Stack.Screen name="watchlist" options={{ ...pushedHeader, title: 'Watchlist' }} />
         <Stack.Screen name="diary" options={{ ...pushedHeader, title: 'Film diary' }} />
         <Stack.Screen name="diary-log" options={{ ...pushedHeader, title: 'Log a film', presentation: 'modal' }} />
