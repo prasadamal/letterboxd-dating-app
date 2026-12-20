@@ -76,9 +76,9 @@
     {
       "id": "R10",
       "flow": "Daily film batch",
-      "sources": "`mobile/app/(tabs)/home.tsx`, `server/lib/dailyMovies.js`, `server/services/dailyService.js`",
-      "transitions": "loading → pending votes → complete/results → next UTC drop",
-      "decision": "Same daily set for all; skip does not count as a rating. Keep.",
+      "sources": "`mobile/app/(tabs)/home.tsx`, `mobile/lib/todayRollover.ts`, `server/lib/dailyMovies.js`, `server/services/dailyService.js`",
+      "transitions": "loading (says what loads; Retry after 5 s) → error (Retry) / pending votes → complete/results → next UTC drop (picked up while open)",
+      "decision": "Same daily set for all; skip does not count as a rating. **Changed (Dec 2026):** every load waits for ratings still saving (`createSaveTracker`) and only the newest load may change the screen (sequence ref), so Retry, pull to refresh and the new day can overlap without a rated film coming back. While Today is focused a 30 s check, focus and app-active notice 00:00 UTC (5:30 a.m. IST) and load the new ten; a note says so and whether yesterday's last rating saved first. If the server still answers the old number (phone clock ahead), the check tries again. Refreshing earlier keeps the same films (the server's set is fixed per UTC day). A failed refresh keeps the films and offers Retry. Covered by `mobile/tests/todayRollover.test.cjs`.",
       "inventory": "README.md"
     },
     {
