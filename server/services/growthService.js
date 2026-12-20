@@ -67,7 +67,25 @@ export async function getPublicTasteCard(code) {
   if (!user || !user.taste_card_public || user.deleted_at || user.is_active === false) {
     throw new AppError('Taste card not found', 404, 'NOT_FOUND')
   }
+  return buildTasteCard(user)
+}
 
+/**
+ * The member's own card exactly as a visitor with the link would get it, whether or not it is public
+ * now, so they can check it before making it public. `public` says whether the link works today.
+ */
+export async function getOwnTasteCardPreview(userId) {
+  const { data: user, error } = await supabase
+    .from('users')
+    .select('id, display_name, referral_code, taste_card_public, deleted_at, is_active, prompts, streak_best')
+    .eq('id', userId)
+    .maybeSingle()
+  if (error) throw error
+  if (!user || user.deleted_at || user.is_active === false) throw new AppError('Taste card not found', 404, 'NOT_FOUND')
+  return { public: Boolean(user.taste_card_public), card: await buildTasteCard(user) }
+}
+
+async function buildTasteCard(user) {
   const [ratings, stats] = await Promise.all([getRatingsForUsers([user.id]), getTasteStats(user.id)])
   const mine = ratings.get(user.id)
   const rarestIds = [...(mine?.love || [])]

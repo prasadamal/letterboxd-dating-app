@@ -10,7 +10,7 @@ import { writeAuditLog } from '../services/auditService.js'
 import { saveProfilePhotoRecord, syncProfileCompletion } from '../services/profileService.js'
 import { setUserVerification } from '../services/verificationService.js'
 import { getTasteStats } from '../services/filmService.js'
-import { setTasteCardPublic } from '../services/growthService.js'
+import { getOwnTasteCardPreview, setTasteCardPublic } from '../services/growthService.js'
 import { MAX_HATED_PICKS, MAX_LEGACY_TOP, MAX_LOVED_PICKS, setFavoriteFilm, setFilmPicks, setTopFilms } from '../services/topFilmsService.js'
 import { normalizeInterestedIn } from '../lib/datingEligibility.js'
 import { MAX_PROMPT_ANSWER, MAX_PROMPTS, PROFILE_PROMPTS, normalizePrompts } from '../lib/profilePrompts.js'
@@ -216,6 +216,13 @@ router.get(
   asyncHandler(async (req, res) => {
     return res.json({ stats: await getTasteStats(req.user.id) })
   })
+)
+
+// The member's own taste card as anyone with the link would see it (public or not yet).
+router.get(
+  '/taste-card/preview',
+  authMiddleware,
+  asyncHandler(async (req, res) => res.json(await getOwnTasteCardPreview(req.user.id)))
 )
 
 // Turns the public taste card (/taste/<friend code>) on or off.

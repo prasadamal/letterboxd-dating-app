@@ -164,12 +164,16 @@
           "text": "import { useCallback, useRef, useState } from 'react'"
         },
         {
-          "line": 22,
+          "line": 23,
           "text": "const [stats, setStats] = useState<TasteStats | null>(null)"
         },
         {
-          "line": 23,
+          "line": 24,
           "text": "const [refreshing, setRefreshing] = useState(false)"
+        },
+        {
+          "line": 263,
+          "text": "state: { flexDirection: 'row', alignItems: 'center', gap: 5, borderRadius: radii.pill, paddingHorizontal: 10, paddingVertical: 5, backgroundColor: colors.cardHigh },"
         }
       ]
     },
@@ -203,6 +207,23 @@
         {
           "line": 45,
           "text": "const [result, setResult] = useState<Result | null>(() => challengeMemory.read<Result>(code))"
+        }
+      ]
+    },
+    {
+      "path": "mobile/app/card-preview.tsx",
+      "evidence": [
+        {
+          "line": 3,
+          "text": "import { useEffect, useState } from 'react'"
+        },
+        {
+          "line": 15,
+          "text": "const [data, setData] = useState<{ public: boolean; card: TasteCard } | null>(null)"
+        },
+        {
+          "line": 16,
+          "text": "const [error, setError] = useState('')"
         }
       ]
     },
@@ -622,59 +643,59 @@
           "text": "import { useEffect, useRef, useState, type ReactNode } from 'react'"
         },
         {
-          "line": 50,
+          "line": 51,
           "text": "const [loggingOut, setLoggingOut] = useState(false)"
         },
         {
-          "line": 52,
+          "line": 53,
           "text": "const [gender, setGender] = useState<Gender | null>(user?.gender === 'other' ? 'nonbinary' : (user?.gender as Gender | null) ?? null)"
         },
         {
-          "line": 53,
+          "line": 54,
           "text": "const [interestedIn, setInterestedIn] = useState<Gender[]>(user?.interested_in || [])"
         },
         {
-          "line": 54,
+          "line": 55,
           "text": "const [minAge, setMinAge] = useState(String(user?.discovery_prefs?.minAge || 18))"
         },
         {
-          "line": 55,
+          "line": 56,
           "text": "const [maxAge, setMaxAge] = useState(String(user?.discovery_prefs?.maxAge || 99))"
         },
         {
-          "line": 56,
+          "line": 57,
           "text": "const [minScore, setMinScore] = useState(user?.discovery_prefs?.minScore ? String(user.discovery_prefs.minScore) : '')"
         },
         {
-          "line": 57,
+          "line": 58,
           "text": "const [needIdentity, setNeedIdentity] = useState(false)"
         },
         {
-          "line": 59,
+          "line": 60,
           "text": "const [myAge, setMyAge] = useState(user?.age ? String(user.age) : '')"
         },
         {
-          "line": 60,
+          "line": 61,
           "text": "const [saving, setSaving] = useState(false)"
         },
         {
-          "line": 61,
+          "line": 62,
           "text": "const [feedbackOpen, setFeedbackOpen] = useState(false)"
         },
         {
-          "line": 63,
+          "line": 64,
           "text": "const [connectingGoogle, setConnectingGoogle] = useState(false)"
         },
         {
-          "line": 68,
+          "line": 69,
           "text": "const timer = setTimeout(() => connectGoogle(), 0)"
         },
         {
-          "line": 191,
+          "line": 194,
           "text": "user.verification_status === 'verified' ? 'Verified' : user.verification_status === 'pending' ? 'Under review' : 'Not verified'"
         },
         {
-          "line": 292,
+          "line": 295,
           "text": "right={user.verification_status === 'verified' || user.verification_status === 'pending' ? undefined : <Button title=\"Request\" size=\"sm\" variant=\"secondary\" onPress={requestVerification} />}"
         }
       ]
@@ -728,15 +749,15 @@
       "path": "mobile/app/taste/[code].tsx",
       "evidence": [
         {
-          "line": 3,
+          "line": 2,
           "text": "import { useEffect, useState } from 'react'"
         },
         {
-          "line": 35,
-          "text": "const [card, setCard] = useState<Card | null>(null)"
+          "line": 21,
+          "text": "const [card, setCard] = useState<TasteCard | null>(null)"
         },
         {
-          "line": 36,
+          "line": 22,
           "text": "const [error, setError] = useState('')"
         }
       ]
@@ -832,15 +853,15 @@
           "text": "import { useEffect, useMemo, useState } from 'react'"
         },
         {
-          "line": 32,
+          "line": 62,
           "text": "const [countdown, setCountdown] = useState(untilNextDrop())"
         },
         {
-          "line": 34,
+          "line": 64,
           "text": "const timer = setInterval(() => setCountdown(untilNextDrop()), 30000)"
         },
         {
-          "line": 39,
+          "line": 69,
           "text": "const [sharing, setSharing] = useState(false)"
         }
       ]
@@ -2007,6 +2028,10 @@
         {
           "line": 67,
           "text": "if (!user || !user.taste_card_public || user.deleted_at || user.is_active === false) {"
+        },
+        {
+          "line": 84,
+          "text": "if (!user || user.deleted_at || user.is_active === false) throw new AppError('Taste card not found', 404, 'NOT_FOUND')"
         }
       ]
     },

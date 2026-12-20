@@ -320,6 +320,22 @@
       "transitions": "loading → compared (lead films: both loved / split / next watch, each null when none) / error",
       "decision": "New Dec 2026. Pure and deterministic for the same ratings; ties break by film id. Older servers send no `highlights` and the screen shows as before. The headline percentage is smaller and only shown when known. Covered by `server/tests/compareHighlights.test.js`.",
       "inventory": "README.md"
+    },
+    {
+      "id": "R41",
+      "flow": "Daily debate",
+      "sources": "`server/lib/dailyDebate.js`, `server/services/dailyService.js` (`summarizeDay`), `mobile/components/DailyResultsCard.tsx`",
+      "transitions": "results loaded → debate: agreed film / room-disagreed film (each with likes, dislikes, votes) / not enough votes yet",
+      "decision": "New Dec 2026. Counts leave the member's own vote out. A verdict needs `MIN_VOTES_FOR_VERDICT` (20) other liked/didn't answers on a film; with none, the card says so instead of forcing one. Covered by `server/tests/dailyDebate.test.js`.",
+      "inventory": "README.md"
+    },
+    {
+      "id": "R42",
+      "flow": "Taste Card privacy",
+      "sources": "`mobile/app/(tabs)/profile.tsx`, `mobile/app/settings.tsx`, `mobile/app/card-preview.tsx`, `mobile/components/TasteCardView.tsx`, `mobile/lib/tasteCardConsent.ts`, `server/services/growthService.js` (`getPublicTasteCard`, `getOwnTasteCardPreview`), `server/routes/users.js` (`GET /users/taste-card/preview`, `PUT /users/taste-card`)",
+      "transitions": "private (default) → confirm \"Make public\" → public / cancelled (stays private); public → Make private (immediate, link answers 404 again); preview from either state",
+      "decision": "**Changed (Dec 2026):** every way to make the card public (You tab button, sharing, Settings switch) asks the same question first. Private/Public is shown as a state on the You tab. Preview draws the same `TasteCardView` as the public page, from the owner-only preview endpoint, and says what a visitor gets today. The public card never carries email, exact location or chats.",
+      "inventory": "README.md"
     }
   ]
 }

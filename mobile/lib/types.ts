@@ -257,6 +257,8 @@ export type DailyFilmResult = {
   likedPercent: number | null
 }
 
+export type DebateFilm = { id: number; title: string; myRating: Reaction; likes: number; dislikes: number; votes: number; likedPercent: number }
+
 export type DailyResults = {
   day: string
   number: number
@@ -267,6 +269,8 @@ export type DailyResults = {
   comparable: number
   mostDivisive: { id: number; title: string; likedPercent: number } | null
   crowdFavourite: { id: number; title: string; likedPercent: number } | null
+  // One film you and the room both liked, one where it went the other way (older servers send none).
+  debate?: { enough: boolean; minVotes: number; mostVotes: number; agreed: DebateFilm | null; disagreed: DebateFilm | null }
   shareText: string
   streak: Streak
   films: DailyFilmResult[]

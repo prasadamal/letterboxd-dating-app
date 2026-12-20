@@ -5,7 +5,8 @@ import { useEffect, useMemo, useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { haptic } from '../lib/haptics'
 import { colors, fonts, radii, type } from '../lib/theme'
-import type { DailyResults } from '../lib/types'
+import type { DailyResults, DebateFilm } from '../lib/types'
+import { ReactionPill } from './ReactionPill'
 import { Button, Poster } from './ui'
 import { DailyStoryCard, ShareCardSheet } from './StoryCards'
 import { dailyStory, dailyStoryText } from '../lib/storyCards'
@@ -27,6 +28,35 @@ function untilNextDrop(now = new Date()) {
   return h ? `${h}h ${m}m` : `${m}m`
 }
 
+// What sparked the debate: a film you and the room agreed on, or one where it went the other way.
+function DebateCard({ label, color, debate, film }: { label: string; color: string; debate: DebateFilm; film?: DailyResults['films'][number] }) {
+  const pct = debate.likedPercent
+  return (
+    <View style={styles.debate} accessible accessibilityLabel={`${label}. ${debate.title}. ${pct}% liked it, ${100 - pct}% didn't, ${debate.votes} votes.`}>
+      <Text style={[styles.debateLabel, { color }]}>{label}</Text>
+      <View style={styles.debateRow}>
+        {film ? <Poster film={film} width={44} height={60} variant="thumb" /> : null}
+        <View style={{ flex: 1, gap: 6 }}>
+          <Text style={styles.debateTitle} numberOfLines={2}>
+            {debate.title}
+          </Text>
+          <View style={styles.youRow}>
+            <Text style={type.small}>You:</Text>
+            <ReactionPill reaction={debate.myRating} who="You" />
+          </View>
+          <View style={styles.splitTrack}>
+            <View style={[styles.splitLike, { flex: Math.max(pct, 1) }]} />
+            <View style={[styles.splitNope, { flex: Math.max(100 - pct, 1) }]} />
+          </View>
+          <Text style={type.small}>
+            {pct}% liked it, {100 - pct}% didn’t · {debate.votes} {debate.votes === 1 ? 'vote' : 'votes'}
+          </Text>
+        </View>
+      </View>
+    </View>
+  )
+}
+
 // Today's films as a receipt: your verdict, the film, and how many people liked it.
 export function DailyResultsCard({ results }: { results: DailyResults }) {
   const [countdown, setCountdown] = useState(untilNextDrop())
@@ -42,6 +72,27 @@ export function DailyResultsCard({ results }: { results: DailyResults }) {
   return (
     <View style={styles.card}>
       <Text style={type.h2}>{results.complete ? "Today's verdicts are in" : 'Your verdicts so far'}</Text>
+
+      {/* Lead with what sparked the debate; with too few votes, say so instead of forcing a verdict. */}
+      {results.debate && results.played > 0 ? (
+        results.debate.enough ? (
+          <>
+            {results.debate.agreed && (
+              <DebateCard label="YOU AND THE ROOM AGREED" color={colors.green} debate={results.debate.agreed} film={results.films.find((f) => f.id === results.debate?.agreed?.id)} />
+            )}
+            {results.debate.disagreed && (
+              <DebateCard label="THE ROOM DISAGREED" color={colors.gold} debate={results.debate.disagreed} film={results.films.find((f) => f.id === results.debate?.disagreed?.id)} />
+            )}
+          </>
+        ) : (
+          <View style={styles.debate}>
+            <Text style={type.h3}>Not enough ratings yet</Text>
+            <Text style={type.small}>
+              We need at least {results.debate.minVotes} votes on a film before calling a verdict. Check back later today.
+            </Text>
+          </View>
+        )
+      ) : null}
 
       {agreement !== null && (
         <View style={styles.agreeRow}>
@@ -134,5 +185,13 @@ const styles = StyleSheet.create({
   facts: { gap: 6 },
   fact: { color: colors.muted, fontSize: 14, lineHeight: 20 },
   factStrong: { color: colors.text, fontFamily: fonts.bodyBold },
-  next: { color: colors.faint, fontSize: 12, textAlign: 'center', marginTop: -4 }
+  next: { color: colors.faint, fontSize: 12, textAlign: 'center', marginTop: -4 },
+  debate: { backgroundColor: colors.cardHigh, borderRadius: radii.lg, padding: 14, gap: 8 },
+  debateLabel: { fontFamily: fonts.bold, fontSize: 11, letterSpacing: 1.3 },
+  debateRow: { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
+  debateTitle: { fontFamily: fonts.bold, color: colors.text, fontSize: 16 },
+  youRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  splitTrack: { flexDirection: 'row', height: 6, borderRadius: 3, overflow: 'hidden', gap: 2 },
+  splitLike: { backgroundColor: colors.pink },
+  splitNope: { backgroundColor: colors.red }
 })
