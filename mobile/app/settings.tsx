@@ -55,7 +55,7 @@ function SettingsForm() {
   const [maxAge, setMaxAge] = useState(String(user?.discovery_prefs?.maxAge || 99))
   const [minScore, setMinScore] = useState(user?.discovery_prefs?.minScore ? String(user.discovery_prefs.minScore) : '')
   const [needIdentity, setNeedIdentity] = useState(false)
-  // Sign-up doesn't ask for age; dates do (18+), so it's asked here the first time dates are turned on.
+  // Sign-up asks for age now, but older accounts may have none; dates need it (18+), so it's asked here.
   const [myAge, setMyAge] = useState(user?.age ? String(user.age) : '')
   const [saving, setSaving] = useState(false)
   const [feedbackOpen, setFeedbackOpen] = useState(false)

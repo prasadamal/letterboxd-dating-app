@@ -12,11 +12,11 @@ import { haptic } from '../lib/haptics'
 import { takeDestination } from '../lib/returnTo'
 import { colors, fonts, radii, type } from '../lib/theme'
 
-// The phone app (Google Play) signs in with Google only. The web version also keeps email and password
-// log-in for existing accounts. Email sign-up, password reset and email verification are off until email
-// sending is set up, so anyone who can't log in is pointed to support by email.
+// Everyone signs in with Google. Email and password log-in is only for testers on the web version, behind
+// a small "Tester login" link. There's no email sign-up and no password reset, so anyone who can't log in
+// is pointed to support by email.
 const SUPPORT_EMAIL = 'support@ariyoo.app'
-const emailLoginShown = Platform.OS === 'web'
+const testerLoginAvailable = Platform.OS === 'web'
 // The API's text for this code says to log in with the password, which the phone app no longer offers.
 const PASSWORD_ACCOUNT_MESSAGE = `This email already has a TwoTickets account with a password. Log in on the web version and connect Google in Settings, or email ${SUPPORT_EMAIL} and we'll help.`
 
@@ -36,6 +36,9 @@ export default function LoginScreen() {
   const [busy, setBusy] = useState<'email' | 'google' | null>(null)
   // React state lands a frame late: this stops a double tap from signing in twice.
   const working = useRef(false)
+  // The tester form stays hidden until "Tester login" is tapped.
+  const [testerOpen, setTesterOpen] = useState(false)
+  const emailLoginShown = testerLoginAvailable && testerOpen
 
   async function finish(data: Awaited<ReturnType<typeof login>>) {
     await setSession(data.token, data.user, data.platform, data.refreshToken)
@@ -79,9 +82,11 @@ export default function LoginScreen() {
         return
       }
       haptic.warning()
-      if (!emailLoginShown && err instanceof ApiError && err.code === 'EMAIL_NOT_VERIFIED') {
-        setError(PASSWORD_ACCOUNT_MESSAGE)
-        setFailedEmail(true)
+      if (err instanceof ApiError && err.code === 'EMAIL_NOT_VERIFIED') {
+        // A password account (a tester's): on the web its log-in form opens; the phone points to the web.
+        if (testerLoginAvailable) setTesterOpen(true)
+        else setFailedEmail(true)
+        setError(testerLoginAvailable ? err.message : PASSWORD_ACCOUNT_MESSAGE)
         return
       }
       setError(err instanceof Error ? err.message : 'Could not sign in with Google')
@@ -111,11 +116,11 @@ export default function LoginScreen() {
 
         {googleEnabled && (
           <>
-            <Button title="Continue with Google" icon="logo-google" variant={emailLoginShown ? 'secondary' : 'primary'} loading={busy === 'google'} disabled={busy !== null} onPress={withGoogle} style={{ marginTop: 8 }} />
+            <Button title="Continue with Google" icon="logo-google" loading={busy === 'google'} disabled={busy !== null} onPress={withGoogle} style={{ marginTop: 8 }} />
             {emailLoginShown && (
               <View style={styles.dividerRow}>
                 <View style={styles.divider} />
-                <Text style={type.small}>or with email</Text>
+                <Text style={type.small}>Tester login</Text>
                 <View style={styles.divider} />
               </View>
             )}
@@ -184,6 +189,11 @@ export default function LoginScreen() {
             <Text style={styles.footerLink}>Forgot your password? Email {SUPPORT_EMAIL}</Text>
           </Pressable>
         )}
+        {testerLoginAvailable && !testerOpen && (
+          <Pressable onPress={() => setTesterOpen(true)} accessibilityRole="button" hitSlop={8} style={styles.helpLink}>
+            <Text style={styles.testerLink}>Tester login</Text>
+          </Pressable>
+        )}
         <View style={styles.footer}>
           <Text style={type.small}>New here?</Text>
           <Pressable onPress={() => router.replace('/signup')} accessibilityRole="button" hitSlop={8}>
@@ -196,6 +206,7 @@ export default function LoginScreen() {
 }
 
 const styles = StyleSheet.create({
+  testerLink: { color: colors.faint, fontSize: 13, textDecorationLine: 'underline' },
   screen: { flex: 1, backgroundColor: colors.bg },
   body: { paddingHorizontal: 24, gap: 14, flexGrow: 1 },
   input: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: radii.md, color: colors.text, paddingHorizontal: 16, paddingVertical: 15, fontSize: 16 },
