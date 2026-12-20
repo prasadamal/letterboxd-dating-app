@@ -908,8 +908,16 @@
       "path": "mobile/components/FilmRow.tsx",
       "evidence": [
         {
-          "line": 63,
+          "line": 51,
           "text": "const active = film.myRating === reaction"
+        },
+        {
+          "line": 102,
+          "text": "const active = film.myRating === reaction"
+        },
+        {
+          "line": 159,
+          "text": "active: { backgroundColor: '#F5E5E9', borderBottomColor: '#782B46' },"
         }
       ]
     },
