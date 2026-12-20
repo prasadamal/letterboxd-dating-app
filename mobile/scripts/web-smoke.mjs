@@ -252,7 +252,7 @@ async function run(name, browserType, device) {
   await step('People leads with the friend challenge, which opens the three-film picker', async () => {
     await page.getByText('People', { exact: true }).last().click()
     await page.getByRole('button', { name: 'Send a friend challenge' }).click()
-    await page.getByText('Pick three films').waitFor({ timeout: 15_000 })
+    await page.getByText('0 of 3 picked').waitFor({ timeout: 15_000 })
     await shot('7b-friend-challenge')
     await page.goBack()
     await page.getByText('Want the longer version?').waitFor({ timeout: 15_000 })
