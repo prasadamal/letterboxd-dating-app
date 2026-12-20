@@ -142,10 +142,11 @@ switch the plan to **Starter** (Render → Settings → Instance type) before re
 
 ### 2.2b Test the live server end to end
 ```bash
-LIVE_API_URL=https://<your-service>.onrender.com node scripts/live-e2e.mjs
+LIVE_API_URL=https://<your-service>.onrender.com ADMIN_API_KEY=<key from Render> node scripts/live-e2e.mjs
 ```
 It creates two throwaway films-only accounts, runs sign-up, friend codes, token renewal, daily films, ratings, privacy,
-blocking and account deletion, and deletes both accounts. Every line must start with `OK`. Run it after every deploy.
+blocking and account deletion, and deletes both accounts. With `ADMIN_API_KEY` set it also dismisses the test report it
+files, so the moderation queue only holds real reports. Every line must start with `OK`. Run it after every deploy.
 
 ### 2.3 Admin page
 Open `https://<your-service>.onrender.com/admin`, paste `ADMIN_API_KEY`, **Load queue**.
