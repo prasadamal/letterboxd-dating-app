@@ -268,9 +268,9 @@
     {
       "id": "R34",
       "flow": "Explore pages",
-      "sources": "`mobile/components/FilmExplorer.tsx`, `mobile/app/(tabs)/taste.tsx`, `server/services/filmService.js:chartPage`, `askOrder`",
-      "transitions": "loading → page shown → near bottom → loading more → appended / end / error (list kept); typing a search replaces the list",
-      "decision": "`?fresh=1` leaves out films already answered or logged; `offset` counts chart places, so rating while browsing doesn't shift pages. A request counter drops stale pages and a ref blocks two loads at once. Also used by the diary picker. **Changed:** fresh pages follow `askOrder` (films fans have seen that split opinion first), cached with the chart so pages keep their order while scrolling (`server/tests/askOrder.test.js`).",
+      "sources": "`mobile/components/FilmExplorer.tsx`, `mobile/app/(tabs)/taste.tsx`, `server/lib/films/starterPicks.js:editorialPicks`, `server/config/deckMix.js`, `server/routes/movies.js` (`GET /movies/editorial`)",
+      "transitions": "loading → 15 editorial picks / error (list kept); Shuffle → loading → 15 new picks; typing a search replaces the list with results from the whole catalogue",
+      "decision": "**Changed (Dec 2026):** the endless \"Films to rate\" list is replaced by 15 editorial picks the member hasn't answered: a global mix (no home market, `DECK_MIX.home` null) of every kind of fan's films, modern and classic, the same for the same member and shuffle number. `DECK_MIX.seriesShare` (0.5) gives series places only as far as the catalogue has rows with a `kind` other than film (none today). Only the newest request fills the list. Search is unchanged. Covered by `server/tests/editorialPicks.test.js` and the web smoke test.",
       "inventory": "README.md"
     },
     {

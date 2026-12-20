@@ -6,79 +6,42 @@ import { isSaved, refreshWatchlist } from '../lib/watchlist'
 import { colors, radii, type } from '../lib/theme'
 import type { FilmItem, Reaction } from '../lib/types'
 import { FilmRow } from './FilmRow'
+import { Button } from './ui'
 
-const PAGE = 20
-
-// Explore: search any film, or browse films you haven't answered yet (best liked first), 20 at a time;
-// more load as you scroll (the screen bumps `moreSignal` near the bottom). Rate inline.
-export function FilmExplorer({ moreSignal = 0 }: { moreSignal?: number }) {
+// Explore: search any film, or rate the editorial picks: 15 films you haven't answered, a global mix of
+// every kind of film (modern and classic), with Shuffle for 15 more. Rate inline.
+export function FilmExplorer() {
   const [query, setQuery] = useState('')
   const [films, setFilms] = useState<FilmItem[]>([])
-  const [nextOffset, setNextOffset] = useState<number | null>(0)
+  const [shuffle, setShuffle] = useState(0)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
-  // Only the newest request may fill the list; a ref also stops two "load more" calls in one frame.
+  // Only the newest request may fill the list (typing, Shuffle and a slow answer can overlap).
   const request = useRef(0)
-  const loadingMore = useRef(false)
 
   const load = useCallback(async () => {
     const id = ++request.current
-    loadingMore.current = false
     setLoading(true)
     setError('')
     try {
       const q = query.trim()
-      if (q.length >= 2) {
-        const data = await apiFetch<{ films: FilmItem[] }>(`/movies/search?q=${encodeURIComponent(q)}`)
-        if (id !== request.current) return
-        setFilms(data.films || [])
-        setNextOffset(null)
-      } else {
-        const data = await apiFetch<{ films: FilmItem[]; nextOffset?: number | null }>(`/movies/top?fresh=1&limit=${PAGE}`)
-        if (id !== request.current) return
-        setFilms(data.films || [])
-        setNextOffset(data.nextOffset ?? null)
-      }
+      const data =
+        q.length >= 2
+          ? await apiFetch<{ films: FilmItem[] }>(`/movies/search?q=${encodeURIComponent(q)}`)
+          : await apiFetch<{ films: FilmItem[] }>(`/movies/editorial?shuffle=${shuffle}`)
+      if (id !== request.current) return
+      setFilms(data.films || [])
     } catch (err) {
       if (id === request.current) setError(err instanceof Error ? err.message : 'Could not load films')
     } finally {
       if (id === request.current) setLoading(false)
     }
-  }, [query])
+  }, [query, shuffle])
 
   useEffect(() => {
     const timer = setTimeout(() => load(), query ? 300 : 0)
     return () => clearTimeout(timer)
   }, [load, query])
-
-  const loadMore = useCallback(async () => {
-    if (loadingMore.current || nextOffset == null || query.trim().length >= 2) return
-    loadingMore.current = true
-    const id = request.current
-    setLoading(true)
-    try {
-      const data = await apiFetch<{ films: FilmItem[]; nextOffset?: number | null }>(`/movies/top?fresh=1&limit=${PAGE}&offset=${nextOffset}`)
-      if (id !== request.current) return
-      setFilms((list) => {
-        const have = new Set(list.map((f) => f.id))
-        return [...list, ...(data.films || []).filter((f) => !have.has(f.id))]
-      })
-      setNextOffset(data.nextOffset ?? null)
-    } catch (err) {
-      if (id === request.current) setError(err instanceof Error ? err.message : 'Could not load more films')
-    } finally {
-      if (id === request.current) {
-        loadingMore.current = false
-        setLoading(false)
-      }
-    }
-  }, [nextOffset, query])
-
-  useEffect(() => {
-    if (moreSignal) loadMore()
-    // Only a new signal from the screen asks for more.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [moreSignal])
 
   async function rate(film: FilmItem, reaction: Reaction) {
     const previous = film.myRating
@@ -94,7 +57,7 @@ export function FilmExplorer({ moreSignal = 0 }: { moreSignal?: number }) {
   }
 
   const searching = query.trim().length >= 2
-  const heading = searching ? 'Results' : 'Films to rate'
+  const heading = searching ? 'Results' : 'Editorial picks'
 
   return (
     <View style={styles.wrap}>
@@ -104,7 +67,7 @@ export function FilmExplorer({ moreSignal = 0 }: { moreSignal?: number }) {
           style={styles.search}
           value={query}
           onChangeText={setQuery}
-          placeholder="Films, directors, actors, languages"
+          placeholder="Search every film, director, actor or language"
           placeholderTextColor={colors.faint}
           returnKeyType="search"
           autoCorrect={false}
@@ -116,9 +79,23 @@ export function FilmExplorer({ moreSignal = 0 }: { moreSignal?: number }) {
           </Pressable>
         )}
       </View>
-      <View style={{ gap: 2 }}>
-        <Text style={type.h2}>{heading}</Text>
-        {!searching && <Text style={type.small}>Films that split opinion first, so every answer tells your matches the most about you.</Text>}
+      <View style={styles.headRow}>
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text style={type.h2}>{heading}</Text>
+          {!searching && <Text style={type.small}>{films.length || 15} picks · a global mix, modern and classic</Text>}
+        </View>
+        {!searching && (
+          <Pressable
+            onPress={() => setShuffle((n) => n + 1)}
+            style={styles.shuffle}
+            accessibilityRole="button"
+            accessibilityLabel="Shuffle: 15 new picks"
+            hitSlop={6}
+          >
+            <Ionicons name="shuffle" size={16} color={colors.text} />
+            <Text style={styles.shuffleText}>Shuffle</Text>
+          </Pressable>
+        )}
       </View>
       {!!error && <Text style={styles.error}>{error}</Text>}
       {loading && !films.length ? <ActivityIndicator color={colors.lime} style={{ marginTop: 24 }} /> : null}
@@ -128,8 +105,9 @@ export function FilmExplorer({ moreSignal = 0 }: { moreSignal?: number }) {
           <FilmRow key={film.id} film={film} onRate={rate} showSave editorial />
         ))}
       </View>
-      {loading && films.length > 0 ? <ActivityIndicator color={colors.lime} style={{ marginVertical: 12 }} /> : null}
-      {!searching && !loading && nextOffset == null && films.length > 0 ? <Text style={[type.small, { textAlign: 'center' }]}>That&apos;s every film for now. Search for any other.</Text> : null}
+      {!searching && films.length > 0 ? (
+        <Button title="Shuffle for 15 more" icon="shuffle" variant="secondary" size="md" onPress={() => setShuffle((n) => n + 1)} loading={loading} />
+      ) : null}
       {!searching && !loading && !error && !films.length ? <Text style={type.small}>You&apos;ve rated every film in the catalog. Search for any other film.</Text> : null}
     </View>
   )
@@ -139,5 +117,7 @@ const styles = StyleSheet.create({
   wrap: { gap: 14 },
   searchBox: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.card, borderRadius: radii.pill, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 16 },
   search: { flex: 1, color: colors.text, fontSize: 16, paddingVertical: 13 },
-  error: { color: colors.red }
-})
+  error: { color: colors.red },
+  headRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  shuffle: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: radii.pill, borderWidth: 1, borderColor: colors.borderStrong, backgroundColor: colors.card, paddingHorizontal: 12, paddingVertical: 8, minHeight: 36 },
+  shuffleText: { color: colors.text, fontSize: 13, fontWeight: '600' }

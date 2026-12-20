@@ -79,7 +79,9 @@ async function mockApi(context, state) {
     if (path === '/movies/daily/results') return json(404, { message: 'Nothing rated yet' })
     if (path === '/friends') return json(200, { friends: [], myCode: 'ASHA42' })
     if (path === '/movies/watchlist') return json(200, { films: [] })
-    if (path === '/movies/top' || path === '/movies/search') return json(200, { films, nextOffset: null })
+    if (path === '/movies/top' || path === '/movies/search' || path === '/movies/editorial') return json(200, { films, nextOffset: null })
+    if (path === '/challenges/three/films') return json(200, { films: films.map((f) => ({ ...f, answer: 'love' })) })
+    if (path === '/challenges/three') return json(200, { challenges: [] })
     if (path === '/challenges/today') return json(200, { challenge: null })
     if (path === '/users/taste-stats') return json(404, { message: 'Not enough ratings yet' })
     if (path === '/movies/starter-picks') return json(200, { films: starterFilms })
@@ -138,6 +140,13 @@ async function run(name, browserType, device) {
     if (!page.url().startsWith(`${ORIGIN}${BASE}/`)) throw new Error(`left the app address: ${page.url()}`)
     await page.locator('#tt-splash').waitFor({ state: 'detached', timeout: 5_000 })
     await shot('1-welcome')
+  })
+  await step('Let’s go shows the movie-half hook, and Back returns to the welcome', async () => {
+    await page.getByRole('button', { name: 'Let’s go!' }).click()
+    await page.getByText('Watched it twice.').waitFor({ timeout: 10_000 })
+    await shot('1b-welcome-hook')
+    await page.getByRole('button', { name: 'Back', exact: true }).click()
+    await page.getByText('Find your people.').waitFor()
   })
   await step('page is set up for the Home Screen', async () => {
     const meta = await page.evaluate(() => ({
@@ -239,6 +248,14 @@ async function run(name, browserType, device) {
       await shot(`7-tab-${tab}`)
     }
     if (await page.getByText('Something went wrong').count()) throw new Error('error screen shown')
+  })
+  await step('People leads with the friend challenge, which opens the three-film picker', async () => {
+    await page.getByText('People', { exact: true }).last().click()
+    await page.getByRole('button', { name: 'Send a friend challenge' }).click()
+    await page.getByText('Pick three films').waitFor({ timeout: 15_000 })
+    await shot('7b-friend-challenge')
+    await page.goBack()
+    await page.getByText('Want the longer version?').waitFor({ timeout: 15_000 })
   })
   await step('a reload keeps the screen and the sign-in', async () => {
     const before = new URL(page.url()).pathname

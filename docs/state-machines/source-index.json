@@ -174,19 +174,6 @@
       ]
     },
     {
-      "path": "mobile/app/(tabs)/taste.tsx",
-      "evidence": [
-        {
-          "line": 2,
-          "text": "import { useRef, useState } from 'react'"
-        },
-        {
-          "line": 11,
-          "text": "const [moreSignal, setMoreSignal] = useState(0)"
-        }
-      ]
-    },
-    {
       "path": "mobile/app/c/[code].tsx",
       "evidence": [
         {
@@ -791,20 +778,24 @@
           "text": "import { useEffect, useState } from 'react'"
         },
         {
-          "line": 24,
+          "line": 25,
           "text": "const [reduce, setReduce] = useState(false)"
         },
         {
-          "line": 39,
+          "line": 40,
           "text": "const [t] = useState(() => new Animated.Value(0))"
         },
         {
-          "line": 52,
+          "line": 53,
           "text": "const timer = setTimeout(() => loop.start(), delay)"
         },
         {
-          "line": 120,
+          "line": 121,
           "text": "const [area, setArea] = useState(0)"
+        },
+        {
+          "line": 126,
+          "text": "const [hook, setHook] = useState(false)"
         }
       ]
     },
@@ -895,27 +886,27 @@
           "text": "import { useCallback, useEffect, useRef, useState } from 'react'"
         },
         {
-          "line": 15,
+          "line": 14,
           "text": "const [query, setQuery] = useState('')"
         },
         {
-          "line": 16,
+          "line": 15,
           "text": "const [films, setFilms] = useState<FilmItem[]>([])"
         },
         {
-          "line": 17,
-          "text": "const [nextOffset, setNextOffset] = useState<number | null>(0)"
+          "line": 16,
+          "text": "const [shuffle, setShuffle] = useState(0)"
         },
         {
-          "line": 18,
+          "line": 17,
           "text": "const [loading, setLoading] = useState(false)"
         },
         {
-          "line": 19,
+          "line": 18,
           "text": "const [error, setError] = useState('')"
         },
         {
-          "line": 50,
+          "line": 42,
           "text": "const timer = setTimeout(() => load(), query ? 300 : 0)"
         }
       ]
@@ -978,27 +969,27 @@
           "text": "import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'"
         },
         {
-          "line": 33,
+          "line": 36,
           "text": "const [room, setRoom] = useState(0)"
         },
         {
-          "line": 38,
+          "line": 42,
           "text": "const [queue, setQueue] = useState<Movie[]>(movies)"
         },
         {
-          "line": 39,
+          "line": 43,
           "text": "const [error, setError] = useState('')"
         },
         {
-          "line": 42,
+          "line": 46,
           "text": "const [positions] = useState(() => createPositionStore(() => new Animated.ValueXY()))"
         },
         {
-          "line": 43,
+          "line": 47,
           "text": "const [idle] = useState(() => new Animated.ValueXY())"
         },
         {
-          "line": 62,
+          "line": 66,
           "text": "const [showGuide, setShowGuide] = useState(false)"
         }
       ]
@@ -1194,6 +1185,27 @@
         {
           "line": 28,
           "text": "const [failed, setFailed] = useState(false)"
+        }
+      ]
+    },
+    {
+      "path": "mobile/components/WelcomeHook.tsx",
+      "evidence": [
+        {
+          "line": 1,
+          "text": "import { useEffect, useRef, useState } from 'react'"
+        },
+        {
+          "line": 15,
+          "text": "const [t] = useState(() => new Animated.Value(still ? 1 : 0))"
+        },
+        {
+          "line": 41,
+          "text": "const [count, setCount] = useState(still ? LINES.length : 0)"
+        },
+        {
+          "line": 51,
+          "text": "timer.current = setInterval(() => {"
         }
       ]
     },
