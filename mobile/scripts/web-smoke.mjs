@@ -329,7 +329,7 @@ async function runLinks(name, browserType, device) {
   await step('shared links (challenge, taste card) open for someone signed out, at addresses a static site serves', async () => {
     const pages = [
       ['c/?code=NOPE2345', 'This challenge isn’t available'],
-      ['card/?code=nope', 'This taste card isn’t available']
+      ['card/?code=nope', 'This taste card is private, or the link is mistyped']
     ]
     for (const [address, text] of pages) {
       await page.goto(`${APP}${address}`)
