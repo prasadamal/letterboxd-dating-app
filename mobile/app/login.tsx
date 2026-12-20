@@ -12,13 +12,10 @@ import { haptic } from '../lib/haptics'
 import { takeDestination } from '../lib/returnTo'
 import { colors, fonts, radii, type } from '../lib/theme'
 
-// Everyone signs in with Google. Email and password log-in is only for testers on the web version, behind
-// a small "Tester login" link. There's no email sign-up and no password reset, so anyone who can't log in
-// is pointed to support by email.
+// Everyone signs in with Google. Email and password log-in is only for testers and app-store reviewers
+// (who can't use someone's Google account), behind a small "Tester login" link on the phone and the web.
+// There's no email sign-up and no password reset, so anyone who can't log in is pointed to support by email.
 const SUPPORT_EMAIL = 'support@ariyoo.app'
-const testerLoginAvailable = Platform.OS === 'web'
-// The API's text for this code says to log in with the password, which the phone app no longer offers.
-const PASSWORD_ACCOUNT_MESSAGE = `This email already has a TwoTickets account with a password. Log in on the web version and connect Google in Settings, or email ${SUPPORT_EMAIL} and we'll help.`
 
 function emailSupport() {
   Linking.openURL(`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent('TwoTickets: help logging in')}`).catch(() => null)
@@ -38,7 +35,7 @@ export default function LoginScreen() {
   const working = useRef(false)
   // The tester form stays hidden until "Tester login" is tapped.
   const [testerOpen, setTesterOpen] = useState(false)
-  const emailLoginShown = testerLoginAvailable && testerOpen
+  const emailLoginShown = testerOpen
 
   async function finish(data: Awaited<ReturnType<typeof login>>) {
     await setSession(data.token, data.user, data.platform, data.refreshToken)
@@ -83,10 +80,9 @@ export default function LoginScreen() {
       }
       haptic.warning()
       if (err instanceof ApiError && err.code === 'EMAIL_NOT_VERIFIED') {
-        // A password account (a tester's): on the web its log-in form opens; the phone points to the web.
-        if (testerLoginAvailable) setTesterOpen(true)
-        else setFailedEmail(true)
-        setError(testerLoginAvailable ? err.message : PASSWORD_ACCOUNT_MESSAGE)
+        // A password account (a tester's): its log-in form opens.
+        setTesterOpen(true)
+        setError(err.message)
         return
       }
       setError(err instanceof Error ? err.message : 'Could not sign in with Google')
@@ -189,7 +185,7 @@ export default function LoginScreen() {
             <Text style={styles.footerLink}>Forgot your password? Email {SUPPORT_EMAIL}</Text>
           </Pressable>
         )}
-        {testerLoginAvailable && !testerOpen && (
+        {!testerOpen && (
           <Pressable onPress={() => setTesterOpen(true)} accessibilityRole="button" hitSlop={8} style={styles.helpLink}>
             <Text style={styles.testerLink}>Tester login</Text>
           </Pressable>

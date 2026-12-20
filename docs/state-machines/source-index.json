@@ -532,35 +532,35 @@
           "text": "import { useEffect, useRef, useState } from 'react'"
         },
         {
-          "line": 30,
+          "line": 27,
           "text": "const [email, setEmail] = useState('')"
         },
         {
-          "line": 31,
+          "line": 28,
           "text": "const [password, setPassword] = useState('')"
         },
         {
-          "line": 32,
+          "line": 29,
           "text": "const [showPassword, setShowPassword] = useState(false)"
         },
         {
-          "line": 33,
+          "line": 30,
           "text": "const [error, setError] = useState('')"
         },
         {
-          "line": 35,
+          "line": 32,
           "text": "const [failedEmail, setFailedEmail] = useState(false)"
         },
         {
-          "line": 36,
+          "line": 33,
           "text": "const [busy, setBusy] = useState<'email' | 'google' | null>(null)"
         },
         {
-          "line": 40,
+          "line": 37,
           "text": "const [testerOpen, setTesterOpen] = useState(false)"
         },
         {
-          "line": 103,
+          "line": 99,
           "text": "const timer = setTimeout(() => withGoogle(), 0)"
         }
       ]
@@ -1734,6 +1734,15 @@
         {
           "line": 154,
           "text": "is_active: false"
+        }
+      ]
+    },
+    {
+      "path": "server/scripts/createReviewerAccount.js",
+      "evidence": [
+        {
+          "line": 37,
+          "text": "const { error } = await supabase.from('users').update({ password_hash: hash, deleted_at: null, is_active: true }).eq('id', existing.id)"
         }
       ]
     },
