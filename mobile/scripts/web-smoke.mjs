@@ -283,9 +283,10 @@ async function run(name, browserType, device) {
 }
 
 // Links straight to a screen, opened by someone who isn't signed in yet, and log-in help.
+// No offline helper here, so each link goes through the site's not-found page the way a first visit does.
 async function runLinks(name, browserType, device) {
   const browser = await browserType.launch()
-  const context = await browser.newContext({ ...devices[device], ...MOCKED })
+  const context = await browser.newContext({ ...devices[device], ...MOCKED, serviceWorkers: 'block' })
   const page = await context.newPage()
   const errors = []
   page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`))
@@ -321,8 +322,11 @@ async function runLinks(name, browserType, device) {
     }
   })
   await step('a chat link opened while signed out asks to log in, with help for a forgotten password', async () => {
-    await page.goto(`${APP}chat/u-friend`)
+    const first = await page.goto(`${APP}chat/u-friend`)
+    // ariyoo.app has no file there: its not-found page hands the address to the app (public/open-link.js).
+    if (process.env.TWOTICKETS_WEB_REWRITE !== '1' && first?.status() !== 404) throw new Error(`expected the site's not-found page first, got ${first?.status()}`)
     await page.getByText('Find your people.').waitFor({ timeout: 60_000 })
+    if (page.url().includes('go=')) throw new Error(`?go= left in the address: ${page.url()}`)
     await page.getByRole('button', { name: 'Log in', exact: true }).first().click()
     await page.getByText('Tester login', { exact: true }).click()
     await page.getByText(/Forgot your password\? Email support@ariyoo\.app/).waitFor()
@@ -341,6 +345,16 @@ async function runLinks(name, browserType, device) {
   await step('a reload of the chat keeps it open', async () => {
     await page.reload()
     await page.getByText('See you at the 7pm show').waitFor({ timeout: 30_000 })
+  })
+  await step('an old /kando link to a chat opens the chat at the /twotickets address', async () => {
+    await page.goto(`${ORIGIN}/kando/chat/u-friend`)
+    await page.getByText('See you at the 7pm show').waitFor({ timeout: 60_000 })
+    if (new URL(page.url()).pathname !== `${BASE}/chat/u-friend`) throw new Error(`opened ${page.url()}`)
+  })
+  await step('a not-found address that is not a screen stays on the not-found page', async () => {
+    const res = await page.goto(`${APP}chat/a%20b`)
+    await page.waitForTimeout(1500)
+    if (res?.status() !== 404 || page.url().includes('go=')) throw new Error(`went to ${page.url()}`)
   })
   await step('a chat link with an id that does not exist shows a message in the app', async () => {
     await page.goto(`${APP}chat/no-such-person`)

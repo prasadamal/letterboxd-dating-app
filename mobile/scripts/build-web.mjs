@@ -175,7 +175,7 @@ for (const screen of new Set(screens)) {
         (f.startsWith('assets/pkg/') && f.endsWith('.woff2') && preloadedInIndex(f)) ||
         f.startsWith('assets/assets/') ||
         f.startsWith('assets/pkg/expo-router/assets/react-navigation/') ||
-        ['manifest.json', 'register-sw.js', 'favicon.ico', 'google-callback.html', 'google-callback.js'].includes(f) ||
+        ['manifest.json', 'open-link.js', 'register-sw.js', 'favicon.ico', 'google-callback.html', 'google-callback.js'].includes(f) ||
         (f.startsWith('icons/') && f !== 'icons/icon-512.png' && f !== 'icons/icon-maskable-512.png')
     )
     .sort()
@@ -203,7 +203,7 @@ function preloadedInIndex(file) {
   return readFileSync(join(out, 'index.html'), 'utf8').includes(`${base}/${file}`)
 }
 
-const must = ['index.html', 'manifest.json', 'sw.js', 'register-sw.js', 'settings/index.html', 'home/index.html', 'google-callback.html', 'google-callback.js', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/splash.png', 'icons/apple-touch-icon.png', 'assets/pkg']
+const must = ['index.html', 'manifest.json', 'sw.js', 'open-link.js', 'register-sw.js', 'settings/index.html', 'home/index.html', 'google-callback.html', 'google-callback.js', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/splash.png', 'icons/apple-touch-icon.png', 'assets/pkg']
 const missing = must.filter((f) => !existsSync(join(out, f)))
 if (missing.length) {
   console.error(`Missing from the web build: ${missing.join(', ')}`)

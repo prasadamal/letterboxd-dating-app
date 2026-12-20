@@ -57,6 +57,8 @@
       @keyframes tt-slide { 0% { transform: translateX(-100%); } 100% { transform: translateX(250%); } }
       @media (prefers-reduced-motion: reduce) { #tt-splash .tt-bar::after { animation: none; width: 100%; } }
     </style>
+    <!-- Links to a screen that came through the site's not-found page (runs before the app's code). -->
+    <script src="__BASE__/open-link.js" defer></script>
     <!-- Offline copy, updates and the install prompt (runs before the app's code). -->
     <script src="__BASE__/register-sw.js" defer></script>
   </head>
