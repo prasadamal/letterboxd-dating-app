@@ -17,47 +17,47 @@
           "text": "import { useCallback, useRef, useState } from 'react'"
         },
         {
-          "line": 28,
+          "line": 29,
           "text": "const [profile, setProfile] = useState<DatingProfile | null>(null)"
         },
         {
-          "line": 29,
+          "line": 30,
           "text": "const [meta, setMeta] = useState<DeckMeta | null>(null)"
         },
         {
-          "line": 30,
+          "line": 31,
           "text": "const [blocker, setBlocker] = useState<'incomplete' | null>(null)"
         },
         {
-          "line": 31,
+          "line": 32,
           "text": "const [loading, setLoading] = useState(true)"
         },
         {
-          "line": 32,
+          "line": 33,
           "text": "const [message, setMessage] = useState('')"
         },
         {
-          "line": 33,
+          "line": 34,
           "text": "const [reporting, setReporting] = useState(false)"
         },
         {
-          "line": 34,
+          "line": 35,
           "text": "const [dragging, setDragging] = useState(false)"
         },
         {
-          "line": 35,
+          "line": 36,
           "text": "const [match, setMatch] = useState<DatingProfile | null>(null)"
         },
         {
-          "line": 36,
+          "line": 37,
           "text": "const [friends, setFriends] = useState<Friend[] | null>(null)"
         },
         {
-          "line": 37,
+          "line": 38,
           "text": "const [myCode, setMyCode] = useState<string | null>(null)"
         },
         {
-          "line": 83,
+          "line": 84,
           "text": "const [saving, setSaving] = useState(false)"
         }
       ]
@@ -194,27 +194,27 @@
           "text": "import { useEffect, useMemo, useState } from 'react'"
         },
         {
-          "line": 42,
+          "line": 40,
           "text": "const [challenge, setChallenge] = useState<Challenge | null>(null)"
         },
         {
-          "line": 43,
+          "line": 41,
           "text": "const [error, setError] = useState('')"
         },
         {
-          "line": 44,
+          "line": 42,
           "text": "const [name, setName] = useState(user?.name?.split(' ')[0] || '')"
         },
         {
-          "line": 45,
+          "line": 43,
           "text": "const [answers, setAnswers] = useState<Record<number, Answer>>({})"
         },
         {
-          "line": 46,
+          "line": 44,
           "text": "const [sending, setSending] = useState(false)"
         },
         {
-          "line": 47,
+          "line": 45,
           "text": "const [result, setResult] = useState<Result | null>(() => challengeMemory.read<Result>(code))"
         }
       ]
@@ -417,6 +417,43 @@
         {
           "line": 34,
           "text": "const [uploading, setUploading] = useState(false)"
+        }
+      ]
+    },
+    {
+      "path": "mobile/app/friend-challenge.tsx",
+      "evidence": [
+        {
+          "line": 3,
+          "text": "import { useCallback, useRef, useState } from 'react'"
+        },
+        {
+          "line": 32,
+          "text": "const [films, setFilms] = useState<PickFilm[] | null>(null)"
+        },
+        {
+          "line": 33,
+          "text": "const [mine, setMine] = useState<Mine[]>([])"
+        },
+        {
+          "line": 34,
+          "text": "const [picked, setPicked] = useState<number[]>([])"
+        },
+        {
+          "line": 35,
+          "text": "const [made, setMade] = useState<Made | null>(null)"
+        },
+        {
+          "line": 36,
+          "text": "const [error, setError] = useState('')"
+        },
+        {
+          "line": 37,
+          "text": "const [making, setMaking] = useState(false)"
+        },
+        {
+          "line": 38,
+          "text": "const [open, setOpen] = useState<string | null>(null)"
         }
       ]
     },
@@ -779,19 +816,19 @@
           "text": "import { useCallback, useEffect, useState } from 'react'"
         },
         {
-          "line": 15,
+          "line": 16,
           "text": "const [challenge, setChallenge] = useState<MyChallenge | null>(null)"
         },
         {
-          "line": 16,
+          "line": 17,
           "text": "const [busy, setBusy] = useState(false)"
         },
         {
-          "line": 17,
+          "line": 18,
           "text": "const [error, setError] = useState('')"
         },
         {
-          "line": 18,
+          "line": 19,
           "text": "const [needsTen, setNeedsTen] = useState(false)"
         }
       ]
@@ -1847,8 +1884,12 @@
       "path": "server/services/challengeService.js",
       "evidence": [
         {
-          "line": 59,
+          "line": 68,
           "text": "if (!data || data.owner?.deleted_at || data.owner?.is_active === false) throw new AppError('Challenge not found', 404, 'NOT_FOUND')"
+        },
+        {
+          "line": 317,
+          "text": "expires_at: threeExpiry(now),"
         }
       ]
     },
@@ -2613,6 +2654,15 @@
         {
           "line": 5,
           "text": "ALTER TABLE public.user_ratings ADD CONSTRAINT user_ratings_rating_check CHECK (rating IN ('love', 'hate', 'skip', 'meh'));"
+        }
+      ]
+    },
+    {
+      "path": "supabase/migrations/20261220120000_three_film_challenges.sql",
+      "evidence": [
+        {
+          "line": 7,
+          "text": "ALTER TABLE public.challenges ADD CONSTRAINT challenges_kind_check CHECK (kind IN ('daily', 'three'));"
         }
       ]
     }

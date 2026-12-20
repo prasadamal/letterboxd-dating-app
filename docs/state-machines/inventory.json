@@ -304,6 +304,14 @@
       "transitions": "loading → chats / likes / empty / error with Retry (last good chats kept); likes refused as not open (DATING_LOCKED / DATING_OFF) → zero likes",
       "decision": "A failed load never reads as \"no chats\", and once loaded the screen always shows something (`inboxNotice`): a real likes failure on an empty inbox shows Retry. A closed likes answer is zero likes, not a failure (the screen was blank before dates open). Covered by `mobile/tests/inboxState.test.cjs`.",
       "inventory": "README.md"
+    },
+    {
+      "id": "R39",
+      "flow": "Three-film friend challenge",
+      "sources": "`mobile/app/friend-challenge.tsx`, `mobile/app/c/[code].tsx`, `mobile/lib/threeCompare.ts`, `mobile/components/ThreeCompareView.tsx`, `server/lib/threeChallenge.js`, `server/services/challengeService.js` (`createThreeChallenge`, `getMyThreeChallenges`, `threePickOptions`), `server/routes/challenges.js` (`/challenges/three`), `server/routes/public.js`, `supabase/migrations/20261220120000_three_film_challenges.sql`",
+      "transitions": "picking (0–3 of the member's seen films) → making link (one ref blocks a second tap) → link ready / error (picks kept) → shared; friend: loading → answering (one of four answers per film, name) → sent → side by side (no percentage) / ended (410 after 30 days) / full (409 at 200 answers); owner: list → expand a friend's answers",
+      "decision": "New Dec 2026. Lives beside the daily ten-film challenge (`kind` 'daily' / 'three'; one-per-day applies to daily only). Only the owner's answers to the three films are stored on the link; no public profile. Abuse limits: 10 new links per member per 15 min, 20 per 24 h, answers per address as before (20 per 15 min), 200 answers per link, links end after 30 days. A 'not seen' answer can't be shared. Compare leads with one both loved, one split, one next watch; an empty category is left out. Needs the migration before the server code. Covered by `server/tests/threeChallenge.test.js`, `mobile/tests/threeCompare.test.cjs`.",
+      "inventory": "README.md"
     }
   ]
 }
