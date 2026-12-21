@@ -88,6 +88,7 @@ const shot = async (page, name) => {
   await shot(page, '1-welcome')
   await page.getByRole('button', { name: 'Let’s go!' }).click()
   await page.getByText('Watched it twice.').waitFor({ timeout: 15_000 })
+  await page.waitForTimeout(5000) // the four chat bubbles come in one by one
   await shot(page, '2-movie-half')
   await context.close()
 }
@@ -98,6 +99,7 @@ const shot = async (page, name) => {
   await fakeApi(context, true)
   await context.addInitScript(() => {
     localStorage.setItem('twotickets_session', JSON.stringify({ accessToken: 'sample', refreshToken: 'sample' }))
+    localStorage.setItem('twotickets_swipe_hint_seen', '1') // the plain ticket card, without the first-time guide
   })
   const page = await context.newPage()
   await page.goto(`${APP}home`)
