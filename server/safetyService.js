@@ -105,6 +105,9 @@ export async function deleteUserAccount(userId) {
   const { error: feedbackError } = await supabase.from('feedback').update({ user_id: null }).eq('user_id', userId)
   if (feedbackError) throw feedbackError
 
+  // Challenges they made go, with everyone's answers to them (challenge_responses cascade on the code).
+  await deleteWhere('challenges', 'owner_id', [userId])
+
   // Challenge answers they gave stay in the other person's results, without their name.
   const { error: challengeError } = await supabase
     .from('challenge_responses')
@@ -148,6 +151,7 @@ export async function deleteUserAccount(userId) {
       streak_current: 0,
       streak_best: 0,
       streak_last_day: null,
+      streak_freeze_day: null,
       plus_until: null,
       dating_enabled: false,
       matchmaking_enabled: false,

@@ -1,13 +1,13 @@
 # Privacy Policy — TwoTickets
 
-**Effective date:** December 18, 2026  
+**Effective date:** December 22, 2026  
 **Contact:** support@ariyoo.app
 
 TwoTickets is an app from Ariyoo, made and run by **Amal Prasad**, India (“we”, “us”). Amal Prasad operates the TwoTickets mobile app and related services (formerly called ReelMates) and is responsible for your data. (Ariyoo is the name the apps are published under, not a registered company.) This policy explains what we collect, why, and your choices.
 
 ## Information we collect
 
-- **Account data:** email, display name, and your top four (two films you love and two you can't stand). Age, gender, country and bio only if you add them (age is asked when you turn on dates). Accounts made earlier with a password keep it, stored only as a bcrypt hash.
+- **Account data:** email, display name, and your top four (two films you love and two you can't stand). Your age, asked at sign-up so we can keep TwoTickets 18+. Other members can see it on your profile. Gender, country and bio only if you add them. Accounts made earlier with a password keep it, stored only as a bcrypt hash.
 - **Google sign-in:** new accounts are created with Google. If you sign in with Google, Google tells us your Google account ID, email address and name. We use them only to sign you in; we get no access to your Google account, contacts or files.
 - **Profile photo:** the photo you choose to upload.
 - **Taste data:** movie like/dislike ratings and derived compatibility scores. If you import from Letterboxd, the app reads your export on your phone and sends us only film names, years, star ratings, likes and dates (your reviews and tags stay on your phone).
@@ -16,9 +16,13 @@ TwoTickets is an app from Ariyoo, made and run by **Amal Prasad**, India (“we�
 - **Device data:** a push notification token, if you allow notifications.
 - **Technical data:** basic logs needed to operate the service (errors, timestamps, IP address for abuse prevention). When something goes wrong in the app, it sends us an error report: what kind of error, a short message, where in the app's code it happened, the app version and the platform. Error reports carry no account details, and we remove any email address or long number in them before they are stored.
 
+- **Film challenges:** when you make a challenge (today's films, or three films you pick) and share its link, we keep the films, your answers and the link's code. When someone answers your challenge, we keep the name they type and their answers, and you see them. A three-film link takes answers for 30 days and up to 200 answers. Challenges you made, and the answers to them, are deleted when you delete your account.
+
 ## What other members see
 
-Other members see your name, your top four (the two films you love most and the two you can't stand), your age, country, bio and photo if you added them, the films you liked or disliked, and your hot-take badge (how many films you answered against most people). Film friends and matches also see which films are on **both** your watchlists (never the rest of your watchlist). They **never** see your email address.
+Other members see your name, your top four (the two films you love most and the two you can't stand), your age, and your country, bio and photo if you added them, the films you liked or disliked, and your hot-take badge (how many films you answered against most people). Film friends and matches also see which films are on **both** your watchlists (never the rest of your watchlist). They **never** see your email address.
+
+**Your challenge links** work for anyone who has them: they see your first name, the challenge's films and, once they have answered, your answers.
 
 **Your taste card** is private until you share it. When you share it, anyone with its link can see your first name, film personality, your picks, a few films you liked, your top genres, your answer counts, your best streak and one of your prompts (never your photo, age, place or contact details). You can make it private again in the app at any time.
 
@@ -41,12 +45,13 @@ We use these service providers to run TwoTickets:
 - **Resend** — sending account emails (password reset, verification)
 - Our API hosting provider
 - **OMDb API** — film poster images. Our server fetches posters by film ID; nothing about you is sent to OMDb.
+- **Wikidata** (Wikimedia Foundation) — film details. When a search finds no stored film, our server asks Wikidata with the words you searched for; nothing that identifies you is sent.
 
 Passwords are stored as **bcrypt** hashes, data is encrypted in transit (HTTPS), and the database denies direct client access.
 
 ## Retention
 
-We keep your data while your account exists. **Delete your account in the app (Settings → Delete account)** to permanently erase your profile, photo, ratings, likes, matches, messages (including your conversations with others) and device tokens. We keep only an anonymous record of reports involving your account, for safety, and short-lived server logs. If you can't open the app, see **https://ariyoo.app/legal/twotickets/delete-account/** or email **support@ariyoo.app** from your account's email address.
+We keep your data while your account exists. **Delete your account in the app (Settings → Delete account)** to permanently erase your profile, photo, ratings, likes, matches, messages (including your conversations with others), the challenges you made and device tokens. Answers you gave to other people's challenges stay in their results under the name "Deleted user". We keep only an anonymous record of reports involving your account, for safety, and short-lived server logs. If you can't open the app, see **https://ariyoo.app/legal/twotickets/delete-account/** or email **support@ariyoo.app** from your account's email address.
 
 ## Your rights
 

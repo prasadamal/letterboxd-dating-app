@@ -9,10 +9,12 @@ export function createHealthHandler({ database, configuration, missingConfig, ti
       const { error } = await database.from('platform_settings').select('id').limit(1).abortSignal(controller.signal)
       healthy = !error
       if (healthy) {
-        // Sign-in needs the newest auth migration. Until it is applied the service reports not ready,
+        // Sign-in needs the newest auth migration, and challenge links the newest challenge one. Until it is applied the service reports not ready,
         // so the host keeps the previous version live instead of one where nobody can log in.
         const schema = await database.from('users').select('auth_version').limit(1).abortSignal(controller.signal)
-        schemaCurrent = !schema.error
+        // The newest migration (three-film challenges) too: challenge links fail without it.
+        const challenges = schema.error ? schema : await database.from('challenges').select('kind,expires_at').limit(1).abortSignal(controller.signal)
+        schemaCurrent = !schema.error && !challenges.error
         healthy = schemaCurrent
       }
     } catch {

@@ -21,8 +21,9 @@ async function check(name, url, init, expect) {
 
 await check('health', `${base}/api/v1/health`, {}, (res, body) => res.ok && body.ok === true && body.db === 'up')
 await check('platform', `${base}/api/v1/platform/status`, {}, (res) => res.ok)
-await check('docs', `${base}/api/v1/docs/`, {}, (res) => res.status === 200)
-await check('openapi', `${base}/api/v1/openapi.json`, {}, (res, body) => res.ok && body.openapi === '3.0.3')
+// Off in production unless API_DOCS=on, so 404 is fine there.
+await check('docs', `${base}/api/v1/docs/`, {}, (res) => res.status === 200 || res.status === 404)
+await check('openapi', `${base}/api/v1/openapi.json`, {}, (res, body) => res.status === 404 || (res.ok && body.openapi === '3.0.3'))
 
 if (process.exitCode) {
   console.error('Smoke failed. Confirm SUPABASE_SERVICE_ROLE_KEY is set and the API is running.')

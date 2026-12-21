@@ -1074,23 +1074,23 @@
           "text": "import { useState } from 'react'"
         },
         {
-          "line": 24,
+          "line": 25,
           "text": "const [reason, setReason] = useState<(typeof REASONS)[number]['value'] | null>(null)"
         },
         {
-          "line": 25,
+          "line": 26,
           "text": "const [details, setDetails] = useState('')"
         },
         {
-          "line": 26,
+          "line": 27,
           "text": "const [block, setBlock] = useState(true)"
         },
         {
-          "line": 27,
+          "line": 28,
           "text": "const [sending, setSending] = useState(false)"
         },
         {
-          "line": 28,
+          "line": 29,
           "text": "const [error, setError] = useState('')"
         }
       ]
@@ -1583,7 +1583,7 @@
           "text": "const timeout = setTimeout(() => controller.abort(), timeoutMs)"
         },
         {
-          "line": 25,
+          "line": 27,
           "text": "status: healthy ? 'healthy' : 'degraded',"
         }
       ]
@@ -1610,7 +1610,7 @@
       "path": "server/lib/films/omdbPosters.js",
       "evidence": [
         {
-          "line": 99,
+          "line": 105,
           "text": "if (res.status === 404 || res.status === 410) return null"
         }
       ]
@@ -1823,7 +1823,7 @@
           "text": "status: 'open'"
         },
         {
-          "line": 154,
+          "line": 158,
           "text": "is_active: false"
         }
       ]
@@ -2111,12 +2111,16 @@
       "path": "server/services/realtimeService.js",
       "evidence": [
         {
-          "line": 19,
+          "line": 22,
+          "text": "timer = setTimeout(() => reject(new Error('Realtime subscribe timed out')), SUBSCRIBE_TIMEOUT_MS)"
+        },
+        {
+          "line": 24,
           "text": "if (status === 'SUBSCRIBED') resolve(null)"
         },
         {
-          "line": 20,
-          "text": "if (status === 'CHANNEL_ERROR') reject(new Error('Realtime channel error'))"
+          "line": 25,
+          "text": "if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') reject(new Error(`Realtime channel ${status}`))"
         }
       ]
     },
@@ -2195,23 +2199,23 @@
           "text": "import { useState } from 'react'"
         },
         {
-          "line": 13,
+          "line": 14,
           "text": "const [reason, setReason] = useState('harassment')"
         },
         {
-          "line": 14,
+          "line": 15,
           "text": "const [details, setDetails] = useState('')"
         },
         {
-          "line": 15,
+          "line": 16,
           "text": "const [block, setBlock] = useState(true)"
         },
         {
-          "line": 16,
+          "line": 17,
           "text": "const [error, setError] = useState('')"
         },
         {
-          "line": 17,
+          "line": 18,
           "text": "const [sending, setSending] = useState(false)"
         }
       ]
@@ -2709,6 +2713,15 @@
         {
           "line": 7,
           "text": "ALTER TABLE public.challenges ADD CONSTRAINT challenges_kind_check CHECK (kind IN ('daily', 'three'));"
+        }
+      ]
+    },
+    {
+      "path": "supabase/migrations/20261221120000_report_reason_underage.sql",
+      "evidence": [
+        {
+          "line": 5,
+          "text": "CHECK (reason IN ('spam', 'harassment', 'fake_profile', 'inappropriate', 'underage', 'other'));"
         }
       ]
     }

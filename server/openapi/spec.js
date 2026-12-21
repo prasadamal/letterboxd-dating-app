@@ -69,7 +69,7 @@ export const openApiDocument = {
     '/admin/feedback': { get: { summary: 'Feedback inbox (x-admin-key, ?status=new|read|done)' } },
     '/notifications/register': { post: { summary: 'Register Expo push token' } },
     '/safety/block': { post: { summary: 'Block user' } },
-    '/safety/report': { post: { summary: 'Report user (reason: spam|harassment|fake_profile|inappropriate|other; block?: boolean)' } },
+    '/safety/report': { post: { summary: 'Report user (reason: spam|harassment|fake_profile|inappropriate|underage|other; block?: boolean)' } },
     '/safety/account': { delete: { summary: 'Delete account' } },
     '/admin/moderation/queue': { get: { summary: 'Moderation queue (x-admin-key)' } },
     '/admin/moderation/{id}': { patch: { summary: 'Update moderation item' } },

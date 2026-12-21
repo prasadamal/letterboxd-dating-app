@@ -43,6 +43,11 @@ const __dirname = path.dirname(__filename)
 // mobile/, see mobile/scripts/build-web.mjs); the phone apps don't send an Origin and aren't affected.
 export const WEB_APP_ORIGINS = ['https://ariyoo.app', 'https://www.ariyoo.app']
 
+export function apiDocsEnabled(configuration = env) {
+  if (configuration.API_DOCS) return configuration.API_DOCS === 'on'
+  return configuration.NODE_ENV !== 'production'
+}
+
 export function corsOrigin({ isProduction, clientUrl = env.CLIENT_URL } = {}) {
   if (!isProduction && !clientUrl) return '*'
   return [...WEB_APP_ORIGINS, ...(clientUrl ? [clientUrl.replace(/\/$/, '')] : [])]
@@ -94,19 +99,23 @@ export function createApp() {
     res.status(error ? 503 : 200).json({ ok: !error, storage: error ? 'down' : 'up', sample: (data || []).length })
   }))
 
-  app.get('/api/v1/openapi.json', (req, res) => {
-    res.json(openApiDocument)
-  })
+  // The API map is for development; in production it stays off unless API_DOCS=on.
+  if (apiDocsEnabled(env)) {
+    app.get('/api/v1/openapi.json', (req, res) => {
+      res.json(openApiDocument)
+    })
 
-  app.use('/api/v1/docs', swaggerUi.serve, swaggerUi.setup(openApiDocument, { customSiteTitle: 'TwoTickets API' }))
-  app.get('/api/openapi.json', (req, res) => res.json(openApiDocument))
-  app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(openApiDocument, { customSiteTitle: 'TwoTickets API' }))
+    app.use('/api/v1/docs', swaggerUi.serve, swaggerUi.setup(openApiDocument, { customSiteTitle: 'TwoTickets API' }))
+    app.get('/api/openapi.json', (req, res) => res.json(openApiDocument))
+    app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(openApiDocument, { customSiteTitle: 'TwoTickets API' }))
+  }
 
   // OMDb posters are served from this API's own address (the key stays here); see lib/films/omdbPosters.js.
   configureOmdbPosters({
     apiKey: env.OMDB_API_KEY,
     baseUrl: process.env.RENDER_EXTERNAL_URL || env.APP_PUBLIC_URL || `http://localhost:${env.PORT || 4000}`,
-    secret: env.JWT_SECRET,
+    secret: env.POSTER_SIGNING_SECRET || env.JWT_SECRET,
+    previousSecret: env.POSTER_SIGNING_SECRET ? env.JWT_SECRET : null,
     enabled: env.OMDB_POSTERS !== 'off',
     store: posterStore,
     logger

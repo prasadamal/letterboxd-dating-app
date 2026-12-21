@@ -1,6 +1,6 @@
 # Android and iOS release status
 
-Updated 18 December 2026. The mobile source targets both platforms. A JavaScript bundle export is not a signed
+Updated 21 December 2026. The mobile source targets both platforms. A JavaScript bundle export is not a signed
 Android AAB/APK or iOS IPA and does not prove native runtime behaviour.
 
 ## Where it stands
@@ -9,8 +9,10 @@ Android AAB/APK or iOS IPA and does not prove native runtime behaviour.
   and error reports.
 - **iOS:** no build yet. The bundle ID is `app.ariyoo.twotickets`, the same as Android (set before the first App
   Store upload, after which it can't change).
-- **Sign-in:** the phone app signs in and signs up with Google only. Password accounts made earlier can still log
-  in; password sign-up is closed in production.
+- **Sign-in:** the phone app signs up with Google only, and asks for age (18+) at sign-up. A small "Tester login"
+  link on the sign-in screen lets Play reviewers and testers log in with an email and password made by
+  `npm run db:reviewer-account`; password sign-up is closed in production.
+- **iOS later:** App Store rules need Sign in with Apple next to Google before the first iOS release.
 
 ## Required owner configuration
 1. Expo project linked (`EXPO_PUBLIC_EAS_PROJECT_ID`). In Expo's preview and production environments:
