@@ -41,20 +41,18 @@ test('swipe schema validates action', () => {
   assert.equal(result.success, true)
 })
 
-test('Google sign-up needs only a name and the terms; age and country are optional until dates', async () => {
+test('Google sign-up needs a name, an age of 18+ and the terms; country is optional', async () => {
   const { googleSignInSchema } = await import('../middleware/validate.js')
   const idToken = 'x'.repeat(40)
-  // The new sign-up sends datingEnabled: false (dates are turned on later, in Settings).
-  const base = { name: 'Amal', termsAccepted: true, datingEnabled: false }
+  // The sign-up sends datingEnabled: false (dates are turned on later, in Settings).
+  const base = { name: 'Amal', age: 24, termsAccepted: true, datingEnabled: false }
   assert.equal(googleSignInSchema.safeParse({ idToken, profile: base }).success, true)
   assert.equal(googleSignInSchema.safeParse({ idToken, profile: { ...base, name: 'A' } }).success, false, 'a name')
-  assert.equal(googleSignInSchema.safeParse({ idToken, profile: { name: 'Amal', datingEnabled: false } }).success, false, 'the terms')
+  assert.equal(googleSignInSchema.safeParse({ idToken, profile: { name: 'Amal', age: 24, datingEnabled: false } }).success, false, 'the terms')
   assert.equal(googleSignInSchema.safeParse({ idToken, profile: { ...base, age: 16 } }).success, false, '18+')
-  assert.equal(
-    googleSignInSchema.safeParse({ idToken, profile: { name: 'Amal', termsAccepted: true, datingEnabled: true, gender: 'male' } }).success,
-    false,
-    'dates need an age'
-  )
+  assert.equal(googleSignInSchema.safeParse({ idToken, profile: { name: 'Amal', termsAccepted: true, datingEnabled: false } }).success, false, 'an age')
+  // Signing in to an existing account sends no profile.
+  assert.equal(googleSignInSchema.safeParse({ idToken }).success, true)
   // Older apps still send the full wizard.
   assert.equal(googleSignInSchema.safeParse({ idToken, profile: { name: 'Amal', age: 30, country: 'Brazil', termsAccepted: true, datingEnabled: false } }).success, true)
 })

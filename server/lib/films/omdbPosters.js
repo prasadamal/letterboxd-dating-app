@@ -33,8 +33,8 @@ export function memoryPosterStore() {
 }
 
 /** Turns OMDb posters on. Left unconfigured (as in most tests), poster URLs are never generated. */
-export function configureOmdbPosters({ apiKey, baseUrl, secret, enabled = true, store = memoryPosterStore(), fetchImpl = globalThis.fetch, logger = null } = {}) {
-  config = apiKey && baseUrl && secret && enabled ? { apiKey, baseUrl: baseUrl.replace(/\/+$/, ''), secret, store, fetchImpl, logger } : null
+export function configureOmdbPosters({ apiKey, baseUrl, secret, previousSecret = null, enabled = true, store = memoryPosterStore(), fetchImpl = globalThis.fetch, logger = null } = {}) {
+  config = apiKey && baseUrl && secret && enabled ? { apiKey, baseUrl: baseUrl.replace(/\/+$/, ''), secret, previousSecret, store, fetchImpl, logger } : null
   images.clear()
   missing.clear()
   inflight.clear()
@@ -53,11 +53,17 @@ export function posterSignature(imdbId, secret = config?.secret) {
   return crypto.createHmac('sha256', String(secret)).update(`omdb-poster:${imdbId}`).digest('base64url').slice(0, 16)
 }
 
+function sameSignature(given, expected) {
+  return given.length === expected.length && crypto.timingSafeEqual(given, expected)
+}
+
+// New links are signed with the current secret; links signed with the previous one (JWT_SECRET, before
+// POSTER_SIGNING_SECRET was set) still work, so posters phones have cached don't break.
 export function validPosterSignature(imdbId, signature) {
   if (!config || !isImdbId(imdbId) || typeof signature !== 'string') return false
-  const expected = Buffer.from(posterSignature(imdbId))
   const given = Buffer.from(signature)
-  return given.length === expected.length && crypto.timingSafeEqual(given, expected)
+  if (sameSignature(given, Buffer.from(posterSignature(imdbId)))) return true
+  return Boolean(config.previousSecret) && sameSignature(given, Buffer.from(posterSignature(imdbId, config.previousSecret)))
 }
 
 /** The app-facing poster URL for an IMDb id, or null when OMDb posters are off or the id is unusable. */

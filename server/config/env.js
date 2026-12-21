@@ -60,6 +60,11 @@ const envSchema = z.object({
   OMDB_API_KEY: optional(z.string().min(6).max(100)),
   // Kill switch: "off" stops serving OMDb posters at once (the apps fall back to typographic posters).
   OMDB_POSTERS: optional(z.enum(['on', 'off'])).default('on'),
+  // Signs poster links (/api/v1/posters/…?s=…). Unset: JWT_SECRET signs them, as before. Once set, links
+  // signed with JWT_SECRET keep working too, so phones' cached poster links never break.
+  POSTER_SIGNING_SECRET: optional(z.string().min(32)),
+  // Swagger pages (/api/docs, /api/v1/docs) and openapi.json. Unset: on in development and tests, off in production.
+  API_DOCS: optional(z.enum(['on', 'off'])),
   // Email + password sign-up. Off in production: new accounts are made with Google, whose email is verified,
   // so nobody can register someone else's address. Log-in with an existing password keeps working.
   // Unset: on in development and tests, off in production.
@@ -119,6 +124,7 @@ export function missingProductionConfig(env) {
   if (!env.APP_PUBLIC_URL) missing.push('APP_PUBLIC_URL: email links point to localhost')
   if (!env.ADMIN_API_KEY) missing.push('ADMIN_API_KEY: moderation and launch controls are disabled')
   if (!env.CRON_SECRET) missing.push('CRON_SECRET: daily reminders and inactivity cleanup cannot run')
+  if (!env.GOOGLE_CLIENT_IDS) missing.push('GOOGLE_CLIENT_IDS: Sign in with Google is refused, so nobody new can join')
   return missing
 }
 

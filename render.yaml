@@ -4,7 +4,9 @@ services:
     name: reelmates-api
     runtime: docker
     dockerfilePath: ./Dockerfile
-    # free: sleeps after ~15 min idle (first request then takes ~1 min). Switch to starter before launch.
+    # free: sleeps after ~15 min idle (first request then takes ~1 min). Kept on free by choice; an outside
+    # ping to /api/v1/health/live every 10 minutes can keep it awake.
+    # The live service is named reelmates-api-kshi; the name here only matters for a new Blueprint.
     plan: free
     # Singapore: closest Render region to India and to the Mumbai database.
     region: singapore
@@ -39,5 +41,27 @@ services:
       # OMDb API key (posters); OMDB_POSTERS=off turns posters off without a deploy of new code.
       - key: OMDB_API_KEY
         sync: false
+      # Not used yet: the server has no Sentry client. App error reports go to the API's own logs.
       - key: SENTRY_DSN
+        sync: false
+      # Google sign-in: the web, Android and iOS OAuth client IDs, comma-separated. Without it nobody new can join.
+      - key: GOOGLE_CLIENT_IDS
+        sync: false
+      # Where shared challenge and taste-card links open.
+      - key: SHARE_PUBLIC_URL
+        value: https://ariyoo.app/twotickets
+      # Signs poster links. Unset: JWT_SECRET does. Old links keep working after it is set.
+      - key: POSTER_SIGNING_SECRET
+        sync: false
+      # Wikimedia asks for a contact in the User-Agent, e.g. "TwoTickets/1.0 (https://ariyoo.app; support@ariyoo.app)".
+      - key: WIKIDATA_USER_AGENT
+        sync: false
+      # Extra words the chat and profile filter blocks (comma-separated).
+      - key: CONTENT_BLOCKLIST
+        sync: false
+      # Countries where dates can open ("*" = everywhere). Dates are closed from /admin for now.
+      - key: DATING_COUNTRIES
+        sync: false
+      # RevenueCat webhook Authorization header (only once TwoTickets Plus is sold).
+      - key: REVENUECAT_WEBHOOK_AUTH
         sync: false

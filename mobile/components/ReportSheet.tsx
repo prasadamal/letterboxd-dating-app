@@ -7,7 +7,8 @@ import { colors, fonts } from '../lib/theme'
 const REASONS = [
   { value: 'harassment', label: 'Harassment or hate' },
   { value: 'inappropriate', label: 'Inappropriate photo or message' },
-  { value: 'fake_profile', label: 'Fake profile or underage' },
+  { value: 'underage', label: 'May be under 18, or child safety' },
+  { value: 'fake_profile', label: 'Fake profile' },
   { value: 'spam', label: 'Spam or scam' },
   { value: 'other', label: 'Something else' }
 ] as const
