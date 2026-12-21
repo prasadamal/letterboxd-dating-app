@@ -1,0 +1,48 @@
+name: Play screenshots
+
+# Phone screenshots for the Google Play listing, from the web build with sample data (scripts/play-screenshots.mjs).
+# Runs on pushes to the play-screenshots branch and commits the PNGs to it (mobile/play-screenshots/).
+on:
+  push:
+    branches: [play-screenshots]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: mobile
+    env:
+      TWOTICKETS_WEB_BASE_URL: /twotickets
+      EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: 637012456949-o0g6gcgmjh03aom7bjau323ob1e4omg9.apps.googleusercontent.com
+      CI: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - run: npm ci
+      - run: npm run build:web
+      - name: Install the browser
+        run: |
+          npm install --no-save playwright@1.63.0
+          npx playwright install --with-deps chromium
+      - name: Take the screenshots
+        run: |
+          node scripts/serve-web.mjs &
+          sleep 2
+          node scripts/play-screenshots.mjs
+      - name: Commit them to this branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add play-screenshots
+          git commit -m "Play screenshots from $(git rev-parse --short HEAD)" || exit 0
+          git push
