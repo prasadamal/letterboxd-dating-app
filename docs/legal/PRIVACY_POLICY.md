@@ -43,7 +43,8 @@ We use these service providers to run TwoTickets:
 - **Supabase** — database and photo storage
 - **Expo** — delivering push notifications
 - **Resend** — sending account emails (password reset, verification)
-- Our API hosting provider
+- **Render** — hosting for our server and the ariyoo.app website
+- **Cloudflare** — delivers the ariyoo.app website, where the web version and these pages are
 - **OMDb API** — film poster images. Our server fetches posters by film ID; nothing about you is sent to OMDb.
 - **Wikidata** (Wikimedia Foundation) — film details. When a search finds no stored film, our server asks Wikidata with the words you searched for; nothing that identifies you is sent.
 
