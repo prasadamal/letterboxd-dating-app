@@ -1,8 +1,8 @@
 # Terms of Service — TwoTickets
 
-**Effective date:** December 1, 2026
+**Effective date:** December 21, 2026
 
-TwoTickets is an app from Ariyoo, provided by Amal Prasad, India (“we”, “us”). By using TwoTickets you agree to these terms.
+TwoTickets (app ID app.ariyoo.twotickets, and the web version at ariyoo.app/twotickets) is an app from Ariyoo, provided by Amal Prasad, India (“we”, “us”). By using TwoTickets you agree to these terms.
 
 ## Eligibility
 
