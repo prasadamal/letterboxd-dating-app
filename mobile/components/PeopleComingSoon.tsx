@@ -24,7 +24,7 @@ export function PeopleComingSoon({ compact = false, code }: { compact?: boolean;
       <Text style={compact ? type.small : type.body}>
         {outside
           ? `People is starting in ${where}. Films, your taste match and film friends work wherever you are, and we'll bring People to you next.`
-          : 'Soon you can meet people with your taste: new film friends and, if you choose, someone special. Every film you rate now makes those first introductions better.'}
+          : 'Soon you can meet people with your taste, chat with them in the app and, if you choose, find someone special. Every film you rate now makes those first introductions better.'}
       </Text>
       <Button title="Invite friends" icon="paper-plane-outline" variant={compact ? 'secondary' : undefined} size={compact ? 'md' : undefined} onPress={invite} />
     </Card>

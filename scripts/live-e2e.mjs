@@ -2,6 +2,8 @@
 // End-to-end check of a RUNNING TwoTickets API with a real database. It creates two throwaway
 // accounts (films-only, so the dating launch gate is untouched) and deletes both at the end.
 //   LIVE_API_URL=https://your-api.onrender.com node scripts/live-e2e.mjs
+// Add ADMIN_API_KEY=... so it can dismiss the test report it files; without it that report stays in the
+// moderation queue and has to be dismissed by hand on /admin.
 // From a sandbox that needs a proxy, add NODE_USE_ENV_PROXY=1.
 // It signs up with email + password, so the API must run with PASSWORD_SIGNUP=on (production has it off).
 import assert from 'node:assert/strict'
@@ -9,13 +11,18 @@ import assert from 'node:assert/strict'
 const base = (process.env.LIVE_API_URL || 'http://127.0.0.1:4000').replace(/\/$/, '')
 const api = `${base}/api/v1`
 const password = 'live-e2e-password-123'
+const adminKey = process.env.ADMIN_API_KEY || ''
 const stamp = `${Date.now()}${Math.floor(Math.random() * 1e4)}`
 const steps = []
 
-async function call(method, path, { token, body } = {}) {
+async function call(method, path, { token, body, admin } = {}) {
   const res = await fetch(`${api}${path}`, {
     method,
-    headers: { ...(body ? { 'Content-Type': 'application/json' } : {}), ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    headers: {
+      ...(body ? { 'Content-Type': 'application/json' } : {}),
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(admin ? { 'x-admin-key': adminKey } : {})
+    },
     body: body ? JSON.stringify(body) : undefined,
     signal: AbortSignal.timeout(90_000)
   })
@@ -155,6 +162,21 @@ async function main() {
   const afterBlock = await call('GET', '/friends', { token: tokenA })
   assert.equal(afterBlock.json.friends.length, 0)
   ok('report with block works and hides the person')
+
+  // The test report must not sit in the real moderation queue, where the Terms promise a 24-hour review.
+  const reportId = report.json?.report?.id
+  if (adminKey) {
+    const queue = await call('GET', '/admin/moderation/queue', { admin: true })
+    assert.equal(queue.status, 200, `moderation queue ${queue.status} ${queue.text.slice(0, 120)}`)
+    const item = (queue.json.items || []).find((row) => row.report_id === reportId)
+    assert.ok(item, `report ${reportId} is not in the moderation queue`)
+    const dismissed = await call('PATCH', `/admin/moderation/${item.id}`, { admin: true, body: { status: 'dismissed' } })
+    assert.equal(dismissed.status, 200, `dismiss ${dismissed.status} ${dismissed.text.slice(0, 120)}`)
+    assert.equal(dismissed.json.item.status, 'dismissed')
+    ok('test report reaches the moderation queue and is dismissed')
+  } else {
+    console.log(`NOTE test report ${reportId} is still open: dismiss it on /admin, or rerun with ADMIN_API_KEY set`)
+  }
 
   // Feedback
   const fb = await call('POST', '/feedback', { token: tokenA, body: { category: 'other', message: 'live e2e feedback', platform: 'android', appVersion: '0.0.0' } })

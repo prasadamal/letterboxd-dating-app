@@ -9,6 +9,7 @@ import { getPersonalities, withPersonalities } from './personalityService.js'
 import { filmsById, getFilmPicksForUsers, withTopFilms } from './topFilmsService.js'
 import { sharedWatchlistIds } from './watchlistService.js'
 import { getCommunityOdds } from './filmOddsService.js'
+import { compareHighlights } from '../lib/compareHighlights.js'
 
 // Film friends: compare taste with anyone, not just dating matches. Works before dating opens.
 // Your friend code is your referral code; adding someone by code makes you friends both ways.
@@ -125,9 +126,17 @@ export async function compareWith(userId, otherId) {
     getFilmPicksForUsers([userId, otherId]),
     sharedWatchlistIds(userId, otherId)
   ])
-  const [bothFilms, matchRow] = await Promise.all([filmsById(bothWatchlistIds), getMutualMatchRow(userId, otherId)])
   const mine = ratings.get(userId)
   const theirs = ratings.get(otherId)
+  const lead = compareHighlights(mine, theirs, odds)
+  const leadIds = [lead.bothLoved, lead.split, lead.nextWatch].filter(Boolean).map((h) => h.id)
+  const [bothFilms, matchRow, leadFilms] = await Promise.all([
+    filmsById(bothWatchlistIds),
+    getMutualMatchRow(userId, otherId),
+    leadIds.length ? filmsById(leadIds) : new Map()
+  ])
+  // Each lead film with both answers; one whose film can't be found is left out rather than shown blank.
+  const withFilm = (h) => (h && leadFilms.get(h.id) ? { ...h, film: leadFilms.get(h.id) } : null)
   const stats = compareTaste(mine, theirs, { odds })
   const myFavorite = mine?.favorite != null ? mine.titles?.get(mine.favorite) || null : null
 
@@ -157,6 +166,8 @@ export async function compareWith(userId, otherId) {
     myHatedFilms: picks.get(userId)?.hated || [],
     // "Turn your watchlist into a date": films you both saved to watch (only the overlap, never the rest).
     bothWatchlist: bothWatchlistIds.map((id) => bothFilms.get(id)).filter(Boolean),
+    // What the comparison leads with: one both loved, one split, one to watch next (null when none).
+    highlights: { bothLoved: withFilm(lead.bothLoved), split: withFilm(lead.split), nextWatch: withFilm(lead.nextWatch) },
     watchTogether: {
       // "They loved these and you haven't rated them" — and the other way round.
       forYou: watchTogetherPicks(theirs, mine),

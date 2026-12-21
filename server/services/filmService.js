@@ -224,7 +224,7 @@ export function rankChart(films) {
 }
 
 // Films this member has already answered (any rating, "haven't seen" included) or logged in the diary.
-async function filmsAlreadySeenBy(userId) {
+export async function filmsAlreadySeenBy(userId) {
   if (!userId) return new Set()
   const [rated, logged] = await Promise.all([
     selectAll(() => supabase.from('user_ratings').select('movie_id').eq('user_id', userId).order('movie_id')),

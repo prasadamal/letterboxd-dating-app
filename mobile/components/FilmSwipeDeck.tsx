@@ -23,17 +23,21 @@ const dragOnly = (Platform.OS === 'web' ? { touchAction: 'none' } : null) as Vie
 
 const SWIPE_X = 110
 const SWIPE_Y = 120
+// The ticket stub under the artwork: language and year, and "Admit two". The guide never covers it.
+const STUB_H = 40
 
 export function FilmSwipeDeck({ movies, total, onRate, undoTitle, onUndo }: Props) {
   const { width, height } = useWindowDimensions()
   const fullWidth = Math.min(width - 40, 420)
-  const idealHeight = Math.min(Math.round(fullWidth * 1.36), Math.round(height * 0.52))
+  // The poster is the hero: it takes most of the screen, and gives way on short screens (below).
+  const idealHeight = Math.min(Math.round(fullWidth * 1.5), Math.round(height * 0.6))
   // The height the screen leaves for the card. On short screens (a browser with its toolbars, small phones)
   // the card gives way, so the buttons, hints and "Finish later" stay above the tab bar.
   const [room, setRoom] = useState(0)
   const cardHeight = room ? Math.max(160, Math.min(idealHeight, room - 16)) : idealHeight
   // A shorter card is also narrower, so it still looks like a poster.
-  const cardWidth = Math.min(fullWidth, Math.round(cardHeight / 1.05))
+  const cardWidth = Math.min(fullWidth, Math.round(cardHeight / 1.25))
+  const artHeight = cardHeight - STUB_H
 
   const [queue, setQueue] = useState<Movie[]>(movies)
   const [error, setError] = useState('')
@@ -140,10 +144,13 @@ export function FilmSwipeDeck({ movies, total, onRate, undoTitle, onUndo }: Prop
 
   return (
     <View style={styles.wrap}>
-      <View style={styles.progressRow} accessibilityLabel={`${done} of ${total} films rated`}>
-        {Array.from({ length: total }, (_, i) => (
-          <View key={i} style={[styles.progressDot, i < done && styles.progressDotOn]} />
-        ))}
+      <View style={styles.progressRow} accessible accessibilityLabel={`${done} of ${total} films rated`}>
+        <View style={styles.progressDots}>
+          {Array.from({ length: total }, (_, i) => (
+            <View key={i} style={[styles.progressDot, i < done && styles.progressDotOn, i === done && styles.progressDotNow]} />
+          ))}
+        </View>
+        <Text style={styles.progressText}>{Math.min(done + 1, total)} of {total}</Text>
       </View>
 
       {/* The film's slot in today's ten; always takes one line so the card doesn't jump. */}
@@ -178,20 +185,21 @@ export function FilmSwipeDeck({ movies, total, onRate, undoTitle, onUndo }: Prop
                   accessibilityRole="adjustable"
                   accessibilityLabel={`${movie.title}, ${movie.year}. Swipe right if you liked it, left if you didn't, up if you haven't seen it, down if you saw it and felt so-so.`}
                 >
-                  <Poster film={movie} width={cardWidth} height={cardHeight} />
-                  <Animated.View style={[styles.stamp, styles.stampLove, { opacity: loveOpacity }]}>
-                    <Text style={[styles.stampText, { color: colors.lime }]}>LOVED IT</Text>
+                  <TicketCard movie={movie} width={cardWidth} artHeight={artHeight} />
+                  {/* Subtle, see-through feedback over the artwork while dragging: the answer it will be. */}
+                  <Animated.View pointerEvents="none" style={[styles.feedback, { height: artHeight, backgroundColor: 'rgba(255,113,91,0.30)', opacity: loveOpacity }]}>
+                    <FeedbackLabel icon="heart" label="Loved it" />
                   </Animated.View>
-                  <Animated.View style={[styles.stamp, styles.stampNah, { opacity: nahOpacity }]}>
-                    <Text style={[styles.stampText, { color: colors.red }]}>NAH</Text>
+                  <Animated.View pointerEvents="none" style={[styles.feedback, { height: artHeight, backgroundColor: 'rgba(255,107,129,0.30)', opacity: nahOpacity }]}>
+                    <FeedbackLabel icon="close" label="Didn’t like" />
                   </Animated.View>
-                  <Animated.View style={[styles.stamp, styles.stampSkip, { opacity: skipOpacity }]}>
-                    <Text style={[styles.stampText, { color: colors.cyan }]}>NOT SEEN</Text>
+                  <Animated.View pointerEvents="none" style={[styles.feedback, { height: artHeight, backgroundColor: 'rgba(172,155,238,0.30)', opacity: skipOpacity }]}>
+                    <FeedbackLabel icon="eye-off-outline" label="Not seen" />
                   </Animated.View>
-                  <Animated.View style={[styles.stamp, styles.stampMeh, { opacity: mehOpacity }]}>
-                    <Text style={[styles.stampText, { color: colors.gold }]}>SO-SO</Text>
+                  <Animated.View pointerEvents="none" style={[styles.feedback, { height: artHeight, backgroundColor: 'rgba(255,200,87,0.30)', opacity: mehOpacity }]}>
+                    <FeedbackLabel icon="remove" label="Seen, so-so" />
                   </Animated.View>
-                  {showGuide ? <SwipeGuide /> : null}
+                  {showGuide ? <SwipeGuide height={artHeight} /> : null}
                 </Animated.View>
               )
             }
@@ -201,7 +209,7 @@ export function FilmSwipeDeck({ movies, total, onRate, undoTitle, onUndo }: Prop
                 pointerEvents="none"
                 style={[styles.card, { top: i * 8, opacity: 1 - i * 0.25, transform: [{ scale: i === 1 ? nextScale : 0.9 }] }]}
               >
-                <Poster film={movie} width={cardWidth} height={cardHeight} />
+                <TicketCard movie={movie} width={cardWidth} artHeight={artHeight} />
               </Animated.View>
             )
           })
@@ -230,10 +238,36 @@ export function FilmSwipeDeck({ movies, total, onRate, undoTitle, onUndo }: Prop
   )
 }
 
-// Drawn over the first card only; it lets drags through to the card underneath.
-function SwipeGuide() {
+// The card: the poster as the hero, with a ticket stub under it for the language, the year and "Admit two".
+function TicketCard({ movie, width, artHeight }: { movie: Movie; width: number; artHeight: number }) {
+  const meta = [movie.origin_language, movie.year].filter(Boolean).join(' · ')
   return (
-    <View pointerEvents="none" style={styles.guide} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+    <View style={[styles.ticket, { width }]}>
+      <Poster film={movie} width={width} height={artHeight} style={styles.ticketArt} />
+      <View style={styles.stub}>
+        <Text style={styles.stubMeta} numberOfLines={1}>
+          {meta}
+        </Text>
+        <Text style={styles.stubAdmit}>ADMIT TWO</Text>
+      </View>
+    </View>
+  )
+}
+
+function FeedbackLabel({ icon, label }: { icon: 'heart' | 'close' | 'eye-off-outline' | 'remove'; label: string }) {
+  return (
+    <View style={styles.feedbackLabel}>
+      <Ionicons name={icon} size={20} color={colors.text} />
+      <Text style={styles.feedbackText}>{label}</Text>
+    </View>
+  )
+}
+
+// Drawn over the artwork of the first-ever card only, never over the stub; it lets drags through.
+function SwipeGuide({ height }: { height: number }) {
+  return (
+    <View pointerEvents="none" style={[styles.guide, { height }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <Text style={styles.guideTitle}>Slide to answer</Text>
       <View style={[styles.guideItem, styles.guideUp]}>
         <Ionicons name="arrow-up" size={22} color={colors.cyan} />
         <Text style={styles.guideText}>Not seen</Text>
@@ -255,7 +289,16 @@ function SwipeGuide() {
 }
 
 const styles = StyleSheet.create({
-  guide: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: 28, alignItems: 'center', backgroundColor: 'rgba(0,0,0,0.35)' },
+  guide: { position: 'absolute', top: 0, left: 0, right: 0, borderTopLeftRadius: 28, borderTopRightRadius: 28, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.35)' },
+  guideTitle: { fontFamily: fonts.display, color: colors.text, fontSize: 22 },
+  ticket: { borderRadius: 28, overflow: 'hidden', backgroundColor: colors.cardHigh },
+  ticketArt: { borderBottomLeftRadius: 0, borderBottomRightRadius: 0 },
+  stub: { height: STUB_H, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 18, borderTopWidth: 2, borderStyle: 'dashed', borderTopColor: colors.bg },
+  stubMeta: { fontFamily: fonts.semi, color: colors.text, fontSize: 13, flexShrink: 1 },
+  stubAdmit: { fontFamily: fonts.bold, color: colors.lime, fontSize: 11, letterSpacing: 1.6 },
+  feedback: { position: 'absolute', top: 0, left: 0, right: 0, borderTopLeftRadius: 28, borderTopRightRadius: 28, alignItems: 'center', justifyContent: 'center' },
+  feedbackLabel: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, paddingVertical: 7, borderRadius: radii.pill, backgroundColor: 'rgba(0,0,0,0.45)' },
+  feedbackText: { fontFamily: fonts.semi, color: colors.text, fontSize: 15 },
   guideItem: { position: 'absolute', flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 6, borderRadius: radii.pill, backgroundColor: 'rgba(0,0,0,0.7)' },
   guideUp: { top: 14, alignSelf: 'center' },
   guideDown: { bottom: 14, alignSelf: 'center' },
@@ -268,16 +311,13 @@ const styles = StyleSheet.create({
   wrap: { alignItems: 'center', gap: 16, flexShrink: 1 },
   cardRoom: { flexShrink: 1 },
   measuring: { opacity: 0 },
-  progressRow: { flexDirection: 'row', gap: 5, alignSelf: 'stretch', paddingHorizontal: 20 },
-  progressDot: { flex: 1, height: 4, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.12)' },
+  progressRow: { flexDirection: 'row', alignItems: 'center', gap: 10, alignSelf: 'stretch', paddingHorizontal: 20 },
+  progressDots: { flex: 1, flexDirection: 'row', gap: 5 },
+  progressDot: { flex: 1, height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.12)' },
   progressDotOn: { backgroundColor: colors.lime },
+  progressDotNow: { backgroundColor: 'rgba(255,113,91,0.45)' },
+  progressText: { fontFamily: fonts.semi, color: colors.muted, fontSize: 13 },
   card: { position: 'absolute', top: 0, left: 0, right: 0, borderRadius: 28, shadowColor: '#000', shadowOpacity: 0.45, shadowRadius: 18, shadowOffset: { width: 0, height: 12 }, elevation: 8 },
-  stamp: { position: 'absolute', top: 28, borderWidth: 3, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 4, backgroundColor: 'rgba(0,0,0,0.25)' },
-  stampLove: { left: 22, borderColor: colors.lime, transform: [{ rotate: '-12deg' }] },
-  stampNah: { right: 22, borderColor: colors.red, transform: [{ rotate: '12deg' }] },
-  stampSkip: { alignSelf: 'center', left: '22%', top: 90, borderColor: colors.cyan },
-  stampMeh: { alignSelf: 'center', left: '30%', top: 90, borderColor: colors.gold },
-  stampText: { fontFamily: fonts.display, fontSize: 28, letterSpacing: 1 },
   actions: { flexDirection: 'row', alignItems: 'center', gap: 18, marginTop: 4 },
   hint: { color: colors.faint, fontSize: 12, textAlign: 'center', paddingHorizontal: 24 },
   undo: { flexDirection: 'row', alignItems: 'center', gap: 6, maxWidth: '80%', paddingHorizontal: 14, paddingVertical: 7, borderRadius: radii.pill, borderWidth: 1, borderColor: colors.borderStrong, backgroundColor: colors.card },

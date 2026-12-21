@@ -10,7 +10,8 @@ type MyChallenge = { code: string; url: string; shareText: string; responses: Re
 
 // After today's ten: send a link anyone can answer (no app needed) and see how connected you are.
 // Also on the People tab, where today's ten may not be finished yet: then it points to them instead.
-export function ChallengeFriend({ total = 10 }: { total?: number }) {
+// `longer` words it as the second choice under People's three-film friend challenge.
+export function ChallengeFriend({ total = 10, longer = false }: { total?: number; longer?: boolean }) {
   const router = useRouter()
   const [challenge, setChallenge] = useState<MyChallenge | null>(null)
   const [busy, setBusy] = useState(false)
@@ -51,12 +52,14 @@ export function ChallengeFriend({ total = 10 }: { total?: number }) {
   const responses = challenge?.responses || []
   return (
     <View style={styles.box}>
-      <Text style={styles.title}>How connected are you with a friend?</Text>
+      <Text style={styles.title}>{longer ? 'Want the longer version?' : 'How connected are you with a friend?'}</Text>
       <Text style={styles.body}>
-        {"Send today's ten as a link: WhatsApp, Instagram, Telegram, anywhere. They rate the same films, no app needed, and you both see your connection."}
+        {longer
+          ? "Send today's ten-film challenge instead. Takes your friend about two minutes."
+          : "Send today's ten as a link: WhatsApp, Instagram, Telegram, anywhere. They rate the same films, no app needed, and you both see your connection."}
       </Text>
       <Button
-        title={challenge ? 'Share my challenge again' : 'Challenge a friend'}
+        title={challenge ? 'Share my challenge again' : longer ? "Send today's ten" : 'Challenge a friend'}
         icon="people"
         variant="secondary"
         loading={busy}

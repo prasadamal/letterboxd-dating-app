@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons'
-import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native'
 import { haptic } from '../lib/haptics'
 import { colors, fonts, radii } from '../lib/theme'
 import { crowdLine } from '../lib/matchScore'
@@ -15,6 +15,7 @@ type Props = {
   pickLabel?: string
   // Shows a bookmark to save the film for later.
   showSave?: boolean
+  editorial?: boolean
   // Shows a "watched it" button that logs the film in your diary.
   onLog?: (film: FilmItem) => void
 }
@@ -26,8 +27,46 @@ const CHOICES: { reaction: Reaction; icon: IconName; label: string; color: strin
   { reaction: 'skip', icon: 'eye-off', label: "Haven't seen it", color: colors.cyan }
 ]
 
-export function FilmRow({ film, onRate, onPick, pickLabel = 'Pick', showSave = false, onLog }: Props) {
+export function FilmRow({ film, onRate, onPick, pickLabel = 'Pick', showSave = false, onLog, editorial = false }: Props) {
   const meta = [film.genres?.[0], film.origin_language].filter(Boolean).join(' · ')
+  if (editorial) {
+    const labels: Record<Reaction, string> = { love: 'Loved', hate: 'Didn’t like', meh: 'Seen so-so', skip: 'Not seen' }
+    const crowd = crowdLine(film.votes, film.likedPercent)
+    return (
+      <View style={editorialStyles.card} testID="explore-editorial-tile">
+        <View style={editorialStyles.header}>
+          <Poster film={film} width={72} height={100} variant="thumb" />
+          <View style={editorialStyles.info}>
+            <Text numberOfLines={2} style={editorialStyles.title}>{film.title}</Text>
+            <Text style={editorialStyles.meta}>{[film.year, meta].filter(Boolean).join(' · ')}</Text>
+            {film.matchNote ? <Text numberOfLines={2} style={editorialStyles.meta}>{film.matchNote}</Text> : null}
+            {crowd?.kind === 'none' ? <Text style={editorialStyles.meta}>No ratings yet</Text> : null}
+            {crowd?.kind === 'few' ? <Text style={editorialStyles.meta}>{crowd.votes} {crowd.votes === 1 ? 'rating' : 'ratings'} so far</Text> : null}
+            {crowd && crowd.kind !== 'none' && crowd.kind !== 'few' ? <Text style={editorialStyles.meta}>{crowd.percent}% liked</Text> : null}
+          </View>
+          {showSave ? <WatchlistButton filmId={film.id} title={film.title} /> : null}
+        </View>
+        {onRate ? <View style={editorialStyles.reactions}>
+          {[CHOICES[0], CHOICES[1], CHOICES[3], CHOICES[2]].map(({ reaction, icon, label }, i) => {
+            const active = film.myRating === reaction
+            return (
+              <Pressable
+                key={reaction}
+                accessibilityRole="button"
+                accessibilityLabel={label + ': ' + film.title}
+                accessibilityState={{ selected: active }}
+                onPress={() => { haptic.select(); onRate(film, reaction) }}
+                style={({ pressed }) => [editorialStyles.reaction, i > 0 && editorialStyles.separator, active && editorialStyles.active, pressed && { opacity: 0.7 }]}
+              >
+                <Ionicons name={icon} size={17} color={active ? '#782B46' : '#584C4A'} />
+                <Text style={[editorialStyles.label, active && editorialStyles.activeLabel]}>{labels[reaction]}</Text>
+              </Pressable>
+            )
+          })}
+        </View> : null}
+      </View>
+    )
+  }
   return (
     <View style={styles.row}>
       {film.rank ? <Text style={[styles.rank, film.rank <= 3 && styles.rankTop]}>{film.rank}</Text> : null}
@@ -106,4 +145,18 @@ const styles = StyleSheet.create({
   first: { color: colors.faint, fontSize: 12, fontStyle: 'italic' },
   choices: { flexDirection: 'row', gap: 8, marginTop: 6 },
   choice: { width: 36, height: 36, borderRadius: 18, borderWidth: 1, borderColor: colors.borderStrong, alignItems: 'center', justifyContent: 'center' }
+})
+
+const editorialStyles = StyleSheet.create({
+  card: { backgroundColor: '#FFFCF8', borderColor: '#E1D7CE', borderWidth: 1, borderRadius: 16 },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12 },
+  info: { flex: 1, gap: 6 },
+  title: { fontFamily: Platform.select({ ios: 'Georgia', default: 'serif' }), color: '#272021', fontSize: 24, lineHeight: 29 },
+  meta: { fontFamily: fonts.medium, color: '#675B55', fontSize: 12, lineHeight: 17 },
+  reactions: { flexDirection: 'row', flexWrap: 'wrap', borderTopWidth: 1, borderTopColor: '#E1D7CE', padding: 4 },
+  reaction: { flex: 1, minWidth: 56, minHeight: 48, paddingVertical: 5, paddingHorizontal: 2, alignItems: 'center', justifyContent: 'center', gap: 3, borderBottomWidth: 2, borderBottomColor: 'transparent' },
+  separator: { borderLeftWidth: 1, borderLeftColor: '#E1D7CE' },
+  active: { backgroundColor: '#F5E5E9', borderBottomColor: '#782B46' },
+  label: { fontFamily: fonts.semi, color: '#584C4A', fontSize: 11, textAlign: 'center' },
+  activeLabel: { color: '#782B46', fontFamily: fonts.bold },
 })

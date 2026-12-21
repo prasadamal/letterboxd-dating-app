@@ -4,6 +4,7 @@ import { useCallback, useRef, useState } from 'react'
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { ChallengeFriend } from '../../components/ChallengeFriend'
+import { FriendChallengeCard } from '../../components/FriendChallengeCard'
 import { MatchOverlay } from '../../components/MatchOverlay'
 import { PeopleComingSoon } from '../../components/PeopleComingSoon'
 import { ReportSheet } from '../../components/ReportSheet'
@@ -139,7 +140,7 @@ export default function PeopleScreen() {
       subtitle={
         open && datingOn && meta
           ? `${meta.remainingInPool ?? 0} ${meta.remainingInPool === 1 ? 'person' : 'people'} in your dates deck${platform?.regionOnly && platform.country ? ` · ${platform.country.name}` : ''}`
-          : 'Film friends and people who share your taste'
+          : 'Find out whose taste fits yours.'
       }
       right={
         open && datingOn ? (
@@ -185,13 +186,12 @@ export default function PeopleScreen() {
       <ScrollView style={styles.screen} contentContainerStyle={{ paddingBottom: TAB_BAR_SPACE + 16 }}>
         {header}
         <View style={styles.body}>
+          {/* Something useful today first: a challenge a friend can answer in any browser. */}
+          <FriendChallengeCard />
+          <ChallengeFriend longer />
+          <Text style={styles.note}>No location or public profile needed to send either one.</Text>
           {friendsCard}
-          <ChallengeFriend />
-          <PeopleComingSoon code={myCode} />
-          <Card onPress={() => router.push('/(tabs)/home')}>
-            <Text style={type.h3}>🎬 Play today&apos;s films</Text>
-            <Text style={type.small}>Every film you rate sharpens who you&apos;ll meet.</Text>
-          </Card>
+          <PeopleComingSoon compact code={myCode} />
         </View>
       </ScrollView>
     )
@@ -202,8 +202,9 @@ export default function PeopleScreen() {
       <ScrollView style={styles.screen} contentContainerStyle={{ paddingBottom: TAB_BAR_SPACE + 16 }}>
         {header}
         <View style={styles.body}>
+          <FriendChallengeCard />
+          <ChallengeFriend longer />
           {friendsCard}
-          <ChallengeFriend />
           <Card>
             <Text style={type.h3}>🎟️ Someone special is off</Text>
             <Text style={type.small}>You&apos;re here for films and film friends. Switch it on anytime to meet people ranked by taste match.</Text>
@@ -308,5 +309,6 @@ const styles = StyleSheet.create({
   code: { fontFamily: fonts.semi, color: colors.lime, fontSize: 13, marginTop: 8, letterSpacing: 0.5 },
   reportBtn: { alignSelf: 'center', padding: 8 },
   reportText: { color: colors.muted, fontSize: 13, textDecorationLine: 'underline' },
-  error: { color: colors.red, textAlign: 'center' }
+  error: { color: colors.red, textAlign: 'center' },
+  note: { color: colors.faint, fontSize: 12, textAlign: 'center' }
 })

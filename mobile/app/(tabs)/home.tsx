@@ -17,7 +17,8 @@ import { WEB_URL } from '../../lib/profileOptions'
 import { isSaved, refreshWatchlist } from '../../lib/watchlist'
 import { freezeNote, streakExplainer } from '../../lib/streakFreeze'
 import { colors, fonts, radii, type } from '../../lib/theme'
-import { SLOW_HINT, useSlowHint } from '../../lib/useSlowHint'
+import { useSlowHint } from '../../lib/useSlowHint'
+import { createSaveTracker, shortDay, utcDayKey } from '../../lib/todayRollover'
 import { scoreKnown } from '../../lib/matchScore'
 import type { DailyResults, Friend, Movie, Reaction, Streak } from '../../lib/types'
 
@@ -44,6 +45,13 @@ export default function TodayScreen() {
   // Stops a double tap from undoing twice (React state alone doesn't lock same-tick taps).
   const undoing = useRef(false)
   const loadedDay = useRef('')
+  // Ratings still saving: every reload waits for them, so a just-rated film never comes back.
+  const saves = useRef(createSaveTracker()).current
+  // Only the newest load may change the screen (Retry, pull to refresh and the new day can overlap).
+  const loadSeq = useRef(0)
+  const shownNumber = useRef<number | null>(null)
+  // Shown for a moment after the films changed at 00:00 UTC while Today was open.
+  const [newDay, setNewDay] = useState<{ label: string; savedFirst: boolean } | null>(null)
 
   const loadResults = useCallback(async () => {
     const data = await apiFetch<{ results: DailyResults }>('/movies/daily/results')
@@ -51,31 +59,70 @@ export default function TodayScreen() {
     setStreak(data.results.streak)
   }, [])
 
-  const load = useCallback(async () => {
+  /** Loads today's films; true when this load's answer is the one on screen. */
+  const load = useCallback(async (): Promise<boolean> => {
+    const seq = ++loadSeq.current
     setError('')
-    setLastRated(null)
     try {
+      // A rating sent just before this load must land first, or the server would hand that film back.
+      await saves.settled()
+      if (seq !== loadSeq.current) return false
       const [daily, people] = await Promise.all([
         apiFetch<{ movies: Movie[]; number: number }>('/movies/daily'),
         apiFetch<{ friends: Friend[]; myCode: string }>('/friends').catch(() => ({ friends: [] as Friend[], myCode: '' }))
       ])
+      if (seq !== loadSeq.current) return false
+      // Undo belongs to the deck it was made on: a new day's films can't take yesterday's answer back.
+      if (shownNumber.current !== null && daily.number !== shownNumber.current) setLastRated(null)
+      shownNumber.current = daily.number
       setMovies(daily.movies)
       setNumber(daily.number)
       setFriends(people.friends)
       setMyCode(people.myCode)
-      loadedDay.current = new Date().toISOString().slice(0, 10)
+      loadedDay.current = utcDayKey()
       // Rated films are no longer in `movies`; the results carry the full count and everyone's verdicts.
       await loadResults().catch(() => null)
+      return true
     } catch (err) {
+      if (seq !== loadSeq.current) return false
       setError(err instanceof Error ? err.message : "Could not load today's films")
+      return false
     }
-  }, [loadResults])
+  }, [loadResults, saves])
+
+  /** Loads the new day's films if 00:00 UTC (5:30 a.m. in India) has passed since the last load. */
+  const pickUpNewDay = useCallback(async () => {
+    const before = loadedDay.current
+    if (!before || before === utcDayKey()) return
+    const savedFirst = saves.pending() > 0
+    const numberBefore = shownNumber.current
+    loadedDay.current = utcDayKey() // one reload per new day, even if the check fires again while it runs
+    if (!(await load())) return
+    if (shownNumber.current === numberBefore) {
+      // This phone's clock is ahead of the server's: same films, so look again on the next check.
+      loadedDay.current = before
+      return
+    }
+    setLater(false)
+    setNewDay({ label: shortDay(), savedFirst })
+  }, [load, saves])
+
+  useEffect(() => {
+    if (!newDay) return
+    const timer = setTimeout(() => setNewDay(null), 8_000)
+    return () => clearTimeout(timer)
+  }, [newDay])
 
   // Reload when the tab comes back into focus on a new UTC day (new films) or for the first time.
   // Otherwise just refresh the film friends, so someone added on the friends screen shows up here.
+  // While Today stays open, a check every half minute notices 00:00 UTC and picks up the new ten.
   useFocusEffect(
     useCallback(() => {
-      if (loadedDay.current !== new Date().toISOString().slice(0, 10)) load()
+      const timer = setInterval(() => {
+        pickUpNewDay().catch(() => null)
+      }, 30_000)
+      if (!loadedDay.current) load()
+      else if (loadedDay.current !== utcDayKey()) pickUpNewDay().catch(() => null)
       else
         apiFetch<{ friends: Friend[]; myCode: string }>('/friends')
           .then((people) => {
@@ -83,22 +130,28 @@ export default function TodayScreen() {
             setMyCode(people.myCode)
           })
           .catch(() => null)
-    }, [load])
+      return () => clearInterval(timer)
+    }, [load, pickUpNewDay])
   )
 
   // Coming back from the background isn't a tab focus: if the films changed overnight (00:00 UTC)
   // while the app sat open on Today, load the new day instead of showing yesterday's deck.
   useEffect(() => {
     const sub = AppState.addEventListener('change', (state) => {
-      if (state === 'active' && loadedDay.current && loadedDay.current !== new Date().toISOString().slice(0, 10)) load()
+      if (state === 'active') pickUpNewDay().catch(() => null)
     })
     return () => sub.remove()
-  }, [load])
+  }, [pickUpNewDay])
 
   const remaining = movies?.length ?? 0
   const deckTotal = Math.max(results?.total ?? 0, remaining, DEFAULT_DAILY_COUNT)
 
-  async function rate(movie: Movie, reaction: Reaction) {
+  // Tracked, so a reload waits for the save (see `saves`).
+  function rate(movie: Movie, reaction: Reaction) {
+    return saves.track(saveRating(movie, reaction))
+  }
+
+  async function saveRating(movie: Movie, reaction: Reaction) {
     const wasSaved = isSaved(movie.id)
     const data = await apiFetch<{ streak?: Streak | null; previous?: Answer | null }>(`/movies/${movie.id}/rate`, {
       method: 'POST',
@@ -205,19 +258,41 @@ export default function TodayScreen() {
     return (
       <View style={[styles.center, { paddingTop: insets.top }]}>
         {error ? (
-          <>
-            <Text style={type.h3}>{error}</Text>
-            <Button title="Try again" variant="secondary" onPress={load} />
-          </>
+          <View style={styles.loadBox} accessibilityLiveRegion="polite">
+            <Text style={[type.h3, styles.centerText]}>Couldn’t load today’s films</Text>
+            <Text style={[type.small, styles.centerText]}>Check your connection and try again. Ratings you already made are safe.</Text>
+            <Button title="Retry" icon="refresh" onPress={load} />
+          </View>
         ) : (
-          <>
-            <ActivityIndicator color={colors.lime} size="large" />
-            {slowFirstLoad && <Text style={[type.small, { textAlign: 'center', maxWidth: 300 }]}>{SLOW_HINT}</Text>}
-          </>
+          <View style={styles.loadBox} accessibilityLiveRegion="polite">
+            <ActivityIndicator color={colors.lime} size="large" accessibilityLabel="Loading" />
+            <Text style={[type.h3, styles.centerText]}>Getting today’s ten films</Text>
+            <Text style={[type.small, styles.centerText]}>
+              {slowFirstLoad ? 'Still working. The server can take up to a minute to wake up the first time today.' : 'This usually takes a few seconds.'}
+            </Text>
+            {/* Starts the request again; the slower one is ignored if it answers later. */}
+            {slowFirstLoad && <Button title="Retry" variant="secondary" icon="refresh" onPress={load} />}
+          </View>
         )}
       </View>
     )
   }
+
+  const newDayNote = newDay ? (
+    <Pressable onPress={() => setNewDay(null)} style={styles.newDay} accessibilityRole="button" accessibilityLabel="Dismiss" accessibilityLiveRegion="polite">
+      <Text style={styles.newDayTitle}>New ten for {newDay.label}</Text>
+      {newDay.savedFirst ? <Text style={type.small}>Your last rating from yesterday saved first.</Text> : null}
+    </Pressable>
+  ) : null
+
+  // A refresh that failed after the films were already on screen: keep them, and offer to try again.
+  const refreshError = error ? (
+    <Card style={styles.refreshError}>
+      <Text style={type.h3}>Couldn’t refresh today’s films</Text>
+      <Text style={type.small}>Check your connection and try again. Ratings you already made are safe.</Text>
+      <Button title="Retry" variant="secondary" icon="refresh" size="md" onPress={load} />
+    </Card>
+  ) : null
 
   if (playing) {
     return (
@@ -234,6 +309,7 @@ export default function TodayScreen() {
           {streakPill}
         </View>
         {freezeLine ? <Text style={[styles.freezeLine, { marginHorizontal: 20 }]}>{freezeLine}</Text> : null}
+        {newDayNote ? <View style={{ marginHorizontal: 20, marginBottom: 6 }}>{newDayNote}</View> : null}
         <FilmSwipeDeck movies={movies} total={Math.max(deckTotal, 1)} onRate={rate} undoTitle={lastRated?.movie.title ?? null} onUndo={undoLast} />
         <Pressable onPress={() => setLater(true)} style={styles.laterBtn} accessibilityRole="button" hitSlop={8}>
           <Text style={styles.laterText}>Finish later</Text>
@@ -268,6 +344,8 @@ export default function TodayScreen() {
       </View>
 
       {freezeLine ? <Text style={styles.freezeLine}>{freezeLine}</Text> : null}
+      {newDayNote}
+      {refreshError}
 
       {lastRated && remaining === 0 && (
         <Pressable onPress={undoLast} style={styles.undoRow} accessibilityRole="button" accessibilityLabel={`Undo your answer for ${lastRated.movie.title}`}>
@@ -372,6 +450,11 @@ export default function TodayScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
   center: { flex: 1, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center', gap: 12, padding: 24 },
+  loadBox: { alignItems: 'center', gap: 12, maxWidth: 320 },
+  centerText: { textAlign: 'center' },
+  newDay: { gap: 2, borderRadius: radii.lg, borderWidth: 1, borderColor: colors.green, backgroundColor: colors.card, paddingHorizontal: 14, paddingVertical: 10 },
+  newDayTitle: { fontFamily: fonts.bold, color: colors.text, fontSize: 15 },
+  refreshError: { gap: 8 },
   content: { paddingHorizontal: 20, gap: 14 },
   playHeader: { flexDirection: 'row', alignItems: 'flex-end', paddingBottom: 6 },
   diaryRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 4, marginRight: 6 },

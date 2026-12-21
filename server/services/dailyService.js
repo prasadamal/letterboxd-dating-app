@@ -6,6 +6,7 @@ import { canonicalGenres } from '../lib/genres.js'
 import { displayStreak, utcDay } from '../lib/streaks.js'
 import { utcDayNumber } from '../lib/dailyMovies.js'
 import { posterUrl } from '../lib/films/filmFeatures.js'
+import { debateHighlights } from '../lib/dailyDebate.js'
 
 // Daily #1 is 2026-10-01; the number goes up by one every UTC day, the same for everyone.
 const FIRST_DAILY = utcDayNumber(new Date('2026-10-01T00:00:00Z'))
@@ -89,6 +90,7 @@ export function summarizeDay({ films, number, streak = 0 }) {
     comparable,
     mostDivisive: pick(byCloseness[0]),
     crowdFavourite: pick(byLikes[0]),
+    debate: debateHighlights(films),
     shareText: lines.join('\n')
   }
 }

@@ -79,7 +79,9 @@ async function mockApi(context, state) {
     if (path === '/movies/daily/results') return json(404, { message: 'Nothing rated yet' })
     if (path === '/friends') return json(200, { friends: [], myCode: 'ASHA42' })
     if (path === '/movies/watchlist') return json(200, { films: [] })
-    if (path === '/movies/top' || path === '/movies/search') return json(200, { films, nextOffset: null })
+    if (path === '/movies/top' || path === '/movies/search' || path === '/movies/editorial') return json(200, { films, nextOffset: null })
+    if (path === '/challenges/three/films') return json(200, { films: films.map((f) => ({ ...f, answer: 'love' })) })
+    if (path === '/challenges/three') return json(200, { challenges: [] })
     if (path === '/challenges/today') return json(200, { challenge: null })
     if (path === '/users/taste-stats') return json(404, { message: 'Not enough ratings yet' })
     if (path === '/movies/starter-picks') return json(200, { films: starterFilms })
@@ -138,6 +140,13 @@ async function run(name, browserType, device) {
     if (!page.url().startsWith(`${ORIGIN}${BASE}/`)) throw new Error(`left the app address: ${page.url()}`)
     await page.locator('#tt-splash').waitFor({ state: 'detached', timeout: 5_000 })
     await shot('1-welcome')
+  })
+  await step('Let’s go shows the movie-half hook, and Back returns to the welcome', async () => {
+    await page.getByRole('button', { name: 'Let’s go!' }).click()
+    await page.getByText('Watched it twice.').waitFor({ timeout: 10_000 })
+    await shot('1b-welcome-hook')
+    await page.getByRole('button', { name: 'Back', exact: true }).click()
+    await page.getByText('Find your people.').waitFor()
   })
   await step('page is set up for the Home Screen', async () => {
     const meta = await page.evaluate(() => ({
@@ -240,6 +249,14 @@ async function run(name, browserType, device) {
     }
     if (await page.getByText('Something went wrong').count()) throw new Error('error screen shown')
   })
+  await step('People leads with the friend challenge, which opens the three-film picker', async () => {
+    await page.getByText('People', { exact: true }).last().click()
+    await page.getByRole('button', { name: 'Send a friend challenge' }).click()
+    await page.getByText('0 of 3 picked').waitFor({ timeout: 15_000 })
+    await shot('7b-friend-challenge')
+    await page.goBack()
+    await page.getByText('Want the longer version?').waitFor({ timeout: 15_000 })
+  })
   await step('a reload keeps the screen and the sign-in', async () => {
     const before = new URL(page.url()).pathname
     await page.reload()
@@ -283,9 +300,10 @@ async function run(name, browserType, device) {
 }
 
 // Links straight to a screen, opened by someone who isn't signed in yet, and log-in help.
+// No offline helper here, so each link goes through the site's not-found page the way a first visit does.
 async function runLinks(name, browserType, device) {
   const browser = await browserType.launch()
-  const context = await browser.newContext({ ...devices[device], ...MOCKED })
+  const context = await browser.newContext({ ...devices[device], ...MOCKED, serviceWorkers: 'block' })
   const page = await context.newPage()
   const errors = []
   page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`))
@@ -312,7 +330,7 @@ async function runLinks(name, browserType, device) {
   await step('shared links (challenge, taste card) open for someone signed out, at addresses a static site serves', async () => {
     const pages = [
       ['c/?code=NOPE2345', 'This challenge isn’t available'],
-      ['card/?code=nope', 'This taste card isn’t available']
+      ['card/?code=nope', 'This taste card is private, or the link is mistyped']
     ]
     for (const [address, text] of pages) {
       await page.goto(`${APP}${address}`)
@@ -321,8 +339,11 @@ async function runLinks(name, browserType, device) {
     }
   })
   await step('a chat link opened while signed out asks to log in, with help for a forgotten password', async () => {
-    await page.goto(`${APP}chat/u-friend`)
+    const first = await page.goto(`${APP}chat/u-friend`)
+    // ariyoo.app has no file there: its not-found page hands the address to the app (public/open-link.js).
+    if (process.env.TWOTICKETS_WEB_REWRITE !== '1' && first?.status() !== 404) throw new Error(`expected the site's not-found page first, got ${first?.status()}`)
     await page.getByText('Find your people.').waitFor({ timeout: 60_000 })
+    if (page.url().includes('go=')) throw new Error(`?go= left in the address: ${page.url()}`)
     await page.getByRole('button', { name: 'Log in', exact: true }).first().click()
     await page.getByText('Tester login', { exact: true }).click()
     await page.getByText(/Forgot your password\? Email support@ariyoo\.app/).waitFor()
@@ -341,6 +362,16 @@ async function runLinks(name, browserType, device) {
   await step('a reload of the chat keeps it open', async () => {
     await page.reload()
     await page.getByText('See you at the 7pm show').waitFor({ timeout: 30_000 })
+  })
+  await step('an old /kando link to a chat opens the chat at the /twotickets address', async () => {
+    await page.goto(`${ORIGIN}/kando/chat/u-friend`)
+    await page.getByText('See you at the 7pm show').waitFor({ timeout: 60_000 })
+    if (new URL(page.url()).pathname !== `${BASE}/chat/u-friend`) throw new Error(`opened ${page.url()}`)
+  })
+  await step('a not-found address that is not a screen stays on the not-found page', async () => {
+    const res = await page.goto(`${APP}chat/a%20b`)
+    await page.waitForTimeout(1500)
+    if (res?.status() !== 404 || page.url().includes('go=')) throw new Error(`went to ${page.url()}`)
   })
   await step('a chat link with an id that does not exist shows a message in the app', async () => {
     await page.goto(`${APP}chat/no-such-person`)

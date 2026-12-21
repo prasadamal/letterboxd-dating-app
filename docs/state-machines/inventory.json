@@ -76,9 +76,9 @@
     {
       "id": "R10",
       "flow": "Daily film batch",
-      "sources": "`mobile/app/(tabs)/home.tsx`, `server/lib/dailyMovies.js`, `server/services/dailyService.js`",
-      "transitions": "loading → pending votes → complete/results → next UTC drop",
-      "decision": "Same daily set for all; skip does not count as a rating. Keep.",
+      "sources": "`mobile/app/(tabs)/home.tsx`, `mobile/lib/todayRollover.ts`, `server/lib/dailyMovies.js`, `server/services/dailyService.js`",
+      "transitions": "loading (says what loads; Retry after 5 s) → error (Retry) / pending votes → complete/results → next UTC drop (picked up while open)",
+      "decision": "Same daily set for all; skip does not count as a rating. **Changed (Dec 2026):** every load waits for ratings still saving (`createSaveTracker`) and only the newest load may change the screen (sequence ref), so Retry, pull to refresh and the new day can overlap without a rated film coming back. While Today is focused a 30 s check, focus and app-active notice 00:00 UTC (5:30 a.m. IST) and load the new ten; a note says so and whether yesterday's last rating saved first. If the server still answers the old number (phone clock ahead), the check tries again. Refreshing earlier keeps the same films (the server's set is fixed per UTC day). A failed refresh keeps the films and offers Retry. Covered by `mobile/tests/todayRollover.test.cjs`.",
       "inventory": "README.md"
     },
     {
@@ -268,9 +268,9 @@
     {
       "id": "R34",
       "flow": "Explore pages",
-      "sources": "`mobile/components/FilmExplorer.tsx`, `mobile/app/(tabs)/taste.tsx`, `server/services/filmService.js:chartPage`, `askOrder`",
-      "transitions": "loading → page shown → near bottom → loading more → appended / end / error (list kept); typing a search replaces the list",
-      "decision": "`?fresh=1` leaves out films already answered or logged; `offset` counts chart places, so rating while browsing doesn't shift pages. A request counter drops stale pages and a ref blocks two loads at once. Also used by the diary picker. **Changed:** fresh pages follow `askOrder` (films fans have seen that split opinion first), cached with the chart so pages keep their order while scrolling (`server/tests/askOrder.test.js`).",
+      "sources": "`mobile/components/FilmExplorer.tsx`, `mobile/app/(tabs)/taste.tsx`, `server/lib/films/starterPicks.js:editorialPicks`, `server/config/deckMix.js`, `server/routes/movies.js` (`GET /movies/editorial`)",
+      "transitions": "loading → 15 editorial picks / error (list kept); Shuffle → loading → 15 new picks; typing a search replaces the list with results from the whole catalogue",
+      "decision": "**Changed (Dec 2026):** the endless \"Films to rate\" list is replaced by 15 editorial picks the member hasn't answered: a global mix (no home market, `DECK_MIX.home` null) of every kind of fan's films, modern and classic, the same for the same member and shuffle number. `DECK_MIX.seriesShare` (0.5) gives series places only as far as the catalogue has rows with a `kind` other than film (none today). Only the newest request fills the list. Search is unchanged. Covered by `server/tests/editorialPicks.test.js` and the web smoke test.",
       "inventory": "README.md"
     },
     {
@@ -303,6 +303,38 @@
       "sources": "`mobile/app/(tabs)/messages.tsx`, `mobile/lib/inboxState.ts`, `server/routes/dating.js` (`GET /dating/likes-you`)",
       "transitions": "loading → chats / likes / empty / error with Retry (last good chats kept); likes refused as not open (DATING_LOCKED / DATING_OFF) → zero likes",
       "decision": "A failed load never reads as \"no chats\", and once loaded the screen always shows something (`inboxNotice`): a real likes failure on an empty inbox shows Retry. A closed likes answer is zero likes, not a failure (the screen was blank before dates open). Covered by `mobile/tests/inboxState.test.cjs`.",
+      "inventory": "README.md"
+    },
+    {
+      "id": "R39",
+      "flow": "Three-film friend challenge",
+      "sources": "`mobile/app/friend-challenge.tsx`, `mobile/app/c/[code].tsx`, `mobile/lib/threeCompare.ts`, `mobile/components/ThreeCompareView.tsx`, `server/lib/threeChallenge.js`, `server/services/challengeService.js` (`createThreeChallenge`, `getMyThreeChallenges`, `threePickOptions`), `server/routes/challenges.js` (`/challenges/three`), `server/routes/public.js`, `supabase/migrations/20261220120000_three_film_challenges.sql`",
+      "transitions": "picking (0–3 of the member's seen films) → making link (one ref blocks a second tap) → link ready / error (picks kept) → shared; friend: loading → answering (one of four answers per film, name) → sent → side by side (no percentage) / ended (410 after 30 days) / full (409 at 200 answers); owner: list → expand a friend's answers",
+      "decision": "New Dec 2026. Lives beside the daily ten-film challenge (`kind` 'daily' / 'three'; one-per-day applies to daily only). Only the owner's answers to the three films are stored on the link; no public profile. Abuse limits: 10 new links per member per 15 min, 20 per 24 h, answers per address as before (20 per 15 min), 200 answers per link, links end after 30 days. A 'not seen' answer can't be shared. Compare leads with one both loved, one split, one next watch; an empty category is left out. Needs the migration before the server code. Covered by `server/tests/threeChallenge.test.js`, `mobile/tests/threeCompare.test.cjs`.",
+      "inventory": "README.md"
+    },
+    {
+      "id": "R40",
+      "flow": "Compare leads with films",
+      "sources": "`mobile/app/compare/[userId].tsx`, `server/lib/compareHighlights.js`, `server/services/friendsService.js` (`compareWith`)",
+      "transitions": "loading → compared (lead films: both loved / split / next watch, each null when none) / error",
+      "decision": "New Dec 2026. Pure and deterministic for the same ratings; ties break by film id. Older servers send no `highlights` and the screen shows as before. The headline percentage is smaller and only shown when known. Covered by `server/tests/compareHighlights.test.js`.",
+      "inventory": "README.md"
+    },
+    {
+      "id": "R41",
+      "flow": "Daily debate",
+      "sources": "`server/lib/dailyDebate.js`, `server/services/dailyService.js` (`summarizeDay`), `mobile/components/DailyResultsCard.tsx`",
+      "transitions": "results loaded → debate: agreed film / room-disagreed film (each with likes, dislikes, votes) / not enough votes yet",
+      "decision": "New Dec 2026. Counts leave the member's own vote out. A verdict needs `MIN_VOTES_FOR_VERDICT` (20) other liked/didn't answers on a film; with none, the card says so instead of forcing one. Covered by `server/tests/dailyDebate.test.js`.",
+      "inventory": "README.md"
+    },
+    {
+      "id": "R42",
+      "flow": "Taste Card privacy",
+      "sources": "`mobile/app/(tabs)/profile.tsx`, `mobile/app/settings.tsx`, `mobile/app/card-preview.tsx`, `mobile/components/TasteCardView.tsx`, `mobile/lib/tasteCardConsent.ts`, `server/services/growthService.js` (`getPublicTasteCard`, `getOwnTasteCardPreview`), `server/routes/users.js` (`GET /users/taste-card/preview`, `PUT /users/taste-card`)",
+      "transitions": "private (default) → confirm \"Make public\" → public / cancelled (stays private); public → Make private (immediate, link answers 404 again); preview from either state",
+      "decision": "**Changed (Dec 2026):** every way to make the card public (You tab button, sharing, Settings switch) asks the same question first. Private/Public is shown as a state on the You tab. Preview draws the same `TasteCardView` as the public page, from the owner-only preview endpoint, and says what a visitor gets today. The public card never carries email, exact location or chats.",
       "inventory": "README.md"
     }
   ]

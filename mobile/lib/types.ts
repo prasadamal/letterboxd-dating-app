@@ -178,7 +178,16 @@ export type Collection = { key: string; name: string; count: number }
 
 export type Friend = DatingProfile
 
+export type CompareLead = {
+  id: number
+  mine: Reaction | null
+  theirs: Reaction | null
+  film: { id: number; title: string; year?: number | null; genres?: string[]; origin_language?: string; poster_url?: string | null }
+}
+
 export type TasteComparison = {
+  // One both loved, one split, one to watch next; a category with no film is null. Older servers send none.
+  highlights?: { bothLoved: CompareLead | null; split: CompareLead | null; nextWatch: (CompareLead & { forWhom: 'both' | 'you' | 'them' }) | null }
   person: DatingProfile
   myPersonality?: PersonalityBadgeData | null
   score: number
@@ -248,6 +257,8 @@ export type DailyFilmResult = {
   likedPercent: number | null
 }
 
+export type DebateFilm = { id: number; title: string; myRating: Reaction; likes: number; dislikes: number; votes: number; likedPercent: number }
+
 export type DailyResults = {
   day: string
   number: number
@@ -258,6 +269,8 @@ export type DailyResults = {
   comparable: number
   mostDivisive: { id: number; title: string; likedPercent: number } | null
   crowdFavourite: { id: number; title: string; likedPercent: number } | null
+  // One film you and the room both liked, one where it went the other way (older servers send none).
+  debate?: { enough: boolean; minVotes: number; mostVotes: number; agreed: DebateFilm | null; disagreed: DebateFilm | null }
   shareText: string
   streak: Streak
   films: DailyFilmResult[]
