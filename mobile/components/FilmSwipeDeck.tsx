@@ -264,33 +264,45 @@ function FeedbackLabel({ icon, label }: { icon: 'heart' | 'close' | 'eye-off-out
 }
 
 // Drawn over the artwork of the first-ever card only, never over the stub; it lets drags through.
+// The four directions sit in one stack on a dark backdrop (up and down centred, left against the left edge,
+// right against the right edge), so nothing overlaps the title or the film's own text on narrow phones.
 function SwipeGuide({ height }: { height: number }) {
   return (
     <View pointerEvents="none" style={[styles.guide, { height }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <GuidePill icon="arrow-up" color={colors.cyan} label="Not seen" />
       <Text style={styles.guideTitle}>Slide to answer</Text>
-      <View style={[styles.guideItem, styles.guideUp]}>
-        <Ionicons name="arrow-up" size={22} color={colors.cyan} />
-        <Text style={styles.guideText}>Not seen</Text>
+      <View style={styles.guideSides}>
+        <View style={styles.guideLeft}>
+          <GuidePill icon="arrow-back" color={colors.red} label="Didn’t like" />
+        </View>
+        <View style={styles.guideRight}>
+          <GuidePill icon="arrow-forward" color={colors.lime} label="Loved it" iconAfter />
+        </View>
       </View>
-      <View style={[styles.guideItem, styles.guideLeft]}>
-        <Ionicons name="arrow-back" size={22} color={colors.red} />
-        <Text style={styles.guideText}>Didn&apos;t like</Text>
-      </View>
-      <View style={[styles.guideItem, styles.guideRight]}>
-        <Ionicons name="arrow-forward" size={22} color={colors.lime} />
-        <Text style={styles.guideText}>Loved it</Text>
-      </View>
-      <View style={[styles.guideItem, styles.guideDown]}>
-        <Ionicons name="arrow-down" size={22} color={colors.gold} />
-        <Text style={styles.guideText}>Seen, so-so</Text>
-      </View>
+      <GuidePill icon="arrow-down" color={colors.gold} label="Seen, so-so" />
+    </View>
+  )
+}
+
+function GuidePill({ icon, color, label, iconAfter }: { icon: keyof typeof Ionicons.glyphMap; color: string; label: string; iconAfter?: boolean }) {
+  const arrow = <Ionicons name={icon} size={18} color={color} />
+  return (
+    <View style={styles.guideItem}>
+      {iconAfter ? null : arrow}
+      <Text style={styles.guideText} numberOfLines={1}>
+        {label}
+      </Text>
+      {iconAfter ? arrow : null}
     </View>
   )
 }
 
 const styles = StyleSheet.create({
-  guide: { position: 'absolute', top: 0, left: 0, right: 0, borderTopLeftRadius: 28, borderTopRightRadius: 28, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.35)' },
-  guideTitle: { fontFamily: fonts.display, color: colors.text, fontSize: 22 },
+  guide: { position: 'absolute', top: 0, left: 0, right: 0, borderTopLeftRadius: 28, borderTopRightRadius: 28, alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 10, backgroundColor: 'rgba(16,14,24,0.92)' },
+  guideTitle: { fontFamily: fonts.display, color: colors.text, fontSize: 18, textAlign: 'center' },
+  guideSides: { alignSelf: 'stretch', gap: 8 },
+  guideLeft: { alignItems: 'flex-start' },
+  guideRight: { alignItems: 'flex-end' },
   ticket: { borderRadius: 28, overflow: 'hidden', backgroundColor: colors.cardHigh },
   ticketArt: { borderBottomLeftRadius: 0, borderBottomRightRadius: 0 },
   stub: { height: STUB_H, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 18, borderTopWidth: 2, borderStyle: 'dashed', borderTopColor: colors.bg },
@@ -299,12 +311,8 @@ const styles = StyleSheet.create({
   feedback: { position: 'absolute', top: 0, left: 0, right: 0, borderTopLeftRadius: 28, borderTopRightRadius: 28, alignItems: 'center', justifyContent: 'center' },
   feedbackLabel: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, paddingVertical: 7, borderRadius: radii.pill, backgroundColor: 'rgba(0,0,0,0.45)' },
   feedbackText: { fontFamily: fonts.semi, color: colors.text, fontSize: 15 },
-  guideItem: { position: 'absolute', flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 6, borderRadius: radii.pill, backgroundColor: 'rgba(0,0,0,0.7)' },
-  guideUp: { top: 14, alignSelf: 'center' },
-  guideDown: { bottom: 14, alignSelf: 'center' },
-  guideLeft: { left: 10, top: '46%' },
-  guideRight: { right: 10, top: '46%' },
-  guideText: { fontFamily: fonts.semi, color: colors.text, fontSize: 13 },
+  guideItem: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, paddingVertical: 5, borderRadius: radii.pill, backgroundColor: 'rgba(255,255,255,0.10)' },
+  guideText: { fontFamily: fonts.semi, color: colors.text, fontSize: 12 },
   slotRow: { height: 22, flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'stretch', justifyContent: 'center', paddingHorizontal: 8 },
   slotLabel: { fontFamily: fonts.bold, fontSize: 12, letterSpacing: 1, textTransform: 'uppercase', color: colors.lime, flexShrink: 0, maxWidth: '60%' },
   slotNote: { color: colors.muted, fontSize: 12, flexShrink: 1 },
