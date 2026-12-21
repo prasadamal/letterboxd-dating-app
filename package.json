@@ -18,7 +18,8 @@
     "test": "node scripts/run-tests.mjs",
     "test:integration": "INTEGRATION_TEST=1 node scripts/run-tests.mjs --integration",
     "smoke": "node scripts/smoke-api.mjs",
-    "db:prelaunch-cleanup": "node server/scripts/prelaunchCleanup.js"
+    "db:prelaunch-cleanup": "node server/scripts/prelaunchCleanup.js",
+    "db:reviewer-account": "node server/scripts/createReviewerAccount.js"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.49.1",
