@@ -109,6 +109,26 @@ jobs:
           text=$(sed -e 's/%/%25/g' device-results/summary.md | awk '{ printf "%s%%0A", $0 }' | cut -c1-6000)
           if grep -q 'FAIL' device-results/summary.md; then echo "::error title=Device check (Android API ${{ matrix.api }})::$text"; exit 1; fi
           echo "::notice title=Device check (Android API ${{ matrix.api }})::$text"
+      # The same pictures as in the artifact, small, for reading a run from its log alone. Invented people and films only.
+      - name: Small pictures of the screens (base64, for reading the run from its log)
+        if: always() && github.ref != 'refs/heads/main'
+        run: |
+          pip install --quiet pillow && python3 - <<'PY'
+          import base64, glob, io, os
+          from PIL import Image
+          for path in sorted(glob.glob('device-results/screens/**/*.png', recursive=True)):
+              try:
+                  picture = Image.open(path).convert('RGB')
+              except OSError:
+                  continue
+              picture.thumbnail((360, 800))
+              out = io.BytesIO()
+              picture.save(out, 'JPEG', quality=55)
+              text = base64.b64encode(out.getvalue()).decode()
+              name = os.path.basename(path).replace(' ', '_')
+              for i in range(0, len(text), 8000):
+                  print(f'PIC {name} {i // 8000} {text[i:i + 8000]}')
+          PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:

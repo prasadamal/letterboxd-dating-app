@@ -12,6 +12,6 @@ export function appWidth(windowWidth: number, web: boolean) {
 
 /** Use this instead of useWindowDimensions: on a computer the window is far wider than the app. */
 export function useScreenSize() {
-  const { width, height } = useWindowDimensions()
-  return { width: appWidth(width, Platform.OS === 'web'), height }
+  const { width, height, fontScale } = useWindowDimensions()
+  return { width: appWidth(width, Platform.OS === 'web'), height, fontScale }
 }

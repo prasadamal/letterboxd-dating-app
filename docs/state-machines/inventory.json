@@ -6,7 +6,7 @@
       "flow": "Session restore",
       "sources": "`mobile/lib/auth.tsx`, `mobile/app/index.tsx`, `src/App.jsx`",
       "transitions": "boot → restoring → authenticated / signed-out / offline-retry",
-      "decision": "Preserve saved credentials on temporary failure. Keep current session security; follow-up: generation-scoped restore/logout. **Changed:** a rejected refresh token now also drops the signed-in state (`onSessionExpired` in `mobile/lib/api.ts`), so the app shows the welcome screen instead of failing every request (`mobile/tests/api.test.cjs`). Signed-in and signed-out screens are separate `Stack.Protected` groups in `mobile/app/_layout.tsx`, so sign-in and sign-out remove the other group's screens from the history and Android Back can't cross between them (`mobile/tests/authRoutes.test.cjs`).",
+      "decision": "Preserve saved credentials on temporary failure. Keep current session security; follow-up: generation-scoped restore/logout. **Changed:** a rejected refresh token now also drops the signed-in state (`onSessionExpired` in `mobile/lib/api.ts`), so the app shows the welcome screen instead of failing every request (`mobile/tests/api.test.cjs`). Signed-in and signed-out screens are separate `Stack.Protected` groups in `mobile/app/_layout.tsx`, so sign-in and sign-out remove the other group's screens from the history and Android Back can't cross between them (`mobile/tests/authRoutes.test.cjs`). An address that isn't a screen opens `mobile/app/+not-found.tsx` (with a way into the app, and no link kept for after log-in); on the web, a screen with nothing behind it (a reload, a link in a new tab) has a Home button (`pushed` in `mobile/app/_layout.tsx`, `mobile/scripts/web-smoke.mjs`).",
       "inventory": "README.md"
     },
     {
@@ -14,7 +14,7 @@
       "flow": "Token rotation / persistence",
       "sources": "`mobile/lib/api.ts`, `mobile/lib/session.ts`, `server/services/authService.js`, `supabase/migrations/20261108120000_atomic_auth_sessions.sql`",
       "transitions": "access-valid → expired → refreshing → rotated / rejected / retryable; refresh row live → revoked / expired",
-      "decision": "Atomic server rotation, one stored pair; never add unbounded automatic mutation retries. Follow-up: scope in-flight refresh to session generation.",
+      "decision": "Atomic server rotation, one stored pair; never add unbounded automatic mutation retries. A page in place of a new token (host asleep, restarting) is retryable and keeps the stored pair (`mobile/tests/api.test.cjs`). Follow-up: scope in-flight refresh to session generation.",
       "inventory": "README.md"
     },
     {

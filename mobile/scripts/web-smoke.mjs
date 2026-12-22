@@ -359,9 +359,20 @@ async function runLinks(name, browserType, device) {
     await page.getByText('See you at the 7pm show').waitFor({ timeout: 30_000 })
     if (new URL(page.url()).pathname !== `${BASE}/chat/u-friend`) throw new Error(`opened ${page.url()}`)
   })
-  await step('a reload of the chat keeps it open', async () => {
+  await step('a reload of the chat keeps it open, with a way to Today', async () => {
     await page.reload()
     await page.getByText('See you at the 7pm show').waitFor({ timeout: 30_000 })
+    // Nothing is behind a screen after a reload, so there is no back arrow: a Home button takes its place.
+    await page.getByRole('button', { name: 'Go to Today' }).click()
+    await page.getByRole('tab', { name: 'Today' }).or(page.getByText('Today', { exact: true })).first().waitFor({ timeout: 30_000 })
+    if (new URL(page.url()).pathname.includes('/chat/')) throw new Error(`still at ${page.url()}`)
+  })
+  await step('a link to a screen that does not exist says so, and opens the app from there', async () => {
+    await page.goto(`${APP}no-such-screen`)
+    await page.getByText('We couldn’t find that page').waitFor({ timeout: 30_000 })
+    await page.locator('#tt-splash').waitFor({ state: 'detached', timeout: 10_000 }) // once hid the page for good
+    await page.getByRole('button', { name: 'Open TwoTickets' }).click()
+    await page.waitForFunction(() => !location.pathname.includes('no-such-screen'), null, { timeout: 15_000 })
   })
   await step('an old /kando link to a chat opens the chat at the /twotickets address', async () => {
     await page.goto(`${ORIGIN}/kando/chat/u-friend`)

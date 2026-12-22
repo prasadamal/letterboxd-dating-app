@@ -17,6 +17,7 @@ import { WEB_URL } from '../../lib/profileOptions'
 import { isSaved, refreshWatchlist } from '../../lib/watchlist'
 import { freezeNote, streakExplainer } from '../../lib/streakFreeze'
 import { colors, fonts, radii, type } from '../../lib/theme'
+import { useScreenSize } from '../../lib/screenSize'
 import { useSlowHint } from '../../lib/useSlowHint'
 import { createSaveTracker, shortDay, utcDayKey } from '../../lib/todayRollover'
 import { scoreKnown } from '../../lib/matchScore'
@@ -30,6 +31,9 @@ export default function TodayScreen() {
   const insets = useSafeAreaInsets()
   const { user, refreshUser } = useAuth()
   const { platform, refreshPlatform } = usePlatform()
+  // On a small phone, or with large text, the diary button is its icon alone: with the word, "Today" broke in two.
+  const { width, fontScale } = useScreenSize()
+  const roomForDiaryWord = width / fontScale >= 380
   const [movies, setMovies] = useState<Movie[] | null>(null)
   const [number, setNumber] = useState<number | null>(null)
   const [results, setResults] = useState<DailyResults | null>(null)
@@ -244,7 +248,7 @@ export default function TodayScreen() {
     <View style={styles.diaryRow}>
       <Pressable onPress={() => router.push('/diary')} style={styles.diaryPill} hitSlop={6} accessibilityRole="button" accessibilityLabel="Open your film diary">
         <Ionicons name="book-outline" size={16} color={colors.text} />
-        <Text style={styles.diaryText}>Diary</Text>
+        {roomForDiaryWord ? <Text style={styles.diaryText}>Diary</Text> : null}
       </Pressable>
       <Pressable onPress={() => router.push('/diary-log')} style={styles.logBtn} hitSlop={6} accessibilityRole="button" accessibilityLabel="Log a film you watched">
         <Ionicons name="add" size={22} color={colors.onLime} />
@@ -303,7 +307,7 @@ export default function TodayScreen() {
             <Text style={type.label} numberOfLines={1} accessibilityLabel={`Daily number ${number}, the same films for everyone`}>
               Daily #{number}
             </Text>
-            <Text style={type.h1}>Today</Text>
+            <Text style={type.h1} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5}>Today</Text>
           </View>
           {diaryShortcut}
           {streakPill}
@@ -337,7 +341,7 @@ export default function TodayScreen() {
       <View style={styles.playHeader}>
         <View style={{ flex: 1 }}>
           <Text style={type.label}>Daily #{number}</Text>
-          <Text style={type.h1}>Today</Text>
+          <Text style={type.h1} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5}>Today</Text>
         </View>
         {diaryShortcut}
         {streakPill}

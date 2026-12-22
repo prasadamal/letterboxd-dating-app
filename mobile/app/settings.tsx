@@ -271,7 +271,7 @@ function SettingsForm() {
           icon="globe-outline"
           title="Public taste card"
           subtitle="Off: nobody can open your link. On: anyone with it sees your first name, personality, picks, top genres and counts. Never your email, exact location or chats."
-          right={<Switch value={Boolean(user.taste_card_public)} onValueChange={setTasteCardPublic} trackColor={{ true: colors.lime, false: colors.cardHigh }} thumbColor="#fff" />}
+          right={<Switch accessibilityLabel="Public taste card" value={Boolean(user.taste_card_public)} onValueChange={setTasteCardPublic} trackColor={{ true: colors.lime, false: colors.cardHigh }} thumbColor="#fff" />}
         />
       </Card>
 
@@ -357,10 +357,10 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
   content: { padding: 20, gap: 12, paddingBottom: 48 },
   hereRow: { flexDirection: 'row', gap: 10 },
-  here: { flex: 1, alignItems: 'center', gap: 6, backgroundColor: colors.card, borderRadius: radii.lg, borderWidth: 1.5, borderColor: colors.border, paddingVertical: 18 },
+  here: { flex: 1, alignItems: 'center', gap: 6, backgroundColor: colors.card, borderRadius: radii.lg, borderWidth: 1.5, borderColor: colors.border, paddingVertical: 18, paddingHorizontal: 8 },
   hereOn: { borderColor: colors.lime, backgroundColor: 'rgba(255,113,91,0.07)' },
   hereEmoji: { fontSize: 30 },
-  hereTitle: { fontFamily: fonts.bold, color: colors.text, fontSize: 15 },
+  hereTitle: { fontFamily: fonts.bold, color: colors.text, fontSize: 15, textAlign: 'center' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   ageRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   ageInput: { backgroundColor: colors.cardHigh, borderRadius: radii.sm, color: colors.text, paddingHorizontal: 14, paddingVertical: 10, fontSize: 16, minWidth: 72, textAlign: 'center' },

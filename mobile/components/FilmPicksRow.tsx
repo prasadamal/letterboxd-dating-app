@@ -165,9 +165,9 @@ const styles = StyleSheet.create({
     position: 'absolute',
     right: 4,
     top: 4,
-    width: 22,
-    height: 22,
-    borderRadius: 11,
+    width: 26,
+    height: 26,
+    borderRadius: 13,
     backgroundColor: colors.text,
     alignItems: 'center',
     justifyContent: 'center'

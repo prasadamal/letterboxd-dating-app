@@ -259,7 +259,8 @@ function ChatConversation({ userId, name, draft }: { userId: string; name?: stri
           ),
           headerRight: () =>
             closed ? null : (
-              <Pressable onPress={menu} hitSlop={10} accessibilityRole="button" accessibilityLabel="More options">
+              // Phones keep the button off the edge by themselves; in a browser it touched it.
+              <Pressable onPress={menu} hitSlop={10} style={Platform.OS === 'web' ? styles.menuWeb : null} accessibilityRole="button" accessibilityLabel="More options">
                 <Ionicons name="ellipsis-horizontal" size={22} color={colors.text} />
               </Pressable>
             )
@@ -372,6 +373,7 @@ function ChatConversation({ userId, name, draft }: { userId: string; name?: stri
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
   headerTitle: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  menuWeb: { padding: 11, marginRight: 5 },
   headerName: { fontFamily: fonts.bold, color: colors.text, fontSize: 16 },
   headerScore: { fontFamily: fonts.semi, color: colors.lime, fontSize: 12 },
   list: { padding: 16, gap: 6, flexGrow: 1, justifyContent: 'flex-end' },

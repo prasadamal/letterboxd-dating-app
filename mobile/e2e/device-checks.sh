@@ -114,7 +114,19 @@ adb shell settings put system font_scale 2.0; adb shell am force-stop $PKG
 adb shell am start -W -n $PKG/.MainActivity > /dev/null 2>&1; sleep 8
 adb exec-out screencap -p > "$OUT/screens/large-text-today.png"
 if [ -n "$(adb shell pidof $PKG)" ]; then say "- Opens with the largest text size: PASS"; else say "- Opens with the largest text size: FAIL"; crashlog large-text; fi
+link() {  # address inside the app, picture name: opens a link the way another app would
+  adb shell am start -W -a android.intent.action.VIEW -d "twotickets:///$1" $PKG > /dev/null 2>&1; sleep 4
+  adb exec-out screencap -p > "$OUT/screens/$2.png"
+}
+for screen in taste dating profile settings diary friends friend-challenge compare/u-friend chat/u-friend edit-profile; do
+  link "$screen" "large-text-${screen%%/*}"
+done
 adb shell settings put system font_scale 1.0
+
+# A link to a screen that doesn't exist says so, with a way back into the app.
+adb shell am force-stop $PKG; link no-such-screen wrong-link; sleep 6
+now=$(texts)
+if echo "$now" | grep -q "find that page" && echo "$now" | grep -q "Open TwoTickets"; then say "- A wrong link says so: PASS"; else say "- A wrong link says so: FAIL (on screen: $now)"; crashlog wrong-link; fi
 
 # 1,500 random taps and swipes inside the app.
 adb logcat -c

@@ -77,3 +77,24 @@ test('a slow wake-up is not cut off after 20 seconds', async () => {
   await exports.apiFetch('/movies/daily')
   assert.ok(timers[0] >= 60000, `timeout was ${timers[0]}`)
 })
+test('a page in place of an answer gets plain words, never a parsing error', async () => {
+  const page = (status) => ({ status, ok: status >= 200 && status < 300, json: async () => { throw new SyntaxError('JSON Parse error: Unexpected character: <') } })
+  for (const status of [200, 502, 503]) {
+    const api = client(async () => page(status))
+    await assert.rejects(api.apiFetch('/movies/daily'), error => {
+      assert.match(error.message, /isn’t answering right now/, `status ${status}`)
+      assert.equal(error.status, status === 200 ? 0 : status)
+      return true
+    })
+  }
+  // The server's own words are kept.
+  const worded = client(async () => response(409, { message: 'You already did that', code: 'TWICE' }))
+  await assert.rejects(worded.apiFetch('/movies/daily'), error => error.message === 'You already did that' && error.code === 'TWICE')
+})
+test('a page in place of a new token keeps the member signed in', async () => {
+  for (const body of [async () => { throw new SyntaxError('<') }, async () => ({})]) {
+    const api = client(async url => (url.endsWith('/refresh') ? { status: 200, ok: true, json: body } : response(401)))
+    await assert.rejects(api.apiFetch('/auth/me'), error => error.status === 0 && error.code === 'REFRESH_UNAVAILABLE')
+    assert.equal(api.clears(), 0)
+  }
+})

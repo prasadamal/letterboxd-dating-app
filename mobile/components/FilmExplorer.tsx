@@ -116,7 +116,8 @@ export function FilmExplorer() {
 const styles = StyleSheet.create({
   wrap: { gap: 14 },
   searchBox: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.card, borderRadius: radii.pill, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 16 },
-  search: { flex: 1, color: colors.text, fontSize: 16, paddingVertical: 13 },
+  // minWidth: in a browser a text box is at least 20 letters wide otherwise, and ran out of its frame on small phones.
+  search: { flex: 1, minWidth: 0, color: colors.text, fontSize: 16, paddingVertical: 13 },
   error: { color: colors.red },
   headRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   shuffle: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: radii.pill, borderWidth: 1, borderColor: colors.borderStrong, backgroundColor: colors.card, paddingHorizontal: 12, paddingVertical: 8, minHeight: 36 },

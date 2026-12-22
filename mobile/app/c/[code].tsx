@@ -111,7 +111,7 @@ export default function ChallengeScreen() {
               }}
             />
           )}
-          <Button title="Make your own on TwoTickets" icon="arrow-forward" variant={problem.retry ? 'secondary' : 'primary'} onPress={open} />
+          <Button title="Make your own" icon="arrow-forward" variant={problem.retry ? 'secondary' : 'primary'} onPress={open} />
         </View>
       )}
 

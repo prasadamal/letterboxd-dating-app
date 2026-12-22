@@ -21,6 +21,10 @@ export class ApiError extends Error {
   }
 }
 
+// The host answers with a page of its own while it wakes up or restarts, and some Wi-Fi sign-in pages answer in
+// its place. Neither is ours to read, so the app says this instead of "Request failed" or a parsing error.
+const NO_ANSWER = 'TwoTickets isn’t answering right now. Try again in a minute.'
+
 // A sleeping free-tier host can need about a minute to wake, so ordinary requests wait longer than usual.
 const REQUEST_TIMEOUT_MS = 70_000
 
@@ -80,7 +84,8 @@ async function refreshAccessToken(): Promise<string | null> {
       throw new ApiError('The server is temporarily unavailable. Please try again.', res.status, 'REFRESH_UNAVAILABLE')
     }
 
-    const data = (await res.json()) as { token: string; refreshToken?: string }
+    const data = (await res.json().catch(() => null)) as { token?: string; refreshToken?: string } | null
+    if (!data?.token) throw new ApiError(NO_ANSWER, 0, 'REFRESH_UNAVAILABLE')
     await saveTokens(data.token, data.refreshToken)
     return data.token
   })()
@@ -138,9 +143,11 @@ export async function apiFetch<T>(
   }
 
   if (!res.ok) {
-    const error = await res.json().catch(() => ({ message: 'Request failed' }))
-    throw new ApiError(error.message || 'Request failed', res.status, error.code)
+    const error = await res.json().catch(() => null)
+    throw new ApiError(error?.message || NO_ANSWER, res.status, error?.code)
   }
 
-  return res.json()
+  return res.json().catch(() => {
+    throw new ApiError(NO_ANSWER, 0, 'NO_ANSWER')
+  })
 }

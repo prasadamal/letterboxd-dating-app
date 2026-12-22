@@ -8,7 +8,7 @@ import { ErrorBoundary as RouterErrorBoundary, Stack, useRouter, type ErrorBound
 import * as SplashScreen from 'expo-splash-screen'
 import { StatusBar } from 'expo-status-bar'
 import { useEffect, useRef } from 'react'
-import { Platform } from 'react-native'
+import { Platform, Pressable, StyleSheet } from 'react-native'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { wakeServer } from '../lib/api'
 import { installErrorReports, reportClientError } from '../lib/errorReports'
@@ -81,6 +81,25 @@ const pushedHeader = {
   headerBackButtonDisplayMode: 'minimal' as const
 }
 
+// Web version: after a reload, or from a link in a new tab, a screen has nothing behind it and so no back arrow.
+// It gets a Home button instead (an app added to an iPhone's Home Screen has no browser buttons to help).
+function HomeButton() {
+  const router = useRouter()
+  return (
+    <Pressable onPress={() => router.replace('/')} style={styles.home} accessibilityRole="button" accessibilityLabel="Go to Today">
+      <Ionicons name="home-outline" size={22} color={colors.text} />
+    </Pressable>
+  )
+}
+
+const pushed = (title: string, more: { presentation?: 'modal' } = {}) =>
+  ({ navigation }: { navigation: { canGoBack: () => boolean } }) => ({
+    ...pushedHeader,
+    ...more,
+    title,
+    ...(Platform.OS === 'web' && !navigation.canGoBack() ? { headerLeft: HomeButton } : {})
+  })
+
 function NotificationRouting() {
   const { user, ready } = useAuth()
   useNotificationRouting(ready && Boolean(user))
@@ -111,6 +130,7 @@ function AppStack() {
       <Stack.Screen name="c/[code]" />
       <Stack.Screen name="c/index" />
       <Stack.Screen name="card/index" />
+      <Stack.Screen name="+not-found" />
       <Stack.Protected guard={!signedIn}>
         <Stack.Screen name="welcome" />
         <Stack.Screen name="login" />
@@ -118,18 +138,18 @@ function AppStack() {
       <Stack.Protected guard={signedIn}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="pick-four" />
-        <Stack.Screen name="friends" options={{ ...pushedHeader, title: 'Film friends' }} />
-        <Stack.Screen name="friend-challenge" options={{ ...pushedHeader, title: 'Friend challenge' }} />
-        <Stack.Screen name="card-preview" options={{ ...pushedHeader, title: 'Taste Card preview' }} />
-        <Stack.Screen name="watchlist" options={{ ...pushedHeader, title: 'Watchlist' }} />
-        <Stack.Screen name="diary" options={{ ...pushedHeader, title: 'Film diary' }} />
-        <Stack.Screen name="diary-log" options={{ ...pushedHeader, title: 'Log a film', presentation: 'modal' }} />
-        <Stack.Screen name="import-letterboxd" options={{ ...pushedHeader, title: 'Import from Letterboxd' }} />
-        <Stack.Screen name="imported-films" options={{ ...pushedHeader, title: 'Imported films' }} />
-        <Stack.Screen name="compare/[userId]" options={{ ...pushedHeader, title: '' }} />
-        <Stack.Screen name="settings" options={{ ...pushedHeader, title: 'Settings' }} />
-        <Stack.Screen name="edit-profile" options={{ ...pushedHeader, title: 'Edit profile' }} />
-        <Stack.Screen name="chat/[userId]" options={{ ...pushedHeader, title: '' }} />
+        <Stack.Screen name="friends" options={pushed('Film friends')} />
+        <Stack.Screen name="friend-challenge" options={pushed('Friend challenge')} />
+        <Stack.Screen name="card-preview" options={pushed('Taste Card preview')} />
+        <Stack.Screen name="watchlist" options={pushed('Watchlist')} />
+        <Stack.Screen name="diary" options={pushed('Film diary')} />
+        <Stack.Screen name="diary-log" options={pushed('Log a film', { presentation: 'modal' })} />
+        <Stack.Screen name="import-letterboxd" options={pushed('Import from Letterboxd')} />
+        <Stack.Screen name="imported-films" options={pushed('Imported films')} />
+        <Stack.Screen name="compare/[userId]" options={pushed('')} />
+        <Stack.Screen name="settings" options={pushed('Settings')} />
+        <Stack.Screen name="edit-profile" options={pushed('Edit profile')} />
+        <Stack.Screen name="chat/[userId]" options={pushed('')} />
       </Stack.Protected>
     </Stack>
   )
@@ -168,3 +188,7 @@ export default function RootLayout() {
     </GestureHandlerRootView>
   )
 }
+
+const styles = StyleSheet.create({
+  home: { padding: 11, marginLeft: 5 }
+})

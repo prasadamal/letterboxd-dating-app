@@ -13,8 +13,8 @@ function load(os, size) {
 }
 
 test('on a computer the app is as wide as its column, not the window', () => {
-  const { useScreenSize } = load('web', { width: 1440, height: 900 })
-  assert.deepEqual({ ...useScreenSize() }, { width: 478, height: 900 })
+  const { useScreenSize } = load('web', { width: 1440, height: 900, fontScale: 1.5 })
+  assert.deepEqual({ ...useScreenSize() }, { width: 478, height: 900, fontScale: 1.5 }, 'and it passes on the text size')
 })
 
 test('a phone, in the browser or the app, uses its whole width', () => {

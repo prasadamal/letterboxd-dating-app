@@ -70,63 +70,63 @@
           "text": "import { useCallback, useEffect, useRef, useState } from 'react'"
         },
         {
-          "line": 33,
+          "line": 37,
           "text": "const [movies, setMovies] = useState<Movie[] | null>(null)"
         },
         {
-          "line": 34,
+          "line": 38,
           "text": "const [number, setNumber] = useState<number | null>(null)"
         },
         {
-          "line": 35,
+          "line": 39,
           "text": "const [results, setResults] = useState<DailyResults | null>(null)"
         },
         {
-          "line": 36,
+          "line": 40,
           "text": "const [friends, setFriends] = useState<Friend[]>([])"
         },
         {
-          "line": 37,
+          "line": 41,
           "text": "const [myCode, setMyCode] = useState('')"
         },
         {
-          "line": 38,
+          "line": 42,
           "text": "const [streak, setStreak] = useState<Streak | null>(null)"
         },
         {
-          "line": 39,
+          "line": 43,
           "text": "const [later, setLater] = useState(false)"
         },
         {
-          "line": 40,
+          "line": 44,
           "text": "const [refreshing, setRefreshing] = useState(false)"
         },
         {
-          "line": 41,
+          "line": 45,
           "text": "const [error, setError] = useState('')"
         },
         {
-          "line": 44,
+          "line": 48,
           "text": "const [lastRated, setLastRated] = useState<{ movie: Movie; answer: Reaction; previous?: Answer | null; wasSaved: boolean } | null>(null)"
         },
         {
-          "line": 54,
+          "line": 58,
           "text": "const [newDay, setNewDay] = useState<{ label: string; savedFirst: boolean } | null>(null)"
         },
         {
-          "line": 112,
+          "line": 116,
           "text": "const timer = setTimeout(() => setNewDay(null), 8_000)"
         },
         {
-          "line": 121,
+          "line": 125,
           "text": "const timer = setInterval(() => {"
         },
         {
-          "line": 141,
+          "line": 145,
           "text": "if (state === 'active') pickUpNewDay().catch(() => null)"
         },
         {
-          "line": 170,
+          "line": 174,
           "text": "const timer = setTimeout(() => setLastRated(null), UNDO_MS)"
         }
       ]
@@ -1283,15 +1283,15 @@
           "text": "this.status = status"
         },
         {
-          "line": 32,
+          "line": 36,
           "text": "const timeout = setTimeout(abort, timeoutMs)"
         },
         {
-          "line": 75,
+          "line": 79,
           "text": "if (res.status === 400 || res.status === 401) {"
         },
         {
-          "line": 131,
+          "line": 136,
           "text": "if (res.status === 401 && !skipRefresh) {"
         }
       ]

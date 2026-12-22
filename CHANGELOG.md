@@ -16,6 +16,12 @@ App (needs a new Play build; build 13 doesn't have these):
 - **Double taps** no longer send a report, feedback, a like back or a friend code twice, or delete an account twice.
 - **Ages in Settings** stay between 18 and 100. Taking the country off a profile works.
 - **On computers and tablets** the web version stays a phone-sized column with nothing cut off or oversized.
+- **A wrong link** (mistyped, or cut short in a message) says "We couldn’t find that page" and opens the app from
+  there. On the web it used to stay on the launch picture for good; on phones it showed Expo's page for developers.
+- **A Home button on the web** when a screen is reloaded or opened from a link: there was no way back from it.
+- **When the server is asleep or restarting** the app says it isn't answering, instead of "Request failed".
+- **Small phones and large text:** "Today" no longer breaks in two, Explore's search hint stays inside its box, and the
+  tiles, buttons and chat menu keep off the edges.
 
 Server:
 

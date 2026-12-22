@@ -4,6 +4,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View, type StyleProp, t
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { haptic } from '../../lib/haptics'
 import { colors, fonts, radii, type } from '../../lib/theme'
+import { useScreenSize } from '../../lib/screenSize'
 
 export type IconName = ComponentProps<typeof Ionicons>['name']
 export { Avatar } from './Avatar'
@@ -206,7 +207,7 @@ export function SectionTitle({ title, subtitle, action, onAction }: { title: str
         {!!subtitle && <Text style={type.small}>{subtitle}</Text>}
       </View>
       {action && onAction && (
-        <Pressable onPress={onAction} hitSlop={8} accessibilityRole="button">
+        <Pressable onPress={onAction} hitSlop={8} style={styles.sectionActionBox} accessibilityRole="button">
           <Text style={styles.sectionAction}>{action}</Text>
         </Pressable>
       )}
@@ -300,10 +301,12 @@ export function FavouritesChip({ count, onPhoto = false }: { count: number; onPh
 }
 
 export function StatTile({ value, label, color = colors.text }: { value: string | number; label: string; color?: string }) {
+  // Four of these share a row: on the narrowest phones the numbers touched the edges of their tiles.
+  const small = useScreenSize().width < 350
   return (
     <View style={styles.stat}>
-      <Text style={[type.number, styles.statValue, { color }]}>{value}</Text>
-      <Text style={styles.statLabel}>{label}</Text>
+      <Text style={[type.number, styles.statValue, small && styles.statValueSmall, { color }]} numberOfLines={1} adjustsFontSizeToFit>{value}</Text>
+      <Text style={[styles.statLabel, small && styles.statLabelSmall]}>{label}</Text>
     </View>
   )
 }
@@ -371,6 +374,8 @@ const styles = StyleSheet.create({
   favChip: { flexDirection: 'row', alignItems: 'center', gap: 5, alignSelf: 'flex-start', backgroundColor: colors.lime, borderRadius: radii.pill, paddingHorizontal: 10, paddingVertical: 5 },
   favChipPhoto: { backgroundColor: 'rgba(23,21,29,0.66)', borderWidth: 1, borderColor: 'rgba(255,113,91,0.55)' },
   favChipText: { fontFamily: fonts.semi, fontSize: 12, color: colors.onLime },
+  // The padding makes it easier to hit; the negative margin keeps the row as low as it was.
+  sectionActionBox: { padding: 8, margin: -8 },
   sectionAction: { fontFamily: fonts.semi, color: colors.lime, fontSize: 14 },
   header: { flexDirection: 'row', alignItems: 'flex-end', gap: 12, paddingHorizontal: 20, paddingBottom: 12 },
   track: { backgroundColor: 'rgba(255, 255, 255, 0.08)', overflow: 'hidden', width: '100%' },
@@ -392,7 +397,9 @@ const styles = StyleSheet.create({
   matchLabel: { fontFamily: fonts.semi, fontSize: 12, color: colors.onLime },
   stat: { flex: 1, backgroundColor: colors.card, borderRadius: radii.md, borderWidth: 1, borderColor: colors.border, paddingVertical: 14, alignItems: 'center', gap: 2 },
   statValue: { fontSize: 26 },
-  statLabel: { fontSize: 12, color: colors.muted },
+  statValueSmall: { fontSize: 22 },
+  statLabel: { fontSize: 12, color: colors.muted, textAlign: 'center' },
+  statLabelSmall: { fontSize: 11 },
   empty: { alignItems: 'center', gap: 10, paddingVertical: 36, paddingHorizontal: 24 },
   emptyEmoji: { fontSize: 52 },
   emptyBody: { textAlign: 'center', color: colors.muted, maxWidth: 320 }

@@ -241,5 +241,5 @@ const styles = StyleSheet.create({
   note: { minHeight: 110, textAlignVertical: 'top', backgroundColor: colors.card, borderRadius: radii.lg, borderWidth: 1, borderColor: colors.border, padding: 12, color: colors.text, fontSize: 15, lineHeight: 21 },
   error: { color: colors.red, fontSize: 14 },
   searchBox: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.card, borderRadius: radii.pill, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 14, height: 48 },
-  search: { flex: 1, color: colors.text, fontSize: 16 }
+  search: { flex: 1, minWidth: 0, color: colors.text, fontSize: 16 }
 })
