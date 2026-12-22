@@ -2,7 +2,7 @@
 
 ## Unreleased — Launch audit (22 Dec 2026)
 
-App (needs a new Play build; build 13 doesn't have these):
+App 1.6.7 (needs a new Play build; build 13 is 1.6.6 and doesn't have these):
 
 - **The keyboard no longer covers what you're typing or the button below it.** Android draws apps edge to edge now
   and no longer makes the screen shorter for the keyboard, so sign-up's Continue, the chat box, Edit profile's Save
@@ -29,7 +29,9 @@ Server:
   starts the job; pushes are sent in batches of 100.
 - **Unknown ages stay unknown** (they read as 25, so Settings never asked and dates could not be turned on); nobody
   without an age is suggested to anyone.
-- **Closing dating by hand** also stops a country opening by itself when it reaches its target.
+- **Closing dating by hand** also stops a country opening by itself when it reaches its target. The admin page has a
+  button for it before the launch too (**Keep it closed until I open it**), says when dating would open by itself, and
+  asks before opening it for everyone.
 - **Deleting an account** removes its IP addresses from the audit log, as the privacy policy says.
 - **Members without a photo** get their initials; an outside avatar service is no longer told about them.
 - Names, hobbies and messages are trimmed, limited and checked like the other profile text; pornographic films are

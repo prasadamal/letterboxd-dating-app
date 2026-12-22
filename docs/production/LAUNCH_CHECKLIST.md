@@ -45,8 +45,8 @@ Items marked ⬜ need an account, a secret or a decision from the owner, in the 
 ## 4. Launch-readiness round 2 (done)
 
 - ✅ Stock `.env.example` now boots the API (empty values were rejected; `EMAIL_FROM` "Name <email>" was rejected).
-- ✅ Launch gate lives in the database: running APIs no longer overwrite targets from env. `/admin` can change targets or
-  open/close dating; `FORCE_DATING_OPEN=true` opens it for one local API only (refused in production).
+- ✅ Launch gate lives in the database: running APIs no longer overwrite targets from env. `/admin` can change targets,
+  open or close dating, or keep it closed before the launch (otherwise it opens by itself at the targets); `FORCE_DATING_OPEN=true` opens it for one local API only (refused in production).
 - ✅ Launch status cached 15 s and counted in SQL; the app polls every 60 s instead of 15 s.
 - ✅ Supabase 1,000-row cap handled everywhere it mattered (deck candidates, ratings, swipes, blocks, matches, inbox,
   reminders, deletion); long `in(...)` filters chunked. Deck scores the 300 most recently active eligible people.
@@ -65,7 +65,8 @@ Items marked ⬜ need an account, a secret or a decision from the owner, in the 
 
 Follow **[`LAUNCH_GUIDE.md`](../../LAUNCH_GUIDE.md)** at the repo root: every account, key and command, in order.
 Outstanding owner items: secret key in `.env`/Render, Render deploy, Resend, GitHub cron secrets, `eas init`, API URL in
-`eas.json`, push credentials, Supabase Pro, `db:prelaunch-cleanup` (3 demo accounts are still in the database), store accounts.
+`eas.json`, push credentials, Supabase Pro, store accounts. This list is from
+October; what is still open now is in [`WHATS_LEFT.md`](../../WHATS_LEFT.md).
 
 ## After launch
 

@@ -68,9 +68,9 @@
     {
       "id": "R09",
       "flow": "Platform / country launch",
-      "sources": "`mobile/lib/platform.tsx`, `server/platformService.js`, `server/lib/regionLaunch.js`, `server/routes/admin.js`",
-      "transitions": "prelaunch → region-open; admin override",
-      "decision": "Server controls launch and country thresholds; client projections must not unlock matching. **Changed (Dec 2026):** when an admin closes dating by hand, no country opens by itself at its target either, until an admin opens it again. Covered by `server/tests/regionLaunch.test.js`.",
+      "sources": "`mobile/lib/platform.tsx`, `server/platformService.js`, `server/lib/regionLaunch.js`, `server/routes/admin.js`, `src/pages/AdminPage.jsx`",
+      "transitions": "prelaunch → region-open; prelaunch → kept closed by hand → opened by hand; admin override",
+      "decision": "Server controls launch and country thresholds; client projections must not unlock matching. **Changed (Dec 2026):** when an admin closes dating by hand, no country opens by itself at its target either, until an admin opens it again. The admin page offers this before the launch too, says when dating would open by itself, and asks before opening it for everyone. Covered by `server/tests/regionLaunch.test.js` and `server/tests/datingSwitch.test.js`.",
       "inventory": "README.md"
     },
     {
