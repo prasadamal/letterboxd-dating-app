@@ -36,8 +36,13 @@ These need the owner's accounts. Best done in this order.
 6. **Google sign-in for everyone.** In Google Cloud the consent screen must say "In production", and an Android client
    must have the SHA-1 of Play's **app signing** key (Play Console, App integrity). To check: install from Play on a
    phone whose Google account isn't a tester, and sign in.
-7. **Paid plans before many people come.** Render Starter, so the server never sleeps, and Supabase Pro, for daily
-   backups and no pausing (`LAUNCH_GUIDE.md`, about $7 and $25 a month).
+7. **Paid plans before many people come** (`LAUNCH_GUIDE.md`).
+   - **Render:** add a payment method and put this server on Starter (about $7 a month), so it never sleeps. The free
+     plan has [750 server hours](https://render.com/docs/free) and [5 GB of traffic](https://render.com/docs/outbound-bandwidth)
+     a month for everything on the account together, other servers and websites included. When they are used up,
+     Render stops the services until the next month. Film posters (about 60 KB each) alone can use 5 GB with roughly
+     a thousand new people. With a payment method, more traffic costs $0.15 per GB.
+   - **Supabase:** Pro (about $25 a month), for daily backups and no pausing.
 8. **Remove your own test accounts.** The demo accounts are already gone. `npm run db:prelaunch-cleanup -- --emails
    a@example.com,b@example.com` shows what would go; adding `--yes` deletes them for good.
 9. **Read reports every day.** The policies promise a review within 24 hours: `/admin`, and support@ariyoo.app.
