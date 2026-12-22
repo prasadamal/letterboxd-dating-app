@@ -25,6 +25,9 @@ App 1.6.7 (needs a new Play build; build 13 is 1.6.6 and doesn't have these):
 
 Server:
 
+- **Every visitor counts as themselves.** Behind Render the server took Render's own address for the visitor's, so
+  everyone who wasn't signed in shared one allowance: with many people arriving at once, sign-in, shared challenges and
+  `/admin` answered "Too many requests" to all of them (`server/lib/visitorAddress.js`).
 - **Reminders** go out once a day, only between 10:00 and 16:30 UTC (15:30 to 22:00 in India), however late GitHub
   starts the job; pushes are sent in batches of 100.
 - **Unknown ages stay unknown** (they read as 25, so Settings never asked and dates could not be turned on); nobody

@@ -17,7 +17,8 @@ Where things stand on 22 December 2026, and what is still to do before the publi
 
 These need the owner's accounts. Best done in this order.
 
-1. **Merge the launch audit into `main`.** The server updates itself. Then make the next Play build (14) from `main`:
+1. **Merge the launch audit into `main`.** The server updates itself; without this update it turns people away when
+   many arrive at once. Then make the next Play build (14) from `main`:
    `cd mobile && npx eas-cli build -p android --profile production`, and put it in the closed test.
 2. **Decide about dating.** Left alone, dating opens by itself once enough men and women have turned dates on, in one
    country or everywhere. The Play listing says People is coming soon, so either

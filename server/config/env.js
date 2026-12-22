@@ -12,7 +12,8 @@ const emailSender = z
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().positive().default(4000),
-  // Number of reverse proxies in front of the API (load balancer, CDN). Needed for per-client rate limits.
+  // 0: nothing stands in front of the API. Any other number: it runs behind the host's proxies (Render and
+  // Cloudflare), however many there are; see lib/visitorAddress.js. Needed for per-visitor rate limits.
   TRUST_PROXY: optional(z.coerce.number().int().min(0).max(5)),
   JWT_SECRET: z.string().min(16),
   JWT_REFRESH_SECRET: optional(z.string().min(16)),

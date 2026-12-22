@@ -16,7 +16,7 @@ services:
     envVars:
       - key: NODE_ENV
         value: production
-      # Render puts one proxy in front of the app; needed for per-client rate limits.
+      # The app runs behind Render's and Cloudflare's proxies; needed for per-visitor rate limits.
       - key: TRUST_PROXY
         value: '1'
       - key: SUPABASE_URL
