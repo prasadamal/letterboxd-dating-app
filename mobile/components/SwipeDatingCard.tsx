@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { Animated, PanResponder, StyleSheet, Text, useWindowDimensions } from 'react-native'
+import { Animated, PanResponder, StyleSheet, Text } from 'react-native'
 import { haptic } from '../lib/haptics'
+import { useScreenSize } from '../lib/screenSize'
 import { colors, fonts } from '../lib/theme'
 import type { DatingProfile } from '../lib/types'
 import { TasteProfileCard } from './TasteProfileCard'
@@ -18,7 +19,7 @@ type Props = {
 const SWIPE_THRESHOLD = 110
 
 export function SwipeDatingCard({ profile, onSwipe, onDragChange, actions, disabled = false }: Props) {
-  const { width } = useWindowDimensions()
+  const { width } = useScreenSize()
   const [position] = useState(() => new Animated.ValueXY())
   // The latest props for the drag handlers, updated after each render (never during one).
   const latest = useRef({ onSwipe, onDragChange, width, disabled })

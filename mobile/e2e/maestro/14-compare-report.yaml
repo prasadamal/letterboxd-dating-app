@@ -1,0 +1,25 @@
+appId: app.ariyoo.twotickets
+name: Report a film friend from the taste comparison
+---
+- openLink: "twotickets://compare/u-friend?name=Meera"
+- extendedWaitUntil:
+    visible: "82%.*"
+    timeout: 20000
+- scrollUntilVisible:
+    element: "Report or block Meera"
+    direction: DOWN
+    timeout: 40000
+- takeScreenshot: 14-compare-bottom
+- tapOn: "Report or block Meera"
+- extendedWaitUntil:
+    visible: "Report Meera"
+    timeout: 10000
+- takeScreenshot: 14-report-sheet
+- scrollUntilVisible:
+    element: "^Cancel$"
+    direction: DOWN
+    timeout: 15000
+- tapOn: "^Cancel$"
+- extendedWaitUntil:
+    notVisible: "Report Meera"
+    timeout: 10000

@@ -173,8 +173,9 @@ GitHub → repo → **Settings** → **Secrets and variables** → **Actions** �
 - `TWOTICKETS_CRON_SECRET` = the `CRON_SECRET` from Render
 
 **Check:** GitHub → **Actions** → *Scheduled jobs* → **Run workflow** → it should finish green.
-It then runs daily (game reminder push) and weekly (pauses long-inactive profiles). GitHub disables schedules in repos with
-no commits for 60 days — re-enable from the Actions tab if that happens.
+It then runs daily (game reminder push) and weekly (pauses long-inactive profiles). The reminder goes out once a day, only
+between 10:00 and 16:30 UTC (15:30 to 22:00 in India); at other times the run is green but sends nothing (`outside_hours` or
+`already_sent` in its log). GitHub disables schedules in repos with no commits for 60 days — re-enable from the Actions tab if that happens.
 
 ---
 

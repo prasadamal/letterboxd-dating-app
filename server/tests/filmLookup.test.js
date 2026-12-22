@@ -58,6 +58,12 @@ test('Wikidata answers become catalog-shaped films; unusable ones are dropped', 
   assert.equal(catalogLanguage(undefined), null)
 })
 
+test('pornographic films are never stored; erotic thrillers are ordinary films', () => {
+  const film = (id, genres) => binding({ f: `http://www.wikidata.org/entity/${id}`, enLabel: 'A film', year: 2001, genres })
+  const kept = parseBindings([film('Q11', 'pornographic film'), film('Q12', 'drama film|gay pornographic film'), film('Q13', 'hentai'), film('Q14', 'erotic thriller|drama film')])
+  assert.deepEqual(kept.map((f) => f.wikidata_id), ['Q14'])
+})
+
 test('only films the stored search can find are kept; rate limits and outages are errors', async () => {
   const unrelated = binding({ f: 'http://www.wikidata.org/entity/Q2', enLabel: 'Siya', year: 2022, names: 'Siya', types: 'x' })
   const ok = async () => ({ ok: true, json: async () => ({ results: { bindings: [drishyam, unrelated] } }) })

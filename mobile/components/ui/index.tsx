@@ -11,6 +11,7 @@ export { FromAriyoo } from './FromAriyoo'
 export { Poster } from './Poster'
 export { PersonalityBadge, PersonalityCard } from './Personality'
 export { FloatingTabBar, TAB_BAR_SPACE } from './FloatingTabBar'
+export { FormScroll, KeyboardRoom, useKeyboardOpen } from './Keyboard'
 
 type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'love' | 'danger'
 

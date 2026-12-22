@@ -1,0 +1,24 @@
+appId: app.ariyoo.twotickets
+name: Film picker, searching
+---
+- openLink: "twotickets://edit-profile"
+- extendedWaitUntil:
+    visible: "About you"
+    timeout: 20000
+- scrollUntilVisible:
+    element: "Your picks"
+    direction: DOWN
+    timeout: 20000
+    centerElement: true
+- tapOn:
+    text: "Add a film you.*"
+    index: 0
+- extendedWaitUntil:
+    visible: "Cancel"
+    timeout: 10000
+- inputText: "par"
+- extendedWaitUntil:
+    visible: "Kumbalangi Nights.*"
+    timeout: 10000
+- waitForAnimationToEnd
+- takeScreenshot: 11-film-picker-typing

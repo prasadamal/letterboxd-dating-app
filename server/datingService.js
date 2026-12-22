@@ -532,6 +532,7 @@ export async function applyReferralCode(userId, code) {
   if (!referrer) throw new Error('Invalid referral code')
   if (referrer.id === userId) throw new Error('You cannot use your own code')
 
-  await supabase.from('users').update({ referred_by: referrer.id }).eq('id', userId)
+  const { error: updateError } = await supabase.from('users').update({ referred_by: referrer.id }).eq('id', userId)
+  if (updateError) throw updateError
   return { ok: true }
 }

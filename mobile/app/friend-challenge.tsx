@@ -1,12 +1,13 @@
 import { Ionicons } from '@expo/vector-icons'
 import { useFocusEffect } from 'expo-router'
 import { useCallback, useRef, useState } from 'react'
-import { ActivityIndicator, Linking, Pressable, ScrollView, Share, StyleSheet, Text, View, useWindowDimensions } from 'react-native'
+import { ActivityIndicator, Linking, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { ThreeCompareView } from '../components/ThreeCompareView'
 import { Button, Card, Poster, SectionTitle } from '../components/ui'
 import { apiFetch } from '../lib/api'
 import { haptic } from '../lib/haptics'
+import { useScreenSize } from '../lib/screenSize'
 import type { Answer } from '../lib/threeCompare'
 import { colors, fonts, radii, type } from '../lib/theme'
 
@@ -28,7 +29,7 @@ const whatsappLink = (text: string) => `https://wa.me/?text=${encodeURIComponent
 // friend's answers beside yours. Friends need no app or account; only these three answers are shared.
 export default function FriendChallengeScreen() {
   const insets = useSafeAreaInsets()
-  const { width } = useWindowDimensions()
+  const { width } = useScreenSize()
   const [films, setFilms] = useState<PickFilm[] | null>(null)
   const [mine, setMine] = useState<Mine[]>([])
   const [picked, setPicked] = useState<number[]>([])

@@ -38,7 +38,7 @@
       "flow": "Reset / email verification",
       "sources": "`server/services/authLifecycleService.js`, `src/pages/ResetPasswordPage.jsx`, `src/pages/VerifyEmailPage.jsx`",
       "transitions": "issued → expired / consumed; form ready → submitting → accepted / invalid",
-      "decision": "Server validates purpose, expiry and consumption; reset changes auth_version transactionally. Preserve migration and rollback requirements.",
+      "decision": "Server validates purpose, expiry and consumption; reset changes auth_version transactionally. Preserve migration and rollback requirements. **Changed (Dec 2026):** a reset email that can't be sent is logged and answered like an unknown address, so the answer never tells whether an account exists. Covered by `server/tests/accountPrivacy.test.js`.",
       "inventory": "README.md"
     },
     {
@@ -46,7 +46,7 @@
       "flow": "Account lifecycle",
       "sources": "`server/middleware/auth.js`, `server/services/profileService.js`, `server/jobs/inactivityCleanupJob.js`",
       "transitions": "active → suspended / deleted; inactivity → cleanup",
-      "decision": "Server rejects suspended/deleted users; deletion is not a reversible UI toggle. Keep.",
+      "decision": "Server rejects suspended/deleted users; deletion is not a reversible UI toggle. **Changed (Dec 2026):** deleting an account also blanks its IP addresses in `audit_logs` (the privacy policy keeps only an anonymous record); in Settings the delete button works once and stays busy until the phone has signed out. Covered by `server/tests/accountPrivacy.test.js`.",
       "inventory": "README.md"
     },
     {
@@ -54,7 +54,7 @@
       "flow": "Profile eligibility / discovery preferences",
       "sources": "`mobile/app/edit-profile.tsx`, `mobile/app/settings.tsx`, `server/services/profileService.js`, `server/lib/datingEligibility.js`",
       "transitions": "draft → saving → saved / error; incomplete → eligible; dating off ↔ on",
-      "decision": "Name/photo/country, adult eligibility and mutual interest remain backend rules. Keep computed eligibility separate from form state.",
+      "decision": "Name/photo/country, adult eligibility and mutual interest remain backend rules. Keep computed eligibility separate from form state. **Changed (Dec 2026):** an unknown age stays unknown (it used to read as 25, which hid the age question and then refused to turn dates on), and nobody without an age is suggested; an empty country takes it off the profile; ages in Settings are kept between 18 and 100 (`mobile/lib/ageRange.ts`); one save and one photo upload at a time. Covered by `server/tests/{profileUpdateHttp,publicUser,discoveryPrefs}.test.js`, `mobile/tests/ageRange.test.cjs`.",
       "inventory": "README.md"
     },
     {
@@ -70,7 +70,7 @@
       "flow": "Platform / country launch",
       "sources": "`mobile/lib/platform.tsx`, `server/platformService.js`, `server/lib/regionLaunch.js`, `server/routes/admin.js`",
       "transitions": "prelaunch → region-open; admin override",
-      "decision": "Server controls launch and country thresholds; client projections must not unlock matching. Keep.",
+      "decision": "Server controls launch and country thresholds; client projections must not unlock matching. **Changed (Dec 2026):** when an admin closes dating by hand, no country opens by itself at its target either, until an admin opens it again. Covered by `server/tests/regionLaunch.test.js`.",
       "inventory": "README.md"
     },
     {
@@ -110,7 +110,7 @@
       "flow": "Streak / freeze / reminder",
       "sources": "`server/lib/streaks.js`, `server/services/growthService.js:recordDailyActivity`, `server/jobs/dailyReminderJob.js`, `mobile/lib/streakFreeze.ts`, `mobile/app/(tabs)/home.tsx`",
       "transitions": "not-played → played-today → consecutive; one missed day → frozen (pending) → played: saved (freeze used) / not played: lapsed; freeze used → ready again 7 days after the covered day",
-      "decision": "Preserve UTC day rules and idempotent same-day play. **Changed:** one missed day a week is forgiven, stored as `users.streak_freeze_day`; display keeps a coverable streak alive until the day ends; the reminder says when the freeze is holding it. Covered by `server/tests/streaks.test.js`, `daily.test.js`, `mobile/tests/shareAndStreak.test.cjs`.",
+      "decision": "Preserve UTC day rules and idempotent same-day play. **Changed:** one missed day a week is forgiven, stored as `users.streak_freeze_day`; display keeps a coverable streak alive until the day ends; the reminder says when the freeze is holding it. The reminder job sends once a UTC day (noted in `audit_logs`), only from 10:00 to 16:30 UTC. Covered by `server/tests/streaks.test.js`, `dailyReminder.test.js`, `daily.test.js`, `mobile/tests/shareAndStreak.test.cjs`.",
       "inventory": "README.md"
     },
     {
@@ -158,15 +158,15 @@
       "flow": "Friend / compare / referral",
       "sources": "`mobile/app/friends.tsx`, `mobile/app/compare/[userId].tsx`, `server/services/friendsService.js`, `server/services/growthService.js`",
       "transitions": "code editing → adding → friends / invalid; friend ↔ removed; comparison loading → result/error",
-      "decision": "Reciprocal rows and block eligibility are server-owned; follow-up: transactional reciprocal removal. **Changed:** friends, compare, chat and deck answers carry `scored`; when false (nothing rated in common, no shared picks, no taste profile to compare) the app shows no match % instead of the 50% starting point. Covered by `mobile/tests/matchScore.test.cjs` and `server/tests/tasteMatch.test.js`.",
+      "decision": "Reciprocal rows and block eligibility are server-owned; follow-up: transactional reciprocal removal. **Changed:** friends, compare, chat and deck answers carry `scored`; when false (nothing rated in common, no shared picks, no taste profile to compare) the app shows no match % instead of the 50% starting point. Covered by `mobile/tests/matchScore.test.cjs` and `server/tests/tasteMatch.test.js`. A comparison that didn't load can be tried again, a film friend or match can be reported or blocked from it (R21), adding a friend ignores a double tap and a failed removal says so (Dec 2026). Referral codes share the sign-in rate limit.",
       "inventory": "README.md"
     },
     {
       "id": "R21",
       "flow": "Safety report / block / unmatch",
-      "sources": "`mobile/components/ReportSheet.tsx`, `src/components/ReportDialog.jsx`, `server/safetyService.js`",
+      "sources": "`mobile/components/ReportSheet.tsx`, `mobile/app/chat/[userId].tsx`, `mobile/app/compare/[userId].tsx`, `src/components/ReportDialog.jsx`, `server/safetyService.js`",
       "transitions": "sheet closed → draft → sending → reported; optional block → conversation closed",
-      "decision": "Preserve separate report/block outcomes; partial success must not silently repeat a report. Keep; audit transactional behavior separately.",
+      "decision": "Preserve separate report/block outcomes; partial success must not silently repeat a report. Audit transactional behavior separately. **Changed (Dec 2026):** a ref blocks a second report from a double tap; the chat menu is Report / Block / Cancel (Android shows three buttons at most, and a fourth had pushed Cancel off); film friends, who show a name and photo, can be reported or blocked from the taste comparison. Covered by `mobile/tests/keyboard.test.cjs`.",
       "inventory": "README.md"
     },
     {
@@ -182,7 +182,7 @@
       "flow": "Feedback",
       "sources": "`mobile/components/FeedbackSheet.tsx`, `server/routes/feedback.js`, `server/routes/admin.js`",
       "transitions": "editing → sending → sent/error; admin new → read → done",
-      "decision": "Keep form state independent of moderation status; duplicate-submit protection is a follow-up.",
+      "decision": "Keep form state independent of moderation status; a ref blocks a second send from a double tap (Dec 2026).",
       "inventory": "README.md"
     },
     {
@@ -198,7 +198,7 @@
       "flow": "Notifications / permission / routing",
       "sources": "`mobile/lib/push.ts`, `server/services/notificationService.js`, `server/routes/notifications.js`",
       "transitions": "permission unset/denied/granted → device token registered → removed; notification → deep link",
-      "decision": "Token belongs to account; sign-out revocation and foreground/background transitions need device testing. Keep.",
+      "decision": "Token belongs to account; sign-out revocation and foreground/background transitions need device testing. **Changed (Dec 2026):** messages go to Expo in batches of 100 and one failed batch doesn't stop the rest. Covered by `server/tests/dailyReminder.test.js`.",
       "inventory": "README.md"
     },
     {
@@ -309,7 +309,7 @@
       "id": "R39",
       "flow": "Three-film friend challenge",
       "sources": "`mobile/app/friend-challenge.tsx`, `mobile/app/c/[code].tsx`, `mobile/lib/threeCompare.ts`, `mobile/components/ThreeCompareView.tsx`, `server/lib/threeChallenge.js`, `server/services/challengeService.js` (`createThreeChallenge`, `getMyThreeChallenges`, `threePickOptions`), `server/routes/challenges.js` (`/challenges/three`), `server/routes/public.js`, `supabase/migrations/20261220120000_three_film_challenges.sql`",
-      "transitions": "picking (0–3 of the member's seen films) → making link (one ref blocks a second tap) → link ready / error (picks kept) → shared; friend: loading → answering (one of four answers per film, name) → sent → side by side (no percentage) / ended (410 after 30 days) / full (409 at 200 answers); owner: list → expand a friend's answers",
+      "transitions": "picking (0–3 of the member's seen films) → making link (one ref blocks a second tap) → link ready / error (picks kept) → shared; friend: loading → answering (one of four answers per film, name) → sent → side by side (no percentage) / ended (410 after 30 days) / full (409 at 200 answers) / link not found (404) / couldn't load (Try again; `mobile/lib/linkError.ts`); owner: list → expand a friend's answers",
       "decision": "New Dec 2026. Lives beside the daily ten-film challenge (`kind` 'daily' / 'three'; one-per-day applies to daily only). Only the owner's answers to the three films are stored on the link; no public profile. Abuse limits: 10 new links per member per 15 min, 20 per 24 h, answers per address as before (20 per 15 min), 200 answers per link, links end after 30 days. A 'not seen' answer can't be shared. Compare leads with one both loved, one split, one next watch; an empty category is left out. Needs the migration before the server code. Covered by `server/tests/threeChallenge.test.js`, `mobile/tests/threeCompare.test.cjs`.",
       "inventory": "README.md"
     },

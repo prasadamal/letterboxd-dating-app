@@ -1,0 +1,18 @@
+appId: app.ariyoo.twotickets
+name: Tester login
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "Log in"
+    timeout: 90000
+- tapOn: "Log in"
+- extendedWaitUntil:
+    visible: "Tester login"
+    timeout: 15000
+- tapOn: "Tester login"
+- tapOn: "Email"
+- inputText: "tester@example.com"
+- tapOn: "Password"
+- inputText: "right-password"
+- takeScreenshot: 03-login-typing

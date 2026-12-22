@@ -2,9 +2,9 @@ import { Ionicons } from '@expo/vector-icons'
 import Constants from 'expo-constants'
 import { useFocusEffect, useRouter } from 'expo-router'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { BackHandler, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import { BackHandler, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { Button, ProgressBar } from '../components/ui'
+import { Button, KeyboardRoom, ProgressBar, useKeyboardOpen } from '../components/ui'
 import { TopFourPicker } from '../components/TopFourPicker'
 import { googleSignIn, useAuth } from '../lib/auth'
 import { GOOGLE_SETUP_MESSAGE, getGoogleIdToken, googleEnabled, googleRedirectDraft, googleRedirectWaiting } from '../lib/googleAuth'
@@ -36,6 +36,7 @@ function formFromDraft(draft: Record<string, unknown>): Form {
 export default function SignupScreen() {
   const router = useRouter()
   const insets = useSafeAreaInsets()
+  const typing = useKeyboardOpen()
   const { setSession, refreshUser } = useAuth()
   // Back from Google's page in the Home Screen web app: the same answers, on the Google step.
   const [resumed] = useState(() => {
@@ -156,7 +157,7 @@ export default function SignupScreen() {
   const progress = ((index + 1) / STEPS.length) * 100
 
   return (
-    <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardRoom style={styles.screen}>
       <View style={[styles.top, { paddingTop: insets.top + 8 }]}>
         {!created ? (
           <Pressable onPress={back} hitSlop={10} accessibilityRole="button" accessibilityLabel="Back" style={styles.backBtn}>
@@ -222,13 +223,13 @@ export default function SignupScreen() {
       )}
 
       {step !== 'picks' && (
-        <View style={[styles.footer, { paddingBottom: insets.bottom + 16 }]}>
+        <View style={[styles.footer, { paddingBottom: (typing ? 0 : insets.bottom) + 16 }]}>
           <Button title={step === 'account' ? 'Continue with Google' : 'Continue'} icon={step === 'account' ? 'logo-google' : 'arrow-forward'} loading={busy} disabled={step === 'account' && !googleEnabled} onPress={next} />
           {step === 'account' && !googleEnabled && <Button title="Log in" variant="ghost" onPress={() => router.replace('/login')} />}
           {index === 0 && <Button title="I already have an account" variant="ghost" onPress={() => router.replace('/login')} />}
         </View>
       )}
-    </KeyboardAvoidingView>
+    </KeyboardRoom>
   )
 }
 

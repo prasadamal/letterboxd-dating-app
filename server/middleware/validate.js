@@ -2,6 +2,8 @@ import { z } from 'zod'
 
 // Country names are compared for the regional launch, so store them trimmed with single spaces.
 export const countryField = z.string().transform((value) => value.trim().replace(/\s+/g, ' ')).pipe(z.string().min(2).max(80))
+// Trimmed before it is measured, so a name can't be blank spaces.
+export const nameField = z.string().trim().min(2).max(80)
 
 function firstFieldMessage(fieldErrors) {
   const first = Object.entries(fieldErrors || {}).find(([, messages]) => Array.isArray(messages) && messages.length)
@@ -45,7 +47,7 @@ export const signupSchema = z
   .object({
   email: z.string().trim().toLowerCase().email().max(254),
   password: z.string().min(8).max(128),
-  name: z.string().min(2).max(80),
+  name: nameField,
   age: z.coerce.number().int().min(18).max(100),
   country: countryField,
   city: z.string().max(80).optional(),
@@ -72,7 +74,7 @@ export const googleSignInSchema = z.object({
   idToken: z.string().min(20).max(5000),
   profile: z
     .object({
-      name: z.string().trim().min(2).max(80),
+      name: nameField,
       age: z.coerce.number().int().min(18).max(100),
       country: countryField.optional(),
       gender: z.enum(['male', 'female', 'nonbinary']).optional(),
@@ -99,7 +101,8 @@ export const swipeSchema = z.object({
 
 export const messageSchema = z.object({
   toUserId: z.string().uuid(),
-  text: z.string().min(1).max(2000)
+  // Trimmed first: a message of only spaces is refused here instead of failing in the database.
+  text: z.string().trim().min(1).max(2000)
 })
 
 // Must match the reports.reason / reports.details constraints in the database.

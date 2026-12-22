@@ -1,5 +1,34 @@
 # Changelog
 
+## Unreleased — Launch audit (22 Dec 2026)
+
+App (needs a new Play build; build 13 doesn't have these):
+
+- **The keyboard no longer covers what you're typing or the button below it.** Android draws apps edge to edge now
+  and no longer makes the screen shorter for the keyboard, so sign-up's Continue, the chat box, Edit profile's Save
+  and the report, feedback and film search pop-ups sat behind it. `components/ui/Keyboard.tsx` handles it in one
+  place, `tests/keyboard.test.cjs` checks that every screen with a text box uses it, and a new workflow types on
+  each of them on Android emulators (`twotickets-device-check.yml`, `mobile/e2e/`).
+- **The chat menu has a Cancel again.** Android shows three choices at most, so the fourth pushed Cancel off and left
+  only Report and Block. The taste match opens from the name at the top.
+- **Film friends can be reported and blocked** from the taste comparison, not only matches from the chat.
+- **Shared links** say when they couldn't load (with Try again) instead of blaming the link.
+- **Double taps** no longer send a report, feedback, a like back or a friend code twice, or delete an account twice.
+- **Ages in Settings** stay between 18 and 100. Taking the country off a profile works.
+- **On computers and tablets** the web version stays a phone-sized column with nothing cut off or oversized.
+
+Server:
+
+- **Reminders** go out once a day, only between 10:00 and 16:30 UTC (15:30 to 22:00 in India), however late GitHub
+  starts the job; pushes are sent in batches of 100.
+- **Unknown ages stay unknown** (they read as 25, so Settings never asked and dates could not be turned on); nobody
+  without an age is suggested to anyone.
+- **Closing dating by hand** also stops a country opening by itself when it reaches its target.
+- **Deleting an account** removes its IP addresses from the audit log, as the privacy policy says.
+- **Members without a photo** get their initials; an outside avatar service is no longer told about them.
+- Names, hobbies and messages are trimmed, limited and checked like the other profile text; pornographic films are
+  never added from the film search; a failed reset email no longer shows whether an address has an account.
+
 ## Unreleased — Age at sign-up, Google-only sign-in (20 Dec 2026)
 
 - **Sign-up asks for age** on the first screen, under the name (18+; under 18 can't continue; not shown on the

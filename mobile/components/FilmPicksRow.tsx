@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons'
-import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native'
+import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { useScreenSize } from '../lib/screenSize'
 import { colors, fonts, radii } from '../lib/theme'
 import type { TopFilm } from '../lib/types'
 import { Poster, type IconName } from './ui'
@@ -33,7 +34,7 @@ const KINDS: Record<PickKind, { label: string; icon: IconName; color: string; ti
 
 // "Your picks": the two films you love most (coral) and the two you can't stand (lilac), side by side.
 export function FilmPicksRow({ loved, hated, slots = false, onPressSlot, onRemove, size = 'md', disabled = false, highlightIds = [] }: Props) {
-  const { width } = useWindowDimensions()
+  const { width } = useScreenSize()
   // Four posters and a gap between the groups, across whatever room the screen has (screens pad 20 each
   // side; cards add their own padding).
   const room = Math.min(width, 440) - (size === 'sm' ? 100 : 40)

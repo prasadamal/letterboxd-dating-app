@@ -445,6 +445,79 @@ async function runHomeScreen(name, browserType, device) {
   await browser.close()
 }
 
+// On a computer the app is a phone-width column in the middle of the window: nothing is laid out for the whole
+// window's width, or shows outside the column.
+async function runComputer(name, browserType, viewport) {
+  const browser = await browserType.launch()
+  const context = await browser.newContext({ viewport, ...MOCKED })
+  const page = await context.newPage()
+  const errors = []
+  page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`))
+  const state = { signedIn: false }
+  await mockApi(context, state)
+  const step = async (label, fn) => {
+    try {
+      await fn()
+      console.log(`  ✓ ${label}`)
+    } catch (e) {
+      await page.screenshot({ path: `${OUT}/${name}-FAILED-${label.replace(/\W+/g, '-')}.png` }).catch(() => undefined)
+      throw new Error(`${name}: ${label}: ${e.message}\nAt ${page.url()}\n${errors.join('\n')}`)
+    }
+  }
+  console.log(`${name} (${viewport.width}x${viewport.height})`)
+  // The middle of each poster on the screen, against the column's edges.
+  const outside = (titles) =>
+    page.evaluate((names) => {
+      const column = document.body.getBoundingClientRect()
+      return names.flatMap((title) => {
+        const el = [...document.querySelectorAll('div')].find((d) => !d.children.length && d.textContent === title)
+        if (!el) return [`${title} is missing`]
+        const box = el.getBoundingClientRect()
+        const middle = (box.left + box.right) / 2
+        return middle < column.left || middle > column.right ? [`${title} at ${Math.round(middle)}, column ${Math.round(column.left)} to ${Math.round(column.right)}`] : []
+      })
+    }, titles)
+  const column = () => page.evaluate(() => {
+    const box = document.body.getBoundingClientRect()
+    return { width: box.width, centred: Math.abs(box.left - (window.innerWidth - box.right)) < 2, clips: getComputedStyle(document.documentElement).overflowX === 'hidden', wide: document.scrollingElement.scrollWidth - window.innerWidth }
+  })
+
+  await step('the welcome posters are inside the column', async () => {
+    await page.goto(APP)
+    await page.getByText('Find your people.').waitFor({ timeout: 60_000 })
+    await page.locator('#tt-splash').waitFor({ state: 'detached', timeout: 5_000 })
+    await page.screenshot({ path: `${OUT}/${name}-1-welcome.png` })
+    const out = await outside(['Spirited Away', 'La La Land', 'Paddington 2', 'Kumbalangi Nights', 'Before Sunrise'])
+    if (out.length) throw new Error(out.join('; '))
+    const box = await column()
+    if (box.width !== 480 || !box.centred || !box.clips || box.wide > 0) throw new Error(`column ${JSON.stringify(box)}`)
+  })
+  await step('the sign-up film picker shows three posters in a row', async () => {
+    await page.getByRole('button', { name: 'Let’s go!' }).click()
+    await page.getByRole('button', { name: 'Continue', exact: true }).click()
+    await page.getByPlaceholder('Your first name').fill('Asha')
+    await page.getByLabel('Your age').fill('27')
+    // The welcome screen, still underneath, has a Continue button too.
+    await page.getByText('Continue', { exact: true }).last().click()
+    await page.getByRole('checkbox').click()
+    const popup = page.waitForEvent('popup')
+    await page.getByText('Continue with Google').click()
+    await popup
+    await page.getByText('Pick my four').click({ timeout: 30_000 })
+    const tops = []
+    for (const title of ['Avengers: Endgame', 'Parasite', 'Inception']) {
+      const film = page.getByRole('button', { name: new RegExp(`^${title}, `) })
+      await film.waitFor({ timeout: 30_000 })
+      tops.push(Math.round((await film.boundingBox()).y))
+    }
+    await page.screenshot({ path: `${OUT}/${name}-2-top-four.png` })
+    if (new Set(tops).size !== 1) throw new Error(`rows at ${tops.join(', ')}`)
+  })
+  const crashes = errors.filter((e) => e.startsWith('pageerror'))
+  if (crashes.length) throw new Error(`${name}: page errors\n${crashes.join('\n')}`)
+  await browser.close()
+}
+
 // After one visit the app opens with ariyoo.app out of reach, on any screen, links with an id included.
 async function runOffline(name, browserType, device) {
   const browser = await browserType.launch()
@@ -500,5 +573,7 @@ if (only.includes('chromium')) {
   await runLinks('android-chrome', chromium, 'Pixel 7')
   await runHomeScreen('android-home-screen', chromium, 'Pixel 7')
   await runOffline('android-offline', chromium, 'Pixel 7')
+  await runComputer('computer', chromium, { width: 1440, height: 900 })
+  await runComputer('tablet', chromium, { width: 768, height: 1024 })
 }
 console.log('Web smoke test passed')

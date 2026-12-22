@@ -7,7 +7,7 @@ import { colors, radii, type } from '../lib/theme'
 import type { FilmItem, TopFilm, User } from '../lib/types'
 import { FilmRow } from './FilmRow'
 import { FilmPicksRow, HATED_PICKS, LOVED_PICKS, type PickKind } from './FilmPicksRow'
-import { Button } from './ui'
+import { Button, KeyboardRoom, useKeyboardOpen } from './ui'
 
 type Props = { user: User; onSaved: () => Promise<void> | void }
 type Picks = { loved: TopFilm[]; hated: TopFilm[] }
@@ -40,6 +40,7 @@ const COPY: Record<PickKind, { title: (index: number) => string; body: string; p
 // most in matching. Each change saves both lists; a failed save keeps the picks you had.
 export function FilmPicksPicker({ user, onSaved }: Props) {
   const insets = useSafeAreaInsets()
+  const typing = useKeyboardOpen()
   const picks = currentPicks(user)
   const [editing, setEditing] = useState<{ kind: PickKind; index: number } | null>(null)
   const [query, setQuery] = useState('')
@@ -137,38 +138,40 @@ export function FilmPicksPicker({ user, onSaved }: Props) {
       {!!error && editing === null && <Text style={styles.error}>{error}</Text>}
 
       <Modal visible={editing !== null} animationType="slide" onRequestClose={closeSearch}>
-        <View style={[styles.modal, { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 8 }]}>
-          <View style={styles.modalHead}>
-            <View style={[styles.kindIcon, editing?.kind === 'hated' && styles.kindIconHated]}>
-              <Ionicons name={editing?.kind === 'hated' ? 'thumbs-down' : 'heart'} size={18} color={colors.onLime} />
+        <KeyboardRoom offset={0} style={styles.modal}>
+          <View style={[styles.modalBody, { paddingTop: insets.top + 16, paddingBottom: (typing ? 0 : insets.bottom) + 8 }]}>
+            <View style={styles.modalHead}>
+              <View style={[styles.kindIcon, editing?.kind === 'hated' && styles.kindIconHated]}>
+                <Ionicons name={editing?.kind === 'hated' ? 'thumbs-down' : 'heart'} size={18} color={colors.onLime} />
+              </View>
+              <Text style={[type.h1, { flex: 1 }]}>{copy?.title(editing?.index ?? 0)}</Text>
             </View>
-            <Text style={[type.h1, { flex: 1 }]}>{copy?.title(editing?.index ?? 0)}</Text>
+            <Text style={type.small}>{copy?.body}</Text>
+            <View style={styles.searchBox}>
+              <Ionicons name="search" size={18} color={colors.muted} />
+              <TextInput
+                style={styles.search}
+                value={query}
+                onChangeText={setQuery}
+                placeholder="Search a film, director or actor"
+                placeholderTextColor={colors.faint}
+                autoFocus
+                autoCorrect={false}
+                accessibilityLabel="Search films"
+              />
+            </View>
+            {!!error && <Text style={styles.error}>{error}</Text>}
+            <ScrollView contentContainerStyle={{ gap: 10, paddingBottom: 24 }} keyboardShouldPersistTaps="handled">
+              {results.map((film) => (
+                <FilmRow key={film.id} film={film} onPick={saving ? undefined : pick} pickLabel={copy?.pickLabel ?? 'This one'} />
+              ))}
+              {query.trim().length >= 2 && !results.length && (
+                <Text style={type.small}>Not in our catalog yet. Tell us in Settings → Send feedback.</Text>
+              )}
+            </ScrollView>
+            <Button title="Cancel" variant="ghost" onPress={closeSearch} disabled={saving} />
           </View>
-          <Text style={type.small}>{copy?.body}</Text>
-          <View style={styles.searchBox}>
-            <Ionicons name="search" size={18} color={colors.muted} />
-            <TextInput
-              style={styles.search}
-              value={query}
-              onChangeText={setQuery}
-              placeholder="Search a film, director or actor"
-              placeholderTextColor={colors.faint}
-              autoFocus
-              autoCorrect={false}
-              accessibilityLabel="Search films"
-            />
-          </View>
-          {!!error && <Text style={styles.error}>{error}</Text>}
-          <ScrollView contentContainerStyle={{ gap: 10, paddingBottom: 24 }} keyboardShouldPersistTaps="handled">
-            {results.map((film) => (
-              <FilmRow key={film.id} film={film} onPick={saving ? undefined : pick} pickLabel={copy?.pickLabel ?? 'This one'} />
-            ))}
-            {query.trim().length >= 2 && !results.length && (
-              <Text style={type.small}>Not in our catalog yet. Tell us in Settings → Send feedback.</Text>
-            )}
-          </ScrollView>
-          <Button title="Cancel" variant="ghost" onPress={closeSearch} disabled={saving} />
-        </View>
+        </KeyboardRoom>
       </Modal>
     </View>
   )
@@ -176,7 +179,8 @@ export function FilmPicksPicker({ user, onSaved }: Props) {
 
 const styles = StyleSheet.create({
   block: { gap: 12, paddingTop: 6 },
-  modal: { flex: 1, backgroundColor: colors.bg, paddingHorizontal: 20, gap: 12 },
+  modal: { backgroundColor: colors.bg },
+  modalBody: { flex: 1, paddingHorizontal: 20, gap: 12 },
   modalHead: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   kindIcon: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.lime, alignItems: 'center', justifyContent: 'center' },
   kindIconHated: { backgroundColor: colors.violet },

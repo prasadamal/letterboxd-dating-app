@@ -10,6 +10,7 @@ import {
 } from '../datingService.js'
 import { authMiddleware } from '../middleware/auth.js'
 import { validateBody, swipeSchema } from '../middleware/validate.js'
+import { authRateLimiter } from '../middleware/security.js'
 import { sendFailure } from '../lib/routeErrors.js'
 
 const router = express.Router()
@@ -98,7 +99,8 @@ router.get('/referral', authMiddleware, async (req, res) => {
   }
 })
 
-router.post('/referral/apply', authMiddleware, async (req, res) => {
+// The answer says whether a code exists, so guessing is limited like friend codes (routes/friends.js).
+router.post('/referral/apply', authRateLimiter(), authMiddleware, async (req, res) => {
   try {
     const result = await applyReferralCode(req.user.id, req.body.code)
     return res.json(result)

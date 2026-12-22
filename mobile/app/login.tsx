@@ -1,9 +1,9 @@
 import { Ionicons } from '@expo/vector-icons'
 import { useRouter } from 'expo-router'
 import { useEffect, useRef, useState } from 'react'
-import { KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import { Linking, Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { Button } from '../components/ui'
+import { Button, FormScroll } from '../components/ui'
 import { ApiError } from '../lib/api'
 import { googleSignIn, login, useAuth } from '../lib/auth'
 import { GOOGLE_SETUP_MESSAGE, getGoogleIdToken, googleEnabled, googleRedirectWaiting } from '../lib/googleAuth'
@@ -102,8 +102,8 @@ export default function LoginScreen() {
   }, [])
 
   return (
-    <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <ScrollView contentContainerStyle={[styles.body, { paddingTop: insets.top + 12, paddingBottom: insets.bottom + 24 }]} keyboardShouldPersistTaps="handled">
+    <View style={styles.screen}>
+      <FormScroll contentContainerStyle={[styles.body, { paddingTop: insets.top + 12, paddingBottom: insets.bottom + 24 }]}>
         <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace('/welcome'))} hitSlop={10} accessibilityRole="button" accessibilityLabel="Back">
           <Ionicons name="chevron-back" size={26} color={colors.text} />
         </Pressable>
@@ -192,12 +192,12 @@ export default function LoginScreen() {
         )}
         <View style={styles.footer}>
           <Text style={type.small}>New here?</Text>
-          <Pressable onPress={() => router.replace('/signup')} accessibilityRole="button" hitSlop={8}>
+          <Pressable onPress={() => router.replace('/signup')} accessibilityRole="button" style={styles.footerButton}>
             <Text style={styles.footerLink}>Create an account</Text>
           </Pressable>
         </View>
-      </ScrollView>
-    </KeyboardAvoidingView>
+      </FormScroll>
+    </View>
   )
 }
 
@@ -212,8 +212,10 @@ const styles = StyleSheet.create({
   error: { color: colors.red },
   dividerRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   divider: { flex: 1, height: 1, backgroundColor: colors.border },
-  footer: { flexDirection: 'row', justifyContent: 'center', gap: 6, marginTop: 'auto', paddingTop: 24 },
+  footer: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginTop: 'auto', paddingTop: 12 },
+  // Room around the words, so they are easy to tap in a browser too (hitSlop only works in the phone app).
+  footerButton: { paddingHorizontal: 8, paddingVertical: 13 },
   footerLink: { color: colors.lime, fontSize: 13, fontFamily: fonts.bodyBold },
-  helpLink: { alignSelf: 'center', paddingVertical: 4 },
+  helpLink: { alignSelf: 'center', paddingHorizontal: 8, paddingVertical: 9 },
   help: { gap: 10, padding: 14, borderRadius: radii.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card }
 })

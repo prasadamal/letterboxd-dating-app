@@ -19,5 +19,6 @@ export function challengePreviewHtml(shell, challenge, url) {
   return shell
     .replace(/<title>[\s\S]*?<\/title>/, '')
     .replace(/<meta name="description"[^>]*>/, '')
-    .replace('</head>', `    ${tags}\n  </head>`)
+    // A function, because replace() gives $& and $' in a plain replacement (here: in someone's name) a meaning.
+    .replace('</head>', () => `    ${tags}\n  </head>`)
 }

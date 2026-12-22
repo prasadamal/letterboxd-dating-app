@@ -1,10 +1,10 @@
 import { Ionicons } from '@expo/vector-icons'
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Alert, FlatList, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import { Alert, FlatList, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { ReportSheet } from '../../components/ReportSheet'
-import { Avatar } from '../../components/ui'
+import { Avatar, KeyboardRoom, useKeyboardOpen } from '../../components/ui'
 import { ApiError, apiFetch } from '../../lib/api'
 import { useAuth } from '../../lib/auth'
 import { canSendChat, chatAccess, pollSince, slidOut, withEarlier, type ChatAccess } from '../../lib/chatState'
@@ -35,6 +35,7 @@ function ChatConversation({ userId, name, draft }: { userId: string; name?: stri
   const { user } = useAuth()
   const router = useRouter()
   const insets = useSafeAreaInsets()
+  const typing = useKeyboardOpen()
   const [messages, setMessages] = useState<ChatMessage[]>([])
   // The latest page as last shown, read when it is fetched again (see slidOut).
   const latestRef = useRef<ChatMessage[]>([])
@@ -211,13 +212,19 @@ function ChatConversation({ userId, name, draft }: { userId: string; name?: stri
     ])
   }
 
+  // Android shows three choices at most and drops the rest, so a fourth one here cost "Cancel" and left no way
+  // out but Report or Block. The taste match opens from their name at the top.
   function menu() {
-    Alert.alert(peerName, undefined, [
-      { text: 'See taste match', onPress: () => router.push({ pathname: '/compare/[userId]', params: { userId: String(userId), name: peerName } }) },
-      { text: 'Report', onPress: () => setReporting(true) },
-      { text: 'Block', style: 'destructive', onPress: block },
-      { text: 'Cancel', style: 'cancel' }
-    ])
+    Alert.alert(
+      peerName,
+      undefined,
+      [
+        { text: 'Report', onPress: () => setReporting(true) },
+        { text: 'Block', style: 'destructive', onPress: block },
+        { text: 'Cancel', style: 'cancel' }
+      ],
+      { cancelable: true }
+    )
   }
 
   // A film friend who isn't a match has no chat (only links can lead here): say so plainly.
@@ -233,7 +240,7 @@ function ChatConversation({ userId, name, draft }: { userId: string; name?: stri
         : access === 'loading' ? 'Connecting to this conversation…' : null)
 
   return (
-    <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 0}>
+    <KeyboardRoom style={styles.screen}>
       <Stack.Screen
         options={{
           headerTitle: () => (
@@ -323,7 +330,7 @@ function ChatConversation({ userId, name, draft }: { userId: string; name?: stri
       )}
 
       {!closed && (
-        <View style={[styles.composer, { paddingBottom: insets.bottom + 10 }]}>
+        <View style={[styles.composer, { paddingBottom: (typing ? 0 : insets.bottom) + 10 }]}>
           <TextInput
             style={styles.input}
             value={text}
@@ -358,7 +365,7 @@ function ChatConversation({ userId, name, draft }: { userId: string; name?: stri
           else Alert.alert('Report submitted', 'Our team will review this conversation within 24 hours.')
         }}
       />
-    </KeyboardAvoidingView>
+    </KeyboardRoom>
   )
 }
 

@@ -1,0 +1,10 @@
+appId: app.ariyoo.twotickets
+name: Chat, typing
+---
+- openLink: "twotickets://chat/u-friend?name=Meera"
+- extendedWaitUntil:
+    visible: "See you at the 7pm show"
+    timeout: 30000
+- tapOn: "Say hi.*"
+- inputText: "Hello from the device test"
+- takeScreenshot: 05-chat-typing

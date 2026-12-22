@@ -1,10 +1,11 @@
 import { useRouter } from 'expo-router'
 import { useEffect, useState } from 'react'
-import { AccessibilityInfo, Animated, Easing, Image, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native'
+import { AccessibilityInfo, Animated, Easing, Image, Pressable, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { WelcomeHook } from '../components/WelcomeHook'
 import { FromAriyoo, Poster } from '../components/ui'
 import { haptic } from '../lib/haptics'
+import { useScreenSize } from '../lib/screenSize'
 import { colors, fonts } from '../lib/theme'
 
 // Posters as stickers, each with the reaction someone might give it. Positions are for a 390pt-wide screen and a
@@ -115,7 +116,7 @@ function ChunkyButton({ title, onPress }: { title: string; onPress: () => void }
 export default function Welcome() {
   const router = useRouter()
   const insets = useSafeAreaInsets()
-  const { width } = useWindowDimensions()
+  const { width } = useScreenSize()
   const still = useReduceMotion()
   // The stickers take whatever height the text leaves, so nothing overlaps on short screens.
   const [area, setArea] = useState(0)
@@ -185,7 +186,8 @@ export default function Welcome() {
 const CREAM = colors.text
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.bg },
+  // Posters lean past the edges: cut them there, so a browser page never gets wider than the screen.
+  screen: { flex: 1, backgroundColor: colors.bg, overflow: 'hidden' },
   stickers: { flex: 1, overflow: 'visible' },
   sticker: { position: 'absolute' },
   stickerEdge: {

@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { TasteCardView, type TasteCard } from '../../components/TasteCardView'
 import { Button, FromAriyoo } from '../../components/ui'
 import { apiFetch } from '../../lib/api'
+import { linkIsBad } from '../../lib/linkError'
 import { useAuth } from '../../lib/auth'
 import { colors, fonts, radii, type } from '../../lib/theme'
 import { SLOW_HINT, useSlowHint } from '../../lib/useSlowHint'
@@ -19,8 +20,10 @@ export default function TasteCardScreen() {
   const insets = useSafeAreaInsets()
   const { user } = useAuth()
   const [card, setCard] = useState<TasteCard | null>(null)
-  const [error, setError] = useState('')
-  const slow = useSlowHint(!card && !error)
+  // Why the card isn't on screen: no such public card, or it couldn't be loaded (then it can be tried again).
+  const [problem, setProblem] = useState<'link' | 'connection' | null>(null)
+  const [attempt, setAttempt] = useState(0)
+  const slow = useSlowHint(!card && !problem)
 
   useEffect(() => {
     let live = true
@@ -30,28 +33,42 @@ export default function TasteCardScreen() {
         setCard(data.card)
         if (typeof document !== 'undefined') document.title = `${data.card.name}'s film taste · TwoTickets`
       })
-      .catch(() => live && setError('This taste card is private, or the link is mistyped.'))
+      .catch((err) => live && setProblem(linkIsBad(err) ? 'link' : 'connection'))
     return () => {
       live = false
     }
-  }, [code])
+  }, [code, attempt])
 
   const open = () => router.replace(user ? '/(tabs)/home' : '/welcome')
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={[styles.body, { paddingTop: insets.top + 24, paddingBottom: insets.bottom + 32 }]}>
       <Text style={styles.brand}>TwoTickets</Text>
-      {!card && !error && (
+      {!card && !problem && (
         <View style={styles.loading}>
           <ActivityIndicator color={colors.lime} />
           <Text style={type.small}>{slow ? SLOW_HINT : 'Loading the taste card…'}</Text>
         </View>
       )}
-      {!!error && (
+      {problem === 'link' && (
         <View style={styles.panel}>
-          <Text style={type.h2}>{error}</Text>
+          <Text style={type.h2}>This taste card is private, or the link is mistyped.</Text>
           <Text style={type.body}>You can still join and build your own.</Text>
           <Button title="Get TwoTickets" icon="arrow-forward" onPress={open} />
+        </View>
+      )}
+      {problem === 'connection' && (
+        <View style={styles.panel}>
+          <Text style={type.h2}>Couldn’t load the taste card.</Text>
+          <Text style={type.body}>Check your connection and try again.</Text>
+          <Button
+            title="Try again"
+            icon="refresh"
+            onPress={() => {
+              setProblem(null)
+              setAttempt((n) => n + 1)
+            }}
+          />
         </View>
       )}
       {card && <TasteCardView card={card} signedIn={Boolean(user)} onOpen={open} />}

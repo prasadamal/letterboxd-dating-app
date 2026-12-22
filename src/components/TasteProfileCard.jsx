@@ -5,7 +5,7 @@ export function TasteProfileCard({ user, person, compact = false }) {
     <article className={`taste-profile-card ${compact ? 'compact' : ''}`}>
       {!compact && (
         <div className="person-image-wrap">
-          <img src={person.avatar_url} alt={person.name} />
+          {person.avatar_url && <img src={person.avatar_url} alt={person.name} />}
           <span className="score-badge">{Math.round(person.score)}% match</span>
         </div>
       )}
@@ -14,7 +14,7 @@ export function TasteProfileCard({ user, person, compact = false }) {
         <div className="identity-row">
           <div>
             <h4>
-              {person.name}, {person.age}
+              {[person.name, person.age].filter(Boolean).join(', ')}
             </h4>
             <p>{person.city || person.country}</p>
           </div>

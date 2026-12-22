@@ -1,0 +1,29 @@
+appId: app.ariyoo.twotickets
+name: Send with the keyboard open, then the menu has a way out
+---
+- tapOn: "Send"
+- extendedWaitUntil:
+    visible: "Message"
+    timeout: 10000
+- assertVisible: "Hello from the device test"
+- hideKeyboard
+- tapOn: "More options"
+- extendedWaitUntil:
+    visible: "Report"
+    timeout: 10000
+- assertVisible: "Block"
+- assertVisible: "Cancel"
+- takeScreenshot: 06-chat-menu
+- tapOn: "Cancel"
+- assertVisible: "Hello from the device test"
+- tapOn: "More options"
+- tapOn: "Report"
+- extendedWaitUntil:
+    visible: "Report Meera"
+    timeout: 10000
+- takeScreenshot: 06-report-sheet
+- tapOn: "Spam or scam"
+- tapOn: "Anything else we should know.*"
+- inputText: "Typed in the device test"
+- waitForAnimationToEnd
+- takeScreenshot: 06-report-typing

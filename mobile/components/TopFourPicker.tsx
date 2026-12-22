@@ -1,8 +1,9 @@
 import { Ionicons } from '@expo/vector-icons'
 import { useEffect, useRef, useState } from 'react'
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native'
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type LayoutChangeEvent } from 'react-native'
 import { apiFetch } from '../lib/api'
 import { haptic } from '../lib/haptics'
+import { useScreenSize } from '../lib/screenSize'
 import { colors, fonts, radii, type } from '../lib/theme'
 import { EMPTY_TOP_FOUR, nextQuestion, rowsLayout, togglePick, topFourBody, topFourComplete, undoLast, type PickKind, type TopFour } from '../lib/topFour'
 import type { FilmItem, TopFilm } from '../lib/types'
@@ -39,7 +40,7 @@ const posterFilm = (film: TopFilm) => ({ ...film, origin_language: film.origin_l
 // (server/lib/films/starterPicks.js), or from search. Every screen fits without scrolling except the list
 // of films to choose from, which scrolls under the fixed question and search box.
 export function TopFourPicker({ picks, onChange, onSaved }: Props) {
-  const { width } = useWindowDimensions()
+  const { width } = useScreenSize()
   const [intro, setIntro] = useState(() => picks.loved.length + picks.hated.length === 0)
   const [shuffle, setShuffle] = useState(0)
   const [rowsBox, setRowsBox] = useState({ w: 0, h: 0 })

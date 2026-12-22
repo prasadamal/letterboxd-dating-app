@@ -37,10 +37,10 @@ router.delete(
     const result = await deleteUserAccount(req.user.id)
     await writeAuditLog({
       actorId: req.user.id,
+      // No network address: nothing that could point back to the person is kept after deletion.
       action: 'account.delete',
       resourceType: 'user',
       resourceId: req.user.id,
-      ip: req.ip,
       requestId: req.requestId
     })
     return res.json(result)

@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { TopFourPicker } from '../components/TopFourPicker'
 import { currentPicks } from '../components/FilmPicksPicker'
+import { KeyboardRoom } from '../components/ui'
 import { useAuth } from '../lib/auth'
 import { clearTopFourPending } from '../lib/topFourPending'
 import { colors } from '../lib/theme'
@@ -25,13 +26,15 @@ export default function PickFourScreen() {
 
   return (
     // Fits the screen; only the picker's list of films scrolls.
-    <View style={[styles.screen, styles.body, { paddingTop: insets.top + 24, paddingBottom: insets.bottom + 16 }]}>
-      <TopFourPicker picks={picks} onChange={setPicks} onSaved={done} />
-    </View>
+    <KeyboardRoom style={styles.screen}>
+      <View style={[styles.body, { paddingTop: insets.top + 24, paddingBottom: insets.bottom + 16 }]}>
+        <TopFourPicker picks={picks} onChange={setPicks} onSaved={done} />
+      </View>
+    </KeyboardRoom>
   )
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.bg },
-  body: { paddingHorizontal: 24 }
+  screen: { backgroundColor: colors.bg },
+  body: { flex: 1, paddingHorizontal: 24 }
 })

@@ -1,12 +1,12 @@
 import { Ionicons } from '@expo/vector-icons'
 import * as ImagePicker from 'expo-image-picker'
 import { useRouter } from 'expo-router'
-import { useState } from 'react'
-import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import { useRef, useState } from 'react'
+import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { FilmPicksPicker } from '../components/FilmPicksPicker'
 import { PromptsEditor } from '../components/PromptsEditor'
-import { Avatar, Button, SectionTitle } from '../components/ui'
+import { Avatar, Button, KeyboardRoom, SectionTitle, useKeyboardOpen } from '../components/ui'
 import { apiFetch } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { haptic } from '../lib/haptics'
@@ -25,23 +25,30 @@ export default function EditProfileScreen() {
 function EditProfileForm() {
   const router = useRouter()
   const insets = useSafeAreaInsets()
+  const typing = useKeyboardOpen()
   const { user, refreshUser } = useAuth()
   const [name, setName] = useState(user?.name || '')
-  const [country, setCountry] = useState(user?.country || user?.city || '')
+  const savedCountry = user?.country || user?.city || ''
+  const [country, setCountry] = useState(savedCountry)
   const [bio, setBio] = useState(user?.bio || '')
   const [prompts, setPrompts] = useState<ProfilePrompt[]>((user?.prompts || []).map(({ key, answer }) => ({ key, answer })))
   const [saving, setSaving] = useState(false)
   const [uploading, setUploading] = useState(false)
+  // One photo and one save at a time, whatever the taps (React state lands a frame late).
+  const choosingPhoto = useRef(false)
+  const savingRef = useRef(false)
 
   if (!user) return null
 
   async function pickPhoto() {
-    // The system photo picker needs no library permission; a square crop keeps uploads well under the 2.5MB cap.
-    const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1], quality: 0.5, base64: true })
-    const asset = result.assets?.[0]
-    if (result.canceled || !asset?.base64) return
-    setUploading(true)
+    if (choosingPhoto.current) return
+    choosingPhoto.current = true
     try {
+      // The system photo picker needs no library permission; a square crop keeps uploads well under the 2.5MB cap.
+      const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1], quality: 0.5, base64: true })
+      const asset = result.assets?.[0]
+      if (result.canceled || !asset?.base64) return
+      setUploading(true)
       await apiFetch('/users/avatar', {
         method: 'POST',
         body: JSON.stringify({ imageBase64: asset.base64, contentType: asset.mimeType === 'image/png' ? 'image/png' : 'image/jpeg' })
@@ -51,16 +58,21 @@ function EditProfileForm() {
     } catch (err) {
       Alert.alert('Upload failed', err instanceof Error ? err.message : 'Try a smaller photo')
     } finally {
+      choosingPhoto.current = false
       setUploading(false)
     }
   }
 
   async function save() {
+    if (savingRef.current) return
+    if (name.trim().length < 2) return Alert.alert('Your name', 'Use at least two letters, so friends know who you are.')
+    savingRef.current = true
     setSaving(true)
     try {
       await apiFetch('/users/profile', {
         method: 'PUT',
-        body: JSON.stringify({ name: name.trim(), ...(country.trim() ? { country: country.trim() } : {}), bio: bio.trim(), prompts: prompts.filter((p) => p.answer.trim()) })
+        // Sent only when changed; empty takes the country off the profile.
+        body: JSON.stringify({ name: name.trim(), ...(country.trim() !== savedCountry ? { country: country.trim() } : {}), bio: bio.trim(), prompts: prompts.filter((p) => p.answer.trim()) })
       })
       await refreshUser()
       haptic.success()
@@ -68,14 +80,15 @@ function EditProfileForm() {
     } catch (err) {
       Alert.alert('Could not save', err instanceof Error ? err.message : 'Try again')
     } finally {
+      savingRef.current = false
       setSaving(false)
     }
   }
 
   return (
-    <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardRoom style={styles.screen}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <Pressable onPress={pickPhoto} style={styles.photo} accessibilityRole="button" accessibilityLabel="Change photo">
+        <Pressable onPress={pickPhoto} disabled={uploading} style={styles.photo} accessibilityRole="button" accessibilityLabel={uploading ? 'Uploading your photo' : 'Change photo'} accessibilityState={{ busy: uploading }}>
           <Avatar uri={user.photo_url} name={user.name} size={124} ring />
           <View style={styles.photoBadge}>
             <Ionicons name={uploading ? 'hourglass' : 'camera'} size={16} color={colors.onLime} />
@@ -96,10 +109,10 @@ function EditProfileForm() {
         <SectionTitle title="Film prompts" />
         <PromptsEditor prompts={prompts} onChange={setPrompts} />
       </ScrollView>
-      <View style={[styles.footer, { paddingBottom: insets.bottom + 12 }]}>
+      <View style={[styles.footer, { paddingBottom: (typing ? 0 : insets.bottom) + 12 }]}>
         <Button title="Save" icon="checkmark" loading={saving} onPress={save} />
       </View>
-    </KeyboardAvoidingView>
+    </KeyboardRoom>
   )
 }
 

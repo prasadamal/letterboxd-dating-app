@@ -1,7 +1,9 @@
-import { useState } from 'react'
-import { ActivityIndicator, Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
+import { useRef, useState } from 'react'
+import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { apiFetch } from '../lib/api'
 import { colors, fonts } from '../lib/theme'
+import { KeyboardRoom } from './ui'
 
 // Must match the reasons the API (and the reports table) accept.
 const REASONS = [
@@ -22,11 +24,14 @@ type Props = {
 }
 
 export function ReportSheet({ visible, userId, userName, onClose, onReported }: Props) {
+  const insets = useSafeAreaInsets()
   const [reason, setReason] = useState<(typeof REASONS)[number]['value'] | null>(null)
   const [details, setDetails] = useState('')
   const [block, setBlock] = useState(true)
   const [sending, setSending] = useState(false)
   const [error, setError] = useState('')
+  // A double tap must not file two reports (React state lands a frame late).
+  const busy = useRef(false)
 
   function reset() {
     setReason(null)
@@ -36,7 +41,8 @@ export function ReportSheet({ visible, userId, userName, onClose, onReported }: 
   }
 
   async function submit() {
-    if (!reason) return
+    if (!reason || busy.current) return
+    busy.current = true
     setSending(true)
     setError('')
     try {
@@ -49,14 +55,20 @@ export function ReportSheet({ visible, userId, userName, onClose, onReported }: 
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not send report')
     } finally {
+      busy.current = false
       setSending(false)
     }
   }
 
+  function close() {
+    reset()
+    onClose()
+  }
+
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <View style={styles.backdrop}>
-        <View style={styles.sheet}>
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={close}>
+      <KeyboardRoom offset={0} style={[styles.backdrop, { paddingTop: insets.top + 12 }]}>
+        <ScrollView style={styles.sheet} contentContainerStyle={[styles.sheetBody, { paddingBottom: insets.bottom + 16 }]} keyboardShouldPersistTaps="handled" bounces={false}>
           <Text style={styles.title}>Report {userName || 'this person'}</Text>
           <Text style={styles.sub}>Reports are confidential. Our team reviews every report within 24 hours.</Text>
           {REASONS.map((item) => (
@@ -81,30 +93,26 @@ export function ReportSheet({ visible, userId, userName, onClose, onReported }: 
           />
           <Pressable style={styles.blockRow} onPress={() => setBlock((value) => !value)} accessibilityRole="checkbox" accessibilityState={{ checked: block }}>
             <View style={[styles.checkbox, block && styles.checkboxOn]} />
-            <Text style={styles.optionText}>Also block — you won&apos;t see each other again</Text>
+            <Text style={styles.optionText}>Also block, so you won&apos;t see each other again</Text>
           </Pressable>
           {!!error && <Text style={styles.error}>{error}</Text>}
-          <Pressable style={[styles.primary, (!reason || sending) && { opacity: 0.5 }]} disabled={!reason || sending} onPress={submit}>
+          <Pressable style={[styles.primary, (!reason || sending) && { opacity: 0.5 }]} disabled={!reason || sending} onPress={submit} accessibilityRole="button">
             {sending ? <ActivityIndicator color={colors.onLime} /> : <Text style={styles.primaryText}>Send report</Text>}
           </Pressable>
-          <Pressable
-            style={styles.cancel}
-            onPress={() => {
-              reset()
-              onClose()
-            }}
-          >
+          <Pressable style={styles.cancel} onPress={close} accessibilityRole="button">
             <Text style={styles.cancelText}>Cancel</Text>
           </Pressable>
-        </View>
-      </View>
+        </ScrollView>
+      </KeyboardRoom>
     </Modal>
   )
 }
 
 const styles = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'flex-end' },
-  sheet: { backgroundColor: colors.card, borderTopLeftRadius: 32, borderTopRightRadius: 32, padding: 20, gap: 8, borderWidth: 1, borderColor: colors.border },
+  // As tall as what's in it, up to the space above the keyboard; then it scrolls. On a computer, no wider than a page.
+  sheet: { flexGrow: 0, flexShrink: 1, width: '100%', maxWidth: 560, alignSelf: 'center', backgroundColor: colors.card, borderTopLeftRadius: 32, borderTopRightRadius: 32, borderWidth: 1, borderColor: colors.border },
+  sheetBody: { padding: 20, gap: 8 },
   title: { fontFamily: fonts.display, color: colors.text, fontSize: 24, letterSpacing: -0.5 },
   sub: { color: colors.muted, marginBottom: 6 },
   option: { borderWidth: 1, borderColor: colors.border, borderRadius: 16, padding: 14 },

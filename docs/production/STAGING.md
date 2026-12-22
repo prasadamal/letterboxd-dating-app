@@ -58,7 +58,8 @@ curl -X POST https://STAGING/api/v1/internal/inactivity-cleanup \
 - Swagger UI: `https://STAGING/api/v1/docs`
 - OpenAPI JSON: `https://STAGING/api/v1/openapi.json`
 
-Sends Expo push reminders to users who have not rated any film today.
+`daily-reminders` sends Expo push reminders to users who have not rated any film today: once a day, and only between 10:00
+and 16:30 UTC. Other calls answer `outside_hours` or `already_sent` and send nothing.
 
 ## 4. Smoke script (manual QA)
 

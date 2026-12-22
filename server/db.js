@@ -133,7 +133,7 @@ export function mapPublicUser(row, taste = { loved: [], hated: [] }) {
     gender: row.gender ?? null,
     bio: row.bio ?? '',
     hobbies: row.hobbies ?? [],
-    avatar_url: row.photo_url || `https://api.dicebear.com/7.x/thumbs/svg?seed=${encodeURIComponent(row.id)}`,
+    avatar_url: row.photo_url || null,
     photo_url: row.photo_url || null,
     verification_status: row.verification_status === 'verified' ? 'verified' : 'unverified',
     loved: taste.loved,
@@ -142,20 +142,18 @@ export function mapPublicUser(row, taste = { loved: [], hated: [] }) {
 }
 
 export function mapUserRow(row, taste = { loved: [], hated: [] }) {
-  const seed = encodeURIComponent(row.id)
   return {
     id: row.id,
     email: row.email,
     name: row.display_name,
-    age: row.age ?? 25,
+    // Null when the member never gave one: Settings asks for it before dates can be turned on.
+    age: row.age ?? null,
     city: row.city ?? '',
     country: row.country ?? '',
     gender: row.gender ?? null,
     bio: row.bio ?? '',
     hobbies: row.hobbies ?? [],
-    avatar_url:
-      row.photo_url ||
-      `https://api.dicebear.com/7.x/thumbs/svg?seed=${seed}`,
+    avatar_url: row.photo_url || null,
     photo_url: row.photo_url || null,
     referral_code: row.referral_code || null,
     email_verified: Boolean(row.email_verified_at),

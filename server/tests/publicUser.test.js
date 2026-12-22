@@ -5,7 +5,7 @@ process.env.SUPABASE_URL ||= 'https://example.supabase.co'
 process.env.SUPABASE_SERVICE_ROLE_KEY ||= 'test-service-role-key-000000'
 process.env.JWT_SECRET ||= 'test-jwt-secret-0000000000'
 
-const { mapPublicUser } = await import('../db.js')
+const { mapPublicUser, mapUserRow } = await import('../db.js')
 
 test('profiles shown to other members never include private fields', () => {
   const row = {
@@ -26,5 +26,14 @@ test('profiles shown to other members never include private fields', () => {
     assert.ok(!(key in pub), key)
   }
   assert.equal(pub.verification_status, 'unverified')
-  assert.ok(!pub.avatar_url.includes('Anna'))
+  // No photo means no picture address: the app draws initials, and no outside avatar service is told about a member.
+  assert.equal(pub.avatar_url, null)
+  assert.equal(pub.age, null)
+})
+
+test('an account without an age says so instead of showing a made-up one', () => {
+  const row = { id: '6f1c0b0e-0000-4000-8000-000000000002', email: 'a@example.com', display_name: 'Anna', age: null }
+  assert.equal(mapUserRow(row).age, null, 'Settings asks for the age only when it is missing')
+  assert.equal(mapUserRow({ ...row, age: 31 }).age, 31)
+  assert.equal(mapUserRow(row).avatar_url, null)
 })

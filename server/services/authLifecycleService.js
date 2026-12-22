@@ -4,6 +4,7 @@ import { supabase } from '../supabaseClient.js'
 import { findUserByEmail, findUserById, updateUserProfile } from '../db.js'
 import { createAuthToken, consumeAuthToken, sendEmail } from './auditService.js'
 import { env } from '../config/env.js'
+import { logger } from '../lib/logger.js'
 
 export async function requestPasswordReset(email) {
   const user = await findUserByEmail(email)
@@ -11,16 +12,23 @@ export async function requestPasswordReset(email) {
     return { ok: true }
   }
 
-  const { token } = await createAuthToken(user.id, 'password_reset', 30)
-  const link = `${env.APP_PUBLIC_URL || 'http://localhost:3000'}/reset-password?token=${token}`
+  // From here on, a failure must look the same as an unknown email: an error only for known ones would
+  // tell anyone who asks which emails have an account. It is logged instead.
+  try {
+    const { token } = await createAuthToken(user.id, 'password_reset', 30)
+    const link = `${env.APP_PUBLIC_URL || 'http://localhost:3000'}/reset-password?token=${token}`
 
-  const sent = await sendEmail({
-    to: user.email,
-    subject: 'Reset your TwoTickets password',
-    html: `<p>Reset your password:</p><p><a href="${link}">${link}</a></p><p>Link expires in 30 minutes.</p><p style="color:#777;font-size:12px">TwoTickets · from Ariyoo</p>`
-  })
+    const sent = await sendEmail({
+      to: user.email,
+      subject: 'Reset your TwoTickets password',
+      html: `<p>Reset your password:</p><p><a href="${link}">${link}</a></p><p>Link expires in 30 minutes.</p><p style="color:#777;font-size:12px">TwoTickets · from Ariyoo</p>`
+    })
 
-  return { ok: true, devResetUrl: sent.queued ? undefined : link }
+    return { ok: true, devResetUrl: sent.queued ? undefined : link }
+  } catch (error) {
+    logger.error('Password reset email failed', { error: error.message })
+    return { ok: true }
+  }
 }
 
 export async function resetPassword(token, password) {

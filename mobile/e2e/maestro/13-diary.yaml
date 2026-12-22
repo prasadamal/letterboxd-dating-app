@@ -1,0 +1,15 @@
+appId: app.ariyoo.twotickets
+name: Diary entry, typing a note
+---
+- openLink: "twotickets://diary-log?filmId=1&title=Drishyam&year=2013"
+- extendedWaitUntil:
+    visible: "Your rating"
+    timeout: 20000
+- scrollUntilVisible:
+    element: "What stayed with you.*"
+    direction: DOWN
+    timeout: 20000
+- tapOn: "What stayed with you.*"
+- inputText: "A note from the device test"
+- waitForAnimationToEnd
+- takeScreenshot: 13-diary-typing
