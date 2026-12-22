@@ -186,7 +186,7 @@ export default function SignupScreen() {
                 <Text style={styles.ageLabel}>Your age</Text>
                 <TextInput ref={ageInput} style={styles.ageInput} value={form.age} onChangeText={(v) => set({ age: v.replace(/[^0-9]/g, '').slice(0, 3) })} placeholder="18+" placeholderTextColor={colors.faint} keyboardType="number-pad" returnKeyType="next" onSubmitEditing={next} maxLength={3} accessibilityLabel="Your age" />
               </View>
-              <Text style={type.small}>TwoTickets is for people 18 and over. Your age isn&apos;t shown on your profile.</Text>
+              <Text style={type.small}>TwoTickets is for people 18 and over. Other members can see your age on your profile.</Text>
             </>
           )}
 
