@@ -21,7 +21,7 @@ Android AAB/APK or iOS IPA and does not prove native runtime behaviour.
    `EXPO_PUBLIC_` variables.
 2. Google sign-in: an Android OAuth client for `app.ariyoo.twotickets` with the **Play app-signing SHA-1** and
    the EAS upload SHA-1, and the OAuth consent screen **In production**. Without these Google answers
-   DEVELOPER_ERROR and the app shows "Google sign-in isn't set up for this version of the app yet".
+   DEVELOPER_ERROR and the app (from 1.6.8) signs in through the phone's browser instead of Google's own window.
 3. Push: Firebase `google-services.json` and the FCM V1 key (`docs/production/PUSH_NOTIFICATIONS.md`).
 4. Apple signing and APNs, and the App Store Connect app ID, before the first iOS build.
 

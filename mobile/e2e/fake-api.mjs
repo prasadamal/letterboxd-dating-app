@@ -4,7 +4,8 @@
 // written to requests.jsonl, so a check can say "exactly one report arrived".
 //
 //   node e2e/fake-api.mjs [port] [folder for requests.jsonl]
-import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import path from 'node:path'
 
@@ -125,7 +126,11 @@ const routes = {
   'POST /friends': () => [404, { message: 'Nobody has this code' }],
   'DELETE /friends/:id': () => ({ ok: true }),
   'DELETE /safety/account': () => ({ ok: true }),
-  'POST /auth/google': () => [401, { message: 'Google sign-in is not part of this check' }],
+  // Like the real server (nonceMatches in server/services/googleAuthService.js): a token from the browser needs its secret.
+  'POST /auth/google': (body) => {
+    const nonce = `app.${createHash('sha256').update(String(body.secret || '')).digest('hex')}`
+    return body.idToken === `device-test-token-for-${nonce}` ? { token: 'test-access', refreshToken: 'test-refresh', user, platform } : [401, { message: 'Google sign-in failed. Try again.' }]
+  },
   'POST /auth/google/connect': () => [401, { message: 'Google sign-in is not part of this check' }],
   'POST /auth/signup': () => [409, { message: 'This email already has an account' }],
   'POST /notifications/register': () => ({ ok: true }),
@@ -145,7 +150,21 @@ function find(call) {
   return []
 }
 
+// The pages a browser opens during the check: a stand-in for Google's account page, and the site's own callback page.
+const site = (file) => readFileSync(new URL(`../public/${file}`, import.meta.url), 'utf8').split('__BASE__').join('/twotickets')
+const pages = {
+  '/fake-google': (query) => `<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><title>Stand-in for Google</title>
+<body style="font:20px sans-serif;padding:24px"><h1>Choose an account</h1><p id="w"></p><p><a style="display:block;padding:20px;background:#ddd" href="${query.get('redirect_uri')}#state=${query.get('state')}&id_token=device-test-token-for-${query.get('nonce')}">Asha from the device test</a></p><script>document.getElementById('w').textContent = 'width ' + innerWidth</script>`,
+  '/twotickets/google-callback.html': () => site('google-callback.html'),
+  '/twotickets/google-callback.js': () => site('google-callback.js')
+}
+
 createServer((req, res) => {
+  const address = new URL(req.url, 'http://x')
+  if (req.method === 'GET' && pages[address.pathname]) {
+    res.writeHead(200, { 'content-type': address.pathname.endsWith('.js') ? 'text/javascript' : 'text/html; charset=utf-8' })
+    return res.end(pages[address.pathname](address.searchParams))
+  }
   let raw = ''
   req.on('data', (part) => { raw += part })
   req.on('end', () => {

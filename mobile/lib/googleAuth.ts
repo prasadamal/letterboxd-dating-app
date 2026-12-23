@@ -2,8 +2,12 @@
 // (/auth/google), which checks it with Google. Needs EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID (the OAuth "Web"
 // client ID; the Android client with this app's package name and signing SHA-1 must exist in the same
 // Google Cloud project). Builds without it hide the Google buttons.
+//
+// Google is the only way to join, so its window must never be a dead end. Whenever it can't sign someone in, Google's
+// page opens in the phone's browser instead (lib/googleBrowser.ts), by itself.
 import { Platform } from 'react-native'
 import { reportClientError } from './errorReports'
+import { reopenedFor, signInInBrowser, takeReopened, type BrowserSignIn } from './googleBrowser'
 
 export const GOOGLE_WEB_CLIENT_ID = (process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID || '').trim()
 export const googleEnabled = Boolean(GOOGLE_WEB_CLIENT_ID) && Platform.OS !== 'web'
@@ -25,61 +29,91 @@ function google(): GoogleModule {
 
 export class GoogleSignInError extends Error {}
 
-// Google is the only way to join, so whenever its window doesn't get someone in, the screens say what happened and
-// link to the web version, which signs in through Google's own page instead (webVersionHelps).
-//
-// Google answers DEVELOPER_ERROR (code 10) when this build's package name and signing SHA-1 aren't registered
-// as an Android OAuth client in Google Cloud, or the consent screen is still in Testing and this account isn't
-// a listed tester. Nothing the member does fixes it.
-const GOOGLE_SETUP_MESSAGE = 'Google sign-in isn’t set up for this version of the app yet. Use the web version for now; we’re fixing it.'
 // Its window closed. Mostly the member closed it, but some phones answer the same after an account was picked, and
-// the two can't be told apart (https://react-native-google-signin.github.io/docs/troubleshooting).
-export const GOOGLE_CLOSED_MESSAGE = 'Google closed before you were signed in. Try again, or use the web version.'
-const GOOGLE_FAILED_MESSAGE = 'Google couldn’t sign you in. Try again, or use the web version.'
-const NO_PLAY_SERVICES_MESSAGE = 'Signing in here needs an up-to-date Google Play services app. Update it, or use the web version.'
-const WEB_HELPS = new Set([GOOGLE_SETUP_MESSAGE, GOOGLE_CLOSED_MESSAGE, GOOGLE_FAILED_MESSAGE, NO_PLAY_SERVICES_MESSAGE])
-
-/** Whether the web version is a way in after this message (not when the phone is offline, for one). */
-export const webVersionHelps = (message: string): boolean => WEB_HELPS.has(message)
+// the two can't be told apart (https://react-native-google-signin.github.io/docs/troubleshooting). So the next try
+// goes through the browser.
+export const GOOGLE_CLOSED_MESSAGE = 'Google closed before you were signed in. Try again.'
+const GOOGLE_FAILED_MESSAGE = 'Google couldn’t sign you in. Try again.'
+const NO_CONNECTION_MESSAGE = 'No connection. Check your internet and try again.'
 
 const NETWORK_ERROR = '7' // Google's CommonStatusCodes; the library has no name for it
 
-// The web version (googleAuth.web.ts) can leave for Google's page and finish when the app opens again; on the
-// phone Google's chooser opens over the app, so there is never anything waiting.
+// Set once Google's window has failed here; from then on the button opens the browser straight away.
+let useBrowser = false
+
+// The web version (googleAuth.web.ts) can leave for Google's page and finish when the app opens again. The phone only
+// does that when Android closed the app while the browser was in front.
 export type GooglePurpose = 'login' | 'signup' | 'connect'
 export type GoogleOptions = { purpose?: GooglePurpose; draft?: Record<string, unknown> }
-export function googleRedirectWaiting(_purpose: GooglePurpose): boolean {
-  return false
+export function googleRedirectWaiting(purpose: GooglePurpose): boolean {
+  return reopenedFor(purpose) !== null
 }
-export function googleRedirectDraft(_purpose: GooglePurpose): Record<string, unknown> | null {
-  return null
+export function googleRedirectDraft(purpose: GooglePurpose): Record<string, unknown> | null {
+  return reopenedFor(purpose)?.draft ?? null
 }
 
-/** Opens Google's account chooser. Returns the ID token, or null if it closed first (GOOGLE_CLOSED_MESSAGE). */
-export async function getGoogleIdToken(_options?: GoogleOptions): Promise<string | null> {
+// The secret that goes with a token from the browser (see lib/googleBrowser.ts), until it is sent.
+let secretFor: BrowserSignIn | null = null
+function keep(signIn: BrowserSignIn | null): string | null {
+  secretFor = signIn
+  return signIn?.idToken ?? null
+}
+
+/** What our API needs with this ID token. */
+export function googleCredentials(idToken: string): { idToken: string; secret?: string } {
+  return secretFor?.idToken === idToken ? secretFor : { idToken }
+}
+
+/** Opens Google's sign-in. Returns the ID token, or null if it closed first (GOOGLE_CLOSED_MESSAGE). */
+export async function getGoogleIdToken({ purpose = 'login', draft }: GoogleOptions = {}): Promise<string | null> {
   if (!googleEnabled) throw new GoogleSignInError('Google sign-in isn’t available in this version of the app.')
-  const { GoogleSignin, isErrorWithCode, statusCodes } = google()
   try {
-    await GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true })
-    // Always show the chooser, so someone with two Google accounts can pick the other one next time.
-    await GoogleSignin.signOut().catch(() => null)
-    const response = await GoogleSignin.signIn()
-    if (response.type !== 'success') return null
-    if (!response.data.idToken) throw new GoogleSignInError(GOOGLE_FAILED_MESSAGE)
-    return response.data.idToken
+    const back = takeReopened(purpose)
+    if (back !== undefined) return keep(back)
+    if (!useBrowser) {
+      const answer = await askGoogleWindow()
+      if (answer.idToken) return answer.idToken
+      if (!answer.browser) return null
+    }
+    return keep(await signInInBrowser(GOOGLE_WEB_CLIENT_ID, purpose, draft))
   } catch (err) {
     if (err instanceof GoogleSignInError) throw err
-    if (isErrorWithCode(err)) {
-      // Logged (no account details) so `adb logcat` and the error reports show what Google said.
-      console.warn(`[google] sign-in failed: ${err.code}`)
-      reportClientError('google-sign-in', `code ${err.code}`)
-      if (String(err.code) === '10' || /DEVELOPER_ERROR/i.test(err.message || '')) throw new GoogleSignInError(GOOGLE_SETUP_MESSAGE)
-      if (err.code === statusCodes.SIGN_IN_CANCELLED) return null
-      if (err.code === statusCodes.IN_PROGRESS) return null
-      if (String(err.code) === NETWORK_ERROR) throw new GoogleSignInError('No connection. Check your internet and try again.')
-      if (err.code === statusCodes.PLAY_SERVICES_NOT_AVAILABLE) throw new GoogleSignInError(NO_PLAY_SERVICES_MESSAGE)
-    }
+    reportClientError('google-sign-in', `browser: ${err instanceof Error ? err.message : String(err)}`)
     throw new GoogleSignInError(GOOGLE_FAILED_MESSAGE)
+  }
+}
+
+/**
+ * Google's own window over the app: a token, or whether to go on to the browser now. Google refuses with code 10
+ * (DEVELOPER_ERROR) when this build's package name and signing SHA-1 aren't registered as an Android OAuth client in
+ * Google Cloud; nothing the member does fixes that, and the browser needs no such registration.
+ */
+async function askGoogleWindow(): Promise<{ idToken?: string; browser: boolean }> {
+  try {
+    const { GoogleSignin, isErrorWithCode, statusCodes } = google()
+    try {
+      await GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: false })
+      // Always show the chooser, so someone with two Google accounts can pick the other one next time.
+      await GoogleSignin.signOut().catch(() => null)
+      const response = await GoogleSignin.signIn()
+      if (response.type === 'success' && response.data.idToken) return { idToken: response.data.idToken, browser: false }
+      useBrowser = true
+      return { browser: response.type === 'success' }
+    } catch (err) {
+      const code = isErrorWithCode(err) ? String(err.code) : 'unknown'
+      // Logged (no account details) so `adb logcat` and the error reports show what Google said.
+      console.warn(`[google] sign-in failed: ${code}`)
+      reportClientError('google-sign-in', `code ${code}`)
+      if (code === statusCodes.IN_PROGRESS) return { browser: false }
+      if (code === NETWORK_ERROR) throw new GoogleSignInError(NO_CONNECTION_MESSAGE)
+      useBrowser = true
+      return { browser: code !== statusCodes.SIGN_IN_CANCELLED }
+    }
+  } catch (err) {
+    if (err instanceof GoogleSignInError) throw err
+    // The library itself is missing or broken in this build.
+    useBrowser = true
+    return { browser: true }
   }
 }
 

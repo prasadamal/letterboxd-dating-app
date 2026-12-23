@@ -1,8 +1,10 @@
 // Google sends the visitor back here after "Continue with Google" (lib/googleAuth.web.ts). Hand Google's
 // answer to TwoTickets on this site. The answer only ever goes to a page on this same site (postMessage to
 // this origin, or this site's own storage).
-// - In a browser tab, Google's page opened in a pop-up: tell the TwoTickets window, then close.
-// - In the Home Screen app, the app itself went to Google's page and noted where it was: go back there.
+// - On a computer, Google's page opened in a pop-up: tell the TwoTickets window, then close.
+// - On a phone, the web version itself went to Google's page and noted where it was: go back there.
+// - From the Android app (lib/googleBrowser.ts; its state starts with "app."): hand the answer to the app. Whoever
+//   reads that link can't use it: our server also wants a secret that never leaves the app.
 (function () {
   var hash = new URLSearchParams(location.hash.replace(/^#/, ''));
   // Take the answer out of the address bar and the history straight away.
@@ -13,6 +15,19 @@
     idToken: hash.get('id_token') || '',
     error: hash.get('error') || ''
   };
+  if (/^app\.[0-9a-f]+$/.test(result.state)) {
+    var link = 'twotickets://google-callback?state=' + encodeURIComponent(result.state) + (result.idToken ? '&id_token=' + encodeURIComponent(result.idToken) : '') + (result.error ? '&error=' + encodeURIComponent(result.error) : '');
+    var note = document.getElementById('msg');
+    var open = document.createElement('a');
+    open.href = link;
+    open.id = 'open-app';
+    open.textContent = 'Back to TwoTickets';
+    note.textContent = 'Almost there.';
+    note.parentNode.appendChild(open);
+    // Usually opens the app by itself; the button is for browsers that wait for a tap.
+    location.replace(link);
+    return;
+  }
   var trip = null;
   try {
     trip = JSON.parse(localStorage.getItem('twotickets_google_redirect') || 'null');

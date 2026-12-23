@@ -13,7 +13,7 @@ import { dailyStory, dailyStoryText } from '../lib/storyCards'
 import { WEB_URL } from '../lib/profileOptions'
 
 const VOTE = {
-  love: { icon: 'heart' as const, color: colors.pink, label: 'You loved it' },
+  love: { icon: 'heart' as const, color: colors.pink, label: 'You liked it' },
   hate: { icon: 'close' as const, color: colors.red, label: "You didn't like it" },
   meh: { icon: 'remove' as const, color: colors.gold, label: 'You saw it, so-so' },
   skip: { icon: 'eye-off' as const, color: colors.cyan, label: "You haven't seen it" }

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { generateKeyPairSync } from 'node:crypto'
+import { createHash, generateKeyPairSync } from 'node:crypto'
 import jwt from 'jsonwebtoken'
 
 process.env.JWT_SECRET ||= 'test-only-secret-for-isolated-tests'
@@ -32,6 +32,17 @@ test('anything doubtful is refused: other app, other issuer, forged, expired, un
   await refused(sign({}, { kid: 'nope' }), 'unknown key id')
   await refused('not-a-token', 'garbage')
   await refused(jwt.sign({ sub: '1', email: 'a@b.c', email_verified: true, aud: CLIENT, iss: 'accounts.google.com' }, 'shared-secret', { keyid: 'k1' }), 'HS256 is not accepted')
+})
+
+test('a token from the phone’s browser counts only with the secret of the app that asked for it', async () => {
+  const secret = 'a'.repeat(64)
+  const token = sign({ nonce: `app.${createHash('sha256').update(secret).digest('hex')}` })
+  assert.equal((await verify(token, { secret })).sub, '1234567890')
+  for (const wrong of [undefined, '', 'b'.repeat(64)]) {
+    await assert.rejects(verify(token, { secret: wrong }), (err) => err.code === 'GOOGLE_TOKEN_INVALID')
+  }
+  // The web version's tokens carry a plain nonce, and Google's window on the phone none.
+  assert.equal((await verify(sign({ nonce: '0f0f' }))).sub, '1234567890')
 })
 
 test('not set up: a clear 503, not a crash', async () => {
