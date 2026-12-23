@@ -34,6 +34,9 @@ jobs:
       EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: 1-devicetest.apps.googleusercontent.com
       EXPO_PUBLIC_GOOGLE_AUTH_URL: http://10.0.2.2:4010/fake-google
       EXPO_PUBLIC_GOOGLE_CALLBACK_URL: http://10.0.2.2:4010/twotickets/google-callback.html
+      # Made up, so that Firebase's code is in the app and can be checked; it can't get a real push token.
+      GOOGLE_SERVICES_JSON: ./e2e/google-services.device-test.json
+      TWOTICKETS_TEST_UPDATES_URL: http://10.0.2.2:4010/updates
       CI: '1'
     steps:
       - uses: actions/checkout@v4
@@ -54,6 +57,10 @@ jobs:
           key: twotickets-gradle-${{ hashFiles('mobile/package-lock.json') }}
           restore-keys: twotickets-gradle-
       - run: npm ci
+      - name: Work out the fingerprint of the phone code, as a quick update would
+        run: |
+          npx expo-updates runtimeversion:resolve --platform android | tee fingerprint.json
+          echo "FINGERPRINT=$(node -p 'JSON.parse(require("fs").readFileSync("fingerprint.json", "utf8")).runtimeVersion')" >> "$GITHUB_ENV"
       - name: Generate the Android project
         run: npx expo prebuild --platform android --no-install
       - name: Let the test app reach the stand-in server without https
@@ -62,7 +69,31 @@ jobs:
           grep -c 'usesCleartextTraffic="true"' android/app/src/main/AndroidManifest.xml
       - name: Build the test APK
         working-directory: mobile/android
-        run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=x86_64 -Dorg.gradle.jvmargs="-Xmx4g"
+        run: ./gradlew assembleRelease bundleRelease --no-daemon -PreactNativeArchitectures=x86_64 -Dorg.gradle.jvmargs="-Xmx4g"
+      - name: The app and an update agree on the fingerprint; the Play bundle has the names of the shrunk code
+        # Without the same fingerprint no update would ever reach the app. The mapping file lets Play Console read crashes.
+        run: |
+          built=$(unzip -p android/app/build/outputs/apk/release/app-release.apk assets/fingerprint)
+          echo "in the app: $built, for an update: $FINGERPRINT"
+          mapping=$(unzip -l android/app/build/outputs/bundle/release/app-release.aab | awk '/obfuscation\/proguard.map/ {print $1}')
+          echo "mapping file in the bundle: ${mapping:-none} bytes"
+          {
+            echo "App file (x86_64 only): $(du -h android/app/build/outputs/apk/release/app-release.apk | cut -f1)"
+            echo "Mapping file in the bundle: ${mapping:-none} bytes"
+            echo "Fingerprint in the app: $built, for an update: $FINGERPRINT"
+          } >> "$GITHUB_STEP_SUMMARY"
+          [ "$built" = "$FINGERPRINT" ] || { echo "::error::The app and an update work out different fingerprints, so no update would arrive"; exit 1; }
+          [ "${mapping:-0}" -gt 0 ] || { echo "::error::The Play bundle has no mapping file (proguard.map)"; exit 1; }
+      - name: Make quick updates to offer to the test app
+        run: |
+          npx expo export --platform android --output-dir updates
+          npx expo config --type public --json > "$RUNNER_TEMP/expo-config.json"
+          node e2e/make-updates.mjs updates "$FINGERPRINT" http://10.0.2.2:4010/updates "$RUNNER_TEMP/expo-config.json" | tee updates/ids.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: device-check-updates
+          path: mobile/updates
+          retention-days: 3
       - uses: actions/upload-artifact@v4
         with:
           name: device-check-apk
@@ -87,6 +118,10 @@ jobs:
         with:
           name: device-check-apk
           path: apk
+      - uses: actions/download-artifact@v4
+        with:
+          name: device-check-updates
+          path: updates
       - name: Let the emulator use hardware acceleration
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -111,7 +146,7 @@ jobs:
           profile: pixel_6
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none
-          script: bash mobile/e2e/device-checks.sh apk/app-release.apk device-results
+          script: bash mobile/e2e/device-checks.sh apk/app-release.apk device-results updates
       - name: Report
         if: always()
         run: |

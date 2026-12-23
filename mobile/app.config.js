@@ -20,8 +20,11 @@ module.exports = ({ config }) => {
   // The privacy policy and terms open on ariyoo.app (copies of docs/legal), which loads at once; the API's own
   // /privacy and /terms stay for older app versions but can take a minute to wake on Render's free plan.
   const policies = { privacyPolicyUrl: 'https://ariyoo.app/legal/twotickets/privacy/', termsUrl: 'https://ariyoo.app/legal/twotickets/terms/' }
+  // The device check (e2e/) gets its updates from the stand-in server; a release always asks Expo.
+  const testUpdates = !release && process.env.TWOTICKETS_TEST_UPDATES_URL
   return {
     ...config,
+    ...(testUpdates ? { updates: { ...config.updates, url: testUpdates } } : {}),
     ...(webBase ? { experiments: { ...config.experiments, baseUrl: webBase } } : {}),
     android,
     extra: {

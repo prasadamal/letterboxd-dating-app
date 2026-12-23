@@ -1,6 +1,6 @@
-import Constants from 'expo-constants'
 import { Platform } from 'react-native'
 import { API_BASE, API_CONFIGURED } from './api'
+import { APP_VERSION } from './appVersion'
 
 // Crash and error reports to our own API (POST /feedback/client-errors), which logs them as client_error
 // lines, so problems testers hit are visible without a store console or a third-party service. Only the
@@ -9,7 +9,6 @@ import { API_BASE, API_CONFIGURED } from './api'
 const MAX_PER_SESSION = 8
 let sent = 0
 const seen = new Set<string>()
-const appVersion = String(Constants.expoConfig?.version || '')
 
 export function reportClientError(kind: string, message: string, extra: { stack?: string; fatal?: boolean; screen?: string } = {}): void {
   if (!API_CONFIGURED || sent >= MAX_PER_SESSION) return
@@ -23,7 +22,7 @@ export function reportClientError(kind: string, message: string, extra: { stack?
     stack: extra.stack ? extra.stack.slice(0, 2000) : undefined,
     screen: extra.screen?.slice(0, 120),
     fatal: Boolean(extra.fatal),
-    appVersion: appVersion.slice(0, 32) || undefined,
+    appVersion: APP_VERSION.slice(0, 32) || undefined,
     platform: Platform.OS === 'ios' || Platform.OS === 'android' || Platform.OS === 'web' ? Platform.OS : undefined
   }
   fetch(`${API_BASE}/feedback/client-errors`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).catch(() => null)

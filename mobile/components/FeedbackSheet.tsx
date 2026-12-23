@@ -1,8 +1,8 @@
 import { useRef, useState } from 'react'
 import { ActivityIndicator, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import Constants from 'expo-constants'
 import { apiFetch } from '../lib/api'
+import { APP_VERSION } from '../lib/appVersion'
 import { colors, fonts } from '../lib/theme'
 import { KeyboardRoom } from './ui'
 
@@ -36,7 +36,7 @@ export function FeedbackSheet({ visible, onClose }: Props) {
         body: JSON.stringify({
           category,
           message: message.trim(),
-          appVersion: Constants.expoConfig?.version,
+          appVersion: APP_VERSION,
           platform: Platform.OS === 'ios' || Platform.OS === 'android' ? Platform.OS : 'web'
         })
       })

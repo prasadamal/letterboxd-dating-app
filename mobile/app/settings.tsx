@@ -7,6 +7,7 @@ import { FeedbackSheet } from '../components/FeedbackSheet'
 import { InstallAppCard } from '../components/InstallAppCard'
 import { Button, Card, Chip, FormScroll, FromAriyoo, SectionTitle, Tag } from '../components/ui'
 import { apiFetch } from '../lib/api'
+import { APP_VERSION } from '../lib/appVersion'
 import { useAuth } from '../lib/auth'
 import { usePlatform } from '../lib/platform'
 import { getGoogleIdToken, googleCredentials, googleEnabled, googleRedirectWaiting } from '../lib/googleAuth'
@@ -346,7 +347,7 @@ function SettingsForm() {
       />
       <Button title="Delete account" variant="danger" onPress={deleteAccount} loading={deleting} disabled={deleting || loggingOut} />
       <FromAriyoo style={{ marginTop: 12 }} />
-      <Text style={styles.version}>TwoTickets {Constants.expoConfig?.version}</Text>
+      <Text style={styles.version}>TwoTickets {APP_VERSION}</Text>
       <Text style={styles.credits}>Film data from Wikidata. Posters from the OMDb API and Wikimedia Commons; poster artwork belongs to its rights holders.</Text>
       <FeedbackSheet visible={feedbackOpen} onClose={() => setFeedbackOpen(false)} />
     </FormScroll>

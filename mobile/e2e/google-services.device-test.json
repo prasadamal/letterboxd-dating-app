@@ -1,0 +1,12 @@
+{
+  "project_info": { "project_number": "100000000001", "project_id": "twotickets-device-test", "storage_bucket": "twotickets-device-test.invalid" },
+  "client": [
+    {
+      "client_info": { "mobilesdk_app_id": "1:100000000001:android:0000000000000000000001", "android_client_info": { "package_name": "app.ariyoo.twotickets" } },
+      "oauth_client": [],
+      "api_key": [{ "current_key": "Adevice_check_only_not_a_real_key_00000" }],
+      "services": { "appinvite_service": { "other_platform_oauth_client": [] } }
+    }
+  ],
+  "configuration_version": "1"
+}
