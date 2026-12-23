@@ -38,34 +38,28 @@ export function decodeList(code: string, films: TopFilm[]): FriendList | null {
 }
 
 export type Comparison = {
-  /** 0 to 100, or null when the player has seen none of the friend's films. */
-  percent: number | null
+  /** 0 to 100. */
+  percent: number
   /** On both lists: places are 1 to 10. */
   both: { id: number; mine: number; theirs: number }[]
-  /** Friend's films the player hasn't seen, best first: what to watch next. */
-  unseen: number[]
-  /** The friend's best film that the player has seen and left out. */
-  snubbed: number | null
+  /** The friend's best film that isn't on the player's list: something to talk about, or to watch. */
+  missing: number | null
 }
 
 /**
  * How close two top tens are. Each film counts for its places (11 minus the place, on both lists), a shared film
- * a little less the further apart the two put it. Films the player hasn't seen are left out: not having seen a
- * film isn't disagreeing about it. Same list, same order = 100; nothing in common = 0.
+ * a little less the further apart the two put it. Same list, same order = 100; nothing in common = 0.
  */
-export function compareLists(theirs: number[], mine: number[], seen: number[]): Comparison {
+export function compareLists(theirs: number[], mine: number[]): Comparison {
   const weight = (place: number) => TOP + 1 - place
   const place = (list: number[], id: number) => list.indexOf(id) + 1
-  const known = new Set([...seen, ...mine])
-  const fair = theirs.filter((id) => known.has(id))
-  const both = fair.filter((id) => mine.includes(id)).map((id) => ({ id, mine: place(mine, id), theirs: place(theirs, id) }))
-  const all = fair.reduce((sum, id) => sum + weight(place(theirs, id)), 0) + mine.reduce((sum, _, i) => sum + weight(i + 1), 0)
+  const both = theirs.filter((id) => mine.includes(id)).map((id) => ({ id, mine: place(mine, id), theirs: place(theirs, id) }))
+  const all = [theirs, mine].reduce((sum, list) => sum + list.reduce((part, _, i) => part + weight(i + 1), 0), 0)
   const shared = both.reduce((sum, f) => sum + (weight(f.mine) + weight(f.theirs)) * (1 - Math.abs(f.mine - f.theirs) / (2 * (TOP - 1))), 0)
   return {
-    percent: fair.length ? Math.round((shared / all) * 100) : null,
+    percent: Math.round((shared / all) * 100),
     both: both.sort((a, b) => a.mine + a.theirs - b.mine - b.theirs),
-    unseen: theirs.filter((id) => !known.has(id)),
-    snubbed: fair.find((id) => !mine.includes(id)) ?? null
+    missing: theirs.find((id) => !mine.includes(id)) ?? null
   }
 }
 

@@ -1,8 +1,10 @@
 import { useFonts } from 'expo-font'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { AccessibilityInfo, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from 'react-native'
+import { AccessibilityInfo, ScrollView, Share, StyleSheet, Text, TextInput, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { AddFilm } from '../../components/topTen/AddFilm'
+import { ChooseFilms } from '../../components/topTen/ChooseFilms'
 import { FilmTicket, type TicketFilm } from '../../components/topTen/FilmTicket'
 import { TopTenBoard } from '../../components/topTen/TopTenBoard'
 import { board, hand, print, topTenFonts } from '../../components/topTen/look'
@@ -14,19 +16,17 @@ import { useScreenSize } from '../../lib/screenSize'
 import { shareViewAsImage } from '../../lib/shareImage'
 import { colors, radii, type } from '../../lib/theme'
 import { FILMS_2026 } from '../../lib/topTen/films2026'
-import { hasMore, play, settled, start, TOP, type Game, type Move } from '../../lib/topTen/game'
-import { forgetGame, keepGame, keptGame } from '../../lib/topTen/keep'
+import { play, settled, start, TOP, type Game, type Move } from '../../lib/topTen/game'
+import { forgetGame, keepGame, keptGame, type Own } from '../../lib/topTen/keep'
 import { cleanName, closeness, compareLists, decodeList, encodeList, NAME_LENGTH, type FriendList } from '../../lib/topTen/link'
-
-type Own = { id: number; title: string }
 
 const LINES = ['fight me about number 4', 'number 1 is not up for debate', 'yes, in that order', 'I said what I said']
 
 /** Someone's name in a sentence, or "your friend" when the link has none. */
 const called = (friend: FriendList) => friend.name || 'your friend'
 
-// "My top 10 of 2026" (ariyoo.app/twotickets/top10): two films, tap the one you liked more, until the ten sort
-// themselves out; then a card to share and a link that asks a friend to beat it. Open to everyone, no account,
+// "My top 10 of 2026" (ariyoo.app/twotickets/top10): choose from twenty films, then two at a time, tap the one you
+// liked more, until the ten sort themselves out; then a card to share and a link that asks a friend to beat it. Open to everyone, no account,
 // nothing sent to the server. The rules are in lib/topTen.
 export default function TopTenScreen() {
   const params = useLocalSearchParams<{ with?: string }>()
@@ -43,7 +43,7 @@ function TopTen({ code }: { code: string }) {
   const { user } = useAuth()
   const friend = useMemo(() => (code ? decodeList(code, FILMS_2026) : null), [code])
   const [kept] = useState(() => keptGame(FILMS_2026, code))
-  // Every game so far, newest last: Undo goes back one.
+  // Every game so far, newest last: Undo goes back one. Choosing films needs no Undo: a second tap takes one out.
   const [history, setHistory] = useState<Game[]>(() => (kept ? [kept.game] : []))
   const [own, setOwn] = useState<Own[]>(kept?.own || [])
   const [name, setName] = useState(kept?.name || cleanName(user?.name?.split(' ')[0] || ''))
@@ -57,8 +57,13 @@ function TopTen({ code }: { code: string }) {
   const move = (next: Move) => setHistory((all) => {
     const now = all[all.length - 1]
     const after = play(now, next, FILMS_2026)
-    return after === now ? all : [...all, after]
+    if (after === now) return all
+    return now.phase === 'choose' && after.phase === 'choose' ? [...all.slice(0, -1), after] : [...all, after]
   })
+  const add = (film: Own) => {
+    if (film.id < 0) setOwn((all) => [...all, film])
+    move({ type: 'add', id: film.id })
+  }
   const leave = () => (router.canGoBack() ? router.back() : router.replace(user ? '/(tabs)/home' : '/welcome'))
 
   if (!game) {
@@ -68,11 +73,11 @@ function TopTen({ code }: { code: string }) {
         <View style={styles.introText}>
           <Text style={styles.scribble}>{friend ? `${called(friend)} went first` : 'the year in films, yours'}</Text>
           <Text style={styles.headline} accessibilityRole="header">MY TOP 10{'\n'}OF 2026</Text>
-          <Text style={styles.lead}>Two films at a time. Tap the one you liked more. Films come back until your ten are in order.</Text>
+          <Text style={styles.lead}>Choose your films. Then two at a time: tap the one you liked more, until your ten are in order.</Text>
           {friend && <Text style={styles.lead}>Then see how close you are to {called(friend)}. No peeking at their list yet.</Text>}
           {!!code && !friend && <Text style={styles.lead}>That link was cut short, so there’s no list to compare with. You can still make yours.</Text>}
         </View>
-        <Button title="Start" onPress={() => setHistory([start(FILMS_2026, friend?.top)])} />
+        <Button title="Start" onPress={() => setHistory([start(FILMS_2026, friend?.top, Math.floor(Math.random() * 2 ** 31))])} />
         <Text style={[type.small, { textAlign: 'center' }]}>
           {FILMS_2026.length} films, from Drishyam 3 to The Odyssey. No sign-up.
         </Text>
@@ -81,21 +86,19 @@ function TopTen({ code }: { code: string }) {
     )
   }
 
+  if (game.phase === 'choose') return <ChooseFilms game={game} filmOf={filmOf} friend={friend && called(friend)} onMove={move} onAdd={add} onLeave={leave} />
+
   if (game.phase === 'done') {
     return (
       <Finished
         game={game}
-        own={own}
         filmOf={filmOf}
         friend={friend}
         name={name}
         signedIn={Boolean(user)}
         onName={setName}
         onMove={move}
-        onAdd={(film) => {
-          if (film.id < 0) setOwn((all) => [...all, film])
-          move({ type: 'add', id: film.id })
-        }}
+        onAdd={add}
         onAgain={() => {
           forgetGame()
           setOwn([])
@@ -106,7 +109,7 @@ function TopTen({ code }: { code: string }) {
       />
     )
   }
-  return <Playing game={game} filmOf={filmOf} canUndo={history.length > 1} onMove={move} onUndo={() => setHistory((all) => all.slice(0, -1))} onLeave={leave} />
+  return <Playing game={game} filmOf={filmOf} onMove={move} onUndo={() => (history.length > 1 ? setHistory((all) => all.slice(0, -1)) : move({ type: 'films' }))} onLeave={leave} />
 }
 
 function useStill() {
@@ -121,7 +124,7 @@ function useStill() {
   return still
 }
 
-function Playing({ game, filmOf, canUndo, onMove, onUndo, onLeave }: { game: Game; filmOf: Map<number, TicketFilm>; canUndo: boolean; onMove: (move: Move) => void; onUndo: () => void; onLeave: () => void }) {
+function Playing({ game, filmOf, onMove, onUndo, onLeave }: { game: Game; filmOf: Map<number, TicketFilm>; onMove: (move: Move) => void; onUndo: () => void; onLeave: () => void }) {
   const insets = useSafeAreaInsets()
   const { width, height } = useScreenSize()
   const still = useStill()
@@ -131,10 +134,10 @@ function Playing({ game, filmOf, canUndo, onMove, onUndo, onLeave }: { game: Gam
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
   useEffect(() => () => { if (timer.current) clearTimeout(timer.current) }, [])
   const pair = game.pair!
-  const meeting = game.phase === 'meet'
+  const back = pair.every((id) => game.answers.some((answer) => answer.includes(id)))
   const places = settled(game)
-  const size = Math.min(TOP, game.seen.length)
-  const ticketHeight = Math.max(118, Math.min(190, (height - insets.top - insets.bottom - 330) / 2))
+  const size = Math.min(TOP, game.picked.length)
+  const ticketHeight = Math.max(118, Math.min(190, (height - insets.top - insets.bottom - 290) / 2))
 
   function pick(id: number) {
     if (busy.current) return
@@ -156,9 +159,9 @@ function Playing({ game, filmOf, canUndo, onMove, onUndo, onLeave }: { game: Gam
   return (
     <View style={[styles.screen, styles.play, { paddingTop: insets.top + 10, paddingBottom: insets.bottom + 12 }]}>
       <View style={styles.bar}>
-        <IconButton icon="arrow-undo" size={42} onPress={other(onUndo)} disabled={!canUndo} accessibilityLabel="Undo the last tap" />
+        <IconButton icon="arrow-undo" size={42} onPress={other(onUndo)} accessibilityLabel="Undo the last tap" />
         <Text style={styles.barText} accessibilityLiveRegion="polite">
-          {meeting ? 'WHICH DID YOU LIKE MORE?' : 'THEY’RE BACK. WHICH ONE?'}
+          {back ? 'THEY’RE BACK. WHICH ONE?' : 'WHICH DID YOU LIKE MORE?'}
         </Text>
         <IconButton icon="close" size={42} onPress={onLeave} accessibilityLabel="Close" />
       </View>
@@ -168,39 +171,22 @@ function Playing({ game, filmOf, canUndo, onMove, onUndo, onLeave }: { game: Gam
           const film = filmOf.get(id)!
           const fate = picked === null ? null : picked === id ? ('picked' as const) : ('passed' as const)
           return (
-            <View key={i}>
+            <View key={i} style={{ gap: 14 }}>
               {i === 1 && <Text style={styles.or}>or</Text>}
               <FilmTicket key={`${id}-${game.answers.length}`} film={film} width={width - 36} height={ticketHeight} fate={fate} still={still} from={i ? 'right' : 'left'} onPress={() => pick(id)} />
-              {meeting && !game.seen.includes(id) ? (
-                <Pressable onPress={other(() => onMove({ type: 'unseen', ids: [id] }))} accessibilityRole="button" accessibilityLabel={`Haven’t seen ${film.title}`} hitSlop={4} style={styles.unseen}>
-                  <Text style={styles.unseenText}>haven’t seen it</Text>
-                </Pressable>
-              ) : (
-                <View style={styles.unseen} />
-              )}
             </View>
           )
         })}
       </ScrollView>
 
-      {meeting ? (
-        <View style={styles.links}>
-          <Button title="Seen neither" variant="secondary" size="md" onPress={other(() => onMove({ type: 'unseen', ids: pair }))} style={styles.half} />
-          {game.seen.length >= 2 && (
-            // After a run of films they haven't seen, the way out is the bigger offer.
-            <Button title="That’s all I’ve seen" variant={game.dry >= 6 ? 'primary' : 'secondary'} size="md" onPress={other(() => onMove({ type: 'enough' }))} style={styles.half} />
-          )}
-        </View>
-      ) : (
-        <Text style={styles.note}>{places.size === 0 ? 'sorting out your ten…' : `${places.size} of ${size} in their seats`}</Text>
-      )}
+      <Text style={styles.note}>{places.size === 0 ? 'sorting out your ten…' : `${places.size} of ${size} in their seats`}</Text>
 
       {/* The ten seats: each is taken once its film's place is certain. */}
-      <View style={styles.seats} accessible accessibilityLabel={meeting ? `${game.seen.length} films so far` : `${places.size} of ${size} places settled`}>
+      <View style={styles.seats} accessible accessibilityLabel={`${places.size} of ${size} places settled`}>
         {Array.from({ length: TOP }, (_, i) => {
           const taken = places.has(i + 1)
           return (
-            <View key={i} style={[styles.seat, taken && styles.seatTaken, !meeting && i >= size && { opacity: 0.25 }]}>
+            <View key={i} style={[styles.seat, taken && styles.seatTaken, i >= size && { opacity: 0.25 }]}>
               <Text style={[styles.seatText, taken && { color: colors.onLime }]}>{i + 1}</Text>
             </View>
           )
@@ -210,9 +196,8 @@ function Playing({ game, filmOf, canUndo, onMove, onUndo, onLeave }: { game: Gam
   )
 }
 
-function Finished({ game, own, filmOf, friend, name, signedIn, onName, onMove, onAdd, onAgain, onLeave, onJoin }: {
+function Finished({ game, filmOf, friend, name, signedIn, onName, onMove, onAdd, onAgain, onLeave, onJoin }: {
   game: Game
-  own: Own[]
   filmOf: Map<number, TicketFilm>
   friend: FriendList | null
   name: string
@@ -229,8 +214,6 @@ function Finished({ game, own, filmOf, friend, name, signedIn, onName, onMove, o
   const sharing = useRef(false)
   const [busy, setBusy] = useState(false)
   const [again, setAgain] = useState(false)
-  const [missed, setMissed] = useState('')
-  const [note, setNote] = useState('')
   const [moving, setMoving] = useState(false)
   const titles = game.top.map((id) => filmOf.get(id)!.title)
   const onBoard = game.top.map((id) => filmOf.get(id)!.short || filmOf.get(id)!.title)
@@ -238,17 +221,6 @@ function Finished({ game, own, filmOf, friend, name, signedIn, onName, onMove, o
   const link = `${WEB_URL}/top10/?with=${encodeList(game.top, who)}`
   const canLink = game.top.filter((id) => id > 0).length >= 2
   const text = `My top ${titles.length} of 2026. Number 1 is ${titles[0]}. Make yours and see how close we are: ${canLink ? link : `${WEB_URL}/top10/`}`
-
-  if (!titles.length) {
-    return (
-      <View style={[styles.screen, styles.empty]}>
-        <Text style={styles.headline}>NOTHING YET</Text>
-        <Text style={[styles.lead, { textAlign: 'center' }]}>You haven’t seen any of these. The year still has a week in it.</Text>
-        <Button title="Start again" onPress={onAgain} style={{ alignSelf: 'stretch' }} />
-        <Button title="Close" variant="ghost" onPress={onLeave} />
-      </View>
-    )
-  }
 
   async function sharePicture() {
     if (sharing.current) return
@@ -260,18 +232,6 @@ function Finished({ game, own, filmOf, friend, name, signedIn, onName, onMove, o
       sharing.current = false
       setBusy(false)
     }
-  }
-
-  function add() {
-    const title = missed.replace(/\s+/g, ' ').trim()
-    if (!title) return
-    const same = (a: string) => a.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '')
-    const known = [...filmOf.values()].find((f) => same(f.title) === same(title))
-    if (known && game.seen.includes(known.id)) {
-      setNote(game.top.includes(known.id) ? `${known.title} is already on your list.` : `You ranked ${known.title}. It didn’t make the ten.`)
-      return
-    }
-    onAdd(known ? { id: known.id, title: known.title } : { id: -(own.length + 1), title })
   }
 
   return (
@@ -311,25 +271,8 @@ function Finished({ game, own, filmOf, friend, name, signedIn, onName, onMove, o
         ) : (
           <Button title="Move a film up" variant="secondary" size="md" onPress={() => setMoving(true)} />
         )}
-        {hasMore(game, FILMS_2026) && <Button title="Show me more films" variant="secondary" size="md" onPress={() => onMove({ type: 'more' })} />}
-        <View style={styles.addRow}>
-          <TextInput
-            style={[styles.input, { flex: 1 }]}
-            value={missed}
-            onChangeText={(value) => {
-              setMissed(value)
-              setNote('')
-            }}
-            onSubmitEditing={add}
-            maxLength={40}
-            placeholder="A 2026 film we missed"
-            placeholderTextColor={colors.faint}
-            accessibilityLabel="A 2026 film we missed"
-            returnKeyType="done"
-          />
-          <Button title="Add" size="md" onPress={add} disabled={!missed.trim()} />
-        </View>
-        {!!note && <Text style={type.small} accessibilityRole="alert">{note}</Text>}
+        <Button title="Add or drop films" variant="secondary" size="md" onPress={() => onMove({ type: 'films' })} />
+        <AddFilm films={[...filmOf.values()]} picked={game.picked} onAdd={onAdd} />
       </View>
 
       <Button title={signedIn ? 'Back to TwoTickets' : 'Find people with your taste'} variant="secondary" icon="arrow-forward" onPress={onJoin} />
@@ -341,20 +284,14 @@ function Finished({ game, own, filmOf, friend, name, signedIn, onName, onMove, o
 
 // Your ten next to the friend's, once yours is done.
 function Against({ friend, game, filmOf }: { friend: FriendList; game: Game; filmOf: Map<number, TicketFilm> }) {
-  const result = compareLists(friend.top, game.top, game.seen)
+  const result = compareLists(friend.top, game.top)
   const title = (id: number) => filmOf.get(id)?.title || ''
   const them = called(friend)
   return (
     <View style={styles.panel}>
       <Text style={styles.scribble}>you and {them}</Text>
-      {result.percent === null ? (
-        <Text style={styles.lead}>You haven’t seen any of their ten yet.</Text>
-      ) : (
-        <>
-          <Text style={styles.percent}>{result.percent}%</Text>
-          <Text style={styles.lead}>{closeness(result.percent)}</Text>
-        </>
-      )}
+      <Text style={styles.percent}>{result.percent}%</Text>
+      <Text style={styles.lead}>{closeness(result.percent)}</Text>
       <View style={styles.sideRow}>
         <Text style={[styles.side, styles.sideHead]}>YOU</Text>
         <Text style={[styles.side, styles.sideHead]} numberOfLines={1}>{them.toUpperCase()}</Text>
@@ -368,8 +305,7 @@ function Against({ friend, game, filmOf }: { friend: FriendList; game: Game; fil
           ))}
         </View>
       ))}
-      {result.snubbed !== null && <Text style={type.body}>Ask {them} about {title(result.snubbed)}. It’s their number {friend.top.indexOf(result.snubbed) + 1}, and you left it out.</Text>}
-      {result.unseen.length > 0 && <Text style={type.body}>Watch next: {title(result.unseen[0])}, their number {friend.top.indexOf(result.unseen[0]) + 1}.</Text>}
+      {result.missing !== null && <Text style={type.body}>Ask {them} about {title(result.missing)}. It’s their number {friend.top.indexOf(result.missing) + 1}, and it isn’t on your list.</Text>}
     </View>
   )
 }
@@ -386,22 +322,16 @@ const styles = StyleSheet.create({
   barText: { flex: 1, textAlign: 'center', fontFamily: print, fontSize: 16, lineHeight: 21, letterSpacing: 0.6, color: colors.text },
   table: { flexGrow: 1, justifyContent: 'center', paddingVertical: 12 },
   or: { fontFamily: hand, fontSize: 38, lineHeight: 38, color: colors.text, textAlign: 'center', transform: [{ rotate: '-5deg' }], marginBottom: 6 },
-  unseen: { alignSelf: 'flex-end', height: 40, justifyContent: 'center', paddingHorizontal: 8 },
-  unseenText: { fontFamily: hand, fontSize: 27, lineHeight: 29, color: colors.soft, textDecorationLine: 'underline' },
-  links: { flexDirection: 'row', gap: 10, height: 50, marginBottom: 12 },
-  half: { flex: 1, paddingHorizontal: 8 },
   note: { fontFamily: hand, fontSize: 28, lineHeight: 50, height: 50, marginBottom: 12, color: colors.soft, textAlign: 'center' },
   seats: { flexDirection: 'row', gap: 5 },
   seat: { flex: 1, height: 30, borderTopLeftRadius: 9, borderTopRightRadius: 8, borderBottomLeftRadius: 3, borderBottomRightRadius: 4, borderWidth: 1.5, borderColor: colors.borderStrong, alignItems: 'center', justifyContent: 'center' },
   seatTaken: { backgroundColor: colors.lime, borderColor: colors.lime },
   seatText: { fontFamily: print, fontSize: 13, color: colors.faint },
   done: { paddingHorizontal: 20, gap: 14 },
-  empty: { alignItems: 'center', justifyContent: 'center', gap: 14, padding: 24 },
   input: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.borderStrong, borderRadius: radii.sm, color: colors.text, paddingHorizontal: 16, paddingVertical: 13, fontSize: 16, minWidth: 0 },
   again: { ...type.body, color: colors.text, textAlign: 'center' },
   panel: { backgroundColor: colors.card, borderRadius: radii.sm, padding: 18, gap: 12, borderWidth: 1, borderColor: colors.border },
   panelTitle: { fontFamily: print, fontSize: 16, letterSpacing: 0.8, color: colors.text },
-  addRow: { flexDirection: 'row', gap: 8, alignItems: 'center' },
   moveRow: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 42 },
   moveNumber: { width: 22, fontFamily: print, fontSize: 16, color: colors.muted },
   moveTitle: { flex: 1, fontFamily: print, fontSize: 16, color: colors.text },

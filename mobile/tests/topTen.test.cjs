@@ -17,7 +17,7 @@ const box = new Map()
 const storage = { getItem: (k) => box.get(k) ?? null, setItem: (k, v) => box.set(k, String(v)), removeItem: (k) => box.delete(k) }
 const plain = (value) => JSON.parse(JSON.stringify(value))
 const { FILMS_2026: films } = load('films2026')
-const { start, play, settled, hasMore } = load('game')
+const { start, play, settled, hasMore, tapsLeft, PAGE } = load('game')
 const { encodeList, decodeList, compareLists, cleanName } = load('link')
 const { keepGame, keptGame } = load('keep')
 
@@ -27,15 +27,23 @@ function dice(seed) {
 }
 const pick = (id) => ({ type: 'pick', id })
 
-/** Plays to the end: `has(id)` says whether this fan has seen a film, `worth(id)` how much they liked it. */
-function playOut(game, has, worth, check = () => {}) {
+/** Lays out films until `enough` of them are on the page, and taps the ones this fan chooses. */
+function choose(game, has, enough = PAGE) {
+  while (game.shown.length < enough && hasMore(game, films)) game = play(game, { type: 'twenty' }, films)
+  for (const id of game.shown) if (has(id)) game = play(game, { type: 'choose', id }, films)
+  return game
+}
+
+/** Answers until the list is done: `worth(id)` is how much this fan liked a film. */
+function playOut(game, worth, check = () => {}) {
   let taps = 0
+  if (game.phase === 'choose') game = play(game, { type: 'go' }, films)
   while (game.phase !== 'done') {
+    assert.equal(game.phase, 'rank')
     const [a, b] = game.pair
     assert.notEqual(a, b)
     check(game)
-    const gone = game.phase === 'meet' ? [a, b].filter((id) => !has(id)) : []
-    const next = play(game, gone.length ? { type: 'unseen', ids: gone } : pick(worth(a) > worth(b) ? a : b), films)
+    const next = play(game, pick(worth(a) > worth(b) ? a : b), films)
     assert.notEqual(next, game, 'every tap moves the game on')
     game = next
     taps++
@@ -43,12 +51,13 @@ function playOut(game, has, worth, check = () => {}) {
   }
   return { game, taps }
 }
+const order = (ids, worth) => [...ids].sort((a, b) => worth(b) - worth(a)).slice(0, 10)
+const cinema = (id) => films.find((f) => f.id === id).cinema
 
-function fan(seed, share) {
+function fan(seed) {
   const roll = dice(seed)
-  const seen = new Map(films.map((f) => [f.id, roll() < Math.min(0.98, share * (0.45 + f.fame / 90))]))
   const liked = new Map(films.map((f) => [f.id, roll()]))
-  return { has: (id) => seen.get(id), worth: (id) => liked.get(id) }
+  return (id) => liked.get(id)
 }
 
 test('film ids are unique, fit in a link, and every film has what a ticket shows', () => {
@@ -57,39 +66,60 @@ test('film ids are unique, fit in a link, and every film has what a ticket shows
   for (const f of films) assert.ok(f.id > 0 && f.id < 36 * 36 && f.title && f.language && f.fame > 0 && f.fame <= 100, f.title)
 })
 
-test('the top ten is exactly the player’s own order, in about 45 taps', () => {
-  const taps = []
-  for (let seed = 1; seed <= 60; seed++) {
-    const { has, worth } = fan(seed, 0.5)
-    const { game, taps: n } = playOut(start(films), has, worth)
-    const truth = [...game.seen].sort((a, b) => worth(b) - worth(a)).slice(0, 10)
-    assert.deepEqual(plain(game.top), plain(truth))
-    assert.ok(game.seen.every(has))
-    taps.push(n)
-  }
-  taps.sort((a, b) => a - b)
-  assert.ok(taps[30] <= 50, `half of the games take up to ${taps[30]} taps`)
-  assert.ok(taps[59] <= 65, `the longest takes ${taps[59]}`)
+test('the first page: twenty films in no order, one from every cinema at least, and not the same way each time', () => {
+  const { shown } = start(films, [], 7)
+  assert.equal(new Set(shown).size, PAGE)
+  assert.equal(new Set(shown.map(cinema)).size, new Set(films.map((f) => f.cinema)).size)
+  assert.ok(shown.includes(films.find((f) => f.short === 'Cliff Booth').id))
+  const other = start(films, [], 8).shown
+  assert.notDeepEqual(plain(other), plain(shown))
+  assert.deepEqual([...other].sort(), [...shown].sort())
 })
 
-test('new films first; then films come back, but never the same question twice', () => {
-  const { has, worth } = fan(7, 0.8)
+test('twenty more lean towards the cinemas they chose from, and run out without repeating', () => {
+  let game = choose(start(films), (id) => cinema(id) === 'malayalam')
+  game = play(game, { type: 'twenty' }, films)
+  const before = films.filter((f) => f.cinema === 'malayalam').length / films.length
+  const now = game.shown.slice(PAGE).filter((id) => cinema(id) === 'malayalam').length / PAGE
+  assert.ok(now > before * 2, `${now} against ${before}`)
+  while (hasMore(game, films)) game = play(game, { type: 'twenty' }, films)
+  assert.equal(new Set(game.shown).size, films.length)
+  assert.equal(game.shown.length, films.length)
+  assert.equal(play(game, { type: 'twenty' }, films), game)
+})
+
+test('ten films take about 22 taps, and the order is exactly the player’s own', () => {
+  for (const [count, limit] of [[2, 1], [5, 8], [10, 25], [12, 33], [16, 45]]) {
+    const all = []
+    let said = 0
+    for (let seed = 1; seed <= 40; seed++) {
+      const worth = fan(seed)
+      const some = new Set(start(films, [], seed).shown.slice(0, count))
+      const game = choose(start(films, [], seed), (id) => some.has(id))
+      said = tapsLeft(game)
+      const { game: done, taps } = playOut(game, worth)
+      assert.deepEqual(plain(done.top), plain(order(game.picked, worth)))
+      all.push(taps)
+    }
+    all.sort((a, b) => a - b)
+    assert.ok(all[39] <= limit, `${count} films: the longest game takes ${all[39]}`)
+    assert.ok(Math.abs(all[20] - said) <= 2, `${count} films: the page says ${said}, half the games take ${all[20]}`)
+  }
+})
+
+test('films come back, but never the same question twice', () => {
   const asked = new Set()
-  let returned = 0
-  playOut(start(films), has, worth, (game) => {
+  playOut(choose(start(films), () => true), fan(7), (game) => {
     const key = [...game.pair].sort().join()
     assert.ok(!asked.has(key), 'asked once')
     asked.add(key)
-    if (game.phase === 'meet') assert.ok(game.pair.every((id) => !game.seen.includes(id)), 'both are new')
-    else returned++
   })
-  assert.ok(returned > 10)
+  assert.ok(asked.size > 20)
 })
 
 test('places fill in as they become certain, and never change after that', () => {
-  const { has, worth } = fan(3, 0.6)
   let before = new Map()
-  const { game } = playOut(start(films), has, worth, (g) => {
+  const { game } = playOut(choose(start(films), () => true), fan(3), (g) => {
     const now = settled(g)
     for (const [place, id] of before) assert.equal(now.get(place), id)
     before = now
@@ -98,69 +128,75 @@ test('places fill in as they become certain, and never change after that', () =>
   for (const [place, id] of before) assert.equal(game.top[place - 1], id)
 })
 
-test('someone who has seen a handful gets a shorter list; someone who has seen nothing isn’t stuck', () => {
-  const four = new Set([2, 8, 57, 85])
-  const { game } = playOut(start(films), (id) => four.has(id), (id) => id)
-  assert.deepEqual(plain(game.top), [85, 57, 8, 2])
-  const none = playOut(start(films), () => false, () => 0)
-  assert.deepEqual(plain(none.game.top), [])
-  assert.equal(hasMore(none.game, films), false)
-})
-
-test('films from a cinema nobody here watches stop coming up', () => {
-  const { game } = playOut(start(films), (id) => films.find((f) => f.id === id).cinema === 'malayalam', (id) => id)
-  const first = game.shown.slice(0, 26).map((id) => films.find((f) => f.id === id).cinema)
-  assert.ok(first.filter((c) => c === 'malayalam').length >= 8, first.join())
-})
-
-test('"that’s all I’ve seen" ranks what there is, and "more films" carries on from the finished list', () => {
-  const { worth } = fan(5, 1)
+test('a second tap takes a film out again, and two films are the least', () => {
   let game = start(films)
-  assert.equal(play(game, { type: 'enough' }, films), game, 'not before there is anything to rank')
-  for (let i = 0; i < 3; i++) game = play(game, pick(worth(game.pair[0]) > worth(game.pair[1]) ? game.pair[0] : game.pair[1]), films)
-  game = playOut(play(game, { type: 'enough' }, films), () => true, worth).game
-  assert.equal(game.top.length, 6)
-  const more = playOut(play(game, { type: 'more' }, films), () => true, worth).game
-  assert.equal(more.seen.length, 14)
-  assert.deepEqual(plain(more.top), plain([...more.seen].sort((a, b) => worth(b) - worth(a)).slice(0, 10)))
+  const [a, b] = game.shown
+  assert.equal(play(game, { type: 'go' }, films), game)
+  game = play(game, { type: 'choose', id: a }, films)
+  assert.equal(play(game, { type: 'go' }, films), game)
+  game = play(play(game, { type: 'choose', id: b }, films), { type: 'choose', id: a }, films)
+  assert.deepEqual(plain(game.picked), [b])
+  assert.equal(play(game, { type: 'choose', id: 9999 }, films), game)
 })
 
-test('a film we missed plays its way in, in four or five taps', () => {
-  const { has, worth } = fan(9, 0.8)
-  const { game } = playOut(start(films), has, worth)
+test('back to the films and on again: nothing answered is asked twice', () => {
+  const worth = fan(5)
+  const first = playOut(choose(start(films), (id) => id % 2 === 0), worth).game
+  const again = play(first, { type: 'films' }, films)
+  assert.equal(again.phase, 'choose')
+  assert.equal(tapsLeft(again), 0)
+  assert.deepEqual(plain(playOut(again, worth)), { game: { ...plain(first), answers: plain(again.answers) }, taps: 0 })
+  // Take the second film out and put a new one in: only the new one has anything to answer for.
+  const extra = again.shown.find((id) => !again.picked.includes(id))
+  const changed = play(play(again, { type: 'choose', id: first.top[1] }, films), { type: 'choose', id: extra }, films)
+  const { game, taps } = playOut(changed, worth)
+  assert.deepEqual(plain(game.top), plain(order(changed.picked, worth)))
+  assert.ok(taps <= 4, `${taps} taps`)
+  // Halfway through works too.
+  let half = play(choose(start(films), () => true), { type: 'go' }, films)
+  for (let i = 0; i < 9; i++) half = play(half, pick(worth(half.pair[0]) > worth(half.pair[1]) ? half.pair[0] : half.pair[1]), films)
+  const gone = half.answers[0][1]
+  const less = play(play(half, { type: 'films' }, films), { type: 'choose', id: gone }, films)
+  assert.deepEqual(plain(playOut(less, worth).game.top), plain(order(less.picked, worth)))
+})
+
+test('a film we missed joins the page while choosing; after that it plays its way in, in four or five taps', () => {
+  const page = play(start(films), { type: 'add', id: -1 }, films)
+  assert.deepEqual([page.phase, page.shown.at(-1), page.picked.at(-1)], ['choose', -1, -1])
+  const worth = fan(9)
+  const { game } = playOut(choose(start(films), () => true), worth)
   const better = game.top.slice(0, 3)
   const added = play(game, { type: 'add', id: -1 }, films)
   assert.equal(added.phase, 'rank')
-  const { game: done, taps } = playOut(added, () => true, (id) => (id === -1 ? worth(better[2]) - 1e-9 : worth(id)))
+  const { game: done, taps } = playOut(added, (id) => (id === -1 ? worth(better[2]) - 1e-9 : worth(id)))
   assert.deepEqual(plain(done.top), plain([...better, -1, ...game.top.slice(3, 9)]))
   assert.ok(taps <= 5, `${taps} taps`)
   assert.equal(play(done, { type: 'add', id: -1 }, films), done, 'not twice')
 })
 
 test('second thoughts: a film can move up a place, and the change holds when more films come in', () => {
-  const { has, worth } = fan(11, 0.8)
-  const { game } = playOut(start(films), has, worth)
+  const { game } = playOut(choose(start(films), () => true), fan(11))
   const moved = play(game, { type: 'up', at: 4 }, films)
   assert.deepEqual([moved.top[3], moved.top[4]], [game.top[4], game.top[3]])
   assert.equal(play(game, { type: 'up', at: 0 }, films), game)
   // The new film is worse than everything: the order above it must stay as the player left it.
-  const { game: after } = playOut(play(moved, { type: 'add', id: -1 }, films), () => true, (id) => (id === -1 ? -1 : 0))
+  const { game: after } = playOut(play(moved, { type: 'add', id: -1 }, films), (id) => (id === -1 ? -1 : 0))
   assert.deepEqual(plain(after.top), plain(moved.top))
 })
 
 test('a tap on a film that has already left does nothing', () => {
-  const game = start(films)
+  const game = play(choose(start(films), () => true), { type: 'go' }, films)
   assert.equal(play(game, pick(9999), films), game)
-  assert.equal(play(game, { type: 'unseen', ids: [9999] }, films), game)
-  const { has, worth } = fan(2, 0.9)
-  const { game: done } = playOut(game, has, worth)
+  const { game: done } = playOut(game, fan(2))
   assert.equal(play(done, pick(done.top[0]), films), done)
 })
 
-test('a friend’s ten are met first', () => {
+test('a friend’s ten lie among the first twenty, and not all together', () => {
   const theirs = [96, 95, 94, 83, 68, 1, 2, 3, 4, 5]
-  const { game } = playOut(start(films, theirs), () => true, (id) => id)
-  assert.deepEqual([...game.shown.slice(0, 10)].sort(), [...theirs].sort())
+  const { shown } = start(films, theirs, 3)
+  assert.equal(shown.length, PAGE)
+  assert.ok(theirs.every((id) => shown.includes(id)))
+  assert.ok(shown.slice(0, 10).some((id) => !theirs.includes(id)))
 })
 
 test('a link carries the list and the name, and nothing else', () => {
@@ -174,28 +210,27 @@ test('a link carries the list and the name, and nothing else', () => {
   assert.equal(decodeList('a0102.%E0%A4', films).top.length, 2)
 })
 
-test('the match: same list 100, nothing in common 0, films not seen don’t count against anyone', () => {
+test('the match: same list 100, nothing in common 0, and the friend’s best film that’s missing', () => {
   const a = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
-  assert.equal(compareLists(a, a, a).percent, 100)
-  const other = [11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
-  assert.equal(compareLists(a, other, [...a, ...other]).percent, 0)
-  assert.equal(compareLists(a, other, other).percent, null)
-  assert.equal(compareLists(a, [1, 2, 3], [1, 2, 3]).percent, 100)
-  const flipped = compareLists(a, [...a].reverse(), a).percent
+  assert.equal(compareLists(a, a).percent, 100)
+  assert.equal(compareLists(a, a).missing, null)
+  assert.equal(compareLists(a, [11, 12, 13, 14, 15, 16, 17, 18, 19, 20]).percent, 0)
+  const flipped = compareLists(a, [...a].reverse()).percent
   assert.ok(flipped > 40 && flipped < 85, `same films, opposite order: ${flipped}`)
-  const some = compareLists(a, [2, 1, 11, 12], [1, 2, 3, 11, 12])
+  const some = compareLists(a, [2, 1, 11, 12])
   assert.deepEqual(plain(some.both), [{ id: 1, mine: 2, theirs: 1 }, { id: 2, mine: 1, theirs: 2 }])
-  assert.equal(some.snubbed, 3)
-  assert.deepEqual(plain(some.unseen), [4, 5, 6, 7, 8, 9, 10])
+  assert.equal(some.missing, 3)
 })
 
 test('a game survives a reload, unless it belongs to another link or no longer makes sense', () => {
-  let game = start(films)
+  let game = play(choose(start(films), () => true), { type: 'go' }, films)
   game = play(game, pick(game.pair[0]), films)
   keepGame({ game, own: [], name: 'Amal', code: '' })
   assert.deepEqual(plain(keptGame(films, '').game), plain(game))
   assert.equal(keptGame(films, 'a0102'), null)
   assert.equal(keptGame(films.slice(20), ''), null)
+  box.set('twotickets_top10_2026', JSON.stringify({ code: '', own: [], game: { phase: 'choose' } }))
+  assert.equal(keptGame(films, ''), null)
   box.set('twotickets_top10_2026', '{"game":')
   assert.equal(keptGame(films, ''), null)
 })

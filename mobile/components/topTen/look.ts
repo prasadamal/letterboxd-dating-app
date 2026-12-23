@@ -28,8 +28,8 @@ export function boardSize(title: string, width: number, most: number) {
 }
 
 /** The biggest capitals at which a title fits a ticket without breaking a word (Oswald capitals average 0.54em with spacing). */
-export function ticketSize(title: string, width: number, height: number, most = 37) {
-  for (let size = most; size > 15; size--) {
+export function ticketSize(title: string, width: number, height: number, most = 37, least = 15) {
+  for (let size = most; size > least; size--) {
     const room = Math.floor(width / (size * 0.54))
     let lines = 1
     let used = 0
@@ -43,5 +43,5 @@ export function ticketSize(title: string, width: number, height: number, most = 
     }
     if (lines <= 3 && lines * Math.round(size * 1.14) <= height) return size
   }
-  return 15
+  return least
 }

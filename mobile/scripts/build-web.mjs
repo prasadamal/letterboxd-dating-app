@@ -166,7 +166,7 @@ for (const screen of new Set(screens)) {
   let page = indexHtml
   for (const [tag, value] of [
     ['og:title', 'My top 10 of 2026'],
-    ['og:description', 'Two films at a time. Tap the one you liked more until your ten are in order.'],
+    ['og:description', 'Choose your films, then two at a time: tap the one you liked more until your ten are in order.'],
     ['og:image', `https://ariyoo.app${base}/icons/top10-link.png`]
   ]) {
     const filled = page.replace(new RegExp(`(<meta property="${tag}" content=")[^"]*"`), (_, start) => `${start}${value}"`)

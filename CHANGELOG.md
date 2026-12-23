@@ -2,11 +2,11 @@
 
 ## Unreleased — My top 10 of 2026
 
-- **A year-end game at ariyoo.app/twotickets/top10**, for anyone, with no account and no server: two films, tap the one
-  you liked more. New films come first; then they come back against each other until the ten are in order (about 45 taps
-  for 16 films seen; an answer that earlier ones settle is never asked for). "Haven't seen it" swaps a film for another,
-  and cinemas someone never watches stop coming up (`lib/topTen/game.ts`).
-- **96 films released in 2026**, from Hollywood to Malayalam to festival films, in `lib/topTen/films2026.ts`. The app's own
+- **A year-end game at ariyoo.app/twotickets/top10**, for anyone, with no account and no server. First, twenty films in no
+  order: tap the ones that could make your ten, see twenty more, or add one we missed. Then two at a time, tap the one you
+  liked more, and films come back until the ten are in order: about 22 taps for ten films. An answer that earlier ones
+  settle is never asked for (`lib/topTen/game.ts`).
+- **152 films released in 2026**, from Hollywood to Malayalam to festival films, in `lib/topTen/films2026.ts`. The app's own
   catalogue ends in 2025. Films are drawn as paper tickets, without posters, so nothing on the shared card belongs to a studio.
 - **A letter-board card to share**, and a link that asks a friend to make theirs before both lists are compared. The link
   carries the ten films and a first name; nothing is stored.

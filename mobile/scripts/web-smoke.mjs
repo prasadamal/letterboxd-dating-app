@@ -946,7 +946,7 @@ async function runTopTen(name, browserType, device) {
   // Everything the game needs is on the screen, whole, without scrolling.
   const allOnScreen = async () => {
     const { width, height } = page.viewportSize()
-    const parts = [tickets.nth(0), tickets.nth(1), page.getByRole('button', { name: 'Undo the last tap' }), page.getByLabel(/films so far|places settled/)]
+    const parts = [tickets.nth(0), tickets.nth(1), page.getByRole('button', { name: 'Undo the last tap' }), page.getByLabel(/places settled/)]
     for (const part of parts) {
       const box = await part.boundingBox()
       if (!box || box.x < -4 || box.y < -1 || box.x + box.width > width + 4 || box.y + box.height > height + 1) throw new Error(`off the screen (${width}x${height}): ${JSON.stringify(box)}`)
@@ -967,30 +967,62 @@ async function runTopTen(name, browserType, device) {
     }
     return taps
   }
+  const films = page.getByRole('checkbox')
+  const chosen = page.getByRole('checkbox', { checked: true })
+  const inOrder = page.getByRole('button', { name: /^Put my \d+ in order$/ })
+  // Taps films from the top of the page until ten are in.
+  const chooseTen = async () => {
+    for (let i = 0; (await chosen.count()) < 10; i++) if ((await films.nth(i).getAttribute('aria-checked')) !== 'true') await films.nth(i).click()
+  }
   let link = ''
-  await step('starts without an account or a server', async () => {
+  await step('starts without an account or a server: twenty films to choose from', async () => {
     await page.goto(`${APP}top10/`)
     await page.getByRole('button', { name: 'Start', exact: true }).click({ timeout: 60_000 })
+    await films.nth(19).waitFor()
+    if ((await films.count()) !== 20) throw new Error(`${await films.count()} films`)
+    const { width, height } = page.viewportSize()
+    const box = await page.getByRole('button', { name: 'Tap at least two' }).boundingBox()
+    if (!box || box.y + box.height > height) throw new Error(`the button is off the screen: ${JSON.stringify(box)}`)
+    if (await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)) throw new Error('the page scrolls sideways')
+    for (let i = 0; i < 20; i++) {
+      const film = await films.nth(i).boundingBox()
+      if (film.x < 0 || film.x + film.width > width) throw new Error(`film ${i} is cut off: ${JSON.stringify(film)}`)
+    }
+  })
+  await step('a film can be searched for and added, taken out again, and twenty more shown', async () => {
+    const box = page.getByPlaceholder('A 2026 film we missed')
+    await box.fill('cliff')
+    await page.getByRole('button', { name: /^Add The Further Mis-Adventures of Cliff Booth/ }).click()
+    const cliff = page.getByRole('checkbox', { name: /Cliff Booth/, checked: true })
+    await cliff.waitFor()
+    await cliff.click()
+    if (await chosen.count()) throw new Error('still in')
+    await page.getByRole('button', { name: 'Show me 20 more' }).click()
+    await films.nth(39).waitFor()
+    await chooseTen()
+    await films.first().scrollIntoViewIfNeeded()
+    await page.screenshot({ path: `${OUT}/${name}-0-choose.png` })
+  })
+  await step('two at a time, Undo leads back to the films, and a reload keeps the game', async () => {
+    await inOrder.click()
     await tickets.nth(1).waitFor()
     await page.waitForTimeout(400) // the tickets slide in
     await allOnScreen()
     await page.screenshot({ path: `${OUT}/${name}-1-pair.png` })
-  })
-  await step('a film they haven’t seen makes way for another, the other one stays, and Undo brings it back', async () => {
-    const [first, second] = [await tickets.nth(0).getAttribute('aria-label'), await tickets.nth(1).getAttribute('aria-label')]
-    await page.getByRole('button', { name: /^Haven’t seen/ }).first().click()
-    if ((await tickets.nth(0).getAttribute('aria-label')) !== second && (await tickets.nth(1).getAttribute('aria-label')) !== second) throw new Error(`${second} left too`)
-    if (await page.getByRole('button', { name: first, exact: true }).count()) throw new Error(`${first} is still there`)
     await page.getByRole('button', { name: 'Undo the last tap' }).click()
-    await page.getByRole('button', { name: first, exact: true }).waitFor()
-  })
-  await step('a reload keeps the game', async () => {
-    const was = await tickets.nth(0).getAttribute('aria-label')
+    await films.nth(39).waitFor()
+    if ((await chosen.count()) !== 10) throw new Error(`${await chosen.count()} still chosen`)
+    await inOrder.click()
+    const pair = () => page.evaluate(() => [...document.querySelectorAll('[role=button]')].filter((b) => b.textContent.includes('ADMIT TWO')).map((b) => b.getAttribute('aria-label')).join())
+    await tickets.nth(1).waitFor()
+    const was = await pair()
     await tickets.nth(0).click()
-    await page.getByRole('button', { name: was, exact: true }).waitFor({ state: 'detached' })
-    const now = await tickets.nth(0).getAttribute('aria-label')
+    await page.waitForTimeout(700)
+    const now = await pair()
+    if (now === was) throw new Error('the same two films')
     await page.reload()
-    await page.getByRole('button', { name: now, exact: true }).waitFor({ timeout: 60_000 })
+    await tickets.nth(1).waitFor({ timeout: 60_000 })
+    if ((await pair()) !== now) throw new Error(`${await pair()} instead of ${now}`)
   })
   await step('it still fits on a small phone', async () => {
     const size = page.viewportSize()
@@ -1003,6 +1035,7 @@ async function runTopTen(name, browserType, device) {
   await step('films come back until ten are in order, then the letter board', async () => {
     const taps = await playOut(false)
     console.log(`    ${taps + 1} taps`)
+    if (taps + 1 > 26) throw new Error(`${taps + 1} taps for ten films`)
     await page.getByPlaceholder('First name for the card (if you like)').fill('Asha')
     await page.getByText('ASHA’S TOP 10').waitFor()
     await page.waitForTimeout(400)
@@ -1060,6 +1093,10 @@ async function runTopTen(name, browserType, device) {
     await page.goto(`${APP}top10/${search}`)
     await page.getByText('Asha went first').waitFor({ timeout: 60_000 })
     await page.getByRole('button', { name: 'Start', exact: true }).click()
+    await page.getByText(/The films Asha chose are somewhere in here/).waitFor()
+    await chooseTen()
+    await inOrder.click()
+    await tickets.nth(1).waitFor()
     await playOut(true)
     await page.getByText('you and Asha').waitFor()
     await page.getByText(/^\d+%$/).waitFor()

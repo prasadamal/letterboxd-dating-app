@@ -1,13 +1,14 @@
 // Films released in 2026, from every kind of cinema, for "My top 10 of 2026" (app/top10). Kept in the app so
 // the game opens at once, without waiting for the server. Titles checked on 22-23 Dec 2026 against The Numbers'
 // worldwide 2026 chart, IMDb's most popular Indian films of 2026, Outlook India's and Bharatpedia's 2026 lists,
-// and the Sight and Sound and Film Stage polls.
+// and the Sight and Sound and Film Stage polls; from 97 on (24 Dec), TheWrap's and Looper's best of 2026, What's on
+// Netflix, and the year-end lists of High on Films, Pinkvilla, Filmibeat and Siasat.
 //
 // `id` goes into the links people share: never change one or use it again for another film; add new films at the end.
-// `fame` (1-100) is a rough guess at how many people here have seen it, only used to ask about likelier films first.
+// `fame` (1-100) is a rough guess at how many people here have seen it, only used to show likelier films first.
 // `by` is one name people know the film by; left empty when no source gave one.
 
-/** Which cinema a film belongs to: someone who hasn't seen the first few from one is asked about it less. */
+/** Which cinema a film belongs to: someone who picks nothing from one is shown less of it. */
 export type Cinema = 'hollywood' | 'horror' | 'family' | 'hindi' | 'malayalam' | 'tamil' | 'telugu' | 'kannada' | 'east-asia' | 'festival'
 
 export type TopFilm = { id: number; title: string; /** For the letter board, when the title is too long for a row. */ short?: string; by?: string; cinema: Cinema; language: string; fame: number }
@@ -84,14 +85,14 @@ export const FILMS_2026: TopFilm[] = [
   film(65, 'Thudakkam', '', 'malayalam', 'Malayalam', 38),
   film(66, 'Mohiniyattam', 'Bharathanatyam 2', 'malayalam', 'Malayalam', 36),
   film(67, 'Chatha Pacha', 'The Ring of Rowdies', 'malayalam', 'Malayalam', 36),
-  film(68, 'Pradhama Drishtiya Kuttakkar', '', 'malayalam', 'Malayalam', 28),
+  film(68, 'Pradhama Drishtiya Kuttakkar', 'Parvathy Thiruvothu', 'malayalam', 'Malayalam', 28),
 
   film(69, 'Jailer 2', 'Rajinikanth', 'tamil', 'Tamil', 84),
   film(70, 'Karuppu', 'Suriya', 'tamil', 'Tamil', 64),
   film(71, 'Vishwanath & Sons', 'Suriya', 'tamil', 'Tamil', 58),
   film(72, 'Jana Nayagan', 'Vijay', 'tamil', 'Tamil', 70),
-  film(73, 'Mandaadi', '', 'tamil', 'Tamil', 40),
-  film(74, 'DC', '', 'tamil', 'Tamil', 40),
+  film(73, 'Mandaadi', 'Soori', 'tamil', 'Tamil', 40),
+  film(74, 'DC', 'Lokesh Kanagaraj', 'tamil', 'Tamil', 40),
 
   film(75, 'Peddi', 'Ram Charan', 'telugu', 'Telugu', 62),
   film(76, 'Mana Shankara Vara Prasad Garu', 'Chiranjeevi, Venkatesh', 'telugu', 'Telugu', 46),
@@ -115,5 +116,61 @@ export const FILMS_2026: TopFilm[] = [
   film(93, 'Fatherland', 'Paweł Pawlikowski', 'festival', 'German', 24),
   film(94, 'Possible Love', 'Lee Chang-dong', 'festival', 'Korean', 24),
   film(95, 'La bola negra', 'Los Javis', 'festival', 'Spanish', 22),
-  film(96, 'Tender Loving Care', 'Mike Leigh', 'festival', 'English', 20)
+  film(96, 'Tender Loving Care', 'Mike Leigh', 'festival', 'English', 20),
+  film(97, 'The Further Mis-Adventures of Cliff Booth', 'Brad Pitt, David Fincher', 'hollywood', 'English', 84, 'Cliff Booth'),
+  film(98, 'The Rip', 'Matt Damon, Ben Affleck', 'hollywood', 'English', 56),
+  film(99, 'Peaky Blinders: The Immortal Man', 'Cillian Murphy', 'hollywood', 'English', 64),
+  film(100, 'Enola Holmes 3', 'Millie Bobby Brown', 'hollywood', 'English', 46),
+  film(101, 'People We Meet on Vacation', 'Emily Bader, Tom Blyth', 'hollywood', 'English', 42),
+  film(102, 'Mayday', 'Ryan Reynolds', 'hollywood', 'English', 40),
+  film(103, 'Apex', 'Charlize Theron', 'hollywood', 'English', 40),
+  film(104, 'War Machine', 'Alan Ritchson', 'hollywood', 'English', 40),
+  film(105, 'The Wrecking Crew', 'Jason Momoa, Dave Bautista', 'hollywood', 'English', 38),
+  film(106, 'The Love Hypothesis', 'Lili Reinhart', 'hollywood', 'English', 36),
+  film(107, 'Sense and Sensibility', 'Daisy Edgar-Jones', 'hollywood', 'English', 34),
+  film(108, 'Artificial', 'Andrew Garfield', 'hollywood', 'English', 34),
+  film(109, 'Remarkably Bright Creatures', 'Sally Field', 'hollywood', 'English', 28),
+  film(110, 'The Rivals of Amziah King', 'Matthew McConaughey', 'hollywood', 'English', 26),
+  film(111, 'Mike and Nick and Nick and Alice', 'Vince Vaughn', 'hollywood', 'English', 24),
+  film(112, 'Avatar Aang: The Last Airbender', 'Animated', 'family', 'English', 48, 'Avatar Aang'),
+  film(113, 'Swapped', 'Michael B. Jordan, Juno Temple', 'family', 'English', 34),
+  film(114, 'The Amazing Digital Circus: The Last Act', 'Gooseworx', 'family', 'English', 32, 'Digital Circus: The Last Act'),
+  film(115, 'Wildwood', 'Travis Knight', 'family', 'English', 26),
+  film(116, 'Doraemon: Nobita and the Castle of the Undersea Devil', 'Anime', 'family', 'Japanese', 32, 'Doraemon: Undersea Devil'),
+  film(117, 'Iron Lung', 'Markiplier', 'horror', 'English', 34),
+  film(118, 'Teenage Sex and Death at Camp Miasma', 'Jane Schoenbrun', 'horror', 'English', 20, 'Camp Miasma'),
+  film(119, 'I Love Boosters', 'Boots Riley', 'festival', 'English', 24),
+  film(120, 'Nirvanna the Band the Show the Movie', 'Matt Johnson', 'festival', 'English', 24, 'Nirvanna the Band'),
+  film(121, 'Tuner', 'Leo Woodall', 'festival', 'English', 20),
+  film(122, 'Is God Is', 'Aleshea Harris', 'festival', 'English', 16),
+  film(123, 'The Samurai and the Prisoner', 'Kiyoshi Kurosawa', 'east-asia', 'Japanese', 18),
+  film(124, 'Satluj', 'Diljit Dosanjh', 'hindi', 'Hindi', 46),
+  film(125, 'Eetha', 'Shraddha Kapoor', 'hindi', 'Hindi', 46),
+  film(126, 'Subedaar', 'Anil Kapoor', 'hindi', 'Hindi', 40),
+  film(127, 'Ikkis', 'Agastya Nanda', 'hindi', 'Hindi', 40),
+  film(128, 'Maa Behen', 'Madhuri Dixit', 'hindi', 'Hindi', 36),
+  film(129, 'Tu Yaa Main', 'Shanaya Kapoor', 'hindi', 'Hindi', 34),
+  film(130, 'Accused', 'Konkona Sen Sharma', 'hindi', 'Hindi', 32),
+  film(131, 'Last Man in Tower', 'Manoj Bajpayee', 'hindi', 'Hindi', 24),
+  film(132, 'Balan: The Boy', 'Chidambaram', 'malayalam', 'Malayalam', 46),
+  film(133, 'Mollywood Times', 'Naslen', 'malayalam', 'Malayalam', 46),
+  film(134, 'Aashaan', 'Indrans', 'malayalam', 'Malayalam', 28),
+  film(135, 'Masthishka Maranam', 'Krishand', 'malayalam', 'Malayalam', 24),
+  film(136, 'Pennum Porattum', '', 'malayalam', 'Malayalam', 20),
+  film(137, 'Kara', 'Dhanush', 'tamil', 'Tamil', 46),
+  film(138, 'Parasakthi', '', 'tamil', 'Tamil', 46),
+  film(139, 'Dorothy', 'Karthik Subbaraj', 'tamil', 'Tamil', 44),
+  film(140, 'Baththa', 'Vijay Sethupathi', 'tamil', 'Tamil', 44),
+  film(141, 'Scene', 'Suriya', 'tamil', 'Tamil', 40),
+  film(142, 'Thaai Kizhavi', 'Radikaa Sarathkumar', 'tamil', 'Tamil', 34),
+  film(143, 'With Love', 'Abishan Jeevinth', 'tamil', 'Tamil', 34),
+  film(144, 'Thalaivar Thambi Thalaimaiyil', 'Jiiva', 'tamil', 'Tamil', 28),
+  film(145, 'Blast', 'Arjun', 'tamil', 'Tamil', 26),
+  film(146, 'Makkal Kaavalan', 'Manikandan', 'tamil', 'Tamil', 24),
+  film(147, 'Made in Korea', 'Netflix', 'tamil', 'Tamil', 28),
+  film(148, 'The Paradise', 'Nani', 'telugu', 'Telugu', 52),
+  film(149, 'Aakasamlo Oka Tara', 'Dulquer Salmaan', 'telugu', 'Telugu', 46),
+  film(150, 'Ranabaali', 'Vijay Deverakonda', 'telugu', 'Telugu', 40),
+  film(151, 'Dacoit: A Love Story', 'Adivi Sesh', 'telugu', 'Telugu', 36),
+  film(152, 'Aadarsha Kutumbam House No: 47', 'Venkatesh', 'telugu', 'Telugu', 28, 'Aadarsha Kutumbam')
 ]
