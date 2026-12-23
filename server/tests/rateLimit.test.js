@@ -10,6 +10,7 @@ process.env.AUTH_RATE_LIMIT_MAX = '2'
 process.env.AUTH_IP_RATE_LIMIT_MAX = '4'
 
 const { default: express } = await import('express')
+const { default: jwt } = await import('jsonwebtoken')
 const { applySecurityMiddleware, authRateLimiter } = await import('../middleware/security.js')
 const { signToken } = await import('../middleware/auth.js')
 
@@ -36,8 +37,12 @@ test('limits count per account for signed-in people, per address otherwise, and 
     const bob = signToken({ id: 'bob', authVersion: 0 })
     assert.deepEqual(await statuses(9, () => get('/thing', alice)), [...Array(8).fill(200), 429])
     assert.deepEqual(await statuses(8, () => get('/thing', bob)), Array(8).fill(200))
+    // Someone who comes back after an hour still sends the token that has run out: it counts for them too.
+    const carol = jwt.sign({ id: 'carol', authVersion: 0 }, process.env.JWT_SECRET, { expiresIn: -60 })
+    assert.deepEqual(await statuses(9, () => get('/thing', carol)), [...Array(8).fill(200), 429])
     // A forged token does not get a fresh budget: it counts as the (exhausted) address.
     assert.equal(await get('/thing', 'not.a.real.token'), 429)
+    assert.equal(await get('/thing', jwt.sign({ id: 'dave' }, 'some-other-secret')), 429)
   } finally {
     await new Promise((resolve) => server.close(resolve))
   }

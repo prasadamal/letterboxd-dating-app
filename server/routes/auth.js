@@ -40,6 +40,7 @@ const router = express.Router()
 
 // Strict limit on endpoints that take credentials or send email; session endpoints use the global limit.
 const credentialLimiter = authRateLimiter()
+const googleLimiter = authRateLimiter({ google: true })
 
 // A new member: one code path for email sign-up and Google sign-up.
 async function createMemberAccount({ email, passwordHash, profile, extra = {} }, req) {
@@ -151,7 +152,7 @@ router.post(
 // (`profile`) to create an account, else NEEDS_SIGNUP.
 router.post(
   '/google',
-  credentialLimiter,
+  googleLimiter,
   validateBody(googleSignInSchema),
   asyncHandler(async (req, res) => {
     const google = await verifyGoogleIdToken(req.body.idToken)

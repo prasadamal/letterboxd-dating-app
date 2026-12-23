@@ -43,6 +43,11 @@ Server:
 - **Every visitor counts as themselves.** Behind Render the server took Render's own address for the visitor's, so
   everyone who wasn't signed in shared one allowance: with many people arriving at once, sign-in, shared challenges and
   `/admin` answered "Too many requests" to all of them (`server/lib/visitorAddress.js`).
+- **A whole college on one Wi-Fi can join.** People behind one address (a college, an office, a mobile carrier) shared
+  40 Google sign-in calls in 15 minutes, enough for about 20 new people. Now each Google account has its own tries, a
+  shared challenge takes 100 answers from one address instead of 20 for all challenges together, a session that has
+  run out still counts for its member, and visitors and film posters have more room. Guessing one account's password
+  stays at 40 tries (`server/middleware/security.js`, `server/tests/sharedAddress.test.js`).
 - **Reminders** go out once a day, only between 10:00 and 16:30 UTC (15:30 to 22:00 in India), however late GitHub
   starts the job; pushes are sent in batches of 100.
 - **Unknown ages stay unknown** (they read as 25, so Settings never asked and dates could not be turned on); nobody

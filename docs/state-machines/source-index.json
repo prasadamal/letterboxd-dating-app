@@ -1780,27 +1780,27 @@
       "path": "server/routes/auth.js",
       "evidence": [
         {
-          "line": 110,
+          "line": 111,
           "text": "ACCOUNT_DELETED: { status: 403, message: 'This account was deleted.' },"
         },
         {
-          "line": 111,
+          "line": 112,
           "text": "ACCOUNT_SUSPENDED: { status: 403, message: 'This account has been suspended. Contact support@ariyoo.app.' },"
         },
         {
-          "line": 112,
+          "line": 113,
           "text": "GOOGLE_ACCOUNT_MISMATCH: { status: 409, message: 'This email is connected to a different Google account.' },"
         },
         {
-          "line": 114,
+          "line": 115,
           "text": "status: 409,"
         },
         {
-          "line": 131,
+          "line": 132,
           "text": "if (user.is_active === false) {"
         },
         {
-          "line": 269,
+          "line": 270,
           "text": "if (!account || account.deleted_at || account.is_active === false) {"
         }
       ]

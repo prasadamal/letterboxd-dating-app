@@ -31,7 +31,9 @@ const envSchema = z.object({
   DATING_COUNTRIES: optional(z.string().max(500)).default('*'),
   DAILY_MOVIE_COUNT: optional(z.coerce.number().int().min(5).max(20)).default(10),
   RATE_LIMIT_WINDOW_MS: optional(z.coerce.number().int().positive()).default(900000),
-  RATE_LIMIT_MAX: optional(z.coerce.number().int().positive()).default(300),
+  // Per address, for everyone on it who isn't signed in: a college's Wi-Fi or a mobile carrier's shared address
+  // can have hundreds of people behind it, and the welcome screen alone asks once a minute.
+  RATE_LIMIT_MAX: optional(z.coerce.number().int().positive()).default(3000),
   AUTH_RATE_LIMIT_MAX: optional(z.coerce.number().int().positive()).default(40),
   // Per signed-in account (not per address) and per address for sign-in attempts; see middleware/security.js.
   RATE_LIMIT_USER_MAX: optional(z.coerce.number().int().positive()).default(600),

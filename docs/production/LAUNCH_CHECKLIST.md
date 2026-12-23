@@ -10,7 +10,7 @@ Items marked ⬜ need an account, a secret or a decision from the owner, in the 
 - ✅ Launch-gate functions have a pinned `search_path` (Supabase security advisor is clean apart from expected INFO notices).
 - ✅ Access tokens last 1 hour; refresh tokens rotate and are revoked on logout, password reset, suspension and deletion.
 - ✅ Email lookup is an exact lower-case match (no `ILIKE` wildcards).
-- ✅ Rate limits count per visitor behind Render and Cloudflare (`server/lib/visitorAddress.js`); the strict limit applies only to login, signup, reset and verification. After a deploy, the newest `audit_logs.ip` must be a public address, not one starting with `10.`.
+- ✅ Rate limits count per visitor behind Render and Cloudflare (`server/lib/visitorAddress.js`); the strict limit applies only to login, signup, reset and verification, and counts per email or Google account, so people who share one address don't use up each other's tries. After a deploy, the newest `audit_logs.ip` must be a public address, not one starting with `10.`, and `RateLimit-Limit` in the answer of `/api/v1/platform/status` must be 3000 (if it is lower, remove `RATE_LIMIT_MAX` from Render's environment).
 - ✅ Request bodies capped at 200 KB (4 MB for avatar upload); avatars must be real JPEG/PNG/WebP files.
 - ✅ `avatars` bucket limited to 3 MB and image MIME types; old avatars are deleted on re-upload.
 - ✅ Admin and cron secrets compared in constant time.
