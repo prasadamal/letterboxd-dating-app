@@ -64,7 +64,9 @@ These need the owner's accounts. Best done in this order.
      250 GB, daily backups, and never pauses a project.
 9. **Remove your own test accounts.** The demo accounts are already gone. `npm run db:prelaunch-cleanup -- --emails
    a@example.com,b@example.com` shows what would go; adding `--yes` deletes them for good.
-10. **Read reports every day.** The policies promise a review within 24 hours: `/admin`, and support@ariyoo.app.
+10. **Read reports and complaints, several times a day:** `/admin`, and support@ariyoo.app. The policies promise a review
+    of reports and an answer to complaints within 24 hours, and that intimate or impersonating content comes down within
+    2 hours. They name the Grievance Officer, as India's IT Rules ask of every app where people post or chat.
 11. **Film posters.** Posters fetched through OMDb come from IMDb. Check that the licence covers a commercial app, or
     set `OMDB_POSTERS=off` in Render: the app then draws its own posters. Review TMDB's terms before charging money.
 
