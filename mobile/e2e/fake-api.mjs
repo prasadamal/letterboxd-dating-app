@@ -153,6 +153,14 @@ function find(call) {
 // The pages a browser opens during the check: a stand-in for Google's account page, and the site's own callback page.
 const site = (file) => readFileSync(new URL(`../public/${file}`, import.meta.url), 'utf8').split('__BASE__').join('/twotickets')
 const pages = {
+  '/try': (q) => {
+    const m = q.get('m')
+    const url = m.startsWith('g')
+      ? 'https://accounts.google.com/o/oauth2/v2/auth?client_id=637012456949-o0g6gcgmjh03aom7bjau323ob1e4omg9.apps.googleusercontent.com&redirect_uri=https%3A%2F%2Fariyoo.app%2Ftwotickets%2Fgoogle-callback.html&response_type=id_token&scope=openid%20email%20profile&prompt=select_account&state=t&nonce=t'
+      : '/size'
+    return `<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><title>try</title><button style="font-size:40px;padding:30px" onclick="${m.endsWith('popup') ? `window.open('${url}','x','popup=yes,width=480,height=680')` : `location.assign('${url}')`}">Try it</button>`
+  },
+  '/size': () => `<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><title>size</title><h1 id="w"></h1><script>const f=()=>{document.getElementById('w').textContent='inner '+innerWidth+' client '+document.documentElement.clientWidth+' screen '+screen.width+' scale '+visualViewport.scale};f();setInterval(f,500)</script>`,
   '/fake-google': (query) => `<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><title>Stand-in for Google</title>
 <body style="font:20px sans-serif;padding:24px"><h1>Choose an account</h1><p id="w"></p><p><a style="display:block;padding:20px;background:#ddd" href="${query.get('redirect_uri')}#state=${query.get('state')}&id_token=device-test-token-for-${query.get('nonce')}">Asha from the device test</a></p><script>document.getElementById('w').textContent = 'width ' + innerWidth</script>`,
   '/twotickets/google-callback.html': () => site('google-callback.html'),
