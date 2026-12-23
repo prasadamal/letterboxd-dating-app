@@ -20,11 +20,20 @@ These need the owner's accounts. Best done in this order.
 1. **Merge the launch audit into `main`.** The server updates itself; without this update it turns people away when
    many arrive at once. Then make the next Play build (14) from `main`:
    `cd mobile && npx eas-cli build -p android --profile production`, and put it in the closed test.
-2. **Google sign-in for everyone.** Google is the only way to join, so check this first. In Google Cloud (the project
-   TwoTickets signs in with; Wayfare has its own) the consent screen must say **In production**: while it says Testing,
-   only the test users listed there can sign in, on phones and on the web. An Android client must also have the SHA-1 of
-   Play's **app signing** key (Play Console, App integrity), or Google refuses the app from the Play Store. To check:
-   install from Play on a phone whose Google account isn't a listed tester, and sign in.
+2. **Google sign-in for everyone.** Google is the only way to join, so check this first: in Google Cloud, in the
+   project TwoTickets signs in with (Wayfare has its own).
+   - An Android client must have the SHA-1 of Play's **app signing** key (Play Console, App integrity). Without it
+     Google refuses the app from the Play Store.
+   - The Web client must have `https://ariyoo.app` under JavaScript origins and
+     `https://ariyoo.app/twotickets/google-callback.html` under redirect URIs. Without them Google refuses the web
+     version.
+   - Google Auth Platform, Audience, should say **In production**.
+     [Google says](https://developers.google.com/identity/protocols/oauth2/production-readiness/overview) that an app
+     asking only for a name and an email address, like this one, also works for everyone while it says Testing, but
+     In production leaves no doubt.
+
+   To check: install from Play on a phone whose Google account isn't a listed tester, and sign in. Then do the same on
+   https://ariyoo.app/twotickets/.
 3. **Google's two-week test.** For a personal Play account made after 13 November 2023, at least
    [12 testers must be opted in to the closed test for 14 days in a row](https://support.google.com/googleplay/android-developer/answer/14151465)
    before Play Console offers **Apply for production**; the review then usually takes up to a week. Invite a few more
