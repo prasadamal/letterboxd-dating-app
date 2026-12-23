@@ -1713,6 +1713,15 @@
       ]
     },
     {
+      "path": "server/lib/visitorAddress.js",
+      "evidence": [
+        {
+          "line": 24,
+          "text": "return (address) => (isIPv4(address) ? list.check(address, 'ipv4') : isIPv6(address) && list.check(address, 'ipv6'))"
+        }
+      ]
+    },
+    {
       "path": "server/middleware/auth.js",
       "evidence": [
         {
