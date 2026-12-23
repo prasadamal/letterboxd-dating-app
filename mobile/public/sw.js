@@ -20,6 +20,13 @@ const SCOPE = new URL(self.registration.scope).pathname; // "/twotickets/"
 const SHELL = SCOPE + 'index.html';
 // Names with a content hash (entry-<md5>.js, Inter_400Regular.<md5>.woff2) never change content.
 const hashed = path => /[.-][0-9a-f]{20,}\.[a-z0-9]+$/.test(path);
+// This version's copy, and only without one the version before's, for a page that is still open on it.
+// (caches.match() by itself searches the oldest version first, so it kept opening the version before.)
+const saved = request =>
+  caches
+    .open(CACHE)
+    .then(cache => cache.match(request))
+    .then(hit => hit || caches.match(request));
 
 self.addEventListener('install', event => {
   event.waitUntil(
@@ -52,11 +59,11 @@ self.addEventListener('fetch', event => {
   if (req.mode === 'navigate') {
     // Pages of their own (google-callback.html): the server's copy, the saved one offline.
     if (url.pathname.endsWith('.html') && url.pathname !== SHELL) {
-      event.respondWith(fetch(req).catch(() => caches.match(url.pathname).then(hit => hit || Response.error())));
+      event.respondWith(fetch(req).catch(() => saved(url.pathname).then(hit => hit || Response.error())));
       return;
     }
     // Any other address is a screen of the app.
-    event.respondWith(caches.match(SHELL).then(hit => hit || fetch(req)));
+    event.respondWith(saved(SHELL).then(hit => hit || fetch(req)));
     return;
   }
 
@@ -64,7 +71,7 @@ self.addEventListener('fetch', event => {
   if (url.pathname === SCOPE + 'sw.js') return;
 
   event.respondWith(
-    caches.match(req).then(
+    saved(req).then(
       hit =>
         hit ||
         fetch(req).then(res => {

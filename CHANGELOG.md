@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased — Launch audit (22 Dec 2026)
+## Unreleased — Launch audit (23 Dec 2026)
 
 App 1.6.7 (needs a new Play build; build 13 is 1.6.6 and doesn't have these):
 
@@ -28,6 +28,15 @@ App 1.6.7 (needs a new Play build; build 13 is 1.6.6 and doesn't have these):
   the app after closing it to free memory, so an old chat could open by itself; now the app starts on Today.
 - **Small phones and large text:** "Today" no longer breaks in two, Explore's search hint stays inside its box, and the
   tiles, buttons and chat menu keep off the edges.
+
+Web version (on ariyoo.app, no Play build needed):
+
+- **Updates reach everyone who already has it.** The offline helper keeps the version before for pages still open on it,
+  but looked in that one first. So everyone who came back stayed one version behind, and "Tap to reload" opened the old
+  version again (`public/sw.js`, `tests/offlineHelper.test.cjs`, `runUpdate` in `scripts/web-smoke.mjs`).
+- **When its code doesn't arrive** (a weak connection, or an update at that very moment) it opens again by itself once,
+  and then says "TwoTickets couldn’t open" with a Try again button. It used to say "Still opening…" for good
+  (`public/register-sw.js`).
 
 Server:
 

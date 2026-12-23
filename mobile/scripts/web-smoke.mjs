@@ -6,6 +6,7 @@
 //   node scripts/serve-web.mjs &   then   node scripts/web-smoke.mjs
 // Needs Playwright (the web workflow installs it; it is not a project dependency).
 import { mkdirSync, writeFileSync } from 'node:fs'
+import { createServer } from 'node:http'
 import { chromium, devices, webkit } from 'playwright'
 
 const BASE = (process.env.TWOTICKETS_WEB_BASE_URL || '/twotickets').replace(/\/$/, '')
@@ -108,6 +109,16 @@ async function mockApi(context, state) {
 // Safari's engine (WebKit) sends the page's requests past Playwright's routing, so a fake sign-in reached the
 // real server. The helper is checked in a session of its own below, and in full by the offline run.
 const MOCKED = { serviceWorkers: 'block' }
+
+// For questions with an async answer (what the offline helper has stored): Playwright's waitForFunction takes
+// the unanswered promise for a yes and doesn't wait at all.
+async function until(page, ask, arg) {
+  const end = Date.now() + 30_000
+  while (!(await page.evaluate(ask, arg))) {
+    if (Date.now() > end) throw new Error('still not so after 30 seconds')
+    await page.waitForTimeout(100)
+  }
+}
 
 async function run(name, browserType, device) {
   const browser = await browserType.launch()
@@ -554,7 +565,7 @@ async function runOffline(name, browserType, device) {
     await page.goto(APP)
     await page.getByText('Today').first().waitFor({ timeout: 60_000 })
     await page.evaluate(() => navigator.serviceWorker.ready)
-    await page.waitForFunction(async () => (await caches.keys()).some((k) => k.startsWith('twotickets-app-')), null, { timeout: 30_000 })
+    await until(page, async () => (await caches.keys()).some((k) => k.startsWith('twotickets-app-')))
   })
   await step('with the site out of reach, the app opens on Today and on a chat link', async () => {
     await context.route(`${ORIGIN}/**`, (route) => route.abort('internetdisconnected'))
@@ -572,18 +583,125 @@ async function runOffline(name, browserType, device) {
   await browser.close()
 }
 
+// The app's code doesn't arrive (a weak connection): the page opens again by itself, and if that doesn't help
+// either, the launch screen says so instead of "Still opening…" forever.
+async function runCodeMissing(name, browserType, device) {
+  const browser = await browserType.launch()
+  const context = await browser.newContext({ ...devices[device], ...MOCKED })
+  await context.route(`${API}/**`, (route) => route.abort())
+  let failures = 0
+  await context.route('**/_expo/static/js/web/*.js', (route) => (failures-- > 0 ? route.abort('connectionfailed') : route.continue()))
+  const page = await context.newPage()
+  console.log(`${name} (${device})`)
+  const step = async (label, fn) => {
+    try {
+      await fn()
+      console.log(`  ✓ ${label}`)
+    } catch (e) {
+      await page.screenshot({ path: `${OUT}/${name}-FAILED-${label.replace(/\W+/g, '-')}.png` }).catch(() => undefined)
+      throw new Error(`${name}: ${label}: ${e.message}\nAt ${page.url()}`)
+    }
+  }
+  await step('the code fails to arrive once: the app opens by itself', async () => {
+    failures = 1
+    await page.goto(APP)
+    await page.getByText('Find your people.').waitFor({ timeout: 30_000 })
+  })
+  await step('it keeps failing: the launch screen says so, and "Try again" opens the app', async () => {
+    failures = 2
+    await page.goto(APP)
+    await page.getByRole('alert').getByText('TwoTickets couldn’t open. Check your internet connection.').waitFor({ timeout: 30_000 })
+    await page.screenshot({ path: `${OUT}/${name}.png` })
+    await page.getByRole('button', { name: 'Try again' }).click()
+    await page.getByText('Find your people.').waitFor({ timeout: 30_000 })
+    await page.locator('#tt-splash').waitFor({ state: 'detached', timeout: 10_000 })
+  })
+  await browser.close()
+}
+
+// A new version of the site while someone has the app open, and for someone who comes back later. A small
+// server in front of the site plays the update: the same files, with a mark in the pages and another version in
+// the offline helper. Its pages may only talk to this site, so the real API is out of reach here too.
+async function runUpdate(name, browserType, device) {
+  let updated = false
+  const site = createServer(async (req, res) => {
+    const from = await fetch(`${ORIGIN}${req.url}`)
+    const type = from.headers.get('content-type') || 'application/octet-stream'
+    let body = Buffer.from(await from.arrayBuffer())
+    if (updated && type.startsWith('text/html')) body = body.toString().replace('<head>', '<head><meta name="new-version">')
+    if (updated && req.url === `${BASE}/sw.js`) body = body.toString().replace(/const VERSION = '[^']+'/, "const VERSION = '99991231T2359-new'")
+    res.writeHead(from.status, { 'content-type': type, 'cache-control': 'no-cache', 'content-security-policy': "connect-src 'self'" })
+    res.end(body)
+  })
+  await new Promise((resolve) => site.listen(0, resolve))
+  const app = `http://localhost:${site.address().port}${BASE}/`
+  const browser = await browserType.launch()
+  console.log(`${name} (${device})`)
+  const step = async (label, page, fn) => {
+    try {
+      await fn()
+      console.log(`  ✓ ${label}`)
+    } catch (e) {
+      await page.screenshot({ path: `${OUT}/${name}-FAILED-${label.replace(/\W+/g, '-')}.png` }).catch(() => undefined)
+      throw new Error(`${name}: ${label}: ${e.message}\nAt ${page.url()}`)
+    }
+  }
+  const isNew = (page) => page.evaluate(() => Boolean(document.querySelector('meta[name="new-version"]')))
+  // Opens the app and waits until the phone has saved it, `versions` versions in all.
+  const open = async (context, versions) => {
+    const page = await context.newPage()
+    await page.goto(app)
+    await page.getByText('Find your people.').waitFor({ timeout: 60_000 })
+    // A store is there from the start of a download, so also wait until no version is on its way.
+    await until(
+      page,
+      async (n) => {
+        const helper = await navigator.serviceWorker.getRegistration()
+        const stored = (await caches.keys()).filter((k) => k.startsWith('twotickets-app-')).length
+        return stored === n && helper?.active?.state === 'activated' && !helper.installing && !helper.waiting
+      },
+      versions
+    )
+    return page
+  }
+  const staying = await browser.newContext({ ...devices[device] })
+  const returning = await browser.newContext({ ...devices[device] })
+  const page = await open(staying, 1)
+  await (await open(returning, 1)).close()
+  updated = true
+  await step('an update offers a reload, and the reload opens the new version', page, async () => {
+    await page.evaluate(() => navigator.serviceWorker.getRegistration().then((r) => r.update()))
+    await page.getByText('TwoTickets has been updated · Tap to reload').click({ timeout: 30_000 })
+    await page.waitForFunction(() => document.querySelector('meta[name="new-version"]'), null, { timeout: 15_000 })
+    await page.getByText('Find your people.').waitFor({ timeout: 30_000 })
+  })
+  const first = await open(returning, 2)
+  await first.close()
+  const second = await open(returning, 2)
+  await step('someone who comes back later has the new version the time after', second, async () => {
+    if (!(await isNew(second))) throw new Error('the version before opened again')
+  })
+  await browser.close()
+  site.closeAllConnections()
+  site.close()
+}
+
 // WEB_SMOKE_BROWSERS=chromium runs only the Chrome engine (for computers without WebKit installed).
 const only = (process.env.WEB_SMOKE_BROWSERS || 'webkit,chromium').split(',')
 if (only.includes('webkit')) {
   await run('iphone-safari', webkit, 'iPhone 15')
   await runLinks('iphone-safari', webkit, 'iPhone 15')
   await runHomeScreen('iphone-home-screen', webkit, 'iPhone 15')
+  await runUpdate('iphone-update', webkit, 'iPhone 15')
+  await runCodeMissing('iphone-code-missing', webkit, 'iPhone 15')
 }
 if (only.includes('chromium')) {
   await run('android-chrome', chromium, 'Pixel 7')
   await runLinks('android-chrome', chromium, 'Pixel 7')
   await runHomeScreen('android-home-screen', chromium, 'Pixel 7')
   await runOffline('android-offline', chromium, 'Pixel 7')
+  await runUpdate('android-update', chromium, 'Pixel 7')
+  await runCodeMissing('android-code-missing', chromium, 'Pixel 7')
   await runComputer('computer', chromium, { width: 1440, height: 900 })
   await runComputer('tablet', chromium, { width: 768, height: 1024 })
 }
