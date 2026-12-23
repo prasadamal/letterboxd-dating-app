@@ -19,6 +19,10 @@ App 1.6.8 (needs a new Play build) and web version:
   different words. Now each button carries its word (Didn’t like, Not seen, So-so, Liked it), the same words are used
   in lists, results and challenges, nothing covers the poster, and the film's name is on the ticket under it. Swiping
   works as before. "Finish later" no longer hides behind the tab bar on phones with a bar at the bottom.
+- **A friend code asks instead of adding.** Whoever had your code became your film friend at once and could see your
+  profile and match, and the address of a public taste card carries that code. Now they send a request: Today, People and
+  Film friends show it, and you accept, say not now, report or block. Two people who enter each other's code are friends
+  without another step. Friends made before stay friends; no database change (`server/services/friendsService.js`).
 - **Your age** in sign-up is the same line as your name. In the browser its box was far too wide, so the number sat well
   to the right.
 
@@ -92,6 +96,15 @@ Server:
   after about 15 minutes: an account may ask 2,000 times in that time, up from 600.
 - **Joining with Google is quicker for the server**: 2 ms of its processor for each new member instead of about 90, spent
   on hashing a random password nobody types. That matters on a small server when many people join at once.
+- **A report always reaches the admin page, and support hears about it.** A report whose place in the queue couldn't be
+  saved was lost without a word; now the person is told and can send it again. Each new report sends a short email to
+  support@ariyoo.app (`REPORTS_EMAIL`), marked urgent when it is about someone under 18, once Resend is set up
+  (`server/safetyService.js`, `server/tests/reportQueue.test.js`).
+- **Closing the app while the server wakes up can't sign anyone out.** The app swaps its sign-in for a new one about
+  once an hour; if the answer never arrived, the old one was already used up. It now keeps working until the new one is
+  used. **Needs migration `20261223120000_refresh_lost_reply.sql`**; before or after the server update both work.
+- **The keep-alive check** waits longer when Render's front door turns GitHub away, and says so instead of blaming the
+  server (`.github/workflows/keep-alive.yml`).
 - **Reminders** go out once a day, only between 10:00 and 16:30 UTC (15:30 to 22:00 in India), however late GitHub
   starts the job; pushes are sent in batches of 100.
 - **Unknown ages stay unknown** (they read as 25, so Settings never asked and dates could not be turned on); nobody

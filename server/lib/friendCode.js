@@ -2,8 +2,7 @@ import crypto from 'crypto'
 
 // Friend codes double as referral codes and as the public taste-card address.
 // They are random: a code derived from an email or a user id could be worked out
-// by anyone who knows that email or id, and adding someone by code makes two
-// people friends without the other person confirming.
+// by anyone who knows that email or id, who could then keep asking to be friends.
 const ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789' // no I, L, O, 0 or 1: easy to read aloud and type
 const CODE_LENGTH = 8
 // New codes say TwoTickets ("TT…"). Codes made before the rebrand keep their REEL… prefix and keep

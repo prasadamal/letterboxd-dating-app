@@ -44,8 +44,9 @@ Cached 5 minutes. Code: `server/services/filmService.js` (tests: `server/tests/f
 
 ## Film friends and Watch together
 
-Anyone can add anyone by friend code (the referral code) — family, friends, people you'd never date — and works before
-dating opens. Compare shows the same taste score, both favourites, shared likes/dislikes, and **Watch together**: films
+Anyone can ask anyone by friend code (the referral code): family, friends, people you'd never date. It works before
+dating opens. A public taste card's address carries the code, so a code only asks: neither sees the other's profile or
+match until the other accepts. Compare shows the same taste score, both favourites, shared likes/dislikes, and **Watch together**: films
 one of you loved that the other hasn't rated, rarest first. Compare is also open between mutual matches, never with
 blocked users. Code: `server/services/friendsService.js`.
 

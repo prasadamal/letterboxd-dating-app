@@ -24,7 +24,7 @@ Items marked ⬜ need an account, a secret or a decision from the owner, in the 
 | Report **and** block from every place you see another person (Apple 1.2) | ✅ Dating card, Matches (block), Chat (report + block) |
 | Filter objectionable content before posting (Apple 1.2) | ✅ Server filter on chat, bio, name; extend with `CONTENT_BLOCKLIST` |
 | Terms with zero tolerance for abuse, accepted at signup (Apple 1.2) | ✅ Linked on the signup screen and in Profile |
-| Act on reports within 24 hours | ✅ Admin queue + `PATCH /api/v1/admin/users/:id/suspension`; ⬜ someone must actually watch the queue daily |
+| Act on reports within 24 hours | ✅ Admin queue + `PATCH /api/v1/admin/users/:id/suspension`; each report emails support@ariyoo.app once Resend is set up; ⬜ until then someone must watch the queue daily |
 | Privacy policy reachable in app and on the store listing | ✅ Profile → Privacy Policy (public GitHub URL) |
 | Photo permission text on iOS; no broad media permissions on Android (Play photo policy) | ✅ System photo picker, `NSPhotoLibraryUsageDescription`, media/camera/mic/overlay permissions blocked |
 | 18+ only | ✅ Signup rejects under-18; store age rating must be 17+ / Mature |

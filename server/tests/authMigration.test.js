@@ -61,3 +61,50 @@ test('auth migration executes: rotation/reset are atomic and stale sessions cann
     assert.equal(await scalar("SELECT has_function_privilege('service_role', 'public.reset_password_with_token(text,text)', 'EXECUTE') AS result"), true)
   } finally { await db.close() }
 })
+
+test('a lost reply does not sign anyone out, and nothing older or signed out comes back', async () => {
+  const db = new PGlite()
+  const user = '00000000-0000-4000-8000-000000000001'
+  const expiry = '2099-01-01T00:00:00Z'
+  try {
+    await db.exec(`
+      CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role;
+      CREATE TABLE users(id uuid PRIMARY KEY, password_hash text, is_active boolean DEFAULT true, deleted_at timestamptz);
+      CREATE TABLE refresh_tokens(id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid REFERENCES users(id), token_hash text UNIQUE, expires_at timestamptz, revoked_at timestamptz);
+      CREATE TABLE auth_tokens(id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid REFERENCES users(id), token_hash text UNIQUE, purpose text, expires_at timestamptz, consumed_at timestamptz);
+    `)
+    for (const file of ['20261108120000_atomic_auth_sessions', '20261118120000_refresh_token_family', '20261223120000_refresh_lost_reply', '20261223120000_refresh_lost_reply']) {
+      await db.exec(await readFile(new URL(`../../supabase/migrations/${file}.sql`, import.meta.url), 'utf8'))
+    }
+    await db.query('INSERT INTO users(id, password_hash) VALUES ($1, $2)', [user, 'original'])
+    const issue = (hash, version = 0) => db.query('SELECT issue_refresh_token($1, $2, $3, $4)', [user, version, hash, expiry])
+    const rotate = async (old, next) => (await db.query('SELECT * FROM rotate_refresh_token($1, $2, $3)', [old, next, expiry])).rows.length
+    const live = async () => (await db.query('SELECT token_hash FROM refresh_tokens WHERE revoked_at IS NULL')).rows.map((r) => r.token_hash)
+
+    await issue('phone')
+    assert.equal(await rotate('phone', 'never-arrived'), 1)
+    assert.equal(await rotate('phone', 'second'), 1, 'the phone still holds the token before')
+    assert.deepEqual(await live(), ['second'], 'one live token')
+
+    // Two web tabs share one storage: whichever reply is saved last, the next swap works.
+    assert.equal(await rotate('never-arrived', 'tab'), 1)
+    assert.equal(await rotate('tab', 'next'), 1)
+    assert.equal(await rotate('phone', 'x'), 0, 'older than the token before the live one')
+    assert.equal(await rotate('second', 'x'), 0)
+
+    // Replacing the live token fails: nothing changes.
+    await assert.rejects(rotate('tab', 'phone'), /duplicate key/)
+    assert.deepEqual(await live(), ['next'])
+
+    await db.query("UPDATE refresh_tokens SET revoked_at = now() WHERE token_hash = 'next'") // signed out
+    assert.equal(await rotate('tab', 'x'), 0)
+
+    // A password reset ends lost replies too.
+    await issue('again')
+    assert.equal(await rotate('again', 'lost'), 1)
+    await db.query("INSERT INTO auth_tokens(user_id, token_hash, purpose, expires_at) VALUES ($1, 'reset', 'password_reset', $2)", [user, expiry])
+    await db.query("SELECT reset_password_with_token('reset', 'new')")
+    assert.equal(await rotate('again', 'x'), 0)
+    assert.equal((await db.query("SELECT has_function_privilege('anon', 'public.rotate_refresh_token(text,text,timestamp with time zone)', 'EXECUTE') AS ok")).rows[0].ok, false)
+  } finally { await db.close() }
+})

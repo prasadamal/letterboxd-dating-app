@@ -18,7 +18,7 @@ test('limits count per account for signed-in people, per address otherwise, and 
   const app = express()
   app.use(express.json())
   applySecurityMiddleware(app)
-  app.get('/api/v1/health', (_req, res) => res.json({ ok: true }))
+  app.get(['/api/v1/health', '/api/v1/health/live', '/api/v1/health/db'], (_req, res) => res.json({ ok: true }))
   app.get('/api/v1/thing', (_req, res) => res.json({ ok: true }))
   const server = app.listen(0, '127.0.0.1')
   await new Promise((resolve) => server.once('listening', resolve))
@@ -28,9 +28,12 @@ test('limits count per account for signed-in people, per address otherwise, and 
   try {
     // Health checks are never limited.
     assert.deepEqual(await statuses(8, () => get('/health')), Array(8).fill(200))
+    assert.deepEqual(await statuses(8, () => get('/health/live')), Array(8).fill(200))
 
     // Anonymous requests from one address share one budget (6).
     assert.deepEqual(await statuses(7, () => get('/thing')), [...Array(6).fill(200), 429])
+    // The check that reads the database for whoever asks counts too.
+    assert.equal(await get('/health/db'), 429)
 
     // Two signed-in people on that same, exhausted address each get their own budget (8).
     const alice = signToken({ id: 'alice', authVersion: 0 })

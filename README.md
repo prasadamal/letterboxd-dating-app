@@ -46,7 +46,7 @@ Asian, European, Latin American, Middle Eastern & African, Southeast Asian), und
 
 ### 5. Film friends & taste card
 
-- Add anyone by **friend code** (the same code works as a referral at signup). Compare taste, both personalities and
+- Ask anyone by **friend code** (the same code works as a referral at signup); you're friends once they accept. Compare taste, both personalities and
   favourites, and get **Watch together** ideas.
 - **Share my taste card** makes `/taste/<code>` public: personality, favourite, rarest loves, top genres and counts.
   No photo, age or location. It can be hidden again.
@@ -125,7 +125,7 @@ Tokens live in `mobile/lib/theme.ts`, mirrored for the web in `src/styles/tokens
 | `GET /movies/daily/results` | Agreement with the crowd, favourite, most divisive, share text |
 | `POST /movies/:id/rate` | `love` / `hate` / `skip` |
 | `GET /users/taste-stats` | Personality, genres, languages, decades |
-| `GET/POST /friends`, `GET /friends/compare/:id` | Film friends and taste compare |
+| `GET/POST /friends`, `POST /friends/:id/accept`, `DELETE /friends/:id`, `GET /friends/compare/:id` | Film friends, requests and taste compare |
 | `GET /public/taste/:code` | Public taste card (only when shared) |
 | `GET /dating/deck`, `POST /dating/swipe` | Dating deck (dating on, after launch) |
 | `GET /dating/matches`, `GET /dating/likes-you` | Matches; who liked you (Plus) |
