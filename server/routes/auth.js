@@ -155,7 +155,7 @@ router.post(
   googleLimiter,
   validateBody(googleSignInSchema),
   asyncHandler(async (req, res) => {
-    const google = await verifyGoogleIdToken(req.body.idToken)
+    const google = await verifyGoogleIdToken(req.body.idToken, { secret: req.body.secret })
     const bySub = await findUserByGoogleSub(google.sub)
     const byEmail = bySub ? null : await findUserByEmail(google.email)
     const plan = googleSignInPlan({ bySub, byEmail, sub: google.sub, hasProfile: Boolean(req.body.profile) })
@@ -191,7 +191,7 @@ router.post(
   authMiddleware,
   validateBody(googleConnectSchema),
   asyncHandler(async (req, res) => {
-    const google = await verifyGoogleIdToken(req.body.idToken)
+    const google = await verifyGoogleIdToken(req.body.idToken, { secret: req.body.secret })
     const owner = await findUserByGoogleSub(google.sub)
     if (owner && owner.id !== req.user.id) {
       throw new AppError('That Google account is already connected to another TwoTickets account.', 409, 'GOOGLE_ACCOUNT_IN_USE')

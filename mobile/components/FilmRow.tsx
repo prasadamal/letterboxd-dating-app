@@ -22,15 +22,15 @@ type Props = {
 
 const CHOICES: { reaction: Reaction; icon: IconName; label: string; color: string }[] = [
   { reaction: 'love', icon: 'heart', label: 'Liked it', color: colors.pink },
-  { reaction: 'hate', icon: 'close', label: "Didn't like it", color: colors.red },
-  { reaction: 'meh', icon: 'remove', label: 'Seen it, so-so', color: colors.gold },
-  { reaction: 'skip', icon: 'eye-off', label: "Haven't seen it", color: colors.cyan }
+  { reaction: 'hate', icon: 'close', label: 'Didn’t like', color: colors.red },
+  { reaction: 'meh', icon: 'remove', label: 'So-so', color: colors.gold },
+  { reaction: 'skip', icon: 'eye-off', label: 'Not seen', color: colors.cyan }
 ]
 
 export function FilmRow({ film, onRate, onPick, pickLabel = 'Pick', showSave = false, onLog, editorial = false }: Props) {
   const meta = [film.genres?.[0], film.origin_language].filter(Boolean).join(' · ')
   if (editorial) {
-    const labels: Record<Reaction, string> = { love: 'Loved', hate: 'Didn’t like', meh: 'Seen so-so', skip: 'Not seen' }
+    const labels: Record<Reaction, string> = { love: 'Liked it', hate: 'Didn’t like', meh: 'So-so', skip: 'Not seen' }
     const crowd = crowdLine(film.votes, film.likedPercent)
     return (
       <View style={editorialStyles.card} testID="explore-editorial-tile">

@@ -605,39 +605,39 @@
           "text": "import { useEffect, useRef, useState } from 'react'"
         },
         {
-          "line": 29,
+          "line": 28,
           "text": "const [email, setEmail] = useState('')"
         },
         {
-          "line": 30,
+          "line": 29,
           "text": "const [password, setPassword] = useState('')"
         },
         {
-          "line": 31,
+          "line": 30,
           "text": "const [showPassword, setShowPassword] = useState(false)"
         },
         {
-          "line": 32,
+          "line": 31,
           "text": "const [error, setError] = useState('')"
         },
         {
-          "line": 34,
+          "line": 33,
           "text": "const [failedEmail, setFailedEmail] = useState(false)"
         },
         {
-          "line": 35,
+          "line": 34,
           "text": "const [busy, setBusy] = useState<'email' | 'google' | null>(null)"
         },
         {
-          "line": 39,
+          "line": 38,
           "text": "const [testerOpen, setTesterOpen] = useState(false)"
         },
         {
-          "line": 42,
+          "line": 41,
           "text": "const [otherApp, setOtherApp] = useState(currentInAppBrowser)"
         },
         {
-          "line": 103,
+          "line": 102,
           "text": "const timer = setTimeout(() => withGoogle(), 0)"
         }
       ]
@@ -732,43 +732,43 @@
           "text": "import { useCallback, useEffect, useRef, useState } from 'react'"
         },
         {
-          "line": 44,
+          "line": 43,
           "text": "const [resumed] = useState(() => {"
         },
         {
-          "line": 48,
+          "line": 47,
           "text": "const [index, setIndex] = useState(() => (resumed ? STEPS.indexOf('account') : 0))"
         },
         {
-          "line": 49,
+          "line": 48,
           "text": "const [error, setError] = useState('')"
         },
         {
-          "line": 50,
+          "line": 49,
           "text": "const [busy, setBusy] = useState(false)"
         },
         {
-          "line": 51,
+          "line": 50,
           "text": "const [created, setCreated] = useState(false)"
         },
         {
-          "line": 52,
+          "line": 51,
           "text": "const [picks, setPicks] = useState<TopFour>(EMPTY_TOP_FOUR)"
         },
         {
-          "line": 53,
+          "line": 52,
           "text": "const [showCode, setShowCode] = useState(false)"
         },
         {
-          "line": 57,
+          "line": 56,
           "text": "const [form, setForm] = useState<Form>(() => resumed ?? EMPTY_FORM)"
         },
         {
-          "line": 60,
+          "line": 59,
           "text": "const [inApp, setInApp] = useState(currentInAppBrowser)"
         },
         {
-          "line": 117,
+          "line": 116,
           "text": "const timer = setTimeout(() => createAccount(), 0)"
         }
       ]
@@ -1022,28 +1022,28 @@
           "text": "import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'"
         },
         {
-          "line": 37,
+          "line": 41,
           "text": "const [room, setRoom] = useState(0)"
         },
         {
-          "line": 43,
+          "line": 47,
           "text": "const [queue, setQueue] = useState<Movie[]>(movies)"
         },
         {
-          "line": 44,
+          "line": 48,
           "text": "const [error, setError] = useState('')"
         },
         {
-          "line": 47,
+          "line": 51,
           "text": "const [positions] = useState(() => createPositionStore(() => new Animated.ValueXY()))"
         },
         {
-          "line": 48,
+          "line": 52,
           "text": "const [idle] = useState(() => new Animated.ValueXY())"
         },
         {
-          "line": 67,
-          "text": "const [showGuide, setShowGuide] = useState(false)"
+          "line": 72,
+          "text": "const [showHint, setShowHint] = useState(false)"
         }
       ]
     },
@@ -1362,8 +1362,8 @@
       "path": "mobile/lib/googleAuth.ts",
       "evidence": [
         {
-          "line": 74,
-          "text": "console.warn(`[google] sign-in failed: ${err.code}`)"
+          "line": 105,
+          "text": "console.warn(`[google] sign-in failed: ${code}`)"
         }
       ]
     },
@@ -1387,28 +1387,61 @@
           "text": "const state = randomString()"
         },
         {
-          "line": 165,
+          "line": 169,
           "text": "let pending: Promise<string | null> | null = null"
         },
         {
-          "line": 187,
+          "line": 191,
           "text": "const state = randomString()"
         },
         {
-          "line": 203,
+          "line": 207,
           "text": "pending = new Promise<string | null>((resolve, reject) => {"
         },
         {
-          "line": 214,
+          "line": 218,
           "text": "pending = null"
         },
         {
-          "line": 259,
+          "line": 263,
           "text": "const poll = setInterval(() => {"
         },
         {
-          "line": 271,
+          "line": 275,
           "text": "const timeout = setTimeout(() => finish(null), WAIT_MS)"
+        }
+      ]
+    },
+    {
+      "path": "mobile/lib/googleBrowser.ts",
+      "evidence": [
+        {
+          "line": 27,
+          "text": "type Trip = { state: string; secret: string; purpose: GooglePurpose; at: number; draft?: Record<string, unknown> }"
+        },
+        {
+          "line": 28,
+          "text": "type Answer = { state: string; idToken: string; error: string }"
+        },
+        {
+          "line": 50,
+          "text": "return { state: values.state || '', idToken: values.id_token || '', error: values.error || '' }"
+        },
+        {
+          "line": 63,
+          "text": "const trip: Trip = { state: `app.${hex(Crypto.getRandomBytes(16))}`, secret, purpose, at: Date.now(), ...(draft ? { draft } : {}) }"
+        },
+        {
+          "line": 66,
+          "text": "const query = { client_id: clientId, redirect_uri: CALLBACK_PAGE, response_type: 'id_token', scope: 'openid email profile', prompt: 'select_account', state: trip.state, nonce }"
+        },
+        {
+          "line": 74,
+          "text": "await new Promise((resolve) => setTimeout(resolve, LATE_ANSWER_MS))"
+        },
+        {
+          "line": 88,
+          "text": "if (waiting && answer.state === waiting.trip.state) waiting.onAnswer(answer)"
         }
       ]
     },
@@ -2097,7 +2130,7 @@
       "path": "server/services/googleAuthService.js",
       "evidence": [
         {
-          "line": 79,
+          "line": 91,
           "text": "if (account?.is_active === false) return { error: 'ACCOUNT_SUSPENDED' }"
         }
       ]

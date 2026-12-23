@@ -7,9 +7,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Button, KeyboardRoom, ProgressBar, useKeyboardOpen } from '../components/ui'
 import { TopFourPicker } from '../components/TopFourPicker'
 import { googleSignIn, useAuth } from '../lib/auth'
-import { GOOGLE_CLOSED_MESSAGE, getGoogleIdToken, googleEnabled, googleRedirectDraft, googleRedirectWaiting, webVersionHelps } from '../lib/googleAuth'
+import { GOOGLE_CLOSED_MESSAGE, getGoogleIdToken, googleEnabled, googleRedirectDraft, googleRedirectWaiting } from '../lib/googleAuth'
 import { OpenInBrowser } from '../components/OpenInBrowser'
-import { WebVersionLink } from '../components/WebVersionLink'
 import { haptic } from '../lib/haptics'
 import { currentInAppBrowser } from '../lib/ownBrowser'
 import { takeDestination } from '../lib/returnTo'
@@ -24,7 +23,7 @@ const STEPS: Step[] = ['name', 'account', 'picks']
 type Form = { name: string; age: string; friendCode: string; terms: boolean }
 const EMPTY_FORM: Form = { name: '', age: '', friendCode: '', terms: false }
 
-// Home Screen web app: the answers this wizard noted before going to Google's page, read back with their types.
+// Web version on a phone: the answers this wizard noted before going to Google's page, read back with their types.
 function formFromDraft(draft: Record<string, unknown>): Form {
   const text = (v: unknown) => (typeof v === 'string' ? v.slice(0, 200) : '')
   return { name: text(draft.name), age: text(draft.age).replace(/[^0-9]/g, '').slice(0, 3), friendCode: text(draft.friendCode), terms: draft.terms === true }
@@ -40,7 +39,7 @@ export default function SignupScreen() {
   const insets = useSafeAreaInsets()
   const typing = useKeyboardOpen()
   const { setSession, refreshUser } = useAuth()
-  // Back from Google's page in the Home Screen web app: the same answers, on the Google step.
+  // Back from Google's page after a fresh start (web version on a phone): the same answers, on the Google step.
   const [resumed] = useState(() => {
     const draft = googleRedirectWaiting('signup') ? googleRedirectDraft('signup') : null
     return draft ? formFromDraft(draft) : null
@@ -81,7 +80,7 @@ export default function SignupScreen() {
     creating.current = true
     setBusy(true)
     try {
-      // The Home Screen web app leaves for Google's page: the answers go with it and come back filled in.
+      // On a phone the web version leaves for Google's page: the answers go with it and come back filled in.
       const idToken = await getGoogleIdToken({ purpose: 'signup', draft: form })
       if (!idToken) return setError(GOOGLE_CLOSED_MESSAGE)
       // The wizard's answers stay on screen if anything fails, so trying again needs no retyping.
@@ -111,7 +110,7 @@ export default function SignupScreen() {
     }
   }
 
-  // Back from Google's page in the Home Screen web app: create the account with the answers (after this first render).
+  // Back from Google's page after a fresh start (web version on a phone): create the account with the answers (after this first render).
   useEffect(() => {
     if (!resumed || !googleRedirectWaiting('signup')) return
     const timer = setTimeout(() => createAccount(), 0)
@@ -196,9 +195,10 @@ export default function SignupScreen() {
               <Text style={type.h1}>What should we call you?</Text>
               <TextInput style={styles.bigInput} value={form.name} onChangeText={(name) => set({ name })} placeholder="Your first name" placeholderTextColor={colors.faint} autoFocus autoCapitalize="words" returnKeyType="next" onSubmitEditing={() => ageInput.current?.focus()} maxLength={80} accessibilityLabel="Your first name" />
               <Text style={type.small}>This is how you&apos;ll appear on your taste profile.</Text>
-              <View style={styles.ageRow}>
+              {/* The same line as the name above it, so the two boxes start and end together on every phone. */}
+              <View style={styles.ageBlock}>
                 <Text style={styles.ageLabel}>Your age</Text>
-                <TextInput ref={ageInput} style={styles.ageInput} value={form.age} onChangeText={(v) => set({ age: v.replace(/[^0-9]/g, '').slice(0, 3) })} placeholder="18+" placeholderTextColor={colors.faint} keyboardType="number-pad" returnKeyType="next" onSubmitEditing={next} maxLength={3} accessibilityLabel="Your age" />
+                <TextInput ref={ageInput} style={styles.bigInput} value={form.age} onChangeText={(v) => set({ age: v.replace(/[^0-9]/g, '').slice(0, 3) })} placeholder="18+" placeholderTextColor={colors.faint} keyboardType="number-pad" returnKeyType="next" onSubmitEditing={next} maxLength={3} accessibilityLabel="Your age" />
               </View>
               <Text style={type.small}>TwoTickets is for people 18 and over. Other members can see your age on your profile.</Text>
             </>
@@ -231,7 +231,6 @@ export default function SignupScreen() {
           )}
 
           {!!error && <Text style={styles.error} accessibilityRole="alert">{error}</Text>}
-          {webVersionHelps(error) && <WebVersionLink page="signup" />}
         </ScrollView>
       )}
 
@@ -253,9 +252,8 @@ const styles = StyleSheet.create({
   body: { padding: 24, gap: 16, flexGrow: 1 },
   picks: { flex: 1, paddingHorizontal: 24, paddingTop: 16 },
   bigInput: { fontFamily: fonts.display, fontSize: 30, color: colors.text, borderBottomWidth: 2, borderBottomColor: colors.lime, paddingVertical: 10 },
-  ageRow: { flexDirection: 'row', alignItems: 'center', gap: 16, marginTop: 8 },
+  ageBlock: { marginTop: 8 },
   ageLabel: { fontFamily: fonts.bodySemi, fontSize: 16, color: colors.text },
-  ageInput: { fontFamily: fonts.display, fontSize: 26, color: colors.text, borderBottomWidth: 2, borderBottomColor: colors.lime, paddingVertical: 6, minWidth: 72, textAlign: 'center' },
   input: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: radii.md, color: colors.text, paddingHorizontal: 16, paddingVertical: 15, fontSize: 16 },
   termsRow: { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
   checkbox: { width: 22, height: 22, borderRadius: 7, borderWidth: 1.5, borderColor: colors.borderStrong, alignItems: 'center', justifyContent: 'center', marginTop: 1 },

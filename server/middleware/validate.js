@@ -70,8 +70,12 @@ export const signupSchema = z
 // unknown Google account gets NEEDS_SIGNUP so the app can run sign-up first. Sign-up asks for a name and age
 // (TwoTickets is 18+, so an age under 18 or none at all is refused), then Google, then the member's four
 // films; country is optional. The terms box, with its 18+ line, is still required.
+// Goes with a token that came back through the phone's browser (nonceMatches in services/googleAuthService.js).
+const googleSecret = z.string().min(32).max(200).optional()
+
 export const googleSignInSchema = z.object({
   idToken: z.string().min(20).max(5000),
+  secret: googleSecret,
   profile: z
     .object({
       name: nameField,
@@ -87,7 +91,7 @@ export const googleSignInSchema = z.object({
     .optional()
 })
 
-export const googleConnectSchema = z.object({ idToken: z.string().min(20).max(5000) })
+export const googleConnectSchema = z.object({ idToken: z.string().min(20).max(5000), secret: googleSecret })
 
 export const loginSchema = z.object({
   email: z.string().trim().toLowerCase().email(),
