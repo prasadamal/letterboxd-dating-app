@@ -46,12 +46,16 @@ workflow builds and tests it on every change under `mobile/`.
 
 As a Home Screen app:
 - `public/sw.js` keeps the app's own files after the first visit (never API answers), so it opens at once and
-  offline; `build-web.mjs` fills in its file list and version. `public/register-sw.js` registers it, offers a reload
-  after an update, and keeps Chrome's install prompt for the "Add to Home Screen" card (`components/InstallAppCard.tsx`).
+  offline; `build-web.mjs` fills in its file list and version. It also keeps the version before, for a page still open on
+  it, so always look in the current version's store first. `public/register-sw.js` registers it, offers a reload after an
+  update, opens the page again when the app's code didn't arrive, and keeps Chrome's install prompt for the "Add to Home
+  Screen" card (`components/InstallAppCard.tsx`).
 - `public/index.html` shows the launch screen (`#tt-splash`) until the first screen is drawn
   (`lib/webSplash.web.ts`). iPhone launch screens live in `public/splash/`; redraw them with
   `node scripts/make-web-images.mjs` if the logo changes.
 - Google sign-in uses a pop-up in a browser tab and goes to Google's page and back from the Home Screen
-  (`lib/googleAuth.web.ts`, `public/google-callback.js`).
+  (`lib/googleAuth.web.ts`, `public/google-callback.js`). Google signs nobody in inside other apps' own browsers (a link
+  tapped in Instagram): log-in and sign-up lead out to the phone's browser there (`lib/inAppBrowser.ts`,
+  `components/OpenInBrowser.tsx`).
 - Fonts are trimmed to Latin letters, punctuation and symbols and stored as WOFF2 at build time (`subset-font`).
 

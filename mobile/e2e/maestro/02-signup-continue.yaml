@@ -1,0 +1,12 @@
+appId: app.ariyoo.twotickets
+name: Continue works while the keyboard is open
+---
+- tapOn: "18+"
+- inputText: "27"
+- takeScreenshot: 02-signup-age
+# The keyboard is still open here: if it covered the button, this tap would land on a key.
+- tapOn: "Continue"
+- extendedWaitUntil:
+    visible: "Hi Asha, save your taste"
+    timeout: 10000
+- takeScreenshot: 02-signup-account

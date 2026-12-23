@@ -16,8 +16,9 @@ export function normalizeDiscoveryPrefs(raw = {}) {
 
 export function passesDiscoveryFilters(candidate, prefs = {}) {
   const normalized = normalizeDiscoveryPrefs(prefs)
-  const age = Number(candidate?.age ?? 25)
-  if (age < normalized.minAge || age > normalized.maxAge) return false
+  // Nobody without a known age is suggested to anyone (18+).
+  const age = candidate?.age
+  if (!Number.isFinite(age) || age < normalized.minAge || age > normalized.maxAge) return false
 
   if (normalized.countries.length) {
     const country = String(candidate?.country || '').trim().toLowerCase()

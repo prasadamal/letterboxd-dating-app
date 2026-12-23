@@ -1,0 +1,11 @@
+appId: app.ariyoo.twotickets
+name: Edit profile, typing
+---
+- openLink: "twotickets://edit-profile"
+- extendedWaitUntil:
+    visible: "About you"
+    timeout: 20000
+- tapOn: "One line about you and films"
+- inputText: "Rain and Kumbalangi"
+- waitForAnimationToEnd
+- takeScreenshot: 10-edit-profile-typing

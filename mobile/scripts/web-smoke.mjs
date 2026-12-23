@@ -6,6 +6,8 @@
 //   node scripts/serve-web.mjs &   then   node scripts/web-smoke.mjs
 // Needs Playwright (the web workflow installs it; it is not a project dependency).
 import { mkdirSync, writeFileSync } from 'node:fs'
+import { createServer } from 'node:http'
+import { strToU8, zipSync } from 'fflate'
 import { chromium, devices, webkit } from 'playwright'
 
 const BASE = (process.env.TWOTICKETS_WEB_BASE_URL || '/twotickets').replace(/\/$/, '')
@@ -75,8 +77,8 @@ async function mockApi(context, state) {
     // Shared links: a challenge and a taste card that don't exist (the screens say so, no sign-in asked).
     if (path.startsWith('/public/challenges/') || path.startsWith('/public/taste/')) return json(404, { message: 'Not found' })
     // What the Today, Explore and You tabs load, in the shapes the app expects.
-    if (path === '/movies/daily') return json(200, { number: 1, movies: films.slice(0, 3) })
-    if (path === '/movies/daily/results') return json(404, { message: 'Nothing rated yet' })
+    if (path === '/movies/daily') return json(200, { number: 1, movies: state.results ? [] : films.slice(0, 3) })
+    if (path === '/movies/daily/results') return state.results ? json(200, { results: state.results }) : json(404, { message: 'Nothing rated yet' })
     if (path === '/friends') return json(200, { friends: [], myCode: 'ASHA42' })
     if (path === '/movies/watchlist') return json(200, { films: [] })
     if (path === '/movies/top' || path === '/movies/search' || path === '/movies/editorial') return json(200, { films, nextOffset: null })
@@ -89,14 +91,28 @@ async function mockApi(context, state) {
       state.picks = route.request().postDataJSON()
       return json(200, { user })
     }
+    if (path === '/users/avatar') {
+      const photo = Buffer.from(route.request().postDataJSON()?.imageBase64 || '', 'base64')
+      // The real server's limit (server/routes/users.js).
+      if (photo.length > 2_500_000) return json(400, { message: 'Image too large (max 2.5MB)', code: 'FILE_TOO_LARGE' })
+      state.photo = photo
+      return json(200, { user })
+    }
+    if (path === '/movies/import/letterboxd') {
+      state.imported = route.request().postDataJSON()
+      return json(200, { result: { rated: 1, liked: 1, disliked: 0, logged: 0, watchlisted: 0, notFound: [], notFoundCount: 0 } })
+    }
     unmocked.add(`${route.request().method()} ${path}`)
     return json(200, {})
   })
   // Google's page: instead of Google, send the pop-up straight back to the app's callback with a token.
+  // state.google: 'waits' stays on its page; 'cut off' takes a few seconds, in a window of its own (see runGoogleWindow).
   await context.route('https://accounts.google.com/**', async (route) => {
     const u = new URL(route.request().url())
     const back = `${u.searchParams.get('redirect_uri')}#state=${u.searchParams.get('state')}&id_token=${fakeIdToken(u.searchParams.get('nonce'))}`
-    return route.fulfill({ status: 200, contentType: 'text/html', body: `<!doctype html><script>location.replace(${JSON.stringify(back)})</script>` })
+    const go = `setTimeout(() => location.replace(${JSON.stringify(back)}), ${state.google === 'cut off' ? 5000 : 0})`
+    const headers = state.google === 'cut off' ? { 'Cross-Origin-Opener-Policy': 'same-origin' } : {}
+    return route.fulfill({ status: 200, contentType: 'text/html', headers, body: `<!doctype html><title>Choose an account</title><script>${state.google === 'waits' ? '' : go}</script>` })
   })
   // Posters, fonts and other outside files aren't needed for the test.
   await context.route(/^https:\/\/(image\.tmdb\.org|img\.omdbapi\.com|m\.media-amazon\.com|.*\.supabase\.co)\//, (route) => route.abort())
@@ -108,6 +124,16 @@ async function mockApi(context, state) {
 // Safari's engine (WebKit) sends the page's requests past Playwright's routing, so a fake sign-in reached the
 // real server. The helper is checked in a session of its own below, and in full by the offline run.
 const MOCKED = { serviceWorkers: 'block' }
+
+// For questions with an async answer (what the offline helper has stored): Playwright's waitForFunction takes
+// the unanswered promise for a yes and doesn't wait at all.
+async function until(page, ask, arg) {
+  const end = Date.now() + 30_000
+  while (!(await page.evaluate(ask, arg))) {
+    if (Date.now() > end) throw new Error('still not so after 30 seconds')
+    await page.waitForTimeout(100)
+  }
+}
 
 async function run(name, browserType, device) {
   const browser = await browserType.launch()
@@ -359,9 +385,20 @@ async function runLinks(name, browserType, device) {
     await page.getByText('See you at the 7pm show').waitFor({ timeout: 30_000 })
     if (new URL(page.url()).pathname !== `${BASE}/chat/u-friend`) throw new Error(`opened ${page.url()}`)
   })
-  await step('a reload of the chat keeps it open', async () => {
+  await step('a reload of the chat keeps it open, with a way to Today', async () => {
     await page.reload()
     await page.getByText('See you at the 7pm show').waitFor({ timeout: 30_000 })
+    // Nothing is behind a screen after a reload, so there is no back arrow: a Home button takes its place.
+    await page.getByRole('button', { name: 'Go to Today' }).click()
+    await page.getByRole('tab', { name: 'Today' }).or(page.getByText('Today', { exact: true })).first().waitFor({ timeout: 30_000 })
+    if (new URL(page.url()).pathname.includes('/chat/')) throw new Error(`still at ${page.url()}`)
+  })
+  await step('a link to a screen that does not exist says so, and opens the app from there', async () => {
+    await page.goto(`${APP}no-such-screen`)
+    await page.getByText('We couldn’t find that page').waitFor({ timeout: 30_000 })
+    await page.locator('#tt-splash').waitFor({ state: 'detached', timeout: 10_000 }) // once hid the page for good
+    await page.getByRole('button', { name: 'Open TwoTickets' }).click()
+    await page.waitForFunction(() => !location.pathname.includes('no-such-screen'), null, { timeout: 15_000 })
   })
   await step('an old /kando link to a chat opens the chat at the /twotickets address', async () => {
     await page.goto(`${ORIGIN}/kando/chat/u-friend`)
@@ -445,6 +482,437 @@ async function runHomeScreen(name, browserType, device) {
   await browser.close()
 }
 
+// A link tapped inside Instagram opens in Instagram's own browser, where Google signs nobody in. Sign-up and log-in
+// lead out to the phone's own browser instead, before anything is typed, and keep the page someone came for.
+const INSTAGRAM = {
+  iphone: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/22F76 Instagram 380.0.0.28.85 (iPhone15,2; iOS 18_5; en_IN; en; scale=3.00; 1179x2556; 736000000)',
+  android: 'Mozilla/5.0 (Linux; Android 15; Pixel 8 Build/AP4A; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/137.0.0.0 Mobile Safari/537.36 Instagram 380.0.0.45.109 Android (35/15; 420dpi; 1080x2400; Google/google; Pixel 8)'
+}
+async function runInsideApp(name, browserType, device, phone) {
+  const browser = await browserType.launch()
+  const context = await browser.newContext({ ...devices[device], ...MOCKED, userAgent: INSTAGRAM[phone] })
+  await context.addInitScript(() => {
+    // The way out is noted, not followed: there is no phone here to follow it. And these browsers refuse the newer
+    // way of copying on Android, so only the older one is left.
+    window.__out = []
+    window.__copied = []
+    window.addEventListener('click', (event) => {
+      const link = event.target instanceof HTMLAnchorElement ? event.target.href : ''
+      if (!/^(intent|x-safari-https?):/.test(link)) return
+      event.preventDefault()
+      window.__out.push(link)
+    }, true)
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => Promise.reject(new Error('not allowed here')) }, configurable: true })
+    document.addEventListener('copy', () => {
+      const box = document.activeElement
+      window.__copied.push(box && 'value' in box ? box.value.slice(box.selectionStart, box.selectionEnd) : String(getSelection()))
+    })
+  })
+  const page = await context.newPage()
+  const errors = []
+  page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`))
+  await mockApi(context, { signedIn: false })
+  const step = async (label, fn) => {
+    try {
+      await fn()
+      console.log(`  ✓ ${label}`)
+    } catch (e) {
+      await page.screenshot({ path: `${OUT}/${name}-FAILED-${label.replace(/\W+/g, '-')}.png` }).catch(() => undefined)
+      const text = await page.evaluate(() => document.body.innerText).catch(() => '')
+      throw new Error(`${name}: ${label}: ${e.message}\nAt ${page.url()}\nScreen text: ${text.replace(/\s+/g, ' ').slice(0, 1200)}\n${errors.join('\n')}`)
+    }
+  }
+  console.log(`${name} (${device}, inside Instagram)`)
+  const browserName = phone === 'iphone' ? 'Safari' : 'your browser'
+  const wayOut = (address) =>
+    phone === 'iphone' ? `x-safari-${address}` : `intent://${address.split('://')[1]}#Intent;scheme=${address.split('://')[0]};action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;end`
+  const leadsTo = async (address) => {
+    await page.getByRole('button', { name: `Open in ${browserName}` }).click()
+    const last = await page.evaluate(() => window.__out.at(-1))
+    if (last !== wayOut(address)) throw new Error(`the way out is ${last}`)
+  }
+
+  await step('sign-up offers the phone’s own browser before any question', async () => {
+    await page.goto(`${APP}signup`)
+    await page.getByText('You’re inside Instagram, and Google doesn’t sign people in from there.').waitFor({ timeout: 60_000 })
+    if (await page.getByPlaceholder('Your first name').count()) throw new Error('the questions show too')
+    if (await page.getByText('Continue', { exact: true }).count()) throw new Error('there is still a Continue button')
+    await page.locator('#tt-splash').waitFor({ state: 'detached', timeout: 5_000 })
+    await page.screenshot({ path: `${OUT}/${name}-1-signup.png` })
+    await leadsTo(`${APP}signup`)
+  })
+  await step('the link can be copied', async () => {
+    await page.getByRole('button', { name: 'Copy the link' }).click()
+    await page.getByRole('button', { name: `Copied. Paste it in ${browserName}` }).waitFor({ timeout: 5_000 })
+    const copied = await page.evaluate(() => window.__copied.at(-1))
+    if (copied !== `${APP}signup`) throw new Error(`copied ${copied}`)
+  })
+  await step('log-in does the same, for the chat they came for, and a tester can still log in', async () => {
+    await page.goto(`${APP}chat/u-friend`)
+    await page.getByText('Find your people.').waitFor({ timeout: 60_000 })
+    await page.getByRole('button', { name: 'Log in', exact: true }).first().click()
+    await page.getByRole('button', { name: `Open in ${browserName}` }).waitFor({ timeout: 15_000 })
+    if (await page.getByText('Continue with Google').count()) throw new Error('Google’s button shows too')
+    await page.locator('#tt-splash').waitFor({ state: 'detached', timeout: 5_000 })
+    await page.screenshot({ path: `${OUT}/${name}-2-login.png` })
+    await leadsTo(`${APP}chat/u-friend`)
+    await page.getByText('Tester login', { exact: true }).click()
+    await page.getByPlaceholder('Email').waitFor()
+  })
+  await step('whoever wants to try Google here anyway can, and isn’t asked again', async () => {
+    await page.getByRole('button', { name: 'Try Google here anyway' }).click()
+    await page.getByText('Continue with Google').waitFor()
+    await page.getByRole('button', { name: 'Create an account' }).click()
+    await page.getByPlaceholder('Your first name').waitFor({ timeout: 15_000 })
+  })
+  const crashes = errors.filter((e) => e.startsWith('pageerror'))
+  if (crashes.length) throw new Error(`${name}: page errors\n${crashes.join('\n')}`)
+  await browser.close()
+}
+
+// Google's window, closed without choosing an account, and cut off from this page: a site may do that to its own
+// window (the Cross-Origin-Opener-Policy header), and then it looks closed from the first moment.
+async function runGoogleWindow(name, browserType, device) {
+  const browser = await browserType.launch()
+  const context = await browser.newContext({ ...devices[device], ...MOCKED })
+  await context.addInitScript(() => {
+    const open = window.open.bind(window)
+    window.open = (...args) => (window.__google = open(...args))
+    // On a phone Google's window is a tab that hides this page. In this test both count as shown, so this says it.
+    Object.defineProperty(document, 'visibilityState', { get: () => (window.__covered ? 'hidden' : 'visible'), configurable: true })
+  })
+  const page = await context.newPage()
+  const errors = []
+  page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`))
+  const state = { signedIn: false }
+  await mockApi(context, state)
+  console.log(`${name} (${device})`)
+  const step = async (label, fn) => {
+    try {
+      await fn()
+      console.log(`  ✓ ${label}`)
+    } catch (e) {
+      await page.screenshot({ path: `${OUT}/${name}-FAILED-${label.replace(/\W+/g, '-')}.png` }).catch(() => undefined)
+      const text = await page.evaluate(() => document.body.innerText).catch(() => '')
+      throw new Error(`${name}: ${label}: ${e.message}\nAt ${page.url()}\nScreen text: ${text.replace(/\s+/g, ' ').slice(0, 1200)}\n${errors.join('\n')}`)
+    }
+  }
+  const google = page.getByRole('button', { name: 'Continue with Google' })
+  const openGoogle = async () => {
+    const opening = page.waitForEvent('popup')
+    await google.click()
+    const popup = await opening
+    await page.evaluate(() => { window.__covered = true })
+    popup.on('close', () => page.evaluate(() => { window.__covered = false }).catch(() => undefined))
+    await popup.waitForLoadState().catch(() => undefined)
+    return popup
+  }
+  await step('closed without choosing an account, the button works again', async () => {
+    await page.goto(`${APP}login`)
+    await google.waitFor({ timeout: 60_000 })
+    state.google = 'waits'
+    const popup = await openGoogle()
+    await popup.getByText('Choose an account').waitFor({ state: 'attached' }).catch(() => undefined)
+    await popup.close()
+    await page.waitForFunction(() => [...document.querySelectorAll('[role="button"]')].some((b) => b.getAttribute('aria-label') === 'Continue with Google' && b.getAttribute('aria-disabled') !== 'true'), null, { timeout: 10_000 })
+  })
+  await step('cut off from this page, it still signs in', async () => {
+    state.google = 'cut off'
+    await openGoogle()
+    await page.waitForTimeout(3000)
+    const cut = await page.evaluate(() => window.__google.closed)
+    console.log(`    (while someone chooses their account the window looks ${cut ? 'closed' : 'open'} to this page)`)
+    await page.getByPlaceholder('Your first name').waitFor({ timeout: 30_000 })
+  })
+  const crashes = errors.filter((e) => e.startsWith('pageerror'))
+  if (crashes.length) throw new Error(`${name}: page errors\n${crashes.join('\n')}`)
+  await browser.close()
+}
+
+// A photo as a phone saves it: 12 megapixels, lying on its side with a note that says how to turn it, and the place it
+// was taken. Upright, its top half is red and its bottom half blue.
+async function phonePhoto(page) {
+  const picture = Buffer.from(await page.evaluate(() => {
+    const canvas = document.createElement('canvas')
+    canvas.width = 4032
+    canvas.height = 3024
+    const draw = canvas.getContext('2d')
+    draw.fillStyle = '#c81e1e'
+    draw.fillRect(0, 0, 2016, 3024)
+    draw.fillStyle = '#1e3cc8'
+    draw.fillRect(2016, 0, 2016, 3024)
+    // Grain, so that the file is as heavy as a real one.
+    const grain = new ImageData(512, 512)
+    for (let i = 0; i < grain.data.length; i += 4) grain.data.set([Math.random() * 255, Math.random() * 255, Math.random() * 255, 60], i)
+    const tile = document.createElement('canvas')
+    tile.width = tile.height = 512
+    tile.getContext('2d').putImageData(grain, 0, 0)
+    draw.fillStyle = draw.createPattern(tile, 'repeat')
+    draw.fillRect(0, 0, 4032, 3024)
+    return canvas.toDataURL('image/jpeg', 0.92).split(',')[1]
+  }), 'base64')
+  const note = Buffer.alloc(140)
+  const entry = (at, tag, kind, count, value) => { note.writeUInt16LE(tag, at); note.writeUInt16LE(kind, at + 2); note.writeUInt32LE(count, at + 4); note.writeUInt32LE(value, at + 8) }
+  note.write('II*\0', 0, 'latin1')
+  note.writeUInt32LE(8, 4)
+  note.writeUInt16LE(2, 8)
+  entry(10, 0x0112, 3, 1, 6) // turn it a quarter to the right
+  entry(22, 0x8825, 4, 1, 38) // the place: 9° 58' 0" N, 76° 14' 0" E
+  note.writeUInt16LE(4, 38)
+  entry(40, 1, 2, 2, 0x4e)
+  entry(52, 2, 5, 3, 92)
+  entry(64, 3, 2, 2, 0x45)
+  entry(76, 4, 5, 3, 116)
+  ;[9, 58, 0, 76, 14, 0].forEach((n, i) => { note.writeUInt32LE(n, 92 + i * 8); note.writeUInt32LE(1, 96 + i * 8) })
+  const head = Buffer.from([0xff, 0xe1, 0, 148, 0x45, 0x78, 0x69, 0x66, 0, 0])
+  return Buffer.concat([picture.subarray(0, 2), head, note, picture.subarray(2)])
+}
+
+// The ZIP that Letterboxd emails.
+const letterboxdZip = () => Buffer.from(zipSync({
+  'ratings.csv': strToU8('Date,Name,Year,Letterboxd URI,Rating\n2025-03-01,Drishyam,2013,https://boxd.it/x,4.5\n'),
+  'watchlist.csv': strToU8('Date,Name,Year,Letterboxd URI\n2025-03-02,Premam,2015,https://boxd.it/y\n'),
+  'profile.csv': strToU8('Date Joined,Username\n2020-01-01,asha\n')
+}))
+
+// The files someone gives the web version: a profile photo and their Letterboxd export. Each chooser is first closed
+// without a choice, in a browser that says nothing about it (Safari before iOS 16.4): the button must still work.
+async function runFiles(name, browserType, device) {
+  const browser = await browserType.launch()
+  const context = await browser.newContext({ ...devices[device], ...MOCKED })
+  await context.addInitScript(() => localStorage.setItem('twotickets_session', JSON.stringify({ accessToken: 'test-access', refreshToken: 'test-refresh' })))
+  const page = await context.newPage()
+  const errors = []
+  page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`))
+  page.on('dialog', (d) => { errors.push(`message: ${d.message()}`); d.dismiss().catch(() => undefined) })
+  const state = { signedIn: true }
+  await mockApi(context, state)
+  console.log(`${name} (${device})`)
+  const step = async (label, fn) => {
+    try {
+      await fn()
+      console.log(`  ✓ ${label}`)
+    } catch (e) {
+      await page.screenshot({ path: `${OUT}/${name}-FAILED-${label.replace(/\W+/g, '-')}.png` }).catch(() => undefined)
+      const text = await page.evaluate(() => document.body.innerText).catch(() => '')
+      throw new Error(`${name}: ${label}: ${e.message}\nAt ${page.url()}\nScreen text: ${text.replace(/\s+/g, ' ').slice(0, 1200)}\n${errors.join('\n')}`)
+    }
+  }
+  const choose = async (button, file) => {
+    await button.waitFor({ timeout: 60_000 })
+    await Promise.all([page.waitForEvent('filechooser'), button.click()])
+    const [chooser] = await Promise.all([page.waitForEvent('filechooser', { timeout: 10_000 }), button.click({ timeout: 10_000 })])
+    await chooser.setFiles(file)
+  }
+  await step('a photo from the phone is accepted: small, upright, and without the place it was taken', async () => {
+    await page.goto(`${APP}edit-profile/`)
+    const photo = await phonePhoto(page)
+    if (photo.length < 4_000_000 || !photo.includes('Exif')) throw new Error(`the test's own photo is not like a phone's (${photo.length} bytes)`)
+    await choose(page.getByRole('button', { name: 'Change photo' }), { name: 'IMG_2041.jpg', mimeType: 'image/jpeg', buffer: photo })
+    const end = Date.now() + 30_000
+    while (!state.photo) {
+      if (errors.length || Date.now() > end) throw new Error('the photo did not arrive')
+      await page.waitForTimeout(100)
+    }
+    if (state.photo.includes('Exif')) throw new Error('the place it was taken went along')
+    const seen = await page.evaluate(async (base64) => {
+      const image = new Image()
+      image.src = `data:image/jpeg;base64,${base64}`
+      await image.decode()
+      const canvas = document.createElement('canvas')
+      canvas.width = image.naturalWidth
+      canvas.height = image.naturalHeight
+      const draw = canvas.getContext('2d')
+      draw.drawImage(image, 0, 0)
+      const colour = (x, y) => { const [r, , b] = draw.getImageData(canvas.width * x, canvas.height * y, 1, 1).data; return r > b ? 'red' : 'blue' }
+      return { width: canvas.width, height: canvas.height, corners: [colour(0.1, 0.1), colour(0.9, 0.1), colour(0.1, 0.9), colour(0.9, 0.9)].join(' ') }
+    }, state.photo.toString('base64'))
+    console.log(`    ${Math.round(photo.length / 1024)} KB, 4032x3024 on its side → ${Math.round(state.photo.length / 1024)} KB, ${seen.width}x${seen.height}`)
+    if (seen.width !== seen.height || seen.width > 1080) throw new Error(`sent as ${seen.width}x${seen.height}`)
+    if (seen.corners !== 'red red blue blue') throw new Error(`not upright: ${seen.corners}`)
+    await page.getByRole('button', { name: 'Change photo' }).waitFor()
+  })
+  await step('a file that is no photo is refused in plain words', async () => {
+    state.photo = null
+    await choose(page.getByRole('button', { name: 'Change photo' }), { name: 'notes.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('not a photo at all') })
+    const end = Date.now() + 15_000
+    while (!errors.length && Date.now() < end) await page.waitForTimeout(100)
+    if (state.photo || !/can’t be opened/.test(errors.at(-1) || '')) throw new Error(`said ${errors.at(-1) || 'nothing'}`)
+    errors.length = 0
+  })
+  await step('a Letterboxd export (the ZIP) is read and imported', async () => {
+    await page.goto(`${APP}import-letterboxd/`)
+    await choose(page.getByRole('button', { name: 'Pick the export file' }), { name: 'letterboxd-asha-2026-12-20.zip', mimeType: 'application/zip', buffer: letterboxdZip() })
+    await page.getByText('Found in your export').waitFor({ timeout: 15_000 })
+    await page.getByRole('button', { name: 'Import', exact: true }).click()
+    await page.getByText('Imported', { exact: true }).waitFor({ timeout: 15_000 })
+    if (!JSON.stringify(state.imported || {}).includes('Drishyam')) throw new Error(`sent ${JSON.stringify(state.imported)}`)
+  })
+  if (errors.length) throw new Error(`${name}: ${errors.join('\n')}`)
+  await browser.close()
+}
+
+// Today's ten, all answered.
+const TEN = ['love', 'hate', 'love', 'skip', 'love', 'meh', 'hate', 'love', 'skip', 'love']
+const dailyResults = {
+  day: '2026-12-23', number: 42, played: 10, total: 10, complete: true, agreed: 5, comparable: 7, mostDivisive: null, crowdFavourite: null,
+  shareText: 'TwoTickets Daily #42', streak: { current: 6, best: 9, playedToday: true },
+  films: TEN.map((myRating, i) => ({ id: 100 + i, title: `Film ${i + 1}`, year: 2001 + i, genres: ['Drama'], myRating, likes: 8, dislikes: 2, notSeen: 1, likedPercent: 80 }))
+}
+
+// "Share my results" hands the phone's share sheet the picture itself, and closing the sheet doesn't open another. The
+// share sheet is a stand-in: it notes what it was given and answers as window.__sheet says.
+async function runShare(name, browserType, device) {
+  const browser = await browserType.launch()
+  const context = await browser.newContext({ ...devices[device], ...MOCKED })
+  await context.addInitScript(() => {
+    localStorage.setItem('twotickets_session', JSON.stringify({ accessToken: 'test-access', refreshToken: 'test-refresh' }))
+    window.__given = []
+    const define = (key, value) => Object.defineProperty(Navigator.prototype, key, { configurable: true, value })
+    define('canShare', () => true)
+    define('share', async (what) => {
+      const file = what.files?.[0]
+      const picture = file && (await new Promise((resolve) => { const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.readAsDataURL(file) }))
+      window.__given.push({ keys: Object.keys(what), type: file?.type, picture })
+      if (window.__sheet) throw new DOMException('stand-in', window.__sheet)
+    })
+  })
+  const page = await context.newPage()
+  const errors = []
+  page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`))
+  page.on('dialog', (d) => { errors.push(`message: ${d.message()}`); d.dismiss().catch(() => undefined) })
+  await mockApi(context, { signedIn: true, results: dailyResults })
+  console.log(`${name} (${device})`)
+  const step = async (label, fn) => {
+    try {
+      await fn()
+      console.log(`  ✓ ${label}`)
+    } catch (e) {
+      await page.screenshot({ path: `${OUT}/${name}-FAILED-${label.replace(/\W+/g, '-')}.png` }).catch(() => undefined)
+      const text = await page.evaluate(() => document.body.innerText).catch(() => '')
+      throw new Error(`${name}: ${label}: ${e.message}\nAt ${page.url()}\nScreen text: ${text.replace(/\s+/g, ' ').slice(0, 1200)}\n${errors.join('\n')}`)
+    }
+  }
+  const button = page.getByRole('button', { name: 'Share', exact: true })
+  const tap = async (sheet, times) => {
+    await page.evaluate((answer) => { window.__sheet = answer }, sheet)
+    await button.click()
+    await page.waitForFunction((n) => window.__given.length >= n, times, { timeout: 30_000 })
+    // Time enough for a second sheet, if one were to open.
+    await page.waitForTimeout(1500)
+    const given = await page.evaluate(() => window.__given)
+    if (given.length !== times) throw new Error(`the share sheet opened ${given.length} times, not ${times}`)
+    return given.at(-1)
+  }
+  await step('the daily ten is shared as a picture', async () => {
+    await page.goto(`${APP}home/`)
+    await page.getByRole('button', { name: 'Share my results' }).click({ timeout: 60_000 })
+    await page.getByText('My ten').waitFor()
+    const given = await tap(null, 1)
+    if (given.keys.join() !== 'files' || given.type !== 'image/png') throw new Error(`shared ${JSON.stringify({ ...given, picture: undefined })}`)
+    writeFileSync(`${OUT}/${name}-shared-picture.png`, Buffer.from(given.picture.split(',')[1], 'base64'))
+    const seen = await page.evaluate(async (address) => {
+      const image = new Image()
+      image.src = address
+      await image.decode()
+      const canvas = document.createElement('canvas')
+      canvas.width = image.naturalWidth
+      canvas.height = image.naturalHeight
+      const draw = canvas.getContext('2d')
+      draw.drawImage(image, 0, 0)
+      const data = draw.getImageData(0, 0, canvas.width, canvas.height).data
+      const colours = new Set()
+      for (let i = 0; i < data.length; i += 4 * 97) colours.add(`${data[i] >> 4},${data[i + 1] >> 4},${data[i + 2] >> 4}`)
+      return { width: canvas.width, height: canvas.height, colours: colours.size }
+    }, given.picture)
+    console.log(`    ${seen.width}x${seen.height}, ${Math.round((given.picture.length * 3) / 4096)} KB`)
+    // Story-shaped, as sharp as the screen, and not an empty rectangle.
+    if (seen.width < 700 || Math.abs(seen.height / seen.width - 533 / 300) > 0.02 || seen.colours < 20) throw new Error(JSON.stringify(seen))
+  })
+  await step('closing the share sheet opens nothing else', async () => { await tap('AbortError', 2) })
+  await step('when the browser wants another tap, it says so and the next one shares', async () => {
+    await tap('NotAllowedError', 3)
+    await page.getByText('Your picture is ready. Tap Share once more.').waitFor({ timeout: 5_000 })
+    await tap(null, 4)
+    if (await page.getByText('Your picture is ready.').count()) throw new Error('still asks for another tap')
+  })
+  if (errors.length) throw new Error(`${name}: ${errors.join('\n')}`)
+  await browser.close()
+}
+
+// On a computer the app is a phone-width column in the middle of the window: nothing is laid out for the whole
+// window's width, or shows outside the column.
+async function runComputer(name, browserType, viewport) {
+  const browser = await browserType.launch()
+  const context = await browser.newContext({ viewport, ...MOCKED })
+  const page = await context.newPage()
+  const errors = []
+  page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`))
+  const state = { signedIn: false }
+  await mockApi(context, state)
+  const step = async (label, fn) => {
+    try {
+      await fn()
+      console.log(`  ✓ ${label}`)
+    } catch (e) {
+      await page.screenshot({ path: `${OUT}/${name}-FAILED-${label.replace(/\W+/g, '-')}.png` }).catch(() => undefined)
+      throw new Error(`${name}: ${label}: ${e.message}\nAt ${page.url()}\n${errors.join('\n')}`)
+    }
+  }
+  console.log(`${name} (${viewport.width}x${viewport.height})`)
+  // The middle of each poster on the screen, against the column's edges.
+  const outside = (titles) =>
+    page.evaluate((names) => {
+      const column = document.body.getBoundingClientRect()
+      return names.flatMap((title) => {
+        const el = [...document.querySelectorAll('div')].find((d) => !d.children.length && d.textContent === title)
+        if (!el) return [`${title} is missing`]
+        const box = el.getBoundingClientRect()
+        const middle = (box.left + box.right) / 2
+        return middle < column.left || middle > column.right ? [`${title} at ${Math.round(middle)}, column ${Math.round(column.left)} to ${Math.round(column.right)}`] : []
+      })
+    }, titles)
+  const column = () => page.evaluate(() => {
+    const box = document.body.getBoundingClientRect()
+    return { width: box.width, centred: Math.abs(box.left - (window.innerWidth - box.right)) < 2, clips: getComputedStyle(document.documentElement).overflowX === 'hidden', wide: document.scrollingElement.scrollWidth - window.innerWidth }
+  })
+
+  await step('the welcome posters are inside the column', async () => {
+    await page.goto(APP)
+    await page.getByText('Find your people.').waitFor({ timeout: 60_000 })
+    await page.locator('#tt-splash').waitFor({ state: 'detached', timeout: 5_000 })
+    await page.screenshot({ path: `${OUT}/${name}-1-welcome.png` })
+    const out = await outside(['Spirited Away', 'La La Land', 'Paddington 2', 'Kumbalangi Nights', 'Before Sunrise'])
+    if (out.length) throw new Error(out.join('; '))
+    const box = await column()
+    if (box.width !== 480 || !box.centred || !box.clips || box.wide > 0) throw new Error(`column ${JSON.stringify(box)}`)
+  })
+  await step('the sign-up film picker shows three posters in a row', async () => {
+    await page.getByRole('button', { name: 'Let’s go!' }).click()
+    await page.getByRole('button', { name: 'Continue', exact: true }).click()
+    await page.getByPlaceholder('Your first name').fill('Asha')
+    await page.getByLabel('Your age').fill('27')
+    // The welcome screen, still underneath, has a Continue button too.
+    await page.getByText('Continue', { exact: true }).last().click()
+    await page.getByRole('checkbox').click()
+    const popup = page.waitForEvent('popup')
+    await page.getByText('Continue with Google').click()
+    await popup
+    await page.getByText('Pick my four').click({ timeout: 30_000 })
+    const tops = []
+    for (const title of ['Avengers: Endgame', 'Parasite', 'Inception']) {
+      const film = page.getByRole('button', { name: new RegExp(`^${title}, `) })
+      await film.waitFor({ timeout: 30_000 })
+      tops.push(Math.round((await film.boundingBox()).y))
+    }
+    await page.screenshot({ path: `${OUT}/${name}-2-top-four.png` })
+    if (new Set(tops).size !== 1) throw new Error(`rows at ${tops.join(', ')}`)
+  })
+  const crashes = errors.filter((e) => e.startsWith('pageerror'))
+  if (crashes.length) throw new Error(`${name}: page errors\n${crashes.join('\n')}`)
+  await browser.close()
+}
+
 // After one visit the app opens with ariyoo.app out of reach, on any screen, links with an id included.
 async function runOffline(name, browserType, device) {
   const browser = await browserType.launch()
@@ -470,7 +938,7 @@ async function runOffline(name, browserType, device) {
     await page.goto(APP)
     await page.getByText('Today').first().waitFor({ timeout: 60_000 })
     await page.evaluate(() => navigator.serviceWorker.ready)
-    await page.waitForFunction(async () => (await caches.keys()).some((k) => k.startsWith('twotickets-app-')), null, { timeout: 30_000 })
+    await until(page, async () => (await caches.keys()).some((k) => k.startsWith('twotickets-app-')))
   })
   await step('with the site out of reach, the app opens on Today and on a chat link', async () => {
     await context.route(`${ORIGIN}/**`, (route) => route.abort('internetdisconnected'))
@@ -488,17 +956,134 @@ async function runOffline(name, browserType, device) {
   await browser.close()
 }
 
+// The app's code doesn't arrive (a weak connection): the page opens again by itself, and if that doesn't help
+// either, the launch screen says so instead of "Still opening…" forever.
+async function runCodeMissing(name, browserType, device) {
+  const browser = await browserType.launch()
+  const context = await browser.newContext({ ...devices[device], ...MOCKED })
+  await context.route(`${API}/**`, (route) => route.abort())
+  let failures = 0
+  await context.route('**/_expo/static/js/web/*.js', (route) => (failures-- > 0 ? route.abort('connectionfailed') : route.continue()))
+  const page = await context.newPage()
+  console.log(`${name} (${device})`)
+  const step = async (label, fn) => {
+    try {
+      await fn()
+      console.log(`  ✓ ${label}`)
+    } catch (e) {
+      await page.screenshot({ path: `${OUT}/${name}-FAILED-${label.replace(/\W+/g, '-')}.png` }).catch(() => undefined)
+      throw new Error(`${name}: ${label}: ${e.message}\nAt ${page.url()}`)
+    }
+  }
+  await step('the code fails to arrive once: the app opens by itself', async () => {
+    failures = 1
+    await page.goto(APP)
+    await page.getByText('Find your people.').waitFor({ timeout: 30_000 })
+  })
+  await step('it keeps failing: the launch screen says so, and "Try again" opens the app', async () => {
+    failures = 2
+    await page.goto(APP)
+    await page.getByRole('alert').getByText('TwoTickets couldn’t open. Check your internet connection.').waitFor({ timeout: 30_000 })
+    await page.screenshot({ path: `${OUT}/${name}.png` })
+    await page.getByRole('button', { name: 'Try again' }).click()
+    await page.getByText('Find your people.').waitFor({ timeout: 30_000 })
+    await page.locator('#tt-splash').waitFor({ state: 'detached', timeout: 10_000 })
+  })
+  await browser.close()
+}
+
+// A new version of the site while someone has the app open, and for someone who comes back later. A small
+// server in front of the site plays the update: the same files, with a mark in the pages and another version in
+// the offline helper. Its pages may only talk to this site, so the real API is out of reach here too.
+async function runUpdate(name, browserType, device) {
+  let updated = false
+  const site = createServer(async (req, res) => {
+    const from = await fetch(`${ORIGIN}${req.url}`)
+    const type = from.headers.get('content-type') || 'application/octet-stream'
+    let body = Buffer.from(await from.arrayBuffer())
+    if (updated && type.startsWith('text/html')) body = body.toString().replace('<head>', '<head><meta name="new-version">')
+    if (updated && req.url === `${BASE}/sw.js`) body = body.toString().replace(/const VERSION = '[^']+'/, "const VERSION = '99991231T2359-new'")
+    res.writeHead(from.status, { 'content-type': type, 'cache-control': 'no-cache', 'content-security-policy': "connect-src 'self'" })
+    res.end(body)
+  })
+  await new Promise((resolve) => site.listen(0, resolve))
+  const app = `http://localhost:${site.address().port}${BASE}/`
+  const browser = await browserType.launch()
+  console.log(`${name} (${device})`)
+  const step = async (label, page, fn) => {
+    try {
+      await fn()
+      console.log(`  ✓ ${label}`)
+    } catch (e) {
+      await page.screenshot({ path: `${OUT}/${name}-FAILED-${label.replace(/\W+/g, '-')}.png` }).catch(() => undefined)
+      throw new Error(`${name}: ${label}: ${e.message}\nAt ${page.url()}`)
+    }
+  }
+  const isNew = (page) => page.evaluate(() => Boolean(document.querySelector('meta[name="new-version"]')))
+  // Opens the app and waits until the phone has saved it, `versions` versions in all.
+  const open = async (context, versions) => {
+    const page = await context.newPage()
+    await page.goto(app)
+    await page.getByText('Find your people.').waitFor({ timeout: 60_000 })
+    // A store is there from the start of a download, so also wait until no version is on its way.
+    await until(
+      page,
+      async (n) => {
+        const helper = await navigator.serviceWorker.getRegistration()
+        const stored = (await caches.keys()).filter((k) => k.startsWith('twotickets-app-')).length
+        return stored === n && helper?.active?.state === 'activated' && !helper.installing && !helper.waiting
+      },
+      versions
+    )
+    return page
+  }
+  const staying = await browser.newContext({ ...devices[device] })
+  const returning = await browser.newContext({ ...devices[device] })
+  const page = await open(staying, 1)
+  await (await open(returning, 1)).close()
+  updated = true
+  await step('an update offers a reload, and the reload opens the new version', page, async () => {
+    await page.evaluate(() => navigator.serviceWorker.getRegistration().then((r) => r.update()))
+    await page.getByText('TwoTickets has been updated · Tap to reload').click({ timeout: 30_000 })
+    await page.waitForFunction(() => document.querySelector('meta[name="new-version"]'), null, { timeout: 15_000 })
+    await page.getByText('Find your people.').waitFor({ timeout: 30_000 })
+  })
+  const first = await open(returning, 2)
+  await first.close()
+  const second = await open(returning, 2)
+  await step('someone who comes back later has the new version the time after', second, async () => {
+    if (!(await isNew(second))) throw new Error('the version before opened again')
+  })
+  await browser.close()
+  site.closeAllConnections()
+  site.close()
+}
+
 // WEB_SMOKE_BROWSERS=chromium runs only the Chrome engine (for computers without WebKit installed).
 const only = (process.env.WEB_SMOKE_BROWSERS || 'webkit,chromium').split(',')
 if (only.includes('webkit')) {
   await run('iphone-safari', webkit, 'iPhone 15')
   await runLinks('iphone-safari', webkit, 'iPhone 15')
   await runHomeScreen('iphone-home-screen', webkit, 'iPhone 15')
+  await runInsideApp('iphone-instagram', webkit, 'iPhone 15', 'iphone')
+  await runGoogleWindow('iphone-google-window', webkit, 'iPhone 15')
+  await runFiles('iphone-files', webkit, 'iPhone 15')
+  await runShare('iphone-share', webkit, 'iPhone 15')
+  await runUpdate('iphone-update', webkit, 'iPhone 15')
+  await runCodeMissing('iphone-code-missing', webkit, 'iPhone 15')
 }
 if (only.includes('chromium')) {
   await run('android-chrome', chromium, 'Pixel 7')
   await runLinks('android-chrome', chromium, 'Pixel 7')
   await runHomeScreen('android-home-screen', chromium, 'Pixel 7')
+  await runInsideApp('android-instagram', chromium, 'Pixel 7', 'android')
+  await runGoogleWindow('android-google-window', chromium, 'Pixel 7')
+  await runFiles('android-files', chromium, 'Pixel 7')
+  await runShare('android-share', chromium, 'Pixel 7')
   await runOffline('android-offline', chromium, 'Pixel 7')
+  await runUpdate('android-update', chromium, 'Pixel 7')
+  await runCodeMissing('android-code-missing', chromium, 'Pixel 7')
+  await runComputer('computer', chromium, { width: 1440, height: 900 })
+  await runComputer('tablet', chromium, { width: 768, height: 1024 })
 }
 console.log('Web smoke test passed')

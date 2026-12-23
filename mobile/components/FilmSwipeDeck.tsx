@@ -2,8 +2,9 @@ import { Ionicons } from '@expo/vector-icons'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { restoreFailed, visibleQueue } from '../lib/deckQueue'
 import { createPositionStore } from '../lib/deckPositions'
-import { Animated, PanResponder, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View, type ViewStyle } from 'react-native'
+import { Animated, PanResponder, Platform, Pressable, StyleSheet, Text, View, type ViewStyle } from 'react-native'
 import { haptic } from '../lib/haptics'
+import { useScreenSize } from '../lib/screenSize'
 import { markSwipeHintSeen, swipeHintSeen } from '../lib/swipeHint'
 import { colors, fonts, radii } from '../lib/theme'
 import type { Movie, Reaction } from '../lib/types'
@@ -27,7 +28,7 @@ const SWIPE_Y = 120
 const STUB_H = 40
 
 export function FilmSwipeDeck({ movies, total, onRate, undoTitle, onUndo }: Props) {
-  const { width, height } = useWindowDimensions()
+  const { width, height } = useScreenSize()
   const fullWidth = Math.min(width - 40, 420)
   // The poster is the hero: it takes most of the screen, and gives way on short screens (below).
   const idealHeight = Math.min(Math.round(fullWidth * 1.5), Math.round(height * 0.6))

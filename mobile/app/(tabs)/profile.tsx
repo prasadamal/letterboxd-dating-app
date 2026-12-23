@@ -46,7 +46,8 @@ export default function YouScreen() {
   async function openShareSheet(code: string) {
     const url = `${WEB_URL}/card/?code=${code}`
     const label = stats?.personality?.ready ? `I'm a ${stats.personality.emoji} ${stats.personality.name} on TwoTickets.` : "Here's my film taste on TwoTickets."
-    await Share.share({ message: `${label} How well does yours match? ${url}`, url })
+    // The link is in the text; passing it again as `url` made iPhones send it twice.
+    await Share.share({ message: `${label} How well does yours match? ${url}` })
   }
 
   // A private card is made public only after the member says yes here, never just by opening the share sheet.

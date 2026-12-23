@@ -2,15 +2,16 @@ import { Ionicons } from '@expo/vector-icons'
 import Constants from 'expo-constants'
 import { useRouter } from 'expo-router'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Alert, Linking, Pressable, ScrollView, Share, StyleSheet, Switch, Text, TextInput, View } from 'react-native'
+import { Alert, Linking, Pressable, Share, StyleSheet, Switch, Text, TextInput, View } from 'react-native'
 import { FeedbackSheet } from '../components/FeedbackSheet'
 import { InstallAppCard } from '../components/InstallAppCard'
-import { Button, Card, Chip, FromAriyoo, SectionTitle, Tag } from '../components/ui'
+import { Button, Card, Chip, FormScroll, FromAriyoo, SectionTitle, Tag } from '../components/ui'
 import { apiFetch } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { usePlatform } from '../lib/platform'
 import { getGoogleIdToken, googleEnabled, googleRedirectWaiting } from '../lib/googleAuth'
 import { haptic } from '../lib/haptics'
+import { ageRange } from '../lib/ageRange'
 import { GENDER_OPTIONS, WEB_URL, toggleInList } from '../lib/profileOptions'
 import { colors, fonts, radii, type } from '../lib/theme'
 import { confirmMakePublic } from '../lib/tasteCardConsent'
@@ -50,6 +51,8 @@ function SettingsForm() {
   const { platform } = usePlatform()
   const [loggingOut, setLoggingOut] = useState(false)
   const loggingOutRef = useRef(false)
+  const [deleting, setDeleting] = useState(false)
+  const deletingRef = useRef(false)
   const [gender, setGender] = useState<Gender | null>(user?.gender === 'other' ? 'nonbinary' : (user?.gender as Gender | null) ?? null)
   const [interestedIn, setInterestedIn] = useState<Gender[]>(user?.interested_in || [])
   const [minAge, setMinAge] = useState(String(user?.discovery_prefs?.minAge || 18))
@@ -113,14 +116,16 @@ function SettingsForm() {
     const age = Number(myAge)
     const askAge = !user?.age
     if (askAge && !(Number.isInteger(age) && age >= 18 && age <= 100)) return Alert.alert('Your age', 'Dates on TwoTickets are for people 18 and over.')
+    const range = ageRange(minAge, maxAge)
+    setMinAge(String(range.minAge))
+    setMaxAge(String(range.maxAge))
     const ok = await update({
       gender,
       interestedIn,
       ...(askAge ? { age } : {}),
       ...(needIdentity ? { datingEnabled: true } : {}),
       discoveryPrefs: {
-        minAge: Number(minAge) || 18,
-        maxAge: Number(maxAge) || 99,
+        ...range,
         countries: user?.discovery_prefs?.countries || [],
         minScore: Math.min(95, Math.max(0, Number(minScore) || 0))
       }
@@ -176,12 +181,19 @@ function SettingsForm() {
         text: 'Delete',
         style: 'destructive',
         onPress: async () => {
+          // A sleeping server can take a minute: the button shows it is working, and a second tap does nothing.
+          if (deletingRef.current) return
+          deletingRef.current = true
+          setDeleting(true)
           try {
             await apiFetch('/safety/account', { method: 'DELETE' })
           } catch (err) {
+            deletingRef.current = false
+            setDeleting(false)
             Alert.alert('Could not delete account', err instanceof Error ? err.message : 'Try again')
             return
           }
+          // Deleted. The button stays busy while the phone signs out.
           await signOut()
           router.replace('/welcome')
         }
@@ -194,7 +206,7 @@ function SettingsForm() {
     user.verification_status === 'verified' ? 'Verified' : user.verification_status === 'pending' ? 'Under review' : 'Not verified'
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+    <FormScroll style={styles.screen} contentContainerStyle={styles.content}>
       <SectionTitle title="What brings you here" />
       <View style={styles.hereRow}>
         <Pressable style={[styles.here, !datingOn && !needIdentity && styles.hereOn]} onPress={chooseFilmsOnly} accessibilityRole="radio" accessibilityState={{ selected: !datingOn }}>
@@ -259,7 +271,7 @@ function SettingsForm() {
           icon="globe-outline"
           title="Public taste card"
           subtitle="Off: nobody can open your link. On: anyone with it sees your first name, personality, picks, top genres and counts. Never your email, exact location or chats."
-          right={<Switch value={Boolean(user.taste_card_public)} onValueChange={setTasteCardPublic} trackColor={{ true: colors.lime, false: colors.cardHigh }} thumbColor="#fff" />}
+          right={<Switch accessibilityLabel="Public taste card" value={Boolean(user.taste_card_public)} onValueChange={setTasteCardPublic} trackColor={{ true: colors.lime, false: colors.cardHigh }} thumbColor="#fff" />}
         />
       </Card>
 
@@ -317,7 +329,7 @@ function SettingsForm() {
         variant="secondary"
         icon="log-out-outline"
         loading={loggingOut}
-        disabled={loggingOut}
+        disabled={loggingOut || deleting}
         onPress={async () => {
           // One sign-out per tap: a sleeping server can take a while, and repeated taps ran it again.
           if (loggingOutRef.current) return
@@ -332,12 +344,12 @@ function SettingsForm() {
           }
         }}
       />
-      <Button title="Delete account" variant="danger" onPress={deleteAccount} />
+      <Button title="Delete account" variant="danger" onPress={deleteAccount} loading={deleting} disabled={deleting || loggingOut} />
       <FromAriyoo style={{ marginTop: 12 }} />
       <Text style={styles.version}>TwoTickets {Constants.expoConfig?.version}</Text>
       <Text style={styles.credits}>Film data from Wikidata. Posters from the OMDb API and Wikimedia Commons; poster artwork belongs to its rights holders.</Text>
       <FeedbackSheet visible={feedbackOpen} onClose={() => setFeedbackOpen(false)} />
-    </ScrollView>
+    </FormScroll>
   )
 }
 
@@ -345,10 +357,10 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
   content: { padding: 20, gap: 12, paddingBottom: 48 },
   hereRow: { flexDirection: 'row', gap: 10 },
-  here: { flex: 1, alignItems: 'center', gap: 6, backgroundColor: colors.card, borderRadius: radii.lg, borderWidth: 1.5, borderColor: colors.border, paddingVertical: 18 },
+  here: { flex: 1, alignItems: 'center', gap: 6, backgroundColor: colors.card, borderRadius: radii.lg, borderWidth: 1.5, borderColor: colors.border, paddingVertical: 18, paddingHorizontal: 8 },
   hereOn: { borderColor: colors.lime, backgroundColor: 'rgba(255,113,91,0.07)' },
   hereEmoji: { fontSize: 30 },
-  hereTitle: { fontFamily: fonts.bold, color: colors.text, fontSize: 15 },
+  hereTitle: { fontFamily: fonts.bold, color: colors.text, fontSize: 15, textAlign: 'center' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   ageRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   ageInput: { backgroundColor: colors.cardHigh, borderRadius: radii.sm, color: colors.text, paddingHorizontal: 14, paddingVertical: 10, fontSize: 16, minWidth: 72, textAlign: 'center' },

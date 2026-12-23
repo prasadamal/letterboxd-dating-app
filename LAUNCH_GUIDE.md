@@ -173,8 +173,9 @@ GitHub → repo → **Settings** → **Secrets and variables** → **Actions** �
 - `TWOTICKETS_CRON_SECRET` = the `CRON_SECRET` from Render
 
 **Check:** GitHub → **Actions** → *Scheduled jobs* → **Run workflow** → it should finish green.
-It then runs daily (game reminder push) and weekly (pauses long-inactive profiles). GitHub disables schedules in repos with
-no commits for 60 days — re-enable from the Actions tab if that happens.
+It then runs daily (game reminder push) and weekly (pauses long-inactive profiles). The reminder goes out once a day, only
+between 10:00 and 16:30 UTC (15:30 to 22:00 in India); at other times the run is green but sends nothing (`outside_hours` or
+`already_sent` in its log). GitHub disables schedules in repos with no commits for 60 days — re-enable from the Actions tab if that happens.
 
 ---
 
@@ -241,7 +242,7 @@ Once the Expo project exists and the GitHub repo is linked to it (expo.dev → p
 
 ### 4.1 Production data and hosting (before any real user)
 1. **Supabase → Billing → upgrade to Pro** ($25/month). Free projects pause after a week without traffic and have no daily backups.
-2. **Render → instance type Starter** ($7/month) so the API doesn't sleep.
+2. **Render → add a payment method, then instance type Starter** ($7/month) so the API doesn't sleep, and isn't stopped when the account's free 750 server hours or 5 GB of traffic a month are used up (`WHATS_LEFT.md`, paid plans).
 3. **Clean the database** (removes the demo accounts — their password used to be public — plus your test accounts, and closes the gate):
    ```bash
    npm run db:prelaunch-cleanup                                        # dry run: shows what it will delete

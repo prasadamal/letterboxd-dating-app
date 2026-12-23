@@ -77,4 +77,8 @@ test('link previews carry the challenge title and escape names', () => {
   assert.match(html, /og:title/)
   assert.equal((html.match(/<title>/g) || []).length, 1)
   assert.equal((html.match(/name="description"/g) || []).length, 1)
+  // "$&" and "$'" mean something to String.replace: a name with them must not paste the page into itself.
+  const odd = challengePreviewHtml(shell, { name: "$& $' Anna", number: 52, films: ids }, 'https://x/c/ABCD2345')
+  assert.match(odd, /<title>\$&amp; \$&#39; Anna&#39;s film challenge/)
+  assert.equal((odd.match(/<\/head>/g) || []).length, 1)
 })

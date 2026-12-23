@@ -6,6 +6,7 @@
 // - Share.share: uses the browser's share sheet where there is one (Safari on iPhone), otherwise copies
 //   the text so it can be pasted.
 import { Alert, Share } from 'react-native'
+import { copyText } from './ownBrowser'
 
 type AlertButton = { text?: string; style?: 'default' | 'cancel' | 'destructive'; onPress?: (value?: string) => void }
 
@@ -33,15 +34,6 @@ function webAlert(title: string, message?: string, buttons?: AlertButton[]) {
   }, 0)
 }
 
-async function copy(text: string) {
-  try {
-    await navigator.clipboard.writeText(text)
-    return true
-  } catch {
-    return false
-  }
-}
-
 type ShareContent = { message?: string; url?: string; title?: string }
 
 async function webShare(content: ShareContent) {
@@ -57,7 +49,7 @@ async function webShare(content: ShareContent) {
     }
   }
   const all = [text, url].filter(Boolean).join(' ')
-  if (await copy(all)) window.alert('Copied. Paste it into a message to share.')
+  if (await copyText(all)) window.alert('Copied. Paste it into a message to share.')
   else window.prompt('Copy this to share it:', all)
   return { action: Share.sharedAction }
 }

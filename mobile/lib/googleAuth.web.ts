@@ -20,6 +20,10 @@ export const googleEnabled = Boolean(GOOGLE_WEB_CLIENT_ID) && typeof window !== 
 
 export class GoogleSignInError extends Error {}
 
+// This is the web version: there is no other one to offer, and whoever closes a browser window sees it close.
+export const GOOGLE_CLOSED_MESSAGE = ''
+export const webVersionHelps = (_message: string): boolean => false
+
 const RESULT_KEY = 'twotickets_google_result'
 // Set before the app goes to Google's page (Home Screen app); read by google-callback.js and by the app.
 const REDIRECT_KEY = 'twotickets_google_redirect'
@@ -152,6 +156,12 @@ function goToGoogle(purpose: GooglePurpose, draft?: Record<string, unknown>): Pr
   })
 }
 
+// Whether this page is the one people are looking at: on a phone a pop-up is a tab that hides it, on a computer a
+// window that takes its focus.
+function inFront(): boolean {
+  return document.visibilityState === 'visible' && (document.hasFocus() || window.matchMedia('(pointer: coarse)').matches)
+}
+
 let pending: Promise<string | null> | null = null
 
 /**
@@ -241,8 +251,11 @@ export function getGoogleIdToken(options: GoogleOptions = {}): Promise<string | 
     } catch {
       channel = null
     }
-    // The pop-up closed without an answer: the member backed out. Some browsers hide whether a pop-up on
-    // another site is closed, so this also checks storage, and the timeout below ends the wait for good.
+    // The pop-up closed without an answer: the member backed out. But a site can cut its window off from this one
+    // (the Cross-Origin-Opener-Policy header), and then it looks closed while someone is still choosing an account in
+    // it, and this page would stop listening for the answer. So "closed" counts only once this page is in front again,
+    // with a moment for an answer on its way. The timeout below ends the wait for good.
+    let closedSince = 0
     const poll = setInterval(() => {
       readStored()
       let closed = false
@@ -251,7 +264,9 @@ export function getGoogleIdToken(options: GoogleOptions = {}): Promise<string | 
       } catch {
         closed = false
       }
-      if (closed) setTimeout(() => (readStored(), finish(null)), 800)
+      if (!closed || !inFront()) closedSince = 0
+      else if (!closedSince) closedSince = Date.now()
+      else if (Date.now() - closedSince > 1000) finish(null)
     }, 600)
     const timeout = setTimeout(() => finish(null), WAIT_MS)
   })

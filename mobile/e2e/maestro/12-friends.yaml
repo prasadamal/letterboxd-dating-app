@@ -1,0 +1,11 @@
+appId: app.ariyoo.twotickets
+name: Film friends, typing a code
+---
+- openLink: "twotickets://friends"
+- extendedWaitUntil:
+    visible: "Add a friend"
+    timeout: 20000
+- tapOn: "Their code.*"
+- inputText: "NOTACODE"
+- waitForAnimationToEnd
+- takeScreenshot: 12-friends-typing

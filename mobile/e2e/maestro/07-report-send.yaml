@@ -1,0 +1,13 @@
+appId: app.ariyoo.twotickets
+name: Send the report (double tap sends one)
+---
+- scrollUntilVisible:
+    element: "Send report"
+    direction: DOWN
+    timeout: 15000
+- takeScreenshot: 07-report-bottom
+- doubleTapOn: "Send report"
+- extendedWaitUntil:
+    notVisible: "Report Meera"
+    timeout: 15000
+- takeScreenshot: 07-report-sent

@@ -54,7 +54,7 @@ export type User = {
   gender: Gender | 'other' | null
   bio: string
   hobbies: string[]
-  avatar_url: string
+  avatar_url: string | null
   photo_url?: string | null
   profile_completion?: number
   matchmaking_enabled?: boolean

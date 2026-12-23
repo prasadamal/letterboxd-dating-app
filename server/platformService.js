@@ -84,6 +84,7 @@ async function loadPlatformStatus() {
     totalRegistered: maleCount + femaleCount + otherCount,
     countryTarget: settings?.country_target ?? 150,
     openCountries: settings?.open_countries || [],
+    closedByAdmin: Boolean(settings?.dating_closed_by_admin),
     datingLaunched,
     datingLaunchedAt: settings?.dating_launched_at || null,
     forcedOpenLocally: forced,
@@ -108,7 +109,8 @@ async function loadCountryProgress(country, status) {
     maleCount,
     femaleCount,
     countryTarget: status.countryTarget,
-    openCountries: status.openCountries
+    openCountries: status.openCountries,
+    closedByAdmin: status.closedByAdmin
   })
 }
 

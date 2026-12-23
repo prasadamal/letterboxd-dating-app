@@ -14,3 +14,9 @@ test('passesDiscoveryFilters respects age and country', () => {
   assert.equal(passesDiscoveryFilters({ age: 22, country: 'Canada' }, prefs), false)
   assert.equal(passesDiscoveryFilters({ age: 30, country: 'France' }, prefs), false)
 })
+
+test('someone without a known age is never suggested', () => {
+  assert.equal(passesDiscoveryFilters({ age: null, country: 'India' }, {}), false)
+  assert.equal(passesDiscoveryFilters({ country: 'India' }, {}), false)
+  assert.equal(passesDiscoveryFilters({ age: 25, country: 'India' }, {}), true)
+})

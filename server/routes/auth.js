@@ -40,6 +40,7 @@ const router = express.Router()
 
 // Strict limit on endpoints that take credentials or send email; session endpoints use the global limit.
 const credentialLimiter = authRateLimiter()
+const googleLimiter = authRateLimiter({ google: true })
 
 // A new member: one code path for email sign-up and Google sign-up.
 async function createMemberAccount({ email, passwordHash, profile, extra = {} }, req) {
@@ -151,7 +152,7 @@ router.post(
 // (`profile`) to create an account, else NEEDS_SIGNUP.
 router.post(
   '/google',
-  credentialLimiter,
+  googleLimiter,
   validateBody(googleSignInSchema),
   asyncHandler(async (req, res) => {
     const google = await verifyGoogleIdToken(req.body.idToken)
@@ -171,8 +172,9 @@ router.post(
       // The app runs the signup wizard, then calls again with the answers.
       return res.status(404).json({ message: 'No TwoTickets account for this Google account yet.', code: 'NEEDS_SIGNUP', email: google.email, name: google.name })
     }
-    // Nobody can sign in with a password to an account created with Google: the hash is of random bytes.
-    const passwordHash = await bcrypt.hash(randomBytes(32).toString('hex'), 10)
+    // Nobody can sign in with a password to an account created with Google: the hash is of random bytes. Those
+    // can't be guessed, so the cheapest hash will do; a slow one held up everyone else when many people joined at once.
+    const passwordHash = await bcrypt.hash(randomBytes(32).toString('hex'), 4)
     const row = await createMemberAccount(
       { email: google.email, passwordHash, profile: req.body.profile, extra: { google_sub: google.sub, email_verified_at: new Date().toISOString() } },
       req

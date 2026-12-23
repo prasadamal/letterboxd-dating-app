@@ -1,6 +1,6 @@
 import { LinearGradient } from 'expo-linear-gradient'
 import { useFocusEffect, useRouter } from 'expo-router'
-import { useCallback, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { Alert, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { TasteProfileCard } from '../../components/TasteProfileCard'
 import { Avatar, Button, Card, EmptyState, ScreenHeader, SectionTitle, TAB_BAR_SPACE, Tag } from '../../components/ui'
@@ -42,7 +42,11 @@ export default function ChatsScreen() {
     }, [load])
   )
 
+  // One like per tap: a quick double tap used to send it twice.
+  const liking = useRef(false)
   async function likeBack(profile: Match) {
+    if (liking.current) return
+    liking.current = true
     try {
       const result = await apiFetch<{ matched: boolean }>('/dating/swipe', { method: 'POST', body: JSON.stringify({ targetId: profile.id, action: 'like' }) })
       if (result.matched) haptic.success()
@@ -50,6 +54,8 @@ export default function ChatsScreen() {
       if (result.matched) router.push({ pathname: '/chat/[userId]', params: { userId: profile.id, name: profile.name } })
     } catch (err) {
       Alert.alert('Could not like back', err instanceof Error ? err.message : 'Try again')
+    } finally {
+      liking.current = false
     }
   }
 

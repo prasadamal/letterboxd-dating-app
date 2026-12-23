@@ -1,7 +1,7 @@
 import { useFocusEffect, useRouter } from 'expo-router'
-import { useCallback, useState } from 'react'
-import { Alert, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from 'react-native'
-import { Avatar, Button, Card, EmptyState, FavouritesChip, MatchPill, PersonalityBadge, SectionTitle } from '../components/ui'
+import { useCallback, useRef, useState } from 'react'
+import { Alert, Pressable, Share, StyleSheet, Text, TextInput, View } from 'react-native'
+import { Avatar, Button, Card, EmptyState, FavouritesChip, FormScroll, MatchPill, PersonalityBadge, SectionTitle } from '../components/ui'
 import { apiFetch } from '../lib/api'
 import { haptic } from '../lib/haptics'
 import { WEB_URL } from '../lib/profileOptions'
@@ -17,6 +17,8 @@ export default function FriendsScreen() {
   const [code, setCode] = useState('')
   const [error, setError] = useState('')
   const [adding, setAdding] = useState(false)
+  // The keyboard's Done and the Add button can both land in the same moment: one request, not two.
+  const addingRef = useRef(false)
 
   const load = useCallback(async () => {
     try {
@@ -35,7 +37,8 @@ export default function FriendsScreen() {
   )
 
   async function add() {
-    if (!code.trim()) return
+    if (!code.trim() || addingRef.current) return
+    addingRef.current = true
     setAdding(true)
     setError('')
     try {
@@ -47,6 +50,7 @@ export default function FriendsScreen() {
       haptic.warning()
       setError(err instanceof Error ? err.message : 'Could not add friend')
     } finally {
+      addingRef.current = false
       setAdding(false)
     }
   }
@@ -58,15 +62,19 @@ export default function FriendsScreen() {
         text: 'Remove',
         style: 'destructive',
         onPress: async () => {
-          await apiFetch(`/friends/${friend.id}`, { method: 'DELETE' }).catch(() => null)
-          await load()
+          try {
+            await apiFetch(`/friends/${friend.id}`, { method: 'DELETE' })
+            await load()
+          } catch (err) {
+            Alert.alert(`Could not remove ${friend.name}`, err instanceof Error ? err.message : 'Try again')
+          }
         }
       }
     ])
   }
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+    <FormScroll style={styles.screen} contentContainerStyle={styles.content}>
       <Card style={styles.codeCard}>
         <Text style={type.label}>Your friend code</Text>
         <Text style={styles.code} selectable numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} accessibilityLabel={myCode ? `Your friend code: ${myCode.split('').join(' ')}` : 'Loading your friend code'}>
@@ -125,7 +133,7 @@ export default function FriendsScreen() {
         </Pressable>
       ))}
       {!!friends?.length && <Text style={styles.hint}>Tap to compare · long-press to remove</Text>}
-    </ScrollView>
+    </FormScroll>
   )
 }
 

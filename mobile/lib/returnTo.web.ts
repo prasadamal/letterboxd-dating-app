@@ -25,13 +25,23 @@ export function rememberDestination() {
   }
 }
 
-/** The remembered screen (an in-app address like /chat/abc), once; null when there is none. */
-export function takeDestination(): string | null {
+/** The remembered screen (an in-app address like /chat/abc); null when there is none. */
+export function rememberedDestination(): string | null {
   try {
     const value = sessionStorage.getItem(KEY)
-    sessionStorage.removeItem(KEY)
     return value && value.startsWith('/') && !value.startsWith('//') ? value : null
   } catch {
     return null
   }
+}
+
+/** The same, once. */
+export function takeDestination(): string | null {
+  const value = rememberedDestination()
+  try {
+    sessionStorage.removeItem(KEY)
+  } catch {
+    // storage off: nothing was kept
+  }
+  return value
 }

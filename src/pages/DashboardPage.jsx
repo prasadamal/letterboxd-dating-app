@@ -279,7 +279,7 @@ export default function DashboardPage({ user, setUser }) {
             <div className="mini-meta">
               <p className="eyebrow accent">Your taste profile</p>
               <h3>
-                {profile.name}, {profile.age}
+                {[profile.name, profile.age].filter(Boolean).join(', ')}
               </h3>
               <p>{profile.city}</p>
             </div>

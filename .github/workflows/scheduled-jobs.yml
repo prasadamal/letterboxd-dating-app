@@ -7,7 +7,9 @@ name: Scheduled jobs
 # Without them the jobs skip quietly.
 on:
   schedule:
-    - cron: '0 17 * * *' # daily game reminder push, 17:00 UTC
+    # Daily game reminder push. GitHub starts scheduled runs late, often by hours, so it asks several times;
+    # the API sends one reminder a day, and only from 10:00 to 16:30 UTC (15:30 to 22:00 in India).
+    - cron: '7 5,8,10,12,14 * * *'
     - cron: '30 3 * * 1' # weekly: pause matchmaking for inactive accounts
   workflow_dispatch:
     inputs:

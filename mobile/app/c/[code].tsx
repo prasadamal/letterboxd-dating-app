@@ -1,13 +1,14 @@
 import challengeMemory from '../../lib/challengeMemory'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useEffect, useMemo, useState } from 'react'
-import { ActivityIndicator, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from 'react-native'
+import { ActivityIndicator, Pressable, Share, StyleSheet, Text, TextInput, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Ionicons } from '@expo/vector-icons'
 import { ThreeCompareView } from '../../components/ThreeCompareView'
-import { Button, FromAriyoo, Poster } from '../../components/ui'
+import { Button, FormScroll, FromAriyoo, Poster } from '../../components/ui'
 import { REACTIONS } from '../../lib/reactions'
-import { apiFetch } from '../../lib/api'
+import { ApiError, apiFetch } from '../../lib/api'
+import { linkIsBad } from '../../lib/linkError'
 import { useAuth } from '../../lib/auth'
 import { colors, fonts, radii, type } from '../../lib/theme'
 import { SLOW_HINT, useSlowHint } from '../../lib/useSlowHint'
@@ -38,29 +39,30 @@ export default function ChallengeScreen() {
   const insets = useSafeAreaInsets()
   const { user } = useAuth()
   const [challenge, setChallenge] = useState<Challenge | null>(null)
+  // Why the challenge isn't on screen: the link is no good, or it couldn't be loaded (then it can be tried again).
+  const [problem, setProblem] = useState<{ text: string; retry: boolean } | null>(null)
+  const [attempt, setAttempt] = useState(0)
   const [error, setError] = useState('')
   const [name, setName] = useState(user?.name?.split(' ')[0] || '')
   const [answers, setAnswers] = useState<Record<number, Answer>>({})
   const [sending, setSending] = useState(false)
   const [result, setResult] = useState<Result | null>(() => challengeMemory.read<Result>(code))
-  const slow = useSlowHint(!challenge && !error)
+  const slow = useSlowHint(!challenge && !problem)
 
   useEffect(() => {
     let live = true
     apiFetch<{ challenge: Challenge }>(`/public/challenges/${encodeURIComponent(code)}`)
       .then((data) => live && setChallenge(data.challenge))
-      .catch((err) =>
-        live &&
-        setError(
-          err && typeof err === 'object' && 'code' in err && err.code === 'CHALLENGE_ENDED'
-            ? 'This challenge has ended. Ask for a new link.'
-            : 'This challenge isn’t available. The link may be mistyped.'
-        )
-      )
+      .catch((err) => {
+        if (!live) return
+        if (err instanceof ApiError && err.code === 'CHALLENGE_ENDED') setProblem({ text: 'This challenge has ended. Ask for a new link.', retry: false })
+        else if (linkIsBad(err)) setProblem({ text: 'This challenge isn’t available. The link may be mistyped.', retry: false })
+        else setProblem({ text: 'Couldn’t load the challenge. Check your connection and try again.', retry: true })
+      })
     return () => {
       live = false
     }
-  }, [code])
+  }, [code, attempt])
 
   const films = useMemo(() => challenge?.films || [], [challenge])
   const answered = films.filter((f) => answers[f.id]).length
@@ -88,18 +90,28 @@ export default function ChallengeScreen() {
   const open = () => router.replace(user ? '/(tabs)/home' : '/welcome')
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={[styles.body, { paddingTop: insets.top + 24, paddingBottom: insets.bottom + 32 }]} keyboardShouldPersistTaps="handled">
+    <FormScroll style={styles.screen} contentContainerStyle={[styles.body, { paddingTop: insets.top + 24, paddingBottom: insets.bottom + 32 }]}>
       <Text style={styles.brand}>TwoTickets</Text>
-      {!challenge && !error && (
+      {!challenge && !problem && (
         <View style={styles.loading}>
           <ActivityIndicator color={colors.lime} />
           <Text style={type.small}>{slow ? SLOW_HINT : 'Loading the challenge…'}</Text>
         </View>
       )}
-      {!!error && !challenge && (
+      {problem && !challenge && (
         <View style={styles.panel}>
-          <Text style={type.h2}>{error}</Text>
-          <Button title="Make your own on TwoTickets" icon="arrow-forward" onPress={open} />
+          <Text style={type.h2}>{problem.text}</Text>
+          {problem.retry && (
+            <Button
+              title="Try again"
+              icon="refresh"
+              onPress={() => {
+                setProblem(null)
+                setAttempt((n) => n + 1)
+              }}
+            />
+          )}
+          <Button title="Make your own" icon="arrow-forward" variant={problem.retry ? 'secondary' : 'primary'} onPress={open} />
         </View>
       )}
 
@@ -235,7 +247,7 @@ export default function ChallengeScreen() {
         </>
       )}
       <FromAriyoo />
-    </ScrollView>
+    </FormScroll>
   )
 }
 

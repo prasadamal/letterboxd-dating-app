@@ -101,6 +101,13 @@ export function catalogGenres(labels, types = []) {
   return genres.slice(0, 3)
 }
 
+// Wikidata lists pornographic films as films too. They are never stored, so a search can't bring one
+// (or its poster) into the shared catalog. Erotic thrillers and dramas are ordinary films and stay.
+const ADULT_GENRE = /porn|hentai/i
+export function isAdultFilm(labels) {
+  return labels.some((label) => ADULT_GENRE.test(label))
+}
+
 const LANGUAGE_NAMES = { 'Mandarin Chinese': 'Mandarin', 'Standard Chinese': 'Mandarin', Chinese: 'Mandarin', 'Yue Chinese': 'Cantonese', 'Modern Standard Arabic': 'Arabic' }
 export function catalogLanguage(label) {
   if (!label) return null
@@ -128,13 +135,15 @@ export function parseBindings(bindings) {
     const title = value(b, 'enLabel') || value(b, 'mulLabel') || names[0]
     if (!/^Q\d{1,12}$/.test(wikidataId) || !title || !Number.isInteger(year) || year < 1870 || year > 2100) continue
     const types = (value(b, 'types') || '').split('|').map(qidOf)
+    const genreLabels = (value(b, 'genres') || '').split('|').filter(Boolean)
+    if (isAdultFilm(genreLabels)) continue
     const imdb = value(b, 'imdbId')
     films.push({
       wikidata_id: wikidataId,
       title: title.slice(0, 200),
       year,
       origin_language: catalogLanguage(value(b, 'language')),
-      genres: catalogGenres((value(b, 'genres') || '').split('|').filter(Boolean), types),
+      genres: catalogGenres(genreLabels, types),
       imdb_id: /^tt\d{5,10}$/.test(imdb || '') ? imdb : null,
       popularity: popularityFromLinks(value(b, 'links')),
       search_terms: searchTermsFor([title, ...names])

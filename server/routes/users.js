@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { getUserProfile, updateUserProfile, ensureUserProfile, findUserById } from '../db.js'
 import { authMiddleware } from '../middleware/auth.js'
 import { asyncHandler, AppError } from '../middleware/errors.js'
-import { countryField, validateBody } from '../middleware/validate.js'
+import { countryField, nameField, validateBody } from '../middleware/validate.js'
 import { containsBlockedContent } from '../lib/contentFilter.js'
 import { detectImageType, uploadAvatar } from '../services/storageService.js'
 import { writeAuditLog } from '../services/auditService.js'
@@ -18,12 +18,14 @@ import { MAX_PROMPT_ANSWER, MAX_PROMPTS, PROFILE_PROMPTS, normalizePrompts } fro
 const router = express.Router()
 
 const profileUpdateSchema = z.object({
-  name: z.string().min(2).max(80).optional(),
-  city: z.string().max(80).optional(),
-  country: countryField.optional(),
+  name: nameField.optional(),
+  city: z.string().trim().max(80).optional(),
+  // Empty clears it: country is optional, so a member can take it off their profile again.
+  country: z.union([z.string().trim().length(0), countryField]).optional(),
   bio: z.string().max(280).optional(),
   age: z.coerce.number().int().min(18).max(100).optional(),
-  hobbies: z.array(z.string()).optional(),
+  // Other members can see these, so they are limited and checked like the rest of the profile text.
+  hobbies: z.array(z.string().trim().min(1).max(40)).max(12).optional(),
   gender: z.enum(['male', 'female', 'nonbinary']).optional(),
   datingEnabled: z.boolean().optional(),
   interestedIn: z.array(z.enum(['male', 'female', 'nonbinary'])).min(1).max(3).optional(),
@@ -35,7 +37,7 @@ const profileUpdateSchema = z.object({
     .object({
       minAge: z.number().int().min(18).max(100).optional(),
       maxAge: z.number().int().min(18).max(100).optional(),
-      countries: z.array(z.string()).optional(),
+      countries: z.array(z.string().trim().max(80)).max(60).optional(),
       // TwoTickets Plus: only show people at or above this taste match (ignored without Plus).
       minScore: z.number().int().min(0).max(95).optional()
     })
@@ -64,7 +66,7 @@ router.put(
   asyncHandler(async (req, res) => {
     const { name, city, country, bio, hobbies, age, discoveryPrefs, gender, interestedIn, prompts, datingEnabled } = req.body
     const promptAnswers = (prompts || []).map((p) => p.answer)
-    if ([name, bio, city, country, ...promptAnswers].some(containsBlockedContent)) {
+    if ([name, bio, city, country, ...promptAnswers, ...(hobbies || [])].some(containsBlockedContent)) {
       throw new AppError('Your profile text breaks our community rules.', 422, 'CONTENT_BLOCKED')
     }
     const updates = {}
@@ -72,6 +74,8 @@ router.put(
     if (name) updates.display_name = name
     if (city !== undefined) updates.city = city
     if (country !== undefined) updates.country = country
+    // Sign-up copies the country into city, and profiles show the city when there is no country.
+    if (country === '' && city === undefined) updates.city = ''
     if (bio !== undefined) updates.bio = bio
     if (age !== undefined) updates.age = age
     if (hobbies) updates.hobbies = hobbies

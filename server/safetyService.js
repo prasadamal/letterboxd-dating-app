@@ -1,6 +1,7 @@
 import { supabase } from './supabaseClient.js'
 import { findUserById } from './db.js'
 import { AppError } from './middleware/errors.js'
+import { forgetAuditAddresses } from './services/auditService.js'
 import { removeUserAvatars } from './services/storageService.js'
 import { chunk, selectAll } from './lib/paging.js'
 
@@ -115,6 +116,7 @@ export async function deleteUserAccount(userId) {
     .eq('responder_id', userId)
   if (challengeError) throw challengeError
 
+  await forgetAuditAddresses(userId)
   await removeUserAvatars(userId)
 
   // Keep an anonymous tombstone so reports filed about this account stay reviewable.

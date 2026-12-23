@@ -10,7 +10,7 @@ Items marked ⬜ need an account, a secret or a decision from the owner, in the 
 - ✅ Launch-gate functions have a pinned `search_path` (Supabase security advisor is clean apart from expected INFO notices).
 - ✅ Access tokens last 1 hour; refresh tokens rotate and are revoked on logout, password reset, suspension and deletion.
 - ✅ Email lookup is an exact lower-case match (no `ILIKE` wildcards).
-- ✅ Rate limits work behind a hosting proxy (`trust proxy`); the strict limit applies only to login, signup, reset and verification.
+- ✅ Rate limits count per visitor behind Render and Cloudflare (`server/lib/visitorAddress.js`); the strict limit applies only to login, signup, reset and verification, and counts per email or Google account, so people who share one address don't use up each other's tries. After a deploy, the newest `audit_logs.ip` must be a public address, not one starting with `10.`, and `RateLimit-Limit` in the answer of `/api/v1/platform/status` must be 3000 (if it is lower, remove `RATE_LIMIT_MAX` from Render's environment).
 - ✅ Request bodies capped at 200 KB (4 MB for avatar upload); avatars must be real JPEG/PNG/WebP files.
 - ✅ `avatars` bucket limited to 3 MB and image MIME types; old avatars are deleted on re-upload.
 - ✅ Admin and cron secrets compared in constant time.
@@ -45,8 +45,8 @@ Items marked ⬜ need an account, a secret or a decision from the owner, in the 
 ## 4. Launch-readiness round 2 (done)
 
 - ✅ Stock `.env.example` now boots the API (empty values were rejected; `EMAIL_FROM` "Name <email>" was rejected).
-- ✅ Launch gate lives in the database: running APIs no longer overwrite targets from env. `/admin` can change targets or
-  open/close dating; `FORCE_DATING_OPEN=true` opens it for one local API only (refused in production).
+- ✅ Launch gate lives in the database: running APIs no longer overwrite targets from env. `/admin` can change targets,
+  open or close dating, or keep it closed before the launch (otherwise it opens by itself at the targets); `FORCE_DATING_OPEN=true` opens it for one local API only (refused in production).
 - ✅ Launch status cached 15 s and counted in SQL; the app polls every 60 s instead of 15 s.
 - ✅ Supabase 1,000-row cap handled everywhere it mattered (deck candidates, ratings, swipes, blocks, matches, inbox,
   reminders, deletion); long `in(...)` filters chunked. Deck scores the 300 most recently active eligible people.
@@ -65,7 +65,8 @@ Items marked ⬜ need an account, a secret or a decision from the owner, in the 
 
 Follow **[`LAUNCH_GUIDE.md`](../../LAUNCH_GUIDE.md)** at the repo root: every account, key and command, in order.
 Outstanding owner items: secret key in `.env`/Render, Render deploy, Resend, GitHub cron secrets, `eas init`, API URL in
-`eas.json`, push credentials, Supabase Pro, `db:prelaunch-cleanup` (3 demo accounts are still in the database), store accounts.
+`eas.json`, push credentials, Supabase Pro, store accounts. This list is from
+October; what is still open now is in [`WHATS_LEFT.md`](../../WHATS_LEFT.md).
 
 ## After launch
 

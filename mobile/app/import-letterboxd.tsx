@@ -7,6 +7,7 @@ import { Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 
 import { Button, Card } from '../components/ui'
 import { apiFetch } from '../lib/api'
 import { useAuth } from '../lib/auth'
+import { chooserAlwaysAnswers } from '../lib/fileChooser'
 import type { ImportResult } from '../lib/importedFilms'
 import { lastImportNow, loadLastImport, saveLastImport } from '../lib/lastImport'
 import {
@@ -78,11 +79,13 @@ export default function ImportLetterboxdScreen() {
 
   async function pick() {
     if (picking.current) return
-    picking.current = true
-    setReading(true)
+    picking.current = chooserAlwaysAnswers
+    setReading(chooserAlwaysAnswers)
     try {
       const picked = await DocumentPicker.getDocumentAsync({ type: ['application/zip', 'text/csv', 'text/comma-separated-values', 'application/octet-stream', '*/*'], copyToCacheDirectory: true })
       if (picked.canceled || !picked.assets?.[0]) return
+      picking.current = true
+      setReading(true)
       const asset = picked.assets[0]
       if (asset.size && asset.size > 25 * 1024 * 1024) throw new Error('That file is too big to be a Letterboxd export.')
       // The web build has no file system: the picked file is a blob URL there.

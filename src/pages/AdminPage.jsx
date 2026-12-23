@@ -176,6 +176,13 @@ export default function AdminPage() {
             {platform.maleCount}/{platform.maleTarget} men · {platform.femaleCount}/{platform.femaleTarget} women ·{' '}
             {platform.datingLaunched ? `Dating open since ${new Date(platform.datingLaunchedAt).toLocaleString()}` : 'Dating closed'}
           </p>
+          {!platform.datingLaunched && (
+            <p className="hero-text">
+              {platform.closedByAdmin
+                ? 'It stays closed until you open it here, however many people join.'
+                : 'It opens by itself, without asking, once there are enough men and women (everywhere, or in one country).'}
+            </p>
+          )}
           <div className="action-row">
             <input
               value={targets.male}
@@ -203,15 +210,34 @@ export default function AdminPage() {
                 Close dating
               </button>
             ) : (
-              <button className="primary-button" type="button" onClick={() => updatePlatform({ datingOpen: true }, 'Dating opened.')}>
-                Open dating now
-              </button>
+              <>
+                {!platform.closedByAdmin && (
+                  <button
+                    className="primary-button"
+                    type="button"
+                    onClick={() => updatePlatform({ datingOpen: false }, 'Dating stays closed until you open it here.')}
+                  >
+                    Keep it closed until I open it
+                  </button>
+                )}
+                <button
+                  className="ghost-button"
+                  type="button"
+                  onClick={() => {
+                    if (window.confirm('Open dating for everyone now?')) updatePlatform({ datingOpen: true }, 'Dating opened.')
+                  }}
+                >
+                  Open dating now
+                </button>
+              </>
             )}
           </div>
 
           <h2>Regional launch</h2>
           <p className="hero-text">
-            A country opens by itself when it has this many men and women. Countries listed below are open now regardless.
+            {platform.closedByAdmin
+              ? 'Countries no longer open by themselves. The ones listed below are open.'
+              : 'A country opens by itself when it has this many men and women. Countries listed below are open now regardless.'}{' '}
             Before the global launch, people only meet others in their own country.
           </p>
           <div className="action-row">

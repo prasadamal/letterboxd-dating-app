@@ -1,0 +1,9 @@
+appId: app.ariyoo.twotickets
+name: Send feedback with the keyboard open
+---
+- tapOn: "^Send$"
+- extendedWaitUntil:
+    visible: "Thank you. We read every message."
+    timeout: 15000
+- takeScreenshot: 09-feedback-sent
+- tapOn: "Done"

@@ -9,7 +9,7 @@ function hashToken(token) {
 
 export async function writeAuditLog({ actorId, action, resourceType, resourceId, metadata, ip, requestId }) {
   try {
-    await supabase.from('audit_logs').insert({
+    const { error } = await supabase.from('audit_logs').insert({
       actor_id: actorId || null,
       action,
       resource_type: resourceType || null,
@@ -18,9 +18,16 @@ export async function writeAuditLog({ actorId, action, resourceType, resourceId,
       ip: ip || null,
       request_id: requestId || null
     })
+    if (error) throw error
   } catch (error) {
     logger.warn('Audit log write failed', { error: error.message, action })
   }
+}
+
+/** Takes the network addresses off an account's log entries. Part of deleting the account: the privacy policy promises it. */
+export async function forgetAuditAddresses(userId) {
+  const { error } = await supabase.from('audit_logs').update({ ip: null }).eq('actor_id', userId).not('ip', 'is', null)
+  if (error) throw error
 }
 
 export async function createAuthToken(userId, purpose, ttlMinutes = 60) {
@@ -68,7 +75,8 @@ export async function sendEmail({ to, subject, html }) {
       Authorization: `Bearer ${env.RESEND_API_KEY}`,
       'Content-Type': 'application/json'
     },
-    body: JSON.stringify({ from: env.EMAIL_FROM, to, subject, html })
+    body: JSON.stringify({ from: env.EMAIL_FROM, to, subject, html }),
+    signal: AbortSignal.timeout(15_000)
   })
 
   if (!res.ok) {

@@ -1,51 +1,91 @@
 # What's left: TwoTickets
 
-Where things stand on 4 December 2026, and what is still to do before the Play Store.
+Where things stand on 23 December 2026, and what is still to do before the public launch.
 
 ## Where we stand
 
 | Area | State |
 |---|---|
-| Code | `main` has all work to date, including today's merges (#41, #42): app 1.4.0, Letterboxd import, a calmer daily ten, endless Explore and film details for 328 more films. All tests pass. |
-| Live server (Render) | Deploys from `main` with auto-deploy on. It was stuck on the 23 Nov version because every deploy since the rebrand failed. The Docker build fix is in, and the owner confirmed it is live. |
-| Database (Supabase) | All migrations applied, including `20261203150000_film_picks_love_hate` (applied 4 Dec). 14 accounts. |
-| App builds | Latest test APK is from `dfde533`, before today's merges, so it doesn't have Letterboxd import or app 1.4.0. Make a new one from main (Actions → "TwoTickets APK (GitHub build, no EAS)"). Test builds use a throwaway key: testers only, not for Play. |
-| Play Store | No Google Play developer account yet. |
-| Film data | TMDB is fine while the app is free. |
+| Code | `main` is app 1.6.6. The launch audit (app 1.6.7, first entry in `CHANGELOG.md`) is on the branch `claude/zealous-brahmagupta-8dxz1z` and isn't live until it is merged. All tests pass, and the screens are checked on Android 14 and 16 emulators (`twotickets-device-check.yml`). |
+| Server (Render) | Updates itself from `main` after each merge. Free plan: it sleeps after about 15 minutes without visitors, and the next one waits up to a minute. |
+| Database (Supabase) | Every migration in the repository is applied. Free plan. |
+| Android app | Closed test on Google Play. The newest build is 13 (1.6.6, 22 December). There are no over-the-air updates: app fixes reach people only with a new Play build. |
+| Web version | https://ariyoo.app/twotickets/, copied by hand into the `ariyoo-clone` repository. |
+| iPhone | No App Store app. iPhone users have the web version. |
 
-### Done recently
+## Before the public launch
 
-- **Picks:** two films you love most and two you can't stand. They lead matching on day one.
-- **Matching:** the daily ten takes over more and more as people play, and picks always keep at least half their pull. One shared pick can't show 75%+ over plenty of disagreement. Details are in `docs/ALGORITHMS.md`.
-- **Matching test:** `server/tests/matchingQuality.test.js` checks on simulated fans that alike people find and match each other. It runs with every `npm test`.
-- **Search and catalog:** search any film (Wikidata on demand), search by director, actor, language or genre, and the catalog grew from 543 to 887 films.
-- **App and admin:** floating tab bar, "Why you match" card, fixes from the screen-by-screen walkthrough, and the admin insights page.
-- **Server:** the Docker build fix and security patches for two server packages.
-- **4 Dec merges (#41, #42):** Letterboxd import, a calmer daily ten, endless Explore, diary shortcut, film details for 328 more films, app 1.4.0, and the privacy policy now says insights use totals only.
+These need the owner's accounts. Best done in this order.
 
-## What's left
+1. **Merge the launch audit into `main`.** The server updates itself; without this update it turns people away when
+   many arrive at once. Then make the next Play build (14) from `main`:
+   `cd mobile && npx eas-cli build -p android --profile production`, and put it in the closed test.
+2. **Google sign-in for everyone.** Google is the only way to join, so check this first: in Google Cloud, in the
+   project TwoTickets signs in with (Wayfare has its own).
+   - An Android client must have the SHA-1 of Play's **app signing** key (Play Console, App integrity). Without it
+     Google refuses the app from the Play Store.
+   - The Web client must have `https://ariyoo.app` under JavaScript origins and
+     `https://ariyoo.app/twotickets/google-callback.html` under redirect URIs. Without them Google refuses the web
+     version.
+   - Google Auth Platform, Audience, should say **In production**.
+     [Google says](https://developers.google.com/identity/protocols/oauth2/production-readiness/overview) that an app
+     asking only for a name and an email address, like this one, also works for everyone while it says Testing, but
+     In production leaves no doubt.
 
-### Owner only (needs your accounts)
+   To check: install from Play on a phone whose Google account isn't a listed tester, and sign in. Then do the same on
+   https://ariyoo.app/twotickets/. Last, send yourself that link in an Instagram message and tap it there: Google signs
+   nobody in inside Instagram, so sign-up offers the phone's own browser, and its button must open it. If it doesn't,
+   the link can still be copied; tell us which phone it was.
+3. **Google's two-week test.** For a personal Play account made after 13 November 2023, at least
+   [12 testers must be opted in to the closed test for 14 days in a row](https://support.google.com/googleplay/android-developer/answer/14151465)
+   before Play Console offers **Apply for production**; the review then usually takes up to a week. Invite a few more
+   than 12, because the number must not drop below it. Play Console shows how many there are.
+4. **Decide about dating.** Left alone, dating opens by itself once enough men and women have turned dates on, in one
+   country or everywhere. The Play listing says People is coming soon, so either
+   - open `/admin`, and under Launch gate press **Keep it closed until I open it** (there after step 1), or
+   - be ready for it: change the listing and its category (`docs/store/google-play/listing.md`) and complete Play's
+     child safety declaration with https://ariyoo.app/legal/twotickets/child-safety/.
+5. **Try notifications on a real phone.** Install the newest build from Play, allow notifications, close the app, and
+   send it a message or a friend request from a second account. If nothing arrives, do step 3 of
+   `docs/production/PUSH_NOTIFICATIONS.md` (the FCM V1 key).
+6. **Switch on the reminders.** GitHub, this repository, Settings, Secrets and variables, Actions: add
+   `TWOTICKETS_API_URL` (`https://reelmates-api-kshi.onrender.com`) and `TWOTICKETS_CRON_SECRET` (the `CRON_SECRET`
+   value from Render). Until then the daily reminder and the weekly pause of inactive accounts do nothing.
+7. **Set up reset emails.** In Render, add `RESEND_API_KEY` and `EMAIL_FROM` (`LAUNCH_GUIDE.md`). Only accounts with a
+   password need them; new accounts use Google. `/api/v1/health` then says `"email":"configured"`.
+8. **Paid plans before many people come** (`LAUNCH_GUIDE.md`).
+   - **Render:** add a payment method and put this server on Starter (about $7 a month), so it never sleeps. The free
+     plan has [750 server hours](https://render.com/docs/free) and [5 GB of traffic](https://render.com/docs/outbound-bandwidth)
+     a month for everything on the account together, other servers and websites included. When they are used up,
+     Render stops the services until the next month. Film posters (about 60 KB each) alone can use 5 GB with roughly
+     a thousand new people. With a payment method, more traffic costs $0.15 per GB.
+   - **Supabase:** Pro ($25 a month, and about $10 for the second project). TwoTickets and Wayfare share one account, and
+     the free plan gives them together [1 GB of files and 5 GB of traffic a month](https://supabase.com/docs/guides/platform/billing-on-supabase).
+     Wayfare backs up photos, so it can use that up with a few thousand of them; after a warning Supabase can then
+     [restrict both apps](https://supabase.com/docs/guides/platform/billing-faq#fair-use-policy). Pro has 100 GB and
+     250 GB, daily backups, and never pauses a project.
+9. **Remove your own test accounts.** The demo accounts are already gone. `npm run db:prelaunch-cleanup -- --emails
+   a@example.com,b@example.com` shows what would go; adding `--yes` deletes them for good.
+10. **Read reports and complaints, several times a day:** `/admin`, and support@ariyoo.app. The policies promise a review
+    of reports and an answer to complaints within 24 hours, and that intimate or impersonating content comes down within
+    2 hours. They name the Grievance Officer, as India's IT Rules ask of every app where people post or chat.
+11. **Film posters.** Posters fetched through OMDb come from IMDb. Check that the licence covers a commercial app, or
+    set `OMDB_POSTERS=off` in Render: the app then draws its own posters. Review TMDB's terms before charging money.
 
-**Android notifications (18 Dec).** Build 10 can't receive notifications because it was built without Firebase's
-`google-services.json`. The code is ready. To turn notifications on, follow `docs/production/PUSH_NOTIFICATIONS.md`:
-add the Firebase app, give the file to the builds, upload the FCM V1 key, then make build 11.
+## Later, when there are more members
 
-1. **Google Play developer account.** Sign up; approval takes a few days. Nothing can go on Play without it.
-2. **Production build for Play.** Once the account exists: build with EAS (production profile, Play signing key), not the GitHub test build.
-3. **Play Console listing.** Screenshots, description, data safety form, content rating and privacy policy link.
-4. **Check the live server after each deploy.** This session's network can't reach `onrender.com`, so someone has to look: the Render Events tab shows the deploy, and searching for a film outside the catalog shows the new version is live.
-5. **Before charging money or going big:** review TMDB's terms for commercial use.
+- **Deck shortlist above 300 people.** The deck scores at most 300 eligible people per request: those who share your
+  picks first, then the most recently active. Above 300 in an area, alike people with no shared pick can be skipped. In
+  a 360-fan simulation with a 100-person cutoff, about half of each fan's five most alike people were never scored. Fix
+  this before an area passes 300 eligible people.
+- **Early exposure.** In a 360-fan simulation, 40 fans weren't in anyone's first ten cards on day one. The fairness
+  factor only starts once likes pile up. Watch this with real members.
+- **Tune matching on real outcomes.** The match score is saved when two people match, and admin insights compares it
+  with who starts chatting. After a few hundred matches, fit the hand-set weights to what leads to chats.
+- **Pick rarity from members.** Shared picks are weighted by how well known a film is. With enough members, weight them
+  by how many members picked it.
 
-### Engineering, when there are more members
+## Housekeeping
 
-6. **Deck shortlist above 300 people.** The deck scores at most 300 eligible people per request: those who share your picks first, then the most recently active. Above 300 in an area, alike people with no shared pick can be skipped. In a 360-fan simulation with a 100-person cutoff, about half of each fan's five most alike people were never scored. Fix this before an area passes 300 eligible people.
-7. **Early exposure.** In a 360-fan simulation, 40 fans weren't in anyone's first ten cards on day one. The fairness factor only kicks in once likes pile up. Watch this with real members.
-8. **Tune matching on real outcomes.** The match score is saved when two people match, and admin insights compares it with who starts chatting. Once there are a few hundred matches, fit the hand-set weights to what actually leads to chats.
-9. **Pick rarity from members.** Shared picks are weighted by catalog popularity. With real picks, weight them by how many members picked the film.
-10. **Nudge people to make picks.** People with no picks start at 50% with everyone. If picks are optional at sign-up, ask for them more strongly.
-
-### Housekeeping
-
-- 15 old branches from October and November still have commits that aren't on main. They are early versions that later work replaced, but look through them before deleting any.
-- The old ReelMates APK workflow on `claude/reelmates-apk-build` has been replaced by `twotickets-apk-github.yml`.
+- Old branches from October and November hold early versions that later work replaced. Look through them before
+  deleting any.

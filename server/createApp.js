@@ -7,6 +7,7 @@ import { fileURLToPath } from 'url'
 
 import { env, missingProductionConfig } from './config/env.js'
 import { logger } from './lib/logger.js'
+import { trustedProxies } from './lib/visitorAddress.js'
 import { requestIdMiddleware } from './middleware/requestId.js'
 import { applySecurityMiddleware } from './middleware/security.js'
 import { errorHandler, notFoundHandler, asyncHandler } from './middleware/errors.js'
@@ -59,7 +60,7 @@ export function createApp() {
   const isProduction = env.NODE_ENV === 'production'
 
   // Behind a hosting proxy every request would otherwise share the proxy's IP and one rate-limit bucket.
-  app.set('trust proxy', env.TRUST_PROXY ?? (isProduction ? 1 : 0))
+  app.set('trust proxy', trustedProxies(env.TRUST_PROXY, { isProduction }))
 
   app.use(requestIdMiddleware)
   app.use((req, res, next) => {

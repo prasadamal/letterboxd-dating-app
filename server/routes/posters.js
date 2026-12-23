@@ -9,10 +9,10 @@ const FILE = /^(tt\d{5,10})\.jpg$/
 const MONTH = 30 * 24 * 60 * 60
 
 // Images load without a sign-in header, and a scroll through Explore loads dozens, so posters get their own
-// generous per-address budget instead of counting against the API's.
+// generous per-address budget instead of counting against the API's: about 100 new people on one address.
 const posterLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  limit: 3000,
+  limit: 10_000,
   keyGenerator: (req) => `poster:${ipKeyGenerator(req.ip || '')}`,
   standardHeaders: false,
   legacyHeaders: false,

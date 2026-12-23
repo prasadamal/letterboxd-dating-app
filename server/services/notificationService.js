@@ -1,7 +1,12 @@
 import { supabase } from '../supabaseClient.js'
 import { logger } from '../lib/logger.js'
+import { chunk, mapLimit } from '../lib/paging.js'
 
 const EXPO_PUSH_URL = 'https://exp.host/--/api/v2/push/send'
+// Expo takes at most 100 messages in one request.
+export const PUSH_BATCH = 100
+// Requests that wait for a push (a like that makes a match) must not hang if Expo does.
+const PUSH_TIMEOUT_MS = 10_000
 
 const EVENT_COPY = {
   new_match: {
@@ -30,14 +35,29 @@ async function loadPushTokens(userId) {
 
 async function sendExpoPush(tokens, title, body, data = {}) {
   if (!tokens.length) return { delivered: 0, skipped: true }
+  return sendPushMessages(tokens.map((to) => ({ to, title, body, data })))
+}
 
-  const payload = tokens.map((token) => ({
-    to: token,
-    sound: 'default',
-    title,
-    body,
-    data
-  }))
+/** Sends any number of messages ({ to, title, body, data }), a few batches at a time. One failed batch doesn't stop the rest. */
+export async function sendPushMessages(messages) {
+  const results = await mapLimit(chunk(messages, PUSH_BATCH), 3, (batch) =>
+    sendPushBatch(batch).catch((error) => {
+      logger.warn('Expo push failed', { messages: batch.length, error: error.message })
+      return { delivered: 0, failed: batch.length, errors: { RequestFailed: batch.length } }
+    })
+  )
+  const total = { delivered: 0, failed: 0, errors: {} }
+  for (const result of results) {
+    total.delivered += result.delivered
+    total.failed += result.failed
+    for (const [code, count] of Object.entries(result.errors)) total.errors[code] = (total.errors[code] || 0) + count
+  }
+  return total
+}
+
+async function sendPushBatch(messages) {
+  const tokens = messages.map((message) => message.to)
+  const payload = messages.map((message) => ({ sound: 'default', ...message }))
 
   const response = await fetch(EXPO_PUSH_URL, {
     method: 'POST',
@@ -46,13 +66,14 @@ async function sendExpoPush(tokens, title, body, data = {}) {
       'Accept-encoding': 'gzip, deflate',
       'Content-Type': 'application/json'
     },
-    body: JSON.stringify(payload)
+    body: JSON.stringify(payload),
+    signal: AbortSignal.timeout(PUSH_TIMEOUT_MS)
   })
 
   if (!response.ok) {
     const text = await response.text()
-    logger.warn('Expo push failed', { status: response.status, text })
-    return { delivered: 0, error: text }
+    logger.warn('Expo push failed', { status: response.status, text: text.slice(0, 500) })
+    return { delivered: 0, failed: tokens.length, errors: { [`Http${response.status}`]: tokens.length } }
   }
 
   const result = await response.json()

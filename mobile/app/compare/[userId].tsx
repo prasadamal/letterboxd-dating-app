@@ -1,8 +1,9 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router'
 import { useEffect, useState } from 'react'
-import { ActivityIndicator, ScrollView, Share, StyleSheet, Text, View } from 'react-native'
+import { ActivityIndicator, Alert, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native'
 import { FilmPicksRow } from '../../components/FilmPicksRow'
 import { ReactionPill } from '../../components/ReactionPill'
+import { ReportSheet } from '../../components/ReportSheet'
 import { WatchlistButton } from '../../components/WatchlistButton'
 import { WhyYouMatch } from '../../components/WhyYouMatch'
 import { Avatar, Button, Card, FavouritesChip, PersonalityBadge, Poster, SectionTitle, Tag } from '../../components/ui'
@@ -68,12 +69,18 @@ export default function CompareScreen() {
   const router = useRouter()
   const [data, setData] = useState<TasteComparison | null>(null)
   const [error, setError] = useState('')
+  const [attempt, setAttempt] = useState(0)
+  const [reporting, setReporting] = useState(false)
 
   useEffect(() => {
+    let live = true
     apiFetch<TasteComparison>(`/friends/compare/${userId}`)
-      .then(setData)
-      .catch((err) => setError(err instanceof Error ? err.message : 'Could not compare'))
-  }, [userId])
+      .then((result) => live && setData(result))
+      .catch((err) => live && setError(err instanceof Error ? err.message : 'Could not compare'))
+    return () => {
+      live = false
+    }
+  }, [userId, attempt])
 
   const title = data?.person.name || name || 'Compare'
   const sharedPicks = [...(data?.sharedTopIds || []), ...(data?.sharedBottomIds || [])]
@@ -89,7 +96,22 @@ export default function CompareScreen() {
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <Stack.Screen options={{ title }} />
       {!data && !error && <ActivityIndicator color={colors.lime} style={{ marginTop: 60 }} />}
-      {!!error && <Text style={styles.error}>{error}</Text>}
+      {!!error && (
+        <>
+          <Text style={styles.error}>{error}</Text>
+          <Button
+            title="Try again"
+            icon="refresh"
+            variant="secondary"
+            size="md"
+            style={{ alignSelf: 'center' }}
+            onPress={() => {
+              setError('')
+              setAttempt((n) => n + 1)
+            }}
+          />
+        </>
+      )}
       {data && (
         <>
           <View style={styles.hero}>
@@ -290,6 +312,22 @@ export default function CompareScreen() {
               <Text style={type.small}>Rate more films and ideas show up here.</Text>
             )}
           </Card>
+
+          <Pressable onPress={() => setReporting(true)} accessibilityRole="button" style={styles.reportBtn}>
+            <Text style={styles.reportText}>Report or block {data.person.name}</Text>
+          </Pressable>
+          <ReportSheet
+            visible={reporting}
+            userId={String(userId)}
+            userName={data.person.name}
+            onClose={() => setReporting(false)}
+            onReported={(blocked) => {
+              setReporting(false)
+              if (!blocked) Alert.alert('Thanks for reporting', 'Our team reviews every report within 24 hours.')
+              else if (router.canGoBack()) router.back()
+              else router.replace('/(tabs)/home')
+            }}
+          />
         </>
       )}
     </ScrollView>
@@ -319,5 +357,7 @@ const styles = StyleSheet.create({
   leadTitle: { fontFamily: fonts.bold, color: colors.text, fontSize: 16 },
   leadAnswers: { gap: 4 },
   leadAnswer: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  leadWho: { color: colors.muted, fontSize: 12, width: 64 }
+  leadWho: { color: colors.muted, fontSize: 12, width: 64 },
+  reportBtn: { alignSelf: 'center', paddingHorizontal: 12, paddingVertical: 12, marginTop: 8 },
+  reportText: { color: colors.muted, fontSize: 13, textDecorationLine: 'underline' }
 })

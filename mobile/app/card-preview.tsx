@@ -5,7 +5,7 @@ import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-nat
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { TasteCardView, type TasteCard } from '../components/TasteCardView'
 import { apiFetch } from '../lib/api'
-import { colors, fonts, radii, type } from '../lib/theme'
+import { colors, fonts, radii } from '../lib/theme'
 
 // "Preview as a visitor": the member's own Taste Card drawn exactly as the public page draws it, with what a
 // visitor gets today: the card when it is public, and only "this card is private" when it isn't.

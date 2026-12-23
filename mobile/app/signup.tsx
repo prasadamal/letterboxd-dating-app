@@ -2,14 +2,16 @@ import { Ionicons } from '@expo/vector-icons'
 import Constants from 'expo-constants'
 import { useFocusEffect, useRouter } from 'expo-router'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { BackHandler, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import { BackHandler, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { Button, ProgressBar } from '../components/ui'
+import { Button, KeyboardRoom, ProgressBar, useKeyboardOpen } from '../components/ui'
 import { TopFourPicker } from '../components/TopFourPicker'
 import { googleSignIn, useAuth } from '../lib/auth'
-import { GOOGLE_SETUP_MESSAGE, getGoogleIdToken, googleEnabled, googleRedirectDraft, googleRedirectWaiting } from '../lib/googleAuth'
+import { GOOGLE_CLOSED_MESSAGE, getGoogleIdToken, googleEnabled, googleRedirectDraft, googleRedirectWaiting, webVersionHelps } from '../lib/googleAuth'
+import { OpenInBrowser } from '../components/OpenInBrowser'
 import { WebVersionLink } from '../components/WebVersionLink'
 import { haptic } from '../lib/haptics'
+import { currentInAppBrowser } from '../lib/ownBrowser'
 import { takeDestination } from '../lib/returnTo'
 import { markTopFourPending, clearTopFourPending } from '../lib/topFourPending'
 import { EMPTY_TOP_FOUR, type TopFour } from '../lib/topFour'
@@ -36,6 +38,7 @@ function formFromDraft(draft: Record<string, unknown>): Form {
 export default function SignupScreen() {
   const router = useRouter()
   const insets = useSafeAreaInsets()
+  const typing = useKeyboardOpen()
   const { setSession, refreshUser } = useAuth()
   // Back from Google's page in the Home Screen web app: the same answers, on the Google step.
   const [resumed] = useState(() => {
@@ -52,8 +55,12 @@ export default function SignupScreen() {
   const creating = useRef(false)
   const ageInput = useRef<TextInput>(null)
   const [form, setForm] = useState<Form>(() => resumed ?? EMPTY_FORM)
+  // Web version opened inside another app (a link tapped in Instagram): Google signs nobody in there, so that comes
+  // before the questions.
+  const [inApp, setInApp] = useState(currentInAppBrowser)
 
   const step = STEPS[index]
+  const otherApp = googleEnabled && step === 'name' ? inApp : null
   const set = (patch: Partial<typeof form>) => setForm((current) => ({ ...current, ...patch }))
 
   function validate(): string {
@@ -76,7 +83,7 @@ export default function SignupScreen() {
     try {
       // The Home Screen web app leaves for Google's page: the answers go with it and come back filled in.
       const idToken = await getGoogleIdToken({ purpose: 'signup', draft: form })
-      if (!idToken) return
+      if (!idToken) return setError(GOOGLE_CLOSED_MESSAGE)
       // The wizard's answers stay on screen if anything fails, so trying again needs no retyping.
       const data = await googleSignIn(idToken, {
         name: form.name.trim(),
@@ -156,7 +163,7 @@ export default function SignupScreen() {
   const progress = ((index + 1) / STEPS.length) * 100
 
   return (
-    <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardRoom style={styles.screen}>
       <View style={[styles.top, { paddingTop: insets.top + 8 }]}>
         {!created ? (
           <Pressable onPress={back} hitSlop={10} accessibilityRole="button" accessibilityLabel="Back" style={styles.backBtn}>
@@ -177,7 +184,14 @@ export default function SignupScreen() {
         </View>
       ) : (
         <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled" bounces={false}>
-          {step === 'name' && (
+          {otherApp && (
+            <>
+              <Text style={type.h1}>Join TwoTickets</Text>
+              <OpenInBrowser where={otherApp} page="signup" onStay={() => setInApp(null)} />
+            </>
+          )}
+
+          {step === 'name' && !otherApp && (
             <>
               <Text style={type.h1}>What should we call you?</Text>
               <TextInput style={styles.bigInput} value={form.name} onChangeText={(name) => set({ name })} placeholder="Your first name" placeholderTextColor={colors.faint} autoFocus autoCapitalize="words" returnKeyType="next" onSubmitEditing={() => ageInput.current?.focus()} maxLength={80} accessibilityLabel="Your first name" />
@@ -216,19 +230,19 @@ export default function SignupScreen() {
             </>
           )}
 
-          {!!error && <Text style={styles.error}>{error}</Text>}
-          {error === GOOGLE_SETUP_MESSAGE && <WebVersionLink />}
+          {!!error && <Text style={styles.error} accessibilityRole="alert">{error}</Text>}
+          {webVersionHelps(error) && <WebVersionLink page="signup" />}
         </ScrollView>
       )}
 
       {step !== 'picks' && (
-        <View style={[styles.footer, { paddingBottom: insets.bottom + 16 }]}>
-          <Button title={step === 'account' ? 'Continue with Google' : 'Continue'} icon={step === 'account' ? 'logo-google' : 'arrow-forward'} loading={busy} disabled={step === 'account' && !googleEnabled} onPress={next} />
+        <View style={[styles.footer, { paddingBottom: (typing ? 0 : insets.bottom) + 16 }]}>
+          {!otherApp && <Button title={step === 'account' ? 'Continue with Google' : 'Continue'} icon={step === 'account' ? 'logo-google' : 'arrow-forward'} loading={busy} disabled={step === 'account' && !googleEnabled} onPress={next} />}
           {step === 'account' && !googleEnabled && <Button title="Log in" variant="ghost" onPress={() => router.replace('/login')} />}
           {index === 0 && <Button title="I already have an account" variant="ghost" onPress={() => router.replace('/login')} />}
         </View>
       )}
-    </KeyboardAvoidingView>
+    </KeyboardRoom>
   )
 }
 

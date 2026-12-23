@@ -1,5 +1,87 @@
 # Changelog
 
+## Unreleased — Launch audit (23 Dec 2026)
+
+App 1.6.7 (needs a new Play build; build 13 is 1.6.6 and doesn't have these):
+
+- **The keyboard no longer covers what you're typing or the button below it.** Android draws apps edge to edge now
+  and no longer makes the screen shorter for the keyboard, so sign-up's Continue, the chat box, Edit profile's Save
+  and the report, feedback and film search pop-ups sat behind it. `components/ui/Keyboard.tsx` handles it in one
+  place, `tests/keyboard.test.cjs` checks that every screen with a text box uses it, and a new workflow types on
+  each of them on Android emulators (`twotickets-device-check.yml`, `mobile/e2e/`).
+- **The chat menu has a Cancel again.** Android shows three choices at most, so the fourth pushed Cancel off and left
+  only Report and Block. The taste match opens from the name at the top.
+- **Film friends can be reported and blocked** from the taste comparison, not only matches from the chat.
+- **Shared links** say when they couldn't load (with Try again) instead of blaming the link.
+- **Double taps** no longer send a report, feedback, a like back or a friend code twice, or delete an account twice.
+- **Ages in Settings** stay between 18 and 100. Taking the country off a profile works.
+- **On computers and tablets** the web version stays a phone-sized column with nothing cut off or oversized.
+- **A wrong link** (mistyped, or cut short in a message) says "We couldn’t find that page" and opens the app from
+  there. On the web it used to stay on the launch picture for good; on phones it showed Expo's page for developers.
+- **A Home button on the web** when a screen is reloaded or opened from a link: there was no way back from it.
+- **When Google's window closes without signing you in**, log-in and sign-up say so and link to the web version, where
+  Google signs in through its own page. Some phones close it even after an account was picked, and the app stayed
+  silent, although Google is the only way to join. Every other Google failure offers the web version too, except a
+  missing connection, which now says so (`lib/googleAuth.ts`, `tests/googleAuth.test.cjs`).
+- **When the server is asleep or restarting** the app says it isn't answering, instead of "Request failed".
+- **A notification opens its page once.** Android hands the notification that opened the app over again when it reopens
+  the app after closing it to free memory, so an old chat could open by itself; now the app starts on Today.
+- **Small phones and large text:** "Today" no longer breaks in two, Explore's search hint stays inside its box, and the
+  tiles, buttons and chat menu keep off the edges.
+
+Web version (on ariyoo.app, no Play build needed):
+
+- **Sharing your daily ten (or a match) sends the picture.** Browsers got the picture's raw address, a long line of
+  letters, and closing the share sheet opened a second one with the text. The card now goes out as a picture, and
+  closing the sheet is the end of it (`lib/shareImage.web.ts`, `tests/shareImage.test.cjs`, `runShare` in
+  `scripts/web-smoke.mjs`).
+- **A profile photo chosen in the browser is accepted.** The browser handed over the photo as the phone took it
+  (several megabytes, with the place it was taken written inside), and the server refused anything over 2.5 MB. It is
+  now drawn again as a small upright square, without the place (`lib/profilePhoto.web.ts`). The photo and Letterboxd
+  file buttons also work again after their chooser was closed without a choice in browsers that don't say so
+  (`lib/fileChooser.ts`, `runFiles` in `scripts/web-smoke.mjs`).
+- **People who come from Instagram, Facebook and similar apps can join.** Those apps open links in a browser of their
+  own, where Google signs nobody in, and Google is the only way to join. Sign-up and log-in now say so before anything
+  is typed and lead out to the phone's own browser with the same page or the link they came for; the link can also be
+  copied (`components/OpenInBrowser.tsx`, `lib/inAppBrowser.ts`, `tests/inAppBrowser.test.cjs`).
+- **Google's window can't lose a sign-in by looking closed.** A site can cut its window off from the page that opened
+  it; it then looked closed while someone was still choosing an account, and the answer went nowhere
+  (`lib/googleAuth.web.ts`, `runGoogleWindow` in `scripts/web-smoke.mjs`).
+- **Copying a link** also works in those browsers and wherever else the newer way of copying is refused.
+- **Updates reach everyone who already has it.** The offline helper keeps the version before for pages still open on it,
+  but looked in that one first. So everyone who came back stayed one version behind, and "Tap to reload" opened the old
+  version again (`public/sw.js`, `tests/offlineHelper.test.cjs`, `runUpdate` in `scripts/web-smoke.mjs`).
+- **When its code doesn't arrive** (a weak connection, or an update at that very moment) it opens again by itself once,
+  and then says "TwoTickets couldn’t open" with a Try again button. It used to say "Still opening…" for good
+  (`public/register-sw.js`).
+
+Server:
+
+- **Every visitor counts as themselves.** Behind Render the server took Render's own address for the visitor's, so
+  everyone who wasn't signed in shared one allowance: with many people arriving at once, sign-in, shared challenges and
+  `/admin` answered "Too many requests" to all of them (`server/lib/visitorAddress.js`).
+  Programs that run on Cloudflare count as visitors too, so they can't write themselves a new address for every request.
+- **A whole college on one Wi-Fi can join.** People behind one address (a college, an office, a mobile carrier) shared
+  40 Google sign-in calls in 15 minutes, enough for about 20 new people. Now each Google account has its own tries, a
+  shared challenge takes 100 answers from one address instead of 20 for all challenges together, a session that has
+  run out still counts for its member, and visitors and film posters have more room. Guessing one account's password
+  stays at 40 tries (`server/middleware/security.js`, `server/tests/sharedAddress.test.js`).
+- **A member who goes through hundreds of imported films, or chats without a pause,** no longer gets "Too many requests"
+  after about 15 minutes: an account may ask 2,000 times in that time, up from 600.
+- **Joining with Google is quicker for the server**: 2 ms of its processor for each new member instead of about 90, spent
+  on hashing a random password nobody types. That matters on a small server when many people join at once.
+- **Reminders** go out once a day, only between 10:00 and 16:30 UTC (15:30 to 22:00 in India), however late GitHub
+  starts the job; pushes are sent in batches of 100.
+- **Unknown ages stay unknown** (they read as 25, so Settings never asked and dates could not be turned on); nobody
+  without an age is suggested to anyone.
+- **Closing dating by hand** also stops a country opening by itself when it reaches its target. The admin page has a
+  button for it before the launch too (**Keep it closed until I open it**), says when dating would open by itself, and
+  asks before opening it for everyone.
+- **Deleting an account** removes its IP addresses from the audit log, as the privacy policy says.
+- **Members without a photo** get their initials; an outside avatar service is no longer told about them.
+- Names, hobbies and messages are trimmed, limited and checked like the other profile text; pornographic films are
+  never added from the film search; a failed reset email no longer shows whether an address has an account.
+
 ## Unreleased — Age at sign-up, Google-only sign-in (20 Dec 2026)
 
 - **Sign-up asks for age** on the first screen, under the name (18+; under 18 can't continue; not shown on the

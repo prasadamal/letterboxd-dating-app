@@ -12,6 +12,8 @@ const POSTER_PATH = /^\/(v1\/)?posters\//
  * Who a request counts against. Signed-in requests count against the account, not the network:
  * Indian mobile carriers put many customers behind one shared address, and one busy person on that
  * address must not lock out everyone else on it. Anonymous requests count against the address.
+ * A token that has run out still names its account: the app sends one when someone comes back after an
+ * hour, just before it asks for a new one.
  */
 export function rateLimitKey(req) {
   if (req.rateLimitKey) return req.rateLimitKey
@@ -19,10 +21,10 @@ export function rateLimitKey(req) {
   const header = req.headers.authorization
   if (typeof header === 'string' && header.startsWith('Bearer ')) {
     try {
-      const claims = jwt.verify(header.slice(7), env.JWT_SECRET, { algorithms: ['HS256'] })
+      const claims = jwt.verify(header.slice(7), env.JWT_SECRET, { algorithms: ['HS256'], ignoreExpiration: true })
       if (claims?.id) key = `user:${claims.id}`
     } catch {
-      // An invalid or expired token counts like an anonymous request.
+      // A token this server didn't make counts like an anonymous request.
     }
   }
   req.rateLimitKey = key
@@ -54,17 +56,31 @@ export function applySecurityMiddleware(app) {
 
 const authMessage = { message: 'Too many attempts. Try again in a few minutes.', code: 'AUTH_RATE_LIMITED' }
 
+// Which Google account a sign-in names, read from Google's token before its signature is checked. Only for
+// counting: who someone is always comes from the checked token.
+function googleAccount(idToken) {
+  try {
+    return typeof idToken === 'string' ? String(jwt.decode(idToken)?.sub || '').slice(0, 64) : ''
+  } catch {
+    return ''
+  }
+}
+
 /**
  * Sign-in style endpoints get two limits. A tight one per address and account (the email in the
  * body, or the signed-in user) stops password guessing against one account; a looser one per
  * address stops one machine from trying many accounts, while still letting many people who share
- * a mobile carrier's address sign in.
+ * a mobile carrier's address, or a college's Wi-Fi, sign in.
+ *
+ * google: the route takes Google's token instead of an email, so people are told apart by the Google
+ * account in it. Joining takes two calls and nobody gets in by guessing, so an address has more room there.
  */
-export function authRateLimiter() {
+export function authRateLimiter({ google = false } = {}) {
   const perAccount = rateLimit({
     windowMs: env.RATE_LIMIT_WINDOW_MS,
     limit: env.AUTH_RATE_LIMIT_MAX,
     keyGenerator: (req) => {
+      if (google) return `ip:${ipKeyGenerator(req.ip || '')}|google:${googleAccount(req.body?.idToken)}`
       const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase().slice(0, 254) : ''
       return email ? `ip:${ipKeyGenerator(req.ip || '')}|email:${email}` : rateLimitKey(req)
     },
@@ -74,7 +90,7 @@ export function authRateLimiter() {
   })
   const perAddress = rateLimit({
     windowMs: env.RATE_LIMIT_WINDOW_MS,
-    limit: env.AUTH_IP_RATE_LIMIT_MAX,
+    limit: env.AUTH_IP_RATE_LIMIT_MAX * (google ? 5 : 1),
     keyGenerator: (req) => `ip:${ipKeyGenerator(req.ip || '')}`,
     standardHeaders: false,
     legacyHeaders: false,

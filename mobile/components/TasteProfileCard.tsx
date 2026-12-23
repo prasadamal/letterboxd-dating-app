@@ -1,9 +1,10 @@
 import { Ionicons } from '@expo/vector-icons'
 import { LinearGradient } from 'expo-linear-gradient'
 import { useState, type ReactNode } from 'react'
-import { Image, StyleSheet, Text, useWindowDimensions, View } from 'react-native'
+import { Image, StyleSheet, Text, View } from 'react-native'
 import { colors, fonts, radii, type } from '../lib/theme'
 import { scoreKnown } from '../lib/matchScore'
+import { useScreenSize } from '../lib/screenSize'
 import type { DatingProfile } from '../lib/types'
 import { Avatar, FavouritesChip, MatchPill, PersonalityBadge, Tag } from './ui'
 import { FilmPicksRow } from './FilmPicksRow'
@@ -126,7 +127,7 @@ function TasteDetails({ profile, compact, actions }: Props) {
 }
 
 export function TasteProfileCard({ profile, compact = false, actions }: Props) {
-  const { height } = useWindowDimensions()
+  const { height } = useScreenSize()
   const place = placeOf(profile)
 
   if (compact) {

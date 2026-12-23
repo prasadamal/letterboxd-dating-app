@@ -2,8 +2,8 @@ import { Linking } from 'react-native'
 import { WEB_URL } from '../lib/profileOptions'
 import { Button } from './ui'
 
-// Shown under GOOGLE_SETUP_MESSAGE: the web version signs in through Google's own page, so it works while
-// the phone app's Google set-up is being fixed.
-export function WebVersionLink() {
-  return <Button title="Open the web version" icon="globe-outline" variant="secondary" onPress={() => Linking.openURL(`${WEB_URL}/login`).catch(() => null)} />
+// Shown when Google's window on the phone didn't get someone in (webVersionHelps in lib/googleAuth): the web version
+// signs in through Google's own page, so it works where the phone's window doesn't.
+export function WebVersionLink({ page }: { page: 'login' | 'signup' }) {
+  return <Button title="Open the web version" icon="globe-outline" variant="secondary" onPress={() => Linking.openURL(`${WEB_URL}/${page}`).catch(() => null)} />
 }

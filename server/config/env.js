@@ -12,7 +12,8 @@ const emailSender = z
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().positive().default(4000),
-  // Number of reverse proxies in front of the API (load balancer, CDN). Needed for per-client rate limits.
+  // 0: nothing stands in front of the API. Any other number: it runs behind the host's proxies (Render and
+  // Cloudflare), however many there are; see lib/visitorAddress.js. Needed for per-visitor rate limits.
   TRUST_PROXY: optional(z.coerce.number().int().min(0).max(5)),
   JWT_SECRET: z.string().min(16),
   JWT_REFRESH_SECRET: optional(z.string().min(16)),
@@ -30,10 +31,14 @@ const envSchema = z.object({
   DATING_COUNTRIES: optional(z.string().max(500)).default('*'),
   DAILY_MOVIE_COUNT: optional(z.coerce.number().int().min(5).max(20)).default(10),
   RATE_LIMIT_WINDOW_MS: optional(z.coerce.number().int().positive()).default(900000),
-  RATE_LIMIT_MAX: optional(z.coerce.number().int().positive()).default(300),
+  // Per address, for everyone on it who isn't signed in: a college's Wi-Fi or a mobile carrier's shared address
+  // can have hundreds of people behind it, and the welcome screen alone asks once a minute.
+  RATE_LIMIT_MAX: optional(z.coerce.number().int().positive()).default(3000),
   AUTH_RATE_LIMIT_MAX: optional(z.coerce.number().int().positive()).default(40),
   // Per signed-in account (not per address) and per address for sign-in attempts; see middleware/security.js.
-  RATE_LIMIT_USER_MAX: optional(z.coerce.number().int().positive()).default(600),
+  // An account has more than anyone can tap by hand: going through imported films sends two requests for each film,
+  // and a lively chat about four for each message and its answer.
+  RATE_LIMIT_USER_MAX: optional(z.coerce.number().int().positive()).default(2000),
   AUTH_IP_RATE_LIMIT_MAX: optional(z.coerce.number().int().positive()).default(400),
   RESEND_API_KEY: optional(z.string()),
   EMAIL_FROM: optional(emailSender),

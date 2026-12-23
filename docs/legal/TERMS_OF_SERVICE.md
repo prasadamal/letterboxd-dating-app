@@ -1,6 +1,6 @@
 # Terms of Service — TwoTickets
 
-**Effective date:** December 21, 2026
+**Effective date:** December 23, 2026
 
 TwoTickets (app ID app.ariyoo.twotickets, and the web version at ariyoo.app/twotickets) is an app from Ariyoo, provided by Amal Prasad, India (“we”, “us”). By using TwoTickets you agree to these terms.
 
@@ -34,6 +34,6 @@ The service is provided **“as is”** without warranties. To the extent permit
 
 You may delete your account at any time from **Settings → Delete account**; this permanently removes your data as described in the Privacy Policy. We may terminate access for violations of these terms.
 
-## Contact
+## Contact and complaints
 
-**support@ariyoo.app**
+Complaints about content, your account or these terms go to our Grievance Officer: **Amal Prasad**, **support@ariyoo.app**. We acknowledge complaints within 24 hours and resolve them within 7 days. If a complaint is about content that shows someone’s private areas, nudity or a sexual act, or impersonates someone (including morphed or AI-made images), we remove or disable it within 2 hours.

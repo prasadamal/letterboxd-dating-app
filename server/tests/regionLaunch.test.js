@@ -26,6 +26,13 @@ test('an admin can open a country by hand', () => {
   assert.equal(countryProgress({ country: '', maleCount: 999, femaleCount: 999, countryTarget: 1 }).open, false)
 })
 
+test('after an admin closes dating, a country opens only by hand, not by reaching the target', () => {
+  const full = { country: 'India', maleCount: 500, femaleCount: 500, countryTarget: 150 }
+  assert.equal(countryProgress(full).open, true)
+  assert.equal(countryProgress({ ...full, closedByAdmin: true }).open, false)
+  assert.equal(countryProgress({ ...full, closedByAdmin: true, openCountries: ['India'] }).open, true)
+})
+
 test('ilike patterns escape wildcards', () => {
   assert.equal(ilikeExact(' 100%_land '), '100\\%\\_land')
 })

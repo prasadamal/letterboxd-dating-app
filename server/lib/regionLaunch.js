@@ -49,7 +49,8 @@ export function isOpenedByAdmin(country, openCountries = []) {
   return Boolean(key) && openCountries.some((c) => normalizeCountry(c) === key)
 }
 
-export function countryProgress({ country, maleCount = 0, femaleCount = 0, countryTarget, openCountries = [] }) {
+// `closedByAdmin`: dating was closed by hand, so reaching the target no longer opens a country; only an admin does.
+export function countryProgress({ country, maleCount = 0, femaleCount = 0, countryTarget, openCountries = [], closedByAdmin = false }) {
   const target = Math.max(1, Number(countryTarget) || 1)
   const reached = maleCount >= target && femaleCount >= target
   const manual = isOpenedByAdmin(country, openCountries)
@@ -58,7 +59,7 @@ export function countryProgress({ country, maleCount = 0, femaleCount = 0, count
     maleCount,
     femaleCount,
     target,
-    open: Boolean(normalizeCountry(country)) && (reached || manual),
+    open: Boolean(normalizeCountry(country)) && ((reached && !closedByAdmin) || manual),
     openedByAdmin: manual,
     progressPercent: Math.min(
       100,

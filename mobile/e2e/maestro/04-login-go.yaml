@@ -1,0 +1,8 @@
+appId: app.ariyoo.twotickets
+name: The keyboard's Go key logs in
+---
+- pressKey: Enter
+- extendedWaitUntil:
+    visible: "Today.*"
+    timeout: 30000
+- takeScreenshot: 04-today

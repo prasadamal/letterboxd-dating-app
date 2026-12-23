@@ -5,6 +5,7 @@
 // 3. Updates: a new version downloads in the background and is used the next time the app opens. If the
 //    app stays open (iPhone keeps Home Screen apps running for days), it offers a reload, and reloads by
 //    itself when someone comes back to it after half an hour away.
+// 4. If the app's code doesn't arrive, opens the page again, once, and then says so on the launch screen.
 (function () {
   var shared = (window.twotickets = window.twotickets || {});
   window.addEventListener('beforeinstallprompt', function (event) {
@@ -16,6 +17,57 @@
     shared.installed = true;
     window.dispatchEvent(new Event('twotickets-installprompt'));
   });
+
+  // The code didn't arrive: the connection broke, or an update replaced the file at this very moment.
+  // Without this the launch screen would say "Still opening…" forever.
+  var REOPENED = 'twotickets_reopened';
+  var codeMissing = false;
+  window.addEventListener(
+    'error',
+    function (event) {
+      var script = event.target;
+      if (!script || script.tagName !== 'SCRIPT' || script.src.indexOf('/_expo/') < 0) return;
+      codeMissing = true;
+      var firstTime = false;
+      try {
+        firstTime = !sessionStorage.getItem(REOPENED);
+        sessionStorage.setItem(REOPENED, '1');
+      } catch (error) {}
+      if (firstTime) setTimeout(reload, 1000);
+      else sayItDidNotOpen();
+    },
+    true
+  );
+  window.addEventListener('load', function () {
+    try {
+      if (!codeMissing) sessionStorage.removeItem(REOPENED);
+    } catch (error) {}
+  });
+
+  function reload() {
+    location.reload();
+  }
+
+  function sayItDidNotOpen() {
+    var splash = document.getElementById('tt-splash');
+    var line = splash && splash.querySelector('.tt-slow');
+    if (!line) return;
+    splash.removeAttribute('aria-hidden');
+    splash.querySelector('.tt-bar').style.display = 'none';
+    line.setAttribute('role', 'alert');
+    line.setAttribute('style', 'animation:none;opacity:1');
+    line.textContent = 'TwoTickets couldn’t open. Check your internet connection.';
+    var again = document.createElement('button');
+    again.type = 'button';
+    again.textContent = 'Try again';
+    again.setAttribute(
+      'style',
+      'padding:12px 24px;border:0;border-radius:999px;background:#ff715b;color:#17151d;cursor:pointer;' +
+        'font:600 16px/1.2 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif'
+    );
+    again.addEventListener('click', reload);
+    line.parentNode.appendChild(again);
+  }
 
   if (!('serviceWorker' in navigator)) return;
   if (location.protocol !== 'https:' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') return;
@@ -55,7 +107,7 @@
       return;
     }
     if (updated && hiddenAt && Date.now() - hiddenAt > 30 * 60 * 1000) {
-      location.reload();
+      reload();
       return;
     }
     if (updated) offerReload();
@@ -78,9 +130,7 @@
         'max-width:calc(100% - 32px);padding:10px 16px;border:0;border-radius:999px;background:#ff715b;color:#17151d;' +
         'font:600 14px/1.2 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.4);cursor:pointer'
     );
-    bar.addEventListener('click', function () {
-      location.reload();
-    });
+    bar.addEventListener('click', reload);
     document.body.appendChild(bar);
   }
 })();
