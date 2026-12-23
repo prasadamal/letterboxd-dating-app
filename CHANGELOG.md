@@ -48,6 +48,8 @@ Server:
   shared challenge takes 100 answers from one address instead of 20 for all challenges together, a session that has
   run out still counts for its member, and visitors and film posters have more room. Guessing one account's password
   stays at 40 tries (`server/middleware/security.js`, `server/tests/sharedAddress.test.js`).
+- **A member who goes through hundreds of imported films, or chats without a pause,** no longer gets "Too many requests"
+  after about 15 minutes: an account may ask 2,000 times in that time, up from 600.
 - **Reminders** go out once a day, only between 10:00 and 16:30 UTC (15:30 to 22:00 in India), however late GitHub
   starts the job; pushes are sent in batches of 100.
 - **Unknown ages stay unknown** (they read as 25, so Settings never asked and dates could not be turned on); nobody

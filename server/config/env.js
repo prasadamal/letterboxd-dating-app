@@ -36,7 +36,9 @@ const envSchema = z.object({
   RATE_LIMIT_MAX: optional(z.coerce.number().int().positive()).default(3000),
   AUTH_RATE_LIMIT_MAX: optional(z.coerce.number().int().positive()).default(40),
   // Per signed-in account (not per address) and per address for sign-in attempts; see middleware/security.js.
-  RATE_LIMIT_USER_MAX: optional(z.coerce.number().int().positive()).default(600),
+  // An account has more than anyone can tap by hand: going through imported films sends two requests for each film,
+  // and a lively chat about four for each message and its answer.
+  RATE_LIMIT_USER_MAX: optional(z.coerce.number().int().positive()).default(2000),
   AUTH_IP_RATE_LIMIT_MAX: optional(z.coerce.number().int().positive()).default(400),
   RESEND_API_KEY: optional(z.string()),
   EMAIL_FROM: optional(emailSender),
