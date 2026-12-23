@@ -38,7 +38,9 @@ texts() {  # what is on screen now, for the log when a step fails
 }
 crashlog() {  # name: a crash or JavaScript error since the last look
   adb logcat -d > "$OUT/logcat-$1.txt" 2>/dev/null
-  grep -A12 -E "FATAL EXCEPTION|ReactNativeJS.*(Error|Exception)" "$OUT/logcat-$1.txt" | head -30 | sed 's/^/    | /' >> "$SUM"
+  grep -A12 -E "FATAL EXCEPTION|ReactNativeJS.*(Error|Exception)" "$OUT/logcat-$1.txt" | grep -v "could not register this phone" | head -30 | cut -c1-300 | sed 's/^/    | /' >> "$SUM"
+  # The phone side can crash without a Java exception, or Android can close the app: say which.
+  grep -E "Fatal signal|F DEBUG +: +(signal|Cause|#0[0-9])|(Killing|Process|died|Force).*$PKG|$PKG.*(died|crash)" "$OUT/logcat-$1.txt" | tail -25 | cut -c1-240 | sed 's/^/    | /' >> "$SUM"
   adb logcat -c
 }
 flow() {  # what it shows, file
@@ -224,11 +226,15 @@ if [ -n "$UPDATES" ]; then
   adb exec-out screencap -p > "$OUT/screens/18-updated-settings.png"
   adb shell am start -W -a android.intent.action.VIEW -d "twotickets:///home" $PKG > /dev/null 2>&1
   if shows "Explore|Today"; then say "- Still signed in, on the update: PASS"; else say "- Still signed in, on the update: FAIL (on screen: $(texts))"; fi
-  offer broken; rm -f "$OUT/offer"; sleep 5
-  running || restart; sleep 10; got=$(version)
+  offer broken; rm -f "$OUT/offer"; sleep 10
+  how="by itself"; got=""
+  if running; then got=$(version); fi
+  if [ -z "$got" ]; then how="at the next start"; adb exec-out screencap -p > "$OUT/screens/19-broken-update.png"; restart; sleep 10; got=$(version); fi
   broken=$(grep -c "downloaded /updates/broken.js" "$OUT/updates.jsonl")
-  if [ "$broken" -gt 0 ] && echo "$got" | grep -qE '^TwoTickets [0-9.]+(\+[0-9a-f]{8})?$' && [ "$got" != "$own+$(id broken)" ]; then say "- An update that crashes at start is dropped, and the app opens again: PASS (runs $got)"; else say "- An update that crashes at start is dropped, and the app opens again: FAIL (${got:-no version}, downloaded $broken times)"; fi
+  if [ "$broken" -gt 0 ] && echo "$got" | grep -qE '^TwoTickets [0-9.]+(\+[0-9a-f]{8})?$' && [ "$got" != "$own+$(id broken)" ]; then say "- An update that crashes at start is dropped, and the app opens again $how: PASS (runs $got)"; else say "- An update that crashes at start is dropped, and the app opens again: FAIL (${got:-no version}, downloaded $broken times)"; fi
   adb logcat -d -s dev.expo.updates:V > "$OUT/logcat-updates.txt" 2>/dev/null
+  grep -oE '"message":"[^"]*(rror|falling back|launching|crash)[^"]*"' "$OUT/logcat-updates.txt" | awk '!seen[$0]++' | tail -12 | cut -c1-260 | sed 's/^/    | /' >> "$SUM"
+  tail -4 "$OUT/updates.jsonl" | cut -c1-300 | sed 's/^/    | /' >> "$SUM"
   echo good > "$OUT/offer"
 fi
 

@@ -3,14 +3,14 @@
 // `expo export` of the same code:
 //   good        the app's own code again, as an update: Settings then shows its ID after the version
 //   other-build the same, but made for a build with other phone code: the app must never run it
-//   broken      code that crashes at start: the app must drop it by itself and open again
+//   broken      the same with an error before the first screen: the app must drop it by itself and open again
 //
-//   node e2e/make-updates.mjs <export folder> <fingerprint> <address the phone uses> <expo config, JSON> > ids
+//   node e2e/make-updates.mjs <export folder> <the same export as readable JavaScript> <fingerprint> <address the phone uses> <expo config, JSON> > ids
 import { createHash, randomUUID } from 'node:crypto'
-import { readFileSync, writeFileSync } from 'node:fs'
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
-const [folder, runtimeVersion, address, configFile] = process.argv.slice(2)
+const [folder, readable, runtimeVersion, address, configFile] = process.argv.slice(2)
 const expoClient = JSON.parse(readFileSync(configFile, 'utf8'))
 const { bundle, assets } = JSON.parse(readFileSync(path.join(folder, 'metadata.json'), 'utf8')).fileMetadata.android
 const types = { png: 'image/png', jpg: 'image/jpeg', ttf: 'font/ttf', js: 'application/javascript' }
@@ -26,7 +26,12 @@ function asset(file, ext) {
   }
 }
 
-writeFileSync(path.join(folder, 'broken.js'), "throw new Error('This update is broken on purpose (device check)')\n")
+// React Native itself starts, as it would in a real mistake, and then the app's first line fails.
+const scripts = path.join(readable, '_expo', 'static', 'js', 'android')
+const code = readFileSync(path.join(scripts, readdirSync(scripts).find((f) => f.endsWith('.js'))), 'utf8')
+const start = code.lastIndexOf('\n__r(')
+if (start < 0) throw new Error('Could not find where the app starts in its JavaScript')
+writeFileSync(path.join(folder, 'broken.js'), `${code.slice(0, start)}\nthrow new Error('This update is broken on purpose (device check)');${code.slice(start)}`)
 const offers = [
   ['other-build', asset(bundle, 'js'), '0'.repeat(40)],
   ['good', asset(bundle, 'js'), runtimeVersion],
