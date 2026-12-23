@@ -1886,15 +1886,15 @@
       "path": "server/safetyService.js",
       "evidence": [
         {
-          "line": 53,
+          "line": 55,
           "text": "status: 'open'"
         },
         {
-          "line": 62,
+          "line": 66,
           "text": "status: 'open'"
         },
         {
-          "line": 160,
+          "line": 182,
           "text": "is_active: false"
         }
       ]
@@ -1984,11 +1984,15 @@
           "text": "p_next_hash: next.tokenHash, p_expires_at: next.expiresAt"
         },
         {
-          "line": 47,
-          "text": "const { error } = await supabase.from('refresh_tokens').update({ revoked_at: new Date().toISOString() }).eq('token_hash', tokenHash).eq('user_id', userId)"
+          "line": 50,
+          "text": ".update({ revoked_at: now })"
         },
         {
-          "line": 54,
+          "line": 61,
+          "text": ".update({ revoked_at: now })"
+        },
+        {
+          "line": 71,
           "text": ".update({ revoked_at: new Date().toISOString() })"
         }
       ]
@@ -2805,6 +2809,15 @@
         {
           "line": 5,
           "text": "CHECK (reason IN ('spam', 'harassment', 'fake_profile', 'inappropriate', 'underage', 'other'));"
+        }
+      ]
+    },
+    {
+      "path": "supabase/migrations/20261223120000_refresh_lost_reply.sql",
+      "evidence": [
+        {
+          "line": 40,
+          "text": "UPDATE public.refresh_tokens SET revoked_at = now(), replaced_by = v_next WHERE id = v_live;"
         }
       ]
     }
