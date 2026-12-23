@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { AccessibilityInfo, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { FilmTicket, type TicketFilm } from '../../components/topTen/FilmTicket'
-import { BOARD_W, TopTenBoard } from '../../components/topTen/TopTenBoard'
+import { TopTenBoard } from '../../components/topTen/TopTenBoard'
 import { board, hand, print, topTenFonts } from '../../components/topTen/look'
 import { Button, FormScroll, FromAriyoo, IconButton } from '../../components/ui'
 import { useAuth } from '../../lib/auth'
@@ -225,7 +225,6 @@ function Finished({ game, own, filmOf, friend, name, signedIn, onName, onMove, o
   onJoin: () => void
 }) {
   const insets = useSafeAreaInsets()
-  const { width } = useScreenSize()
   const card = useRef<View>(null)
   const sharing = useRef(false)
   const [busy, setBusy] = useState(false)
@@ -239,8 +238,6 @@ function Finished({ game, own, filmOf, friend, name, signedIn, onName, onMove, o
   const link = `${WEB_URL}/top10/?with=${encodeList(game.top, who)}`
   const canLink = game.top.filter((id) => id > 0).length >= 2
   const text = `My top ${titles.length} of 2026. Number 1 is ${titles[0]}. Make yours and see how close we are: ${canLink ? link : `${WEB_URL}/top10/`}`
-  // The card is drawn at its full size and only looks smaller on a narrow phone, so the picture stays sharp.
-  const scale = Math.min(1, (width - 40) / BOARD_W)
 
   if (!titles.length) {
     return (
@@ -282,10 +279,8 @@ function Finished({ game, own, filmOf, friend, name, signedIn, onName, onMove, o
       <IconButton icon="close" size={42} onPress={onLeave} accessibilityLabel="Close" style={{ alignSelf: 'flex-end' }} />
       {friend && <Against friend={friend} game={game} filmOf={filmOf} />}
 
-      <View style={{ height: 640 * scale, width: BOARD_W * scale, alignSelf: 'center' }}>
-        <View style={{ width: BOARD_W, height: 640, transform: [{ translateX: (-BOARD_W * (1 - scale)) / 2 }, { translateY: (-640 * (1 - scale)) / 2 }, { scale }] }}>
-          <TopTenBoard ref={card} titles={onBoard} name={who} line={titles.length >= 4 ? LINES[game.top[0] % LINES.length] : 'small list, big opinions'} />
-        </View>
+      <View style={{ alignSelf: 'center' }}>
+        <TopTenBoard ref={card} titles={onBoard} name={who} line={titles.length >= 4 ? LINES[game.top[0] % LINES.length] : 'small list, big opinions'} />
       </View>
 
       <TextInput

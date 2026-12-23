@@ -945,7 +945,7 @@ async function runTopTen(name, browserType, device) {
     writeFileSync(`${OUT}/${name}-picture.png`, Buffer.from(given.picture.split(',')[1], 'base64'))
     const size = await page.evaluate(async (address) => { const image = new Image(); image.src = address; await image.decode(); return [image.naturalWidth, image.naturalHeight] }, given.picture)
     console.log(`    ${size.join('x')}, ${Math.round((given.picture.length * 3) / 4096)} KB`)
-    if (size[0] < 700 || Math.abs(size[1] / size[0] - 640 / 360) > 0.02) throw new Error(size.join('x'))
+    if (size[0] < 700 || Math.abs(size[1] / size[0] - 569 / 320) > 0.02) throw new Error(size.join('x'))
   })
   await step('a film we missed plays its way in', async () => {
     await page.getByPlaceholder('A 2026 film we missed').fill('Aaaah!')

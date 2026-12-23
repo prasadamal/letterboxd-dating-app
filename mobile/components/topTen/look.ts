@@ -24,7 +24,7 @@ export const tilt = (id: number, most = 1.6) => ((((Math.abs(id) * 37) % 11) - 5
 
 /** Capitals on the letter board: the size at which a title still fits its row (Oswald capitals average 0.5em). */
 export function boardSize(title: string, width: number, most: number) {
-  return Math.min(most, Math.floor((width / Math.max(6, title.length) / 0.54) * 10) / 10)
+  return Math.min(most, Math.floor((width / Math.max(6, title.length) / 0.565) * 10) / 10)
 }
 
 /** The biggest capitals at which a title fits a ticket without breaking a word (Oswald capitals average 0.54em with spacing). */
