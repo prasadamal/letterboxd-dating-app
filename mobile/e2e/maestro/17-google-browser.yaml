@@ -6,6 +6,7 @@ name: Google in the browser, and back into the app
     timeout: 60000
 - tapOn: "Asha from the device test"
 - extendedWaitUntil:
-    visible: "Today.*"
+    visible: "Tap an answer, or swipe the poster|.*films left today|Undo.*|Finish later"
     timeout: 45000
+- assertVisible: "Explore"
 - takeScreenshot: 18-google-signed-in

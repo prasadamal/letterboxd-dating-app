@@ -18,7 +18,7 @@ App 1.6.8 (needs a new Play build) and web version:
 - **Rating a film is explained once.** The four answers were on the poster, on four buttons and in a line of arrows, in
   different words. Now each button carries its word (Didn’t like, Not seen, So-so, Liked it), the same words are used
   in lists, results and challenges, nothing covers the poster, and the film's name is on the ticket under it. Swiping
-  works as before.
+  works as before. "Finish later" no longer hides behind the tab bar on phones with a bar at the bottom.
 - **Your age** in sign-up is the same line as your name. In the browser its box was far too wide, so the number sat well
   to the right.
 

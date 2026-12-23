@@ -251,15 +251,15 @@ function TicketCard({ movie, width, artHeight }: { movie: Movie; width: number; 
       <Poster film={movie} width={width} height={artHeight} style={styles.ticketArt} />
       <View style={styles.stub}>
         <View style={styles.stubFilm}>
-          <Text style={styles.stubTitle} numberOfLines={1}>
+          <Text style={styles.stubTitle} numberOfLines={1} maxFontSizeMultiplier={1.15}>
             {movie.title}
           </Text>
-          <Text style={styles.stubMeta} numberOfLines={1}>
+          <Text style={styles.stubMeta} numberOfLines={1} maxFontSizeMultiplier={1.15}>
             {meta}
           </Text>
         </View>
         {/* On a small phone's narrow card the film's name needs the room. */}
-        {width >= 230 && <Text style={styles.stubAdmit}>ADMIT TWO</Text>}
+        {width >= 230 && <Text style={styles.stubAdmit} maxFontSizeMultiplier={1.15}>ADMIT TWO</Text>}
       </View>
     </View>
   )
