@@ -1,6 +1,6 @@
 # What's left: TwoTickets
 
-Where things stand on 22 December 2026, and what is still to do before the public launch.
+Where things stand on 23 December 2026, and what is still to do before the public launch.
 
 ## Where we stand
 
@@ -20,23 +20,29 @@ These need the owner's accounts. Best done in this order.
 1. **Merge the launch audit into `main`.** The server updates itself; without this update it turns people away when
    many arrive at once. Then make the next Play build (14) from `main`:
    `cd mobile && npx eas-cli build -p android --profile production`, and put it in the closed test.
-2. **Decide about dating.** Left alone, dating opens by itself once enough men and women have turned dates on, in one
+2. **Google sign-in for everyone.** Google is the only way to join, so check this first. In Google Cloud (the project
+   TwoTickets signs in with; Wayfare has its own) the consent screen must say **In production**: while it says Testing,
+   only the test users listed there can sign in, on phones and on the web. An Android client must also have the SHA-1 of
+   Play's **app signing** key (Play Console, App integrity), or Google refuses the app from the Play Store. To check:
+   install from Play on a phone whose Google account isn't a listed tester, and sign in.
+3. **Google's two-week test.** For a personal Play account made after 13 November 2023, at least
+   [12 testers must be opted in to the closed test for 14 days in a row](https://support.google.com/googleplay/android-developer/answer/14151465)
+   before Play Console offers **Apply for production**; the review then usually takes up to a week. Invite a few more
+   than 12, because the number must not drop below it. Play Console shows how many there are.
+4. **Decide about dating.** Left alone, dating opens by itself once enough men and women have turned dates on, in one
    country or everywhere. The Play listing says People is coming soon, so either
    - open `/admin`, and under Launch gate press **Keep it closed until I open it** (there after step 1), or
    - be ready for it: change the listing and its category (`docs/store/google-play/listing.md`) and complete Play's
      child safety declaration with https://ariyoo.app/legal/twotickets/child-safety/.
-3. **Try notifications on a real phone.** Install the newest build from Play, allow notifications, close the app, and
+5. **Try notifications on a real phone.** Install the newest build from Play, allow notifications, close the app, and
    send it a message or a friend request from a second account. If nothing arrives, do step 3 of
    `docs/production/PUSH_NOTIFICATIONS.md` (the FCM V1 key).
-4. **Switch on the reminders.** GitHub, this repository, Settings, Secrets and variables, Actions: add
+6. **Switch on the reminders.** GitHub, this repository, Settings, Secrets and variables, Actions: add
    `TWOTICKETS_API_URL` (`https://reelmates-api-kshi.onrender.com`) and `TWOTICKETS_CRON_SECRET` (the `CRON_SECRET`
    value from Render). Until then the daily reminder and the weekly pause of inactive accounts do nothing.
-5. **Set up reset emails.** In Render, add `RESEND_API_KEY` and `EMAIL_FROM` (`LAUNCH_GUIDE.md`). Only accounts with a
+7. **Set up reset emails.** In Render, add `RESEND_API_KEY` and `EMAIL_FROM` (`LAUNCH_GUIDE.md`). Only accounts with a
    password need them; new accounts use Google. `/api/v1/health` then says `"email":"configured"`.
-6. **Google sign-in for everyone.** In Google Cloud the consent screen must say "In production", and an Android client
-   must have the SHA-1 of Play's **app signing** key (Play Console, App integrity). To check: install from Play on a
-   phone whose Google account isn't a tester, and sign in.
-7. **Paid plans before many people come** (`LAUNCH_GUIDE.md`).
+8. **Paid plans before many people come** (`LAUNCH_GUIDE.md`).
    - **Render:** add a payment method and put this server on Starter (about $7 a month), so it never sleeps. The free
      plan has [750 server hours](https://render.com/docs/free) and [5 GB of traffic](https://render.com/docs/outbound-bandwidth)
      a month for everything on the account together, other servers and websites included. When they are used up,
@@ -47,10 +53,10 @@ These need the owner's accounts. Best done in this order.
      Wayfare backs up photos, so it can use that up with a few thousand of them; after a warning Supabase can then
      [restrict both apps](https://supabase.com/docs/guides/platform/billing-faq#fair-use-policy). Pro has 100 GB and
      250 GB, daily backups, and never pauses a project.
-8. **Remove your own test accounts.** The demo accounts are already gone. `npm run db:prelaunch-cleanup -- --emails
+9. **Remove your own test accounts.** The demo accounts are already gone. `npm run db:prelaunch-cleanup -- --emails
    a@example.com,b@example.com` shows what would go; adding `--yes` deletes them for good.
-9. **Read reports every day.** The policies promise a review within 24 hours: `/admin`, and support@ariyoo.app.
-10. **Film posters.** Posters fetched through OMDb come from IMDb. Check that the licence covers a commercial app, or
+10. **Read reports every day.** The policies promise a review within 24 hours: `/admin`, and support@ariyoo.app.
+11. **Film posters.** Posters fetched through OMDb come from IMDb. Check that the licence covers a commercial app, or
     set `OMDB_POSTERS=off` in Render: the app then draws its own posters. Review TMDB's terms before charging money.
 
 ## Later, when there are more members
