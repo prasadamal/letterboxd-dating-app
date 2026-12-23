@@ -161,6 +161,24 @@ for (const screen of new Set(screens)) {
   mkdirSync(join(out, screen), { recursive: true })
   writeFileSync(join(out, screen, 'index.html'), indexHtml)
 }
+// The Top 10 game goes round in chats, so its link says what it is there: its own title, line and picture.
+{
+  let page = indexHtml
+  for (const [tag, value] of [
+    ['og:title', 'My top 10 of 2026'],
+    ['og:description', 'Two films at a time. Tap the one you liked more until your ten are in order.'],
+    ['og:image', `https://ariyoo.app${base}/icons/top10-link.png`]
+  ]) {
+    const filled = page.replace(new RegExp(`(<meta property="${tag}" content=")[^"]*"`), (_, start) => `${start}${value}"`)
+    if (!filled.includes(`content="${value}"`)) {
+      console.error(`index.html has no ${tag} to fill in for the Top 10 game`)
+      process.exit(1)
+    }
+    page = filled
+  }
+  page = page.replace('<meta property="og:title"', '<meta name="twitter:card" content="summary_large_image" />\n    <meta property="og:title"')
+  writeFileSync(join(out, 'top10', 'index.html'), page)
+}
 
 // The offline helper stores, at install, what the app needs to open with no network: the code, the fonts it
 // loads at the start, the pictures on the first screens, the icons, launch picture and sign-in helper pages.
@@ -176,7 +194,7 @@ for (const screen of new Set(screens)) {
         f.startsWith('assets/assets/') ||
         f.startsWith('assets/pkg/expo-router/assets/react-navigation/') ||
         ['manifest.json', 'open-link.js', 'register-sw.js', 'favicon.ico', 'google-callback.html', 'google-callback.js'].includes(f) ||
-        (f.startsWith('icons/') && f !== 'icons/icon-512.png' && f !== 'icons/icon-maskable-512.png')
+        (f.startsWith('icons/') && f !== 'icons/icon-512.png' && f !== 'icons/icon-maskable-512.png' && f !== 'icons/top10-link.png')
     )
     .sort()
   if (!offline.some((f) => f.startsWith('_expo/static/js/web/')) || !offline.some((f) => f.includes('Ionicons'))) {
