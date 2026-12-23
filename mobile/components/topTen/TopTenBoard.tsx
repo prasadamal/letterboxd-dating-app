@@ -1,0 +1,78 @@
+import { forwardRef } from 'react'
+import { Image, StyleSheet, Text, View } from 'react-native'
+import { WEB_URL } from '../../lib/profileOptions'
+import { board, boardSize, hand, ink, paper, plum, print, red } from './look'
+
+// The finished ten on a cinema letter board, story-shaped (9:16) at a fixed size so the shared picture is the
+// same from every phone. Titles only, no posters: nothing on it belongs to a studio.
+export const BOARD_W = 360
+export const BOARD_H = 640
+const FRAME_W = 328
+const INNER = FRAME_W - 2 * 16
+const ACROSS = 15
+const DOWN = 23
+
+function Bulbs({ frameHeight }: { frameHeight: number }) {
+  const spots: { left: number; top: number }[] = []
+  for (let i = 0; i < ACROSS; i++) {
+    const left = 5 + (i * (FRAME_W - 16)) / (ACROSS - 1)
+    spots.push({ left, top: 5 }, { left, top: frameHeight - 11 })
+  }
+  for (let i = 1; i < DOWN - 1; i++) {
+    const top = 5 + (i * (frameHeight - 16)) / (DOWN - 1)
+    spots.push({ left: 5, top }, { left: FRAME_W - 11, top })
+  }
+  // One bulb is always out.
+  return spots.map((spot, i) => <View key={i} style={[styles.bulb, spot, i === 9 && { backgroundColor: '#5E1220' }]} />)
+}
+
+export const TopTenBoard = forwardRef<View, { titles: string[]; name: string; line: string }>(function TopTenBoard({ titles, name, line }, ref) {
+  const rowHeight = Math.min(46, Math.floor(390 / Math.max(titles.length, 6)))
+  const frameHeight = 32 + 74 + titles.length * rowHeight + 8
+  const heading = name ? `${name}’s top ${titles.length}` : `My top ${titles.length}`
+  return (
+    <View ref={ref} collapsable={false} style={styles.card}>
+      <View style={[styles.frame, { height: frameHeight }]}>
+        <Bulbs frameHeight={frameHeight} />
+        <View style={styles.inner}>
+          <View style={styles.heading}>
+            <Text style={[styles.headingText, { fontSize: boardSize(heading, INNER - 24, 34) }]} numberOfLines={1}>
+              {heading.toUpperCase()}
+            </Text>
+            <Text style={styles.year}>OF 2026</Text>
+          </View>
+          {titles.map((title, i) => (
+            <View key={i} style={[styles.row, { height: rowHeight }]}>
+              <Text style={[styles.number, i === 0 && { color: red }]}>{i + 1}</Text>
+              <Text style={[styles.title, { fontSize: boardSize(title, INNER - 50, i === 0 ? 23 : 20), marginTop: i % 3 === 1 ? 1 : 0 }, i === 0 && { color: red }]} numberOfLines={1}>
+                {title.toUpperCase()}
+              </Text>
+            </View>
+          ))}
+        </View>
+      </View>
+      <Text style={styles.line}>{line}</Text>
+      <View style={styles.footer}>
+        <Image source={require('../../assets/brand-mark.png')} style={styles.mark} />
+        <Text style={styles.address}>{WEB_URL.replace(/^https?:\/\//, '')}/top10</Text>
+      </View>
+    </View>
+  )
+})
+
+const styles = StyleSheet.create({
+  card: { width: BOARD_W, height: BOARD_H, backgroundColor: plum, alignItems: 'center', justifyContent: 'center', gap: 14, overflow: 'hidden' },
+  frame: { width: FRAME_W, backgroundColor: '#8E1B2C', borderRadius: 5, padding: 16 },
+  bulb: { position: 'absolute', width: 6, height: 6, borderRadius: 3, backgroundColor: '#FFE7A0' },
+  inner: { flex: 1, backgroundColor: paper, borderRadius: 2 },
+  heading: { height: 74, paddingHorizontal: 12, justifyContent: 'center' },
+  headingText: { fontFamily: board, color: ink, letterSpacing: 1, lineHeight: 40 },
+  year: { fontFamily: print, color: red, fontSize: 14, letterSpacing: 4, lineHeight: 18 },
+  row: { flexDirection: 'row', alignItems: 'center', borderTopWidth: 1, borderTopColor: '#CFC39C', paddingHorizontal: 12 },
+  number: { width: 26, fontFamily: print, fontSize: 17, color: '#7A6F55' },
+  title: { flex: 1, fontFamily: board, color: ink, letterSpacing: 0.6 },
+  line: { fontFamily: hand, fontSize: 30, lineHeight: 32, color: '#F6ECCF', transform: [{ rotate: '-2deg' }] },
+  footer: { flexDirection: 'row', alignItems: 'center', gap: 7 },
+  mark: { width: 24, height: 22 },
+  address: { fontFamily: print, fontSize: 15, letterSpacing: 0.4, color: '#F6ECCF' }
+})

@@ -795,6 +795,71 @@
       ]
     },
     {
+      "path": "mobile/app/top10/index.tsx",
+      "evidence": [
+        {
+          "line": 3,
+          "text": "import { useEffect, useMemo, useRef, useState } from 'react'"
+        },
+        {
+          "line": 45,
+          "text": "const [kept] = useState(() => keptGame(FILMS_2026, code))"
+        },
+        {
+          "line": 47,
+          "text": "const [history, setHistory] = useState<Game[]>(() => (kept ? [kept.game] : []))"
+        },
+        {
+          "line": 48,
+          "text": "const [own, setOwn] = useState<Own[]>(kept?.own || [])"
+        },
+        {
+          "line": 49,
+          "text": "const [name, setName] = useState(kept?.name || cleanName(user?.name?.split(' ')[0] || ''))"
+        },
+        {
+          "line": 84,
+          "text": "if (game.phase === 'done') {"
+        },
+        {
+          "line": 113,
+          "text": "const [still, setStill] = useState(false)"
+        },
+        {
+          "line": 129,
+          "text": "const [picked, setPicked] = useState<number | null>(null)"
+        },
+        {
+          "line": 134,
+          "text": "const meeting = game.phase === 'meet'"
+        },
+        {
+          "line": 144,
+          "text": "timer.current = setTimeout(() => {"
+        },
+        {
+          "line": 231,
+          "text": "const [busy, setBusy] = useState(false)"
+        },
+        {
+          "line": 232,
+          "text": "const [again, setAgain] = useState(false)"
+        },
+        {
+          "line": 233,
+          "text": "const [missed, setMissed] = useState('')"
+        },
+        {
+          "line": 234,
+          "text": "const [note, setNote] = useState('')"
+        },
+        {
+          "line": 235,
+          "text": "const [moving, setMoving] = useState(false)"
+        }
+      ]
+    },
+    {
       "path": "mobile/app/watchlist.tsx",
       "evidence": [
         {
@@ -1237,6 +1302,23 @@
       ]
     },
     {
+      "path": "mobile/components/topTen/FilmTicket.tsx",
+      "evidence": [
+        {
+          "line": 1,
+          "text": "import { useEffect, useState } from 'react'"
+        },
+        {
+          "line": 14,
+          "text": "const [arrive] = useState(() => new Animated.Value(still ? 1 : 0))"
+        },
+        {
+          "line": 15,
+          "text": "const [stamp] = useState(() => new Animated.Value(0))"
+        }
+      ]
+    },
+    {
       "path": "mobile/components/ui/Avatar.tsx",
       "evidence": [
         {
@@ -1490,6 +1572,39 @@
         {
           "line": 37,
           "text": "pending: () => running.size,"
+        }
+      ]
+    },
+    {
+      "path": "mobile/lib/topTen/game.ts",
+      "evidence": [
+        {
+          "line": 21,
+          "text": "phase: 'meet' | 'rank' | 'done'"
+        },
+        {
+          "line": 140,
+          "text": "if (game.phase === 'done') game.top.forEach((id, i) => places.set(i + 1, id))"
+        },
+        {
+          "line": 153,
+          "text": "if (pair) return { ...game, phase: 'rank', pair }"
+        },
+        {
+          "line": 156,
+          "text": "return { ...game, phase: 'done', pair: null, top }"
+        },
+        {
+          "line": 177,
+          "text": "return { ...game, phase: 'meet', shown, pair: [pair[0], pair[1]] }"
+        },
+        {
+          "line": 188,
+          "text": "return meet({ phase: 'meet', pair: null, shown: [], seen: [], unseen: [], answers: [], aim: FIRST_AIM, dry: 0, first, top: [] }, films)"
+        },
+        {
+          "line": 200,
+          "text": "return phase === 'meet' ? meet(next, films) : rank(next)"
         }
       ]
     },

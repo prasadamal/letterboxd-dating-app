@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased — My top 10 of 2026
+
+- **A year-end game at ariyoo.app/twotickets/top10**, for anyone, with no account and no server: two films, tap the one
+  you liked more. New films come first; then they come back against each other until the ten are in order (about 45 taps
+  for 16 films seen; an answer that earlier ones settle is never asked for). "Haven't seen it" swaps a film for another,
+  and cinemas someone never watches stop coming up (`lib/topTen/game.ts`).
+- **96 films released in 2026**, from Hollywood to Malayalam to festival films, in `lib/topTen/films2026.ts`. The app's own
+  catalogue ends in 2025. Films are drawn as paper tickets, without posters, so nothing on the shared card belongs to a studio.
+- **A letter-board card to share**, and a link that asks a friend to make theirs before both lists are compared. The link
+  carries the ten films and a first name; nothing is stored.
+- Needs no database change and no server deploy.
+
 ## Unreleased — Launch audit (23 Dec 2026)
 
 App 1.6.7 (needs a new Play build; build 13 is 1.6.6 and doesn't have these):
