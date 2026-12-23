@@ -78,8 +78,8 @@ async function createMemberAccount({ email, passwordHash, profile, extra = {} },
     throw error
   }
 
-  // The code of whoever invited you: credits the referral and makes you film friends straight away,
-  // so a new member sees their match % with the friend who brought them.
+  // The code of whoever invited you: credits the referral and asks them to be film friends.
+  // They accept, because a code can also come from a public taste card.
   if (referralCode) {
     await applyReferralCode(row.id, referralCode).catch(() => null)
     await addFriendByCode(row.id, referralCode).catch(() => null)

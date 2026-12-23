@@ -178,6 +178,12 @@ export type Collection = { key: string; name: string; count: number }
 
 export type Friend = DatingProfile
 
+/** Someone who used your friend code: only what it takes to recognise them, until you accept. */
+export type FriendRequest = { id: string; name: string; photo_url?: string | null }
+
+/** `requests` wait for you, `sent` counts the ones you made that nobody has answered. Older servers send neither. */
+export type FriendsAnswer = { friends: Friend[]; myCode: string; requests?: FriendRequest[]; sent?: number }
+
 export type CompareLead = {
   id: number
   mine: Reaction | null

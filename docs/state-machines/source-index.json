@@ -17,47 +17,51 @@
           "text": "import { useCallback, useRef, useState } from 'react'"
         },
         {
-          "line": 29,
+          "line": 30,
           "text": "const [profile, setProfile] = useState<DatingProfile | null>(null)"
         },
         {
-          "line": 30,
+          "line": 31,
           "text": "const [meta, setMeta] = useState<DeckMeta | null>(null)"
         },
         {
-          "line": 31,
+          "line": 32,
           "text": "const [blocker, setBlocker] = useState<'incomplete' | null>(null)"
         },
         {
-          "line": 32,
+          "line": 33,
           "text": "const [loading, setLoading] = useState(true)"
         },
         {
-          "line": 33,
+          "line": 34,
           "text": "const [message, setMessage] = useState('')"
         },
         {
-          "line": 34,
+          "line": 35,
           "text": "const [reporting, setReporting] = useState(false)"
         },
         {
-          "line": 35,
+          "line": 36,
           "text": "const [dragging, setDragging] = useState(false)"
         },
         {
-          "line": 36,
+          "line": 37,
           "text": "const [match, setMatch] = useState<DatingProfile | null>(null)"
         },
         {
-          "line": 37,
+          "line": 38,
           "text": "const [friends, setFriends] = useState<Friend[] | null>(null)"
         },
         {
-          "line": 38,
+          "line": 39,
+          "text": "const [requests, setRequests] = useState<FriendRequest[]>([])"
+        },
+        {
+          "line": 40,
           "text": "const [myCode, setMyCode] = useState<string | null>(null)"
         },
         {
-          "line": 84,
+          "line": 87,
           "text": "const [saving, setSaving] = useState(false)"
         }
       ]
@@ -70,63 +74,67 @@
           "text": "import { useCallback, useEffect, useRef, useState } from 'react'"
         },
         {
-          "line": 37,
+          "line": 38,
           "text": "const [movies, setMovies] = useState<Movie[] | null>(null)"
         },
         {
-          "line": 38,
+          "line": 39,
           "text": "const [number, setNumber] = useState<number | null>(null)"
         },
         {
-          "line": 39,
+          "line": 40,
           "text": "const [results, setResults] = useState<DailyResults | null>(null)"
         },
         {
-          "line": 40,
+          "line": 41,
           "text": "const [friends, setFriends] = useState<Friend[]>([])"
         },
         {
-          "line": 41,
-          "text": "const [myCode, setMyCode] = useState('')"
-        },
-        {
           "line": 42,
-          "text": "const [streak, setStreak] = useState<Streak | null>(null)"
+          "text": "const [requests, setRequests] = useState<FriendRequest[]>([])"
         },
         {
           "line": 43,
-          "text": "const [later, setLater] = useState(false)"
+          "text": "const [myCode, setMyCode] = useState('')"
         },
         {
           "line": 44,
-          "text": "const [refreshing, setRefreshing] = useState(false)"
+          "text": "const [streak, setStreak] = useState<Streak | null>(null)"
         },
         {
           "line": 45,
+          "text": "const [later, setLater] = useState(false)"
+        },
+        {
+          "line": 46,
+          "text": "const [refreshing, setRefreshing] = useState(false)"
+        },
+        {
+          "line": 47,
           "text": "const [error, setError] = useState('')"
         },
         {
-          "line": 48,
+          "line": 50,
           "text": "const [lastRated, setLastRated] = useState<{ movie: Movie; answer: Reaction; previous?: Answer | null; wasSaved: boolean } | null>(null)"
         },
         {
-          "line": 58,
+          "line": 60,
           "text": "const [newDay, setNewDay] = useState<{ label: string; savedFirst: boolean } | null>(null)"
         },
         {
-          "line": 116,
+          "line": 119,
           "text": "const timer = setTimeout(() => setNewDay(null), 8_000)"
         },
         {
-          "line": 125,
+          "line": 128,
           "text": "const timer = setInterval(() => {"
         },
         {
-          "line": 145,
+          "line": 149,
           "text": "if (state === 'active') pickUpNewDay().catch(() => null)"
         },
         {
-          "line": 174,
+          "line": 178,
           "text": "const timer = setTimeout(() => setLastRated(null), UNDO_MS)"
         }
       ]
@@ -489,24 +497,48 @@
           "text": "import { useCallback, useRef, useState } from 'react'"
         },
         {
-          "line": 15,
+          "line": 17,
           "text": "const [friends, setFriends] = useState<Friend[] | null>(null)"
         },
         {
-          "line": 16,
+          "line": 18,
           "text": "const [myCode, setMyCode] = useState('')"
         },
         {
-          "line": 17,
+          "line": 19,
           "text": "const [code, setCode] = useState('')"
         },
         {
-          "line": 18,
+          "line": 20,
           "text": "const [error, setError] = useState('')"
         },
         {
-          "line": 19,
+          "line": 21,
+          "text": "const [notice, setNotice] = useState('')"
+        },
+        {
+          "line": 22,
+          "text": "const [requests, setRequests] = useState<FriendRequest[]>([])"
+        },
+        {
+          "line": 23,
+          "text": "const [sent, setSent] = useState(0)"
+        },
+        {
+          "line": 24,
+          "text": "const [answering, setAnswering] = useState('')"
+        },
+        {
+          "line": 25,
+          "text": "const [reporting, setReporting] = useState<FriendRequest | null>(null)"
+        },
+        {
+          "line": 26,
           "text": "const [adding, setAdding] = useState(false)"
+        },
+        {
+          "line": 58,
+          "text": "if (status === 'requested') setNotice('Request sent. You’ll see your match once they accept.')"
         }
       ]
     },
@@ -1788,7 +1820,7 @@
       "path": "server/openapi/spec.js",
       "evidence": [
         {
-          "line": 69,
+          "line": 70,
           "text": "'/admin/feedback': { get: { summary: 'Feedback inbox (x-admin-key, ?status=new|read|done)' } },"
         }
       ]
@@ -2117,11 +2149,19 @@
       "path": "server/services/friendsService.js",
       "evidence": [
         {
-          "line": 27,
+          "line": 44,
+          "text": "return { friendId, status: friends ? 'friends' : 'requested' }"
+        },
+        {
+          "line": 58,
           "text": "if (!friend || friend.deleted_at || friend.is_active === false) throw new AppError('No one has that code', 404, 'NOT_FOUND')"
         },
         {
-          "line": 92,
+          "line": 69,
+          "text": "if (!other || other.deleted_at || other.is_active === false || blocked.has(otherId) || !(await wants(otherId, userId))) {"
+        },
+        {
+          "line": 147,
           "text": "if (!other || other.deleted_at || other.is_active === false) return false"
         }
       ]
@@ -2130,7 +2170,7 @@
       "path": "server/services/googleAuthService.js",
       "evidence": [
         {
-          "line": 91,
+          "line": 97,
           "text": "if (account?.is_active === false) return { error: 'ACCOUNT_SUSPENDED' }"
         }
       ]
@@ -2177,39 +2217,39 @@
       "path": "server/services/notificationService.js",
       "evidence": [
         {
-          "line": 46,
+          "line": 54,
           "text": "return { delivered: 0, failed: batch.length, errors: { RequestFailed: batch.length } }"
         },
         {
-          "line": 49,
+          "line": 57,
           "text": "const total = { delivered: 0, failed: 0, errors: {} }"
         },
         {
-          "line": 75,
+          "line": 83,
           "text": "logger.warn('Expo push failed', { status: response.status, text: text.slice(0, 500) })"
         },
         {
-          "line": 76,
+          "line": 84,
           "text": "return { delivered: 0, failed: tokens.length, errors: { [`Http${response.status}`]: tokens.length } }"
         },
         {
-          "line": 83,
+          "line": 91,
           "text": "logger.warn('Expo push rejected', { failed: summary.failed, errors: summary.errors })"
         },
         {
-          "line": 86,
+          "line": 94,
           "text": "return { delivered: summary.delivered, failed: summary.failed, errors: summary.errors }"
         },
         {
-          "line": 99,
+          "line": 107,
           "text": "return { delivered: 0, failed: tokens.length, errors, dead: [] }"
         },
         {
-          "line": 106,
+          "line": 114,
           "text": "if (ticket?.status === 'ok') return void (delivered += 1)"
         },
         {
-          "line": 112,
+          "line": 120,
           "text": "return { delivered, failed: tokens.length - delivered, errors, dead }"
         }
       ]

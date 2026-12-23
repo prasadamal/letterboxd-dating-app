@@ -5,6 +5,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { ChallengeFriend } from '../../components/ChallengeFriend'
 import { FriendChallengeCard } from '../../components/FriendChallengeCard'
+import { FriendRequestsCard } from '../../components/FriendRequestsCard'
 import { MatchOverlay } from '../../components/MatchOverlay'
 import { PeopleComingSoon } from '../../components/PeopleComingSoon'
 import { ReportSheet } from '../../components/ReportSheet'
@@ -15,7 +16,7 @@ import { useAuth } from '../../lib/auth'
 import { haptic } from '../../lib/haptics'
 import { usePlatform } from '../../lib/platform'
 import { colors, fonts, type } from '../../lib/theme'
-import type { DatingProfile, Friend } from '../../lib/types'
+import type { DatingProfile, Friend, FriendRequest, FriendsAnswer } from '../../lib/types'
 
 type DeckMeta = { remainingInPool?: number; swipedCount?: number; regionOnly?: boolean }
 
@@ -35,6 +36,7 @@ export default function PeopleScreen() {
   const [dragging, setDragging] = useState(false)
   const [match, setMatch] = useState<DatingProfile | null>(null)
   const [friends, setFriends] = useState<Friend[] | null>(null)
+  const [requests, setRequests] = useState<FriendRequest[]>([])
   const [myCode, setMyCode] = useState<string | null>(null)
 
   const datingOn = user?.dating_enabled !== false
@@ -64,8 +66,9 @@ export default function PeopleScreen() {
   // Film friends load on their own: a failure there never blocks dates, and vice versa.
   const loadFriends = useCallback(async () => {
     try {
-      const data = await apiFetch<{ friends: Friend[]; myCode: string }>('/friends')
+      const data = await apiFetch<FriendsAnswer>('/friends')
       setFriends(data.friends || [])
+      setRequests(data.requests || [])
       setMyCode(data.myCode || null)
     } catch {
       setFriends((current) => current ?? [])
@@ -156,27 +159,30 @@ export default function PeopleScreen() {
 
   const count = friends?.length ?? 0
   const friendsCard = (
-    <Card onPress={() => router.push('/friends')}>
-      <View style={styles.friendsHead}>
-        <View style={{ flex: 1, gap: 2 }}>
-          <Text style={type.h3}>👯 Film friends{count ? ` · ${count}` : ''}</Text>
-          <Text style={type.small}>
-            {count ? 'See your taste match, films you both love, and what to watch together.' : 'Add friends with your code and see how your taste matches. Works today.'}
-          </Text>
+    <>
+      <FriendRequestsCard requests={requests} />
+      <Card onPress={() => router.push('/friends')}>
+        <View style={styles.friendsHead}>
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text style={type.h3}>👯 Film friends{count ? ` · ${count}` : ''}</Text>
+            <Text style={type.small}>
+              {count ? 'See your taste match, films you both love, and what to watch together.' : 'Add friends with your code and see how your taste matches. Works today.'}
+            </Text>
+          </View>
+          <Ionicons name="chevron-forward" size={22} color={colors.muted} />
         </View>
-        <Ionicons name="chevron-forward" size={22} color={colors.muted} />
-      </View>
-      {count > 0 && (
-        <View style={styles.faces}>
-          {(friends || []).slice(0, 6).map((friend, i) => (
-            <View key={friend.id} style={{ marginLeft: i ? -10 : 0 }}>
-              <Avatar uri={friend.photo_url} name={friend.name} size={40} />
-            </View>
-          ))}
-        </View>
-      )}
-      {myCode ? <Text style={styles.code}>Your code: {myCode}</Text> : null}
-    </Card>
+        {count > 0 && (
+          <View style={styles.faces}>
+            {(friends || []).slice(0, 6).map((friend, i) => (
+              <View key={friend.id} style={{ marginLeft: i ? -10 : 0 }}>
+                <Avatar uri={friend.photo_url} name={friend.name} size={40} />
+              </View>
+            ))}
+          </View>
+        )}
+        {myCode ? <Text style={styles.code}>Your code: {myCode}</Text> : null}
+      </Card>
+    </>
   )
 
   // Meeting new people isn't open yet: film friends work today, the rest is coming soon (for everyone,

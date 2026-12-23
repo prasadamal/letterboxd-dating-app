@@ -61,14 +61,20 @@ async function main() {
   const friendsA = await call('GET', '/friends', { token: a.token })
   assert.equal(friendsA.status, 200)
   const codeA = friendsA.json.myCode
-  assert.match(codeA, /^REEL[A-HJ-KM-NP-Z2-9]{8}$/, `friend code shape: ${codeA}`)
+  assert.match(codeA, /^TT[A-HJ-KM-NP-Z2-9]{8}$/, `friend code shape: ${codeA}`)
   assert.ok(!codeA.toLowerCase().includes(`e2e-a-${stamp}`.slice(0, 6)))
   ok(`friend code is random and well-formed (${codeA.slice(0, 4)}…)`)
   const b = await signup('b', { referralCode: codeA })
   const friendsB = await call('GET', '/friends', { token: b.token })
   assert.notEqual(friendsB.json.myCode, codeA)
-  assert.ok(friendsB.json.friends.length === 1, 'referral should make the two members film friends')
-  ok('referral code makes the new member a film friend straight away')
+  assert.equal(friendsB.json.friends.length, 0, 'a code only asks')
+  assert.equal((await call('GET', `/friends/compare/${a.user.id}`, { token: b.token })).status, 404, 'nothing to see before they accept')
+  const asked = (await call('GET', '/friends', { token: a.token })).json.requests
+  assert.equal(asked.length, 1)
+  assert.deepEqual(Object.keys(asked[0]).sort(), ['id', 'name', 'photo_url'])
+  assert.equal((await call('POST', `/friends/${asked[0].id}/accept`, { token: a.token })).json.status, 'friends')
+  assert.equal((await call('GET', '/friends', { token: b.token })).json.friends.length, 1)
+  ok('a friend code asks, and accepting makes two film friends')
 
   // Duplicate email
   const dup = await call('POST', '/auth/signup', { body: { email: `e2e-a-${stamp}@example.com`, password, name: 'Dup', age: 30, country: 'India', datingEnabled: false, termsAccepted: true } })

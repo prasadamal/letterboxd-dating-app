@@ -10,10 +10,41 @@ import { filmsById, getFilmPicksForUsers, withTopFilms } from './topFilmsService
 import { sharedWatchlistIds } from './watchlistService.js'
 import { getCommunityOdds } from './filmOddsService.js'
 import { compareHighlights } from '../lib/compareHighlights.js'
+import { notifyUser } from './notificationService.js'
 
 // Film friends: compare taste with anyone, not just dating matches. Works before dating opens.
-// Your friend code is your referral code; adding someone by code makes you friends both ways.
+// Your friend code is your referral code, and a public taste card's address carries it, so a code only
+// asks: nobody sees the other's profile, films or match until they accept.
+// In film_friends a row says "user_id wants to be friends with friend_id". One row is a request; a row
+// each way makes two people friends.
 
+const areFriends = async (a, b) => (await wants(a, b)) && (await wants(b, a))
+
+async function wants(userId, friendId) {
+  const { data, error } = await supabase
+    .from('film_friends')
+    .select('friend_id')
+    .eq('user_id', userId)
+    .eq('friend_id', friendId)
+    .maybeSingle()
+  if (error) throw error
+  return Boolean(data)
+}
+
+/** Adds this side's row. When the other side's is there already, they are friends now. */
+async function say(userId, friendId) {
+  const { data, error } = await supabase
+    .from('film_friends')
+    .upsert([{ user_id: userId, friend_id: friendId, created_at: new Date().toISOString() }], { onConflict: 'user_id,friend_id', ignoreDuplicates: true })
+    .select('friend_id')
+  if (error) throw error
+  const friends = await wants(friendId, userId)
+  // Only the first time: asking twice doesn't ring twice.
+  if (data?.length) notifyUser(friendId, friends ? 'friend_accepted' : 'friend_request')
+  return { friendId, status: friends ? 'friends' : 'requested' }
+}
+
+/** Asks whoever has this code to be film friends (or accepts, if they asked first). */
 export async function addFriendByCode(userId, code) {
   const normalized = String(code || '').trim().toUpperCase()
   if (!normalized) throw new AppError('Enter a friend code', 400, 'VALIDATION_ERROR')
@@ -29,19 +60,19 @@ export async function addFriendByCode(userId, code) {
 
   const blocked = await getBlockedUserIds(userId)
   if (blocked.has(friend.id)) throw new AppError('No one has that code', 404, 'NOT_FOUND')
-
-  const now = new Date().toISOString()
-  const { error: insertError } = await supabase.from('film_friends').upsert(
-    [
-      { user_id: userId, friend_id: friend.id, created_at: now },
-      { user_id: friend.id, friend_id: userId, created_at: now }
-    ],
-    { onConflict: 'user_id,friend_id', ignoreDuplicates: true }
-  )
-  if (insertError) throw insertError
-  return { friendId: friend.id }
+  return say(userId, friend.id)
 }
 
+export async function acceptFriend(userId, otherId) {
+  const other = await findUserById(otherId)
+  const blocked = await getBlockedUserIds(userId)
+  if (!other || other.deleted_at || other.is_active === false || blocked.has(otherId) || !(await wants(otherId, userId))) {
+    throw new AppError('That request is no longer there', 404, 'NOT_FOUND')
+  }
+  return say(userId, otherId)
+}
+
+/** Ends a friendship, turns a request down, or takes one back. */
 export async function removeFriend(userId, friendId) {
   for (const [a, b] of [[userId, friendId], [friendId, userId]]) {
     const { error } = await supabase.from('film_friends').delete().eq('user_id', a).eq('friend_id', b)
@@ -50,16 +81,40 @@ export async function removeFriend(userId, friendId) {
   return { ok: true }
 }
 
-async function friendIds(userId) {
-  const rows = await selectAll(() => supabase.from('film_friends').select('friend_id').eq('user_id', userId).order('friend_id'))
-  return rows.map((row) => row.friend_id)
+async function friendRows(userId) {
+  const [asked, askedMe] = await Promise.all([
+    selectAll(() => supabase.from('film_friends').select('friend_id').eq('user_id', userId).order('friend_id')),
+    selectAll(() => supabase.from('film_friends').select('user_id').eq('friend_id', userId).order('user_id'))
+  ])
+  const mine = new Set(asked.map((row) => row.friend_id))
+  const theirs = askedMe.map((row) => row.user_id)
+  const friends = theirs.filter((id) => mine.has(id))
+  return { friends, requests: theirs.filter((id) => !mine.has(id)), sent: mine.size - friends.length }
+}
+
+/**
+ * Who asked to be film friends, with what it takes to recognise them and nothing more, and how many
+ * people haven't answered this member yet (not who: a code's owner isn't named before they accept).
+ */
+export async function listFriendRequests(userId) {
+  const [{ requests, sent }, blocked] = await Promise.all([friendRows(userId), getBlockedUserIds(userId)])
+  const ids = requests.filter((id) => !blocked.has(id))
+  if (!ids.length) return { requests: [], sent }
+  const people = await selectAllIn(ids, (part) => supabase.from('users').select(PERSON_COLUMNS).in('id', part).order('id'))
+  return {
+    requests: people
+      .filter((p) => !p.deleted_at && p.is_active !== false)
+      .map(mapPublicUser)
+      .map(({ id, name, photo_url }) => ({ id, name, photo_url })),
+    sent
+  }
 }
 
 const PERSON_COLUMNS = 'id, display_name, bio, hobbies, city, age, country, gender, photo_url, verification_status, deleted_at, is_active'
 
 export async function listFriends(userId) {
   const blocked = await getBlockedUserIds(userId)
-  const ids = (await friendIds(userId)).filter((id) => !blocked.has(id))
+  const ids = (await friendRows(userId)).friends.filter((id) => !blocked.has(id))
   if (!ids.length) return []
 
   const people = await selectAllIn(ids, (part) => supabase.from('users').select(PERSON_COLUMNS).in('id', part).order('id'))
@@ -93,14 +148,7 @@ async function canCompare(userId, otherId) {
   const blocked = await getBlockedUserIds(userId)
   if (blocked.has(otherId)) return false
 
-  const { data, error } = await supabase
-    .from('film_friends')
-    .select('friend_id')
-    .eq('user_id', userId)
-    .eq('friend_id', otherId)
-    .maybeSingle()
-  if (error) throw error
-  if (data) return other
+  if (await areFriends(userId, otherId)) return other
   return (await getMutualMatchRow(userId, otherId)) ? other : false
 }
 
