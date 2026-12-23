@@ -39,7 +39,9 @@ doesn't contain the server's address or the Google sign-in ID, or when `google-s
 would switch off).
 
 **Taking one back.** For the last one only, revert its change on `main` and send again. **undo** returns every phone to the
-code inside its build, without any update since. An update that crashes at start is dropped by the app itself.
+code inside its build, without any update since. An update that crashes at start is dropped by the app itself:
+the person sees the launch screen that once, and the next start runs the copy from before. Still use **check only** and a
+small `rollout` first.
 
 ## Limits and rules
 

@@ -6,7 +6,7 @@ In the next Play build (16, not before January):
 
 - **Most changes no longer need a Play build.** From that build on, the app picks up new screens, wording and fixes from
   Expo by itself (EAS Update). An update only reaches builds with the same phone code, and one that crashes at start is
-  dropped. How, and what still needs a build: `docs/production/QUICK_UPDATES.md`. Settings, feedback and error reports say
+  dropped at the next. How, and what still needs a build: `docs/production/QUICK_UPDATES.md`. Settings, feedback and error reports say
   which update a phone runs.
 - **Play builds are shrunk (R8)** and carry the mapping file, so Play Console can read their crashes and its notice about a
   missing deobfuscation file stops.
