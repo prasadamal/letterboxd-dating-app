@@ -90,7 +90,15 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - name: Install Maestro (scripted taps)
-        run: curl -fsSL "https://get.maestro.mobile.dev" | bash
+        # The download fails now and then. Without the tool every tap "fails" and the app looks broken: try again, then stop.
+        run: |
+          for try in 1 2 3; do
+            curl -fsSL --max-time 60 "https://get.maestro.mobile.dev" | timeout 180 bash || true
+            if [ -x "$HOME/.maestro/bin/maestro" ]; then exit 0; fi
+            sleep 15
+          done
+          echo "::error::The tool that taps (Maestro) could not be downloaded, so the app was not checked. Run this again."
+          exit 1
       - name: Run on an Android phone emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
