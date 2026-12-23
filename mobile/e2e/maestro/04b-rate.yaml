@@ -1,0 +1,28 @@
+appId: app.ariyoo.twotickets
+name: Rating a film
+---
+- assertVisible: "Tap an answer, or swipe the poster"
+- assertVisible: "Didn.t like"
+- assertVisible: "Not seen"
+- assertVisible: "Liked it"
+- assertNotVisible: "Slide to answer"
+- tapOn: "So-so"
+- extendedWaitUntil:
+    visible: "Undo.*Drishyam"
+    timeout: 10000
+- takeScreenshot: 04b-rated
+- tapOn: "Undo.*Drishyam"
+- extendedWaitUntil:
+    notVisible: "Undo.*Drishyam"
+    timeout: 10000
+- swipe:
+    start: 30%, 45%
+    end: 95%, 45%
+    duration: 400
+- extendedWaitUntil:
+    visible: "Undo.*Drishyam"
+    timeout: 10000
+- tapOn: "Undo.*Drishyam"
+- extendedWaitUntil:
+    notVisible: "Undo.*Drishyam"
+    timeout: 10000

@@ -1,0 +1,11 @@
+appId: app.ariyoo.twotickets
+name: Google in the browser, and back into the app
+---
+- extendedWaitUntil:
+    visible: "Asha from the device test"
+    timeout: 60000
+- tapOn: "Asha from the device test"
+- extendedWaitUntil:
+    visible: "Today.*"
+    timeout: 45000
+- takeScreenshot: 18-google-signed-in

@@ -9,7 +9,7 @@ import { Button, Card, Chip, FormScroll, FromAriyoo, SectionTitle, Tag } from '.
 import { apiFetch } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { usePlatform } from '../lib/platform'
-import { getGoogleIdToken, googleEnabled, googleRedirectWaiting } from '../lib/googleAuth'
+import { getGoogleIdToken, googleCredentials, googleEnabled, googleRedirectWaiting } from '../lib/googleAuth'
 import { haptic } from '../lib/haptics'
 import { ageRange } from '../lib/ageRange'
 import { GENDER_OPTIONS, WEB_URL, toggleInList } from '../lib/profileOptions'
@@ -66,7 +66,7 @@ function SettingsForm() {
   const connecting = useRef(false)
   const [connectingGoogle, setConnectingGoogle] = useState(false)
 
-  // Home Screen web app: back from Google's page, finish connecting it (after this first render).
+  // Back from Google's page with a fresh start (web version on a phone), finish connecting it (after this first render).
   useEffect(() => {
     if (!googleRedirectWaiting('connect')) return
     const timer = setTimeout(() => connectGoogle(), 0)
@@ -152,7 +152,7 @@ function SettingsForm() {
     try {
       const idToken = await getGoogleIdToken({ purpose: 'connect' })
       if (!idToken) return
-      const data = await apiFetch<{ email: string }>('/auth/google/connect', { method: 'POST', body: JSON.stringify({ idToken }) })
+      const data = await apiFetch<{ email: string }>('/auth/google/connect', { method: 'POST', body: JSON.stringify(googleCredentials(idToken)) })
       await refreshUser()
       haptic.success()
       Alert.alert('Google connected', `You can now sign in with ${data.email}.`)

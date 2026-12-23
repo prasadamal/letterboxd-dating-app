@@ -3,11 +3,12 @@
 // goes to our API (/auth/google) exactly as on the phone, which checks it with Google.
 //
 // Two ways to open Google's page:
-// - In a browser tab: a pop-up, so the page underneath (a half-filled sign-up) stays as it is.
-// - Opened from the Home Screen (installed as an app): the app itself goes to Google's page and comes back.
-//   A pop-up there opens in a separate browser sheet that can't hand the answer back (iPhone keeps its
-//   storage apart), so the old way left people waiting. The screen that asked notes what it needs to carry
-//   on (the sign-up answers) before leaving, and finishes when the app opens again (googleRedirectWaiting).
+// - On a computer: a pop-up, so the page underneath (a half-filled sign-up) stays as it is.
+// - On a phone or tablet, in a tab or from the Home Screen: the app itself goes to Google's page and comes back.
+//   Phones have no real pop-ups. Chrome on Android opened Google's page in a new tab at computer size, a tiny box
+//   in the middle of the screen, and from the iPhone's Home Screen it opens in a separate sheet that can't hand
+//   the answer back. The screen that asked notes what it needs to carry on (the sign-up answers) before leaving,
+//   and finishes when the app opens again (googleRedirectWaiting).
 //
 // Google Cloud setup (once, on the OAuth "Web" client EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID):
 //   Authorized JavaScript origins: https://ariyoo.app
@@ -20,12 +21,11 @@ export const googleEnabled = Boolean(GOOGLE_WEB_CLIENT_ID) && typeof window !== 
 
 export class GoogleSignInError extends Error {}
 
-// This is the web version: there is no other one to offer, and whoever closes a browser window sees it close.
+// Whoever closes a browser window sees it close.
 export const GOOGLE_CLOSED_MESSAGE = ''
-export const webVersionHelps = (_message: string): boolean => false
 
 const RESULT_KEY = 'twotickets_google_result'
-// Set before the app goes to Google's page (Home Screen app); read by google-callback.js and by the app.
+// Set before the app goes to Google's page (phones); read by google-callback.js and by the app.
 const REDIRECT_KEY = 'twotickets_google_redirect'
 // Long enough to pick an account and type a password; after this the button works again.
 const WAIT_MS = 5 * 60_000
@@ -132,7 +132,7 @@ function googleUrl(state: string, nonce: string) {
   )
 }
 
-// Home Screen app: leave for Google's page. The promise settles only if the member comes straight back
+// Phones: leave for Google's page. The promise settles only if the member comes straight back
 // without signing in (Back, or Done on iPhone's bar), which shows this same page again.
 function goToGoogle(purpose: GooglePurpose, draft?: Record<string, unknown>): Promise<string | null> {
   const state = randomString()
@@ -156,16 +156,20 @@ function goToGoogle(purpose: GooglePurpose, draft?: Record<string, unknown>): Pr
   })
 }
 
-// Whether this page is the one people are looking at: on a phone a pop-up is a tab that hides it, on a computer a
-// window that takes its focus.
+// A phone or tablet: a finger is the main way to point at things. (A laptop with a touch screen still has its mouse.)
+function onPhone(): boolean {
+  return window.matchMedia('(pointer: coarse)').matches
+}
+
+// Whether this page is the one people are looking at: a pop-up takes its focus.
 function inFront(): boolean {
-  return document.visibilityState === 'visible' && (document.hasFocus() || window.matchMedia('(pointer: coarse)').matches)
+  return document.visibilityState === 'visible' && document.hasFocus()
 }
 
 let pending: Promise<string | null> | null = null
 
 /**
- * Opens Google's sign-in. Returns the ID token, or null if the member closed it. In the Home Screen app this
+ * Opens Google's sign-in. Returns the ID token, or null if the member closed it. On a phone this
  * leaves for Google's page; when the app opens again, googleRedirectWaiting(purpose) is true and calling this
  * again with the same purpose returns the answer.
  */
@@ -182,7 +186,7 @@ export function getGoogleIdToken(options: GoogleOptions = {}): Promise<string | 
     }
   }
   if (pending) return pending
-  if (isStandalone()) return goToGoogle(purpose, options.draft)
+  if (isStandalone() || onPhone()) return goToGoogle(purpose, options.draft)
 
   const state = randomString()
   const nonce = randomString()
@@ -275,3 +279,8 @@ export function getGoogleIdToken(options: GoogleOptions = {}): Promise<string | 
 
 /** Nothing is kept in the browser by Google sign-in here, so there's nothing to forget. */
 export async function forgetGoogleAccount() {}
+
+/** What our API needs with this ID token. */
+export function googleCredentials(idToken: string): { idToken: string; secret?: string } {
+  return { idToken }
+}

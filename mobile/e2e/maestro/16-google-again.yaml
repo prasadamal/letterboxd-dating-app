@@ -1,0 +1,4 @@
+appId: app.ariyoo.twotickets
+name: Google's window closed; the button opens Google in the browser
+---
+- tapOn: "Continue with Google"

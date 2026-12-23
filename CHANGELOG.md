@@ -1,5 +1,26 @@
 # Changelog
 
+## Unreleased — Sign-in and rating, from testers (23 Dec 2026)
+
+App 1.6.8 (needs a new Play build) and web version:
+
+- **Google sign-in can't lock anyone out.** Testers from Play got "Google sign-in isn't set up for this version of the
+  app yet": Google answers that (code 10) when the key Play signs the app with isn't registered in Google Cloud. Now the
+  app goes on to Google in the phone's browser by itself and comes back signed in, whatever Google's own window says
+  (`lib/googleBrowser.ts`, `app/+native-intent.tsx`). The link that brings the answer back is useless to any other app:
+  our server also wants a secret that never leaves this one (`nonceMatches` in `services/googleAuthService.js`).
+  Registering the right key still matters: it gives the quicker way, Google's own list of accounts.
+- **"Open the web version" is gone** from log-in and sign-up; nobody needs it to get in any more.
+- **Web version on phones: Google's page fills the screen.** It opened in a pop-up, which Chrome on Android turns into
+  a tab at computer size, so the accounts were a tiny box in the middle. The page itself now goes to Google and back,
+  with the sign-up's answers, as it already did from the Home Screen (`lib/googleAuth.web.ts`).
+- **Rating a film is explained once.** The four answers were on the poster, on four buttons and in a line of arrows, in
+  different words. Now each button carries its word (Didn’t like, Not seen, So-so, Liked it), the same words are used
+  in lists, results and challenges, nothing covers the poster, and the film's name is on the ticket under it. Swiping
+  works as before.
+- **Your age** in sign-up is the same line as your name. In the browser its box was far too wide, so the number sat well
+  to the right.
+
 ## Unreleased — Launch audit (23 Dec 2026)
 
 App 1.6.7 (needs a new Play build; build 13 is 1.6.6 and doesn't have these):

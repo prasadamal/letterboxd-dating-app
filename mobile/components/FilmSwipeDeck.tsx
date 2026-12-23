@@ -6,9 +6,10 @@ import { Animated, PanResponder, Platform, Pressable, StyleSheet, Text, View, ty
 import { haptic } from '../lib/haptics'
 import { useScreenSize } from '../lib/screenSize'
 import { markSwipeHintSeen, swipeHintSeen } from '../lib/swipeHint'
+import { reactionOf, type ReactionKey } from '../lib/reactions'
 import { colors, fonts, radii } from '../lib/theme'
 import type { Movie, Reaction } from '../lib/types'
-import { IconButton, Poster } from './ui'
+import { Poster } from './ui'
 
 type Props = {
   movies: Movie[]
@@ -22,10 +23,13 @@ type Props = {
 // Web version: the browser leaves drags on the card to the app, instead of scrolling the page or zooming.
 const dragOnly = (Platform.OS === 'web' ? { touchAction: 'none' } : null) as ViewStyle | null
 
+// The buttons' order.
+const ANSWERS: ReactionKey[] = ['hate', 'skip', 'meh', 'love']
+
 const SWIPE_X = 110
 const SWIPE_Y = 120
-// The ticket stub under the artwork: language and year, and "Admit two". The guide never covers it.
-const STUB_H = 40
+// The ticket stub under the artwork: the film's name, its language and year, and "Admit two". Nothing covers it.
+const STUB_H = 56
 
 export function FilmSwipeDeck({ movies, total, onRate, undoTitle, onUndo }: Props) {
   const { width, height } = useScreenSize()
@@ -63,12 +67,13 @@ export function FilmSwipeDeck({ movies, total, onRate, undoTitle, onUndo }: Prop
     setQueue(visibleQueue(movies, inFlight.current))
   }, [movies])
 
-  // First film ever on this device: the four directions are drawn on the card until the first answer.
-  const [showGuide, setShowGuide] = useState(false)
+  // Until the first answer on this device, one line under the buttons says that swiping works too. The buttons
+  // carry their own words, so the four answers are explained once and nothing is drawn over the poster.
+  const [showHint, setShowHint] = useState(false)
   useEffect(() => {
     let live = true
     swipeHintSeen().then((seen) => {
-      if (live && !seen) setShowGuide(true)
+      if (live && !seen) setShowHint(true)
     })
     return () => {
       live = false
@@ -87,8 +92,8 @@ export function FilmSwipeDeck({ movies, total, onRate, undoTitle, onUndo }: Prop
     busy.current = true
     inFlight.current.add(movie.id)
     haptic.swipe()
-    if (showGuide) {
-      setShowGuide(false)
+    if (showHint) {
+      setShowHint(false)
       markSwipeHintSeen()
     }
     const to =
@@ -184,23 +189,22 @@ export function FilmSwipeDeck({ movies, total, onRate, undoTitle, onUndo }: Prop
                   {...responder.panHandlers}
                   style={[styles.card, dragOnly, { transform: [...position.getTranslateTransform(), { rotate }] }]}
                   accessibilityRole="adjustable"
-                  accessibilityLabel={`${movie.title}, ${movie.year}. Swipe right if you liked it, left if you didn't, up if you haven't seen it, down if you saw it and felt so-so.`}
+                  accessibilityLabel={`${movie.title}, ${movie.year}. Swipe right for liked it, left for didn’t like, up for not seen, down for so-so.`}
                 >
                   <TicketCard movie={movie} width={cardWidth} artHeight={artHeight} />
                   {/* Subtle, see-through feedback over the artwork while dragging: the answer it will be. */}
                   <Animated.View pointerEvents="none" style={[styles.feedback, { height: artHeight, backgroundColor: 'rgba(255,113,91,0.30)', opacity: loveOpacity }]}>
-                    <FeedbackLabel icon="heart" label="Loved it" />
+                    <FeedbackLabel reaction="love" />
                   </Animated.View>
                   <Animated.View pointerEvents="none" style={[styles.feedback, { height: artHeight, backgroundColor: 'rgba(255,107,129,0.30)', opacity: nahOpacity }]}>
-                    <FeedbackLabel icon="close" label="Didn’t like" />
+                    <FeedbackLabel reaction="hate" />
                   </Animated.View>
                   <Animated.View pointerEvents="none" style={[styles.feedback, { height: artHeight, backgroundColor: 'rgba(172,155,238,0.30)', opacity: skipOpacity }]}>
-                    <FeedbackLabel icon="eye-off-outline" label="Not seen" />
+                    <FeedbackLabel reaction="skip" />
                   </Animated.View>
                   <Animated.View pointerEvents="none" style={[styles.feedback, { height: artHeight, backgroundColor: 'rgba(255,200,87,0.30)', opacity: mehOpacity }]}>
-                    <FeedbackLabel icon="remove" label="Seen, so-so" />
+                    <FeedbackLabel reaction="meh" />
                   </Animated.View>
-                  {showGuide ? <SwipeGuide height={artHeight} /> : null}
                 </Animated.View>
               )
             }
@@ -219,11 +223,11 @@ export function FilmSwipeDeck({ movies, total, onRate, undoTitle, onUndo }: Prop
 
       {!!error && <Text style={styles.error}>{error}</Text>}
 
+      {/* In the same places as the swipes: left, up, down, right. */}
       <View style={styles.actions}>
-        <IconButton icon="close" size={64} color={colors.red} accessibilityLabel="Didn't like it" onPress={() => commit('hate')} />
-        <IconButton icon="eye-off-outline" size={48} color={colors.cyan} accessibilityLabel="Haven't seen it" onPress={() => commit('skip')} />
-        <IconButton icon="remove" size={48} color={colors.gold} accessibilityLabel="Seen it, so-so" onPress={() => commit('meh')} />
-        <IconButton icon="heart" size={64} color={colors.onLime} background={colors.pink} border={colors.pink} accessibilityLabel="Loved it" onPress={() => commit('love')} />
+        {ANSWERS.map((key) => (
+          <AnswerButton key={key} reaction={key} onPress={() => commit(key)} />
+        ))}
       </View>
       {undoTitle && onUndo ? (
         <Pressable onPress={onUndo} style={styles.undo} hitSlop={8} accessibilityRole="button" accessibilityLabel={`Undo your answer for ${undoTitle}`}>
@@ -233,29 +237,35 @@ export function FilmSwipeDeck({ movies, total, onRate, undoTitle, onUndo }: Prop
           </Text>
         </Pressable>
       ) : (
-        <Text style={styles.hint}>→ Liked it · ← Didn&apos;t · ↑ Not seen · ↓ Seen it, so-so</Text>
+        <Text style={styles.hint}>{showHint ? 'Tap an answer, or swipe the poster' : ' '}</Text>
       )}
     </View>
   )
 }
 
-// The card: the poster as the hero, with a ticket stub under it for the language, the year and "Admit two".
+// The card: the poster as the hero, with a ticket stub under it for its name, language and year.
 function TicketCard({ movie, width, artHeight }: { movie: Movie; width: number; artHeight: number }) {
   const meta = [movie.origin_language, movie.year].filter(Boolean).join(' · ')
   return (
     <View style={[styles.ticket, { width }]}>
       <Poster film={movie} width={width} height={artHeight} style={styles.ticketArt} />
       <View style={styles.stub}>
-        <Text style={styles.stubMeta} numberOfLines={1}>
-          {meta}
-        </Text>
+        <View style={styles.stubFilm}>
+          <Text style={styles.stubTitle} numberOfLines={1}>
+            {movie.title}
+          </Text>
+          <Text style={styles.stubMeta} numberOfLines={1}>
+            {meta}
+          </Text>
+        </View>
         <Text style={styles.stubAdmit}>ADMIT TWO</Text>
       </View>
     </View>
   )
 }
 
-function FeedbackLabel({ icon, label }: { icon: 'heart' | 'close' | 'eye-off-outline' | 'remove'; label: string }) {
+function FeedbackLabel({ reaction }: { reaction: ReactionKey }) {
+  const { icon, label } = reactionOf(reaction)
   return (
     <View style={styles.feedbackLabel}>
       <Ionicons name={icon} size={20} color={colors.text} />
@@ -264,56 +274,41 @@ function FeedbackLabel({ icon, label }: { icon: 'heart' | 'close' | 'eye-off-out
   )
 }
 
-// Drawn over the artwork of the first-ever card only, never over the stub; it lets drags through.
-// The four directions sit in one stack on a dark backdrop (up and down centred, left against the left edge,
-// right against the right edge), so nothing overlaps the title or the film's own text on narrow phones.
-function SwipeGuide({ height }: { height: number }) {
+// One answer: its button with its word under it. The word is part of the button, so tapping it counts too.
+function AnswerButton({ reaction, onPress }: { reaction: ReactionKey; onPress: () => void }) {
+  const { icon, label, color } = reactionOf(reaction)
+  const love = reaction === 'love'
   return (
-    <View pointerEvents="none" style={[styles.guide, { height }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      <GuidePill icon="arrow-up" color={colors.cyan} label="Not seen" />
-      <Text style={styles.guideTitle}>Slide to answer</Text>
-      <View style={styles.guideSides}>
-        <View style={styles.guideLeft}>
-          <GuidePill icon="arrow-back" color={colors.red} label="Didn’t like" />
-        </View>
-        <View style={styles.guideRight}>
-          <GuidePill icon="arrow-forward" color={colors.lime} label="Loved it" iconAfter />
-        </View>
+    <Pressable
+      onPress={() => {
+        haptic.tap()
+        onPress()
+      }}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      style={({ pressed }) => [styles.answer, pressed && styles.answerPressed]}
+    >
+      <View style={[styles.answerCircle, love && styles.answerLove]}>
+        <Ionicons name={icon} size={26} color={love ? colors.onLime : color} />
       </View>
-      <GuidePill icon="arrow-down" color={colors.gold} label="Seen, so-so" />
-    </View>
-  )
-}
-
-function GuidePill({ icon, color, label, iconAfter }: { icon: keyof typeof Ionicons.glyphMap; color: string; label: string; iconAfter?: boolean }) {
-  const arrow = <Ionicons name={icon} size={18} color={color} />
-  return (
-    <View style={styles.guideItem}>
-      {iconAfter ? null : arrow}
-      <Text style={styles.guideText} numberOfLines={1}>
+      <Text style={styles.answerText} numberOfLines={1} maxFontSizeMultiplier={1.2}>
         {label}
       </Text>
-      {iconAfter ? arrow : null}
-    </View>
+    </Pressable>
   )
 }
 
 const styles = StyleSheet.create({
-  guide: { position: 'absolute', top: 0, left: 0, right: 0, borderTopLeftRadius: 28, borderTopRightRadius: 28, alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 10, backgroundColor: 'rgba(16,14,24,0.92)' },
-  guideTitle: { fontFamily: fonts.display, color: colors.text, fontSize: 18, textAlign: 'center' },
-  guideSides: { alignSelf: 'stretch', gap: 8 },
-  guideLeft: { alignItems: 'flex-start' },
-  guideRight: { alignItems: 'flex-end' },
   ticket: { borderRadius: 28, overflow: 'hidden', backgroundColor: colors.cardHigh },
   ticketArt: { borderBottomLeftRadius: 0, borderBottomRightRadius: 0 },
-  stub: { height: STUB_H, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 18, borderTopWidth: 2, borderStyle: 'dashed', borderTopColor: colors.bg },
-  stubMeta: { fontFamily: fonts.semi, color: colors.text, fontSize: 13, flexShrink: 1 },
+  stub: { height: STUB_H, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingHorizontal: 18, borderTopWidth: 2, borderStyle: 'dashed', borderTopColor: colors.bg },
+  stubFilm: { flex: 1, gap: 1 },
+  stubTitle: { fontFamily: fonts.bold, color: colors.text, fontSize: 16 },
+  stubMeta: { fontFamily: fonts.bodyMedium, color: colors.muted, fontSize: 12 },
   stubAdmit: { fontFamily: fonts.bold, color: colors.lime, fontSize: 11, letterSpacing: 1.6 },
   feedback: { position: 'absolute', top: 0, left: 0, right: 0, borderTopLeftRadius: 28, borderTopRightRadius: 28, alignItems: 'center', justifyContent: 'center' },
   feedbackLabel: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, paddingVertical: 7, borderRadius: radii.pill, backgroundColor: 'rgba(0,0,0,0.45)' },
   feedbackText: { fontFamily: fonts.semi, color: colors.text, fontSize: 15 },
-  guideItem: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, paddingVertical: 5, borderRadius: radii.pill, backgroundColor: 'rgba(255,255,255,0.10)' },
-  guideText: { fontFamily: fonts.semi, color: colors.text, fontSize: 12 },
   slotRow: { height: 22, flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'stretch', justifyContent: 'center', paddingHorizontal: 8 },
   slotLabel: { fontFamily: fonts.bold, fontSize: 12, letterSpacing: 1, textTransform: 'uppercase', color: colors.lime, flexShrink: 0, maxWidth: '60%' },
   slotNote: { color: colors.muted, fontSize: 12, flexShrink: 1 },
@@ -327,8 +322,14 @@ const styles = StyleSheet.create({
   progressDotNow: { backgroundColor: 'rgba(255,113,91,0.45)' },
   progressText: { fontFamily: fonts.semi, color: colors.muted, fontSize: 13 },
   card: { position: 'absolute', top: 0, left: 0, right: 0, borderRadius: 28, shadowColor: '#000', shadowOpacity: 0.45, shadowRadius: 18, shadowOffset: { width: 0, height: 12 }, elevation: 8 },
-  actions: { flexDirection: 'row', alignItems: 'center', gap: 18, marginTop: 4 },
-  hint: { color: colors.faint, fontSize: 12, textAlign: 'center', paddingHorizontal: 24 },
+  actions: { flexDirection: 'row', alignSelf: 'stretch', justifyContent: 'center', paddingHorizontal: 12 },
+  // Four equal columns, never wider than the poster row, so the words don't run into each other on small phones.
+  answer: { flex: 1, maxWidth: 92, alignItems: 'center', gap: 6 },
+  answerPressed: { opacity: 0.7, transform: [{ scale: 0.96 }] },
+  answerCircle: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.cardHigh, borderWidth: 1, borderColor: colors.borderStrong },
+  answerLove: { backgroundColor: colors.pink, borderColor: colors.pink },
+  answerText: { fontFamily: fonts.semi, color: colors.text, fontSize: 13 },
+  hint: { color: colors.muted, fontSize: 13, lineHeight: 18, textAlign: 'center', paddingHorizontal: 24 },
   undo: { flexDirection: 'row', alignItems: 'center', gap: 6, maxWidth: '80%', paddingHorizontal: 14, paddingVertical: 7, borderRadius: radii.pill, borderWidth: 1, borderColor: colors.borderStrong, backgroundColor: colors.card },
   undoText: { fontFamily: fonts.semi, color: colors.text, fontSize: 13, flexShrink: 1 },
   error: { color: colors.red, textAlign: 'center' }

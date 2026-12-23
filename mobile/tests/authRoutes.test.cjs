@@ -19,7 +19,8 @@ function group(guard) {
 function routeFiles(dir = 'app', prefix = '') {
   const names = []
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    if (entry.name.startsWith('_')) continue
+    // +native-intent reads the links that open the app; it shows nothing.
+    if (entry.name.startsWith('_') || entry.name.startsWith('+native-intent')) continue
     if (entry.isDirectory()) {
       // A group folder like (tabs) is one screen of the root Stack; other folders hold routes like chat/[userId].
       if (entry.name.startsWith('(')) names.push(entry.name)

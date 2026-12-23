@@ -6,9 +6,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Button, FormScroll } from '../components/ui'
 import { ApiError } from '../lib/api'
 import { googleSignIn, login, useAuth } from '../lib/auth'
-import { GOOGLE_CLOSED_MESSAGE, getGoogleIdToken, googleEnabled, googleRedirectWaiting, webVersionHelps } from '../lib/googleAuth'
+import { GOOGLE_CLOSED_MESSAGE, getGoogleIdToken, googleEnabled, googleRedirectWaiting } from '../lib/googleAuth'
 import { OpenInBrowser } from '../components/OpenInBrowser'
-import { WebVersionLink } from '../components/WebVersionLink'
 import { haptic } from '../lib/haptics'
 import { currentInAppBrowser } from '../lib/ownBrowser'
 import { takeDestination } from '../lib/returnTo'
@@ -96,7 +95,7 @@ export default function LoginScreen() {
     }
   }
 
-  // Home Screen web app: back from Google's page, finish signing in as if the button had just been tapped
+  // Web version on a phone: back from Google's page, finish signing in as if the button had just been tapped
   // (after this first render).
   useEffect(() => {
     if (!googleRedirectWaiting('login')) return
@@ -171,7 +170,6 @@ export default function LoginScreen() {
           </>
         )}
         {!emailLoginShown && !!error && <Text style={styles.error} accessibilityRole="alert">{error}</Text>}
-        {webVersionHelps(error) && <WebVersionLink page="login" />}
         {!emailLoginShown ? (
           failedEmail ? (
             <View style={styles.help}>
