@@ -901,8 +901,8 @@ async function runTopTen(name, browserType, device) {
     await page.goto(`${APP}top10/`)
     await page.getByRole('button', { name: 'Start', exact: true }).click({ timeout: 60_000 })
     await tickets.nth(1).waitFor()
+    await page.waitForTimeout(400) // the tickets slide in
     await allOnScreen()
-    await page.waitForTimeout(400)
     await page.screenshot({ path: `${OUT}/${name}-1-pair.png` })
   })
   await step('a film they haven’t seen makes way for another, the other one stays, and Undo brings it back', async () => {
