@@ -58,11 +58,16 @@ jobs:
           restore-keys: twotickets-gradle-
       - run: npm ci
       - name: Work out the fingerprint of the phone code, as a quick update would
+        # Like Expo's build server: before Gradle runs (Gradle's own files in node_modules would change it), then handed
+        # to Gradle, which puts it in the app.
         run: |
           npx expo-updates runtimeversion:resolve --platform android | tee fingerprint.json
           echo "FINGERPRINT=$(node -p 'JSON.parse(require("fs").readFileSync("fingerprint.json", "utf8")).runtimeVersion')" >> "$GITHUB_ENV"
+      - run: echo "EXPO_UPDATES_FINGERPRINT_OVERRIDE=$FINGERPRINT" >> "$GITHUB_ENV"
       - name: Generate the Android project
         run: npx expo prebuild --platform android --no-install
+      - name: Making the Android project leaves the fingerprint as it was
+        run: npx expo-updates runtimeversion:resolve --platform android | grep -q "$FINGERPRINT"
       - name: Let the test app reach the stand-in server without https
         run: |
           sed -i 's/<application /<application android:usesCleartextTraffic="true" /' android/app/src/main/AndroidManifest.xml
@@ -70,7 +75,7 @@ jobs:
       - name: Build the test APK
         working-directory: mobile/android
         run: ./gradlew assembleRelease bundleRelease --no-daemon -PreactNativeArchitectures=x86_64 -Dorg.gradle.jvmargs="-Xmx4g"
-      - name: The app and an update agree on the fingerprint; the Play bundle has the names of the shrunk code
+      - name: The app carries the fingerprint of the update; the Play bundle has the names of the shrunk code
         # Without the same fingerprint no update would ever reach the app. The mapping file lets Play Console read crashes.
         run: |
           built=$(unzip -p android/app/build/outputs/apk/release/app-release.apk assets/fingerprint)
@@ -82,7 +87,7 @@ jobs:
             echo "Mapping file in the bundle: ${mapping:-none} bytes"
             echo "Fingerprint in the app: $built, for an update: $FINGERPRINT"
           } >> "$GITHUB_STEP_SUMMARY"
-          [ "$built" = "$FINGERPRINT" ] || { echo "::error::The app and an update work out different fingerprints, so no update would arrive"; exit 1; }
+          [ "$built" = "$FINGERPRINT" ] || { echo "::error::The app carries another fingerprint than an update, so no update would arrive"; exit 1; }
           [ "${mapping:-0}" -gt 0 ] || { echo "::error::The Play bundle has no mapping file (proguard.map)"; exit 1; }
       - name: Make quick updates to offer to the test app
         run: |
