@@ -1,3 +1,7 @@
+import { BlockList, isIPv4, isIPv6 } from 'node:net'
+
+// The host's own network: this machine and private addresses (Render's are 10.x.x.x).
+const PRIVATE = ['127.0.0.0/8', '10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16', '169.254.0.0/16', '::1/128', 'fc00::/7', 'fe80::/10']
 // Cloudflare's published addresses: https://www.cloudflare.com/ips-v4 and https://www.cloudflare.com/ips-v6
 const CLOUDFLARE = [
   '173.245.48.0/20', '103.21.244.0/22', '103.22.200.0/22', '103.31.4.0/22', '141.101.64.0/18',
@@ -6,6 +10,21 @@ const CLOUDFLARE = [
   '2400:cb00::/32', '2606:4700::/32', '2803:f800::/32', '2405:b500::/32', '2405:8100::/32',
   '2a06:98c0::/29', '2c0f:f248::/32'
 ]
+// Inside that list, but a visitor: requests made by a program that anyone can run on Cloudflare (a Worker). It can
+// write whatever it likes into the header before this address, a new visitor for every request.
+// https://developers.cloudflare.com/fundamentals/reference/http-headers/#cf-connecting-ip-in-worker-subrequests
+const WORKERS = ['2a06:98c0:3600::/48']
+
+function addressList(ranges) {
+  const list = new BlockList()
+  for (const range of ranges) {
+    const [start, bits] = range.split('/')
+    list.addSubnet(start, Number(bits), isIPv6(start) ? 'ipv6' : 'ipv4')
+  }
+  return (address) => (isIPv4(address) ? list.check(address, 'ipv4') : isIPv6(address) && list.check(address, 'ipv6'))
+}
+const inProxyRange = addressList([...PRIVATE, ...CLOUDFLARE])
+const isWorker = addressList(WORKERS)
 
 /**
  * Express's "trust proxy" setting: which addresses are proxies and not visitors.
@@ -20,5 +39,5 @@ const CLOUDFLARE = [
  */
 export function trustedProxies(proxies, { isProduction = false } = {}) {
   const behindProxy = (proxies ?? (isProduction ? 1 : 0)) > 0
-  return behindProxy ? ['loopback', 'linklocal', 'uniquelocal', ...CLOUDFLARE] : false
+  return behindProxy && ((address) => inProxyRange(address) && !isWorker(address))
 }

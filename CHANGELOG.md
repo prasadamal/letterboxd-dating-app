@@ -51,6 +51,7 @@ Server:
 - **Every visitor counts as themselves.** Behind Render the server took Render's own address for the visitor's, so
   everyone who wasn't signed in shared one allowance: with many people arriving at once, sign-in, shared challenges and
   `/admin` answered "Too many requests" to all of them (`server/lib/visitorAddress.js`).
+  Programs that run on Cloudflare count as visitors too, so they can't write themselves a new address for every request.
 - **A whole college on one Wi-Fi can join.** People behind one address (a college, an office, a mobile carrier) shared
   40 Google sign-in calls in 15 minutes, enough for about 20 new people. Now each Google account has its own tries, a
   shared challenge takes 100 answers from one address instead of 20 for all challenges together, a session that has

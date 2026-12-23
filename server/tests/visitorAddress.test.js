@@ -26,6 +26,8 @@ test('behind Render and Cloudflare every visitor has their own allowance', async
     assert.deepEqual(await times(4, (i) => `49.36.99.99, 172.68.10.${i}, 10.17.3.${i}`), [404, 404, 404, 429])
     // ...also when they write another address into the header every time...
     assert.deepEqual(await times(4, (i) => `203.0.113.${i}, 49.36.98.98, 172.68.10.20, 10.17.3.4`), [404, 404, 404, 429])
+    // ...or through a program of their own on Cloudflare (a Worker), whose address is in Cloudflare's list too...
+    assert.deepEqual(await times(4, (i) => `198.51.100.${i}, 2a06:98c0:3600::103, 172.68.10.20, 10.17.3.4`), [404, 404, 404, 429])
     // ...and on IPv6.
     assert.deepEqual(await times(4, () => '2401:4900:1c5a:7a::9, 2400:cb00:12::5, 10.17.3.4'), [404, 404, 404, 429])
   } finally {
@@ -36,5 +38,14 @@ test('behind Render and Cloudflare every visitor has their own allowance', async
 test('without a proxy in front, the header is not believed', () => {
   assert.equal(trustedProxies(0, { isProduction: true }), false)
   assert.equal(trustedProxies(undefined, { isProduction: false }), false)
-  assert.ok(Array.isArray(trustedProxies(undefined, { isProduction: true })))
+})
+
+test('only this machine, private networks and Cloudflare count as proxies', () => {
+  const isProxy = trustedProxies(undefined, { isProduction: true })
+  for (const address of ['127.0.0.1', '::ffff:127.0.0.1', '::1', '10.17.3.4', '172.16.0.1', '192.168.1.1', '172.68.10.20', '104.27.255.255', '2400:cb00:12::5', '2a06:98c7:ffff::1']) {
+    assert.equal(isProxy(address), true, address)
+  }
+  for (const address of ['49.36.10.1', '::ffff:49.36.10.1', '104.28.0.1', '172.32.0.1', '2401:4900:1c5a:7a::9', '2a06:98c0:3600::103', 'unknown', '']) {
+    assert.equal(isProxy(address), false, address)
+  }
 })
