@@ -5,11 +5,12 @@ name: Film picker, searching
 - extendedWaitUntil:
     visible: "About you"
     timeout: 20000
+# The line under the slots: whenever it is on screen, so are they. (Their heading isn't always: with the
+# keyboard still open from the page's own text boxes it can end up just above the top.)
 - scrollUntilVisible:
-    element: "Your picks"
+    element: "Tap a slot to pick.*"
     direction: DOWN
     timeout: 20000
-    centerElement: true
 - tapOn:
     text: "Add a film you.*"
     index: 0
