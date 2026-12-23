@@ -166,6 +166,8 @@ if echo "$now" | grep -q "find that page" && echo "$now" | grep -q "Open TwoTick
 adb logcat -c
 adb shell monkey -p $PKG -c android.intent.category.LAUNCHER --throttle 60 --pct-syskeys 0 --ignore-security-exceptions -s 7 1500 > "$OUT/monkey.txt" 2>&1
 if grep -qE "CRASH|NOT RESPONDING" "$OUT/monkey.txt"; then say "- 1,500 random taps: FAIL ($(grep -m1 -E 'CRASH|NOT RESPONDING' "$OUT/monkey.txt" | cut -c1-160))"; crashlog monkey; else say "- 1,500 random taps: PASS"; fi
+# A random swipe can leave Android's own quick settings open, over the app.
+adb shell cmd statusbar collapse > /dev/null 2>&1
 adb shell dumpsys meminfo $PKG 2>/dev/null | grep -m1 "TOTAL PSS" | sed 's/^ */- Memory: /' | cut -c1-80 | tee -a "$SUM"
 exactly "The app reports no errors of its own" "POST /feedback/client-errors" 0
 grep '"POST /feedback/client-errors"' "$OUT/requests.jsonl" | head -3 | cut -c1-400 | sed 's/^/    /' >> "$SUM"
