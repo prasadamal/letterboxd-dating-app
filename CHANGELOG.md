@@ -11,8 +11,9 @@ App 1.6.8 (needs a new Play build) and web version:
   our server also wants a secret that never leaves this one (`nonceMatches` in `services/googleAuthService.js`).
   Registering the right key still matters: it gives the quicker way, Google's own list of accounts.
 - **"Open the web version" is gone** from log-in and sign-up; nobody needs it to get in any more.
-- **Web version on phones: Google's page fills the screen.** It opened in a pop-up, which Chrome on Android turns into
-  a tab at computer size, so the accounts were a tiny box in the middle. The page itself now goes to Google and back,
+- **Web version on phones: Google's page fills the screen.** It opened in a pop-up, and on a tester's phone
+  Chrome showed that at computer size, the accounts a tiny box in the middle (not seen in Chrome on our Android 14 and
+  16 test phones, where the pop-up and the page look alike). The page itself now goes to Google and back,
   with the sign-up's answers, as it already did from the Home Screen (`lib/googleAuth.web.ts`).
 - **Rating a film is explained once.** The four answers were on the poster, on four buttons and in a line of arrows, in
   different words. Now each button carries its word (Didn’t like, Not seen, So-so, Liked it), the same words are used

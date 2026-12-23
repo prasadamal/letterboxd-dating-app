@@ -5,8 +5,8 @@
 // Two ways to open Google's page:
 // - On a computer: a pop-up, so the page underneath (a half-filled sign-up) stays as it is.
 // - On a phone or tablet, in a tab or from the Home Screen: the app itself goes to Google's page and comes back.
-//   Phones have no real pop-ups. Chrome on Android opened Google's page in a new tab at computer size, a tiny box
-//   in the middle of the screen, and from the iPhone's Home Screen it opens in a separate sheet that can't hand
+//   Phones have no real pop-ups: Chrome makes it a new tab, and on a tester's phone it showed Google's page there at
+//   computer size, a tiny box in the middle of the screen. From the iPhone's Home Screen it opens in a separate sheet that can't hand
 //   the answer back. The screen that asked notes what it needs to carry on (the sign-up answers) before leaving,
 //   and finishes when the app opens again (googleRedirectWaiting).
 //

@@ -142,7 +142,7 @@ async function run(name, browserType, device) {
   const errors = []
   page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`))
   page.on('console', (m) => { if (m.type() === 'error') errors.push(`console: ${m.text().slice(0, 300)}`) })
-  // Chrome on Android opens a pop-up as a tab at computer size: Google's page was a tiny box in it.
+  // On a tester's phone the pop-up showed Google's page at computer size, a tiny box. Phones get no pop-up.
   page.on('popup', () => errors.push('pageerror: Google opened in a pop-up on a phone'))
   const state = { signedIn: false }
   const unmockedCalls = await mockApi(context, state)
