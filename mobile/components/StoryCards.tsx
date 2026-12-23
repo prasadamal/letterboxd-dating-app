@@ -95,6 +95,8 @@ export function ShareCardSheet({
   const card = useRef<View>(null)
   const sharing = useRef(false)
   const [busy, setBusy] = useState(false)
+  // Web version on a slow phone: the picture is ready, and the browser wants a fresh tap to share it.
+  const [again, setAgain] = useState(false)
 
   async function share() {
     if (sharing.current) return
@@ -102,23 +104,33 @@ export function ShareCardSheet({
     setBusy(true)
     haptic.tap()
     try {
-      await shareViewAsImage(card, { text, title })
+      setAgain((await shareViewAsImage(card, { text, title })) === 'again')
     } finally {
       sharing.current = false
       setBusy(false)
     }
   }
 
+  function close() {
+    setAgain(false)
+    onClose()
+  }
+
   return (
-    <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
+    <Modal visible={visible} animationType="slide" transparent onRequestClose={close}>
       <View style={[styles.sheet, { paddingTop: insets.top + 12, paddingBottom: insets.bottom + 16 }]}>
-        <Pressable onPress={onClose} style={styles.close} hitSlop={10} accessibilityRole="button" accessibilityLabel="Close">
+        <Pressable onPress={close} style={styles.close} hitSlop={10} accessibilityRole="button" accessibilityLabel="Close">
           <Ionicons name="close" size={26} color={colors.text} />
         </Pressable>
         <ScrollView contentContainerStyle={styles.preview}>{renderCard(card)}</ScrollView>
         <View style={{ gap: 4, paddingHorizontal: 24 }}>
+          {again && (
+            <Text style={styles.again} accessibilityRole="alert">
+              Your picture is ready. Tap Share once more.
+            </Text>
+          )}
           <Button title="Share" icon="share-social" loading={busy} disabled={busy} onPress={share} />
-          <Button title="Not now" variant="ghost" onPress={onClose} />
+          <Button title="Not now" variant="ghost" onPress={close} />
         </View>
       </View>
     </Modal>
@@ -143,5 +155,6 @@ const styles = StyleSheet.create({
   footer: { position: 'absolute', left: 26, bottom: 22, fontFamily: fonts.semi, color: colors.muted, fontSize: 12, letterSpacing: 0.5 },
   sheet: { flex: 1, backgroundColor: 'rgba(15,13,20,0.96)', gap: 12 },
   close: { alignSelf: 'flex-end', paddingHorizontal: 20 },
-  preview: { alignItems: 'center', paddingVertical: 8 }
+  preview: { alignItems: 'center', paddingVertical: 8 },
+  again: { fontFamily: fonts.semi, color: colors.text, fontSize: 14, textAlign: 'center', paddingBottom: 6 }
 })

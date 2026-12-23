@@ -77,8 +77,8 @@ async function mockApi(context, state) {
     // Shared links: a challenge and a taste card that don't exist (the screens say so, no sign-in asked).
     if (path.startsWith('/public/challenges/') || path.startsWith('/public/taste/')) return json(404, { message: 'Not found' })
     // What the Today, Explore and You tabs load, in the shapes the app expects.
-    if (path === '/movies/daily') return json(200, { number: 1, movies: films.slice(0, 3) })
-    if (path === '/movies/daily/results') return json(404, { message: 'Nothing rated yet' })
+    if (path === '/movies/daily') return json(200, { number: 1, movies: state.results ? [] : films.slice(0, 3) })
+    if (path === '/movies/daily/results') return state.results ? json(200, { results: state.results }) : json(404, { message: 'Nothing rated yet' })
     if (path === '/friends') return json(200, { friends: [], myCode: 'ASHA42' })
     if (path === '/movies/watchlist') return json(200, { films: [] })
     if (path === '/movies/top' || path === '/movies/search' || path === '/movies/editorial') return json(200, { films, nextOffset: null })
@@ -752,6 +752,94 @@ async function runFiles(name, browserType, device) {
   await browser.close()
 }
 
+// Today's ten, all answered.
+const TEN = ['love', 'hate', 'love', 'skip', 'love', 'meh', 'hate', 'love', 'skip', 'love']
+const dailyResults = {
+  day: '2026-12-23', number: 42, played: 10, total: 10, complete: true, agreed: 5, comparable: 7, mostDivisive: null, crowdFavourite: null,
+  shareText: 'TwoTickets Daily #42', streak: { current: 6, best: 9, playedToday: true },
+  films: TEN.map((myRating, i) => ({ id: 100 + i, title: `Film ${i + 1}`, year: 2001 + i, genres: ['Drama'], myRating, likes: 8, dislikes: 2, notSeen: 1, likedPercent: 80 }))
+}
+
+// "Share my results" hands the phone's share sheet the picture itself, and closing the sheet doesn't open another. The
+// share sheet is a stand-in: it notes what it was given and answers as window.__sheet says.
+async function runShare(name, browserType, device) {
+  const browser = await browserType.launch()
+  const context = await browser.newContext({ ...devices[device], ...MOCKED })
+  await context.addInitScript(() => {
+    localStorage.setItem('twotickets_session', JSON.stringify({ accessToken: 'test-access', refreshToken: 'test-refresh' }))
+    window.__given = []
+    const define = (key, value) => Object.defineProperty(Navigator.prototype, key, { configurable: true, value })
+    define('canShare', () => true)
+    define('share', async (what) => {
+      const file = what.files?.[0]
+      const picture = file && (await new Promise((resolve) => { const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.readAsDataURL(file) }))
+      window.__given.push({ keys: Object.keys(what), type: file?.type, picture })
+      if (window.__sheet) throw new DOMException('stand-in', window.__sheet)
+    })
+  })
+  const page = await context.newPage()
+  const errors = []
+  page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`))
+  page.on('dialog', (d) => { errors.push(`message: ${d.message()}`); d.dismiss().catch(() => undefined) })
+  await mockApi(context, { signedIn: true, results: dailyResults })
+  console.log(`${name} (${device})`)
+  const step = async (label, fn) => {
+    try {
+      await fn()
+      console.log(`  ✓ ${label}`)
+    } catch (e) {
+      await page.screenshot({ path: `${OUT}/${name}-FAILED-${label.replace(/\W+/g, '-')}.png` }).catch(() => undefined)
+      const text = await page.evaluate(() => document.body.innerText).catch(() => '')
+      throw new Error(`${name}: ${label}: ${e.message}\nAt ${page.url()}\nScreen text: ${text.replace(/\s+/g, ' ').slice(0, 1200)}\n${errors.join('\n')}`)
+    }
+  }
+  const button = page.getByRole('button', { name: 'Share', exact: true })
+  const tap = async (sheet, times) => {
+    await page.evaluate((answer) => { window.__sheet = answer }, sheet)
+    await button.click()
+    await page.waitForFunction((n) => window.__given.length >= n, times, { timeout: 30_000 })
+    // Time enough for a second sheet, if one were to open.
+    await page.waitForTimeout(1500)
+    const given = await page.evaluate(() => window.__given)
+    if (given.length !== times) throw new Error(`the share sheet opened ${given.length} times, not ${times}`)
+    return given.at(-1)
+  }
+  await step('the daily ten is shared as a picture', async () => {
+    await page.goto(`${APP}home/`)
+    await page.getByRole('button', { name: 'Share my results' }).click({ timeout: 60_000 })
+    await page.getByText('My ten').waitFor()
+    const given = await tap(null, 1)
+    if (given.keys.join() !== 'files' || given.type !== 'image/png') throw new Error(`shared ${JSON.stringify({ ...given, picture: undefined })}`)
+    writeFileSync(`${OUT}/${name}-shared-picture.png`, Buffer.from(given.picture.split(',')[1], 'base64'))
+    const seen = await page.evaluate(async (address) => {
+      const image = new Image()
+      image.src = address
+      await image.decode()
+      const canvas = document.createElement('canvas')
+      canvas.width = image.naturalWidth
+      canvas.height = image.naturalHeight
+      const draw = canvas.getContext('2d')
+      draw.drawImage(image, 0, 0)
+      const data = draw.getImageData(0, 0, canvas.width, canvas.height).data
+      const colours = new Set()
+      for (let i = 0; i < data.length; i += 4 * 97) colours.add(`${data[i] >> 4},${data[i + 1] >> 4},${data[i + 2] >> 4}`)
+      return { width: canvas.width, height: canvas.height, colours: colours.size }
+    }, given.picture)
+    console.log(`    ${seen.width}x${seen.height}, ${Math.round((given.picture.length * 3) / 4096)} KB`)
+    // Story-shaped, as sharp as the screen, and not an empty rectangle.
+    if (seen.width < 700 || Math.abs(seen.height / seen.width - 533 / 300) > 0.02 || seen.colours < 20) throw new Error(JSON.stringify(seen))
+  })
+  await step('closing the share sheet opens nothing else', async () => { await tap('AbortError', 2) })
+  await step('when the browser wants another tap, it says so and the next one shares', async () => {
+    await tap('NotAllowedError', 3)
+    await page.getByText('Your picture is ready. Tap Share once more.').waitFor({ timeout: 5_000 })
+    await tap(null, 4)
+    if (await page.getByText('Your picture is ready.').count()) throw new Error('still asks for another tap')
+  })
+  if (errors.length) throw new Error(`${name}: ${errors.join('\n')}`)
+  await browser.close()
+}
+
 // On a computer the app is a phone-width column in the middle of the window: nothing is laid out for the whole
 // window's width, or shows outside the column.
 async function runComputer(name, browserType, viewport) {
@@ -980,6 +1068,7 @@ if (only.includes('webkit')) {
   await runInsideApp('iphone-instagram', webkit, 'iPhone 15', 'iphone')
   await runGoogleWindow('iphone-google-window', webkit, 'iPhone 15')
   await runFiles('iphone-files', webkit, 'iPhone 15')
+  await runShare('iphone-share', webkit, 'iPhone 15')
   await runUpdate('iphone-update', webkit, 'iPhone 15')
   await runCodeMissing('iphone-code-missing', webkit, 'iPhone 15')
 }
@@ -990,6 +1079,7 @@ if (only.includes('chromium')) {
   await runInsideApp('android-instagram', chromium, 'Pixel 7', 'android')
   await runGoogleWindow('android-google-window', chromium, 'Pixel 7')
   await runFiles('android-files', chromium, 'Pixel 7')
+  await runShare('android-share', chromium, 'Pixel 7')
   await runOffline('android-offline', chromium, 'Pixel 7')
   await runUpdate('android-update', chromium, 'Pixel 7')
   await runCodeMissing('android-code-missing', chromium, 'Pixel 7')

@@ -284,9 +284,9 @@
     {
       "id": "R36",
       "flow": "Share cards",
-      "sources": "`mobile/components/StoryCards.tsx`, `mobile/lib/storyCards.ts`, `mobile/lib/shareImage.ts`, `mobile/components/DailyResultsCard.tsx`, `mobile/components/MatchOverlay.tsx`",
-      "transitions": "closed → preview → sharing (picture) → shared / fell back to text → preview",
-      "decision": "A ref blocks two share sheets; capture or file-sharing failure falls back to text. The match card carries no names or photos. Covered by `mobile/tests/shareAndStreak.test.cjs`; the picture capture needs a device check.",
+      "sources": "`mobile/components/StoryCards.tsx`, `mobile/lib/storyCards.ts`, `mobile/lib/shareImage.ts`, `mobile/lib/shareImage.web.ts`, `mobile/components/DailyResultsCard.tsx`, `mobile/components/MatchOverlay.tsx`",
+      "transitions": "closed → preview → sharing (picture) → shared / closed / ready, needs one more tap (web) / fell back to text → preview",
+      "decision": "A ref blocks two share sheets; capture or file-sharing failure falls back to text. The match card carries no names or photos. **Changed (web, 23 Dec 2026):** the browser shares the picture as a PNG file (`mobile/lib/shareImage.web.ts`; it used to send the picture's raw address), a closed share sheet ends there instead of opening a second one with the text, and when drawing took longer than the browser allows after a tap the picture is kept and the sheet asks for one more tap. Covered by `mobile/tests/{shareAndStreak,shareImage}.test.cjs` and `mobile/scripts/web-smoke.mjs` (share runs); the picture capture on phones needs a device check.",
       "inventory": "README.md"
     },
     {

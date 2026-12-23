@@ -31,6 +31,10 @@ App 1.6.7 (needs a new Play build; build 13 is 1.6.6 and doesn't have these):
 
 Web version (on ariyoo.app, no Play build needed):
 
+- **Sharing your daily ten (or a match) sends the picture.** Browsers got the picture's raw address, a long line of
+  letters, and closing the share sheet opened a second one with the text. The card now goes out as a picture, and
+  closing the sheet is the end of it (`lib/shareImage.web.ts`, `tests/shareImage.test.cjs`, `runShare` in
+  `scripts/web-smoke.mjs`).
 - **A profile photo chosen in the browser is accepted.** The browser handed over the photo as the phone took it
   (several megabytes, with the place it was taken written inside), and the server refused anything over 2.5 MB. It is
   now drawn again as a small upright square, without the place (`lib/profilePhoto.web.ts`). The photo and Letterboxd
