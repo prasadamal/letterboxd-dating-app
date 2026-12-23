@@ -175,9 +175,10 @@ grep '"POST /feedback/client-errors"' "$OUT/requests.jsonl" | head -3 | cut -c1-
 # Google in the browser by itself, or on the next tap when the window was closed, and come back signed in. (Last, as
 # Google's refusal is an error that the app reports.)
 front() { adb shell dumpsys window 2>/dev/null | grep -m1 mCurrentFocus | tr -d '\r'; }
-# Chrome's first-run questions would cover the page.
+# Chrome's first-run and notification questions would cover the page.
 adb shell "echo '_ --disable-fre --no-first-run --no-default-browser-check' > /data/local/tmp/chrome-command-line"
 adb shell am set-debug-app --persistent com.android.chrome > /dev/null 2>&1
+adb shell pm grant com.android.chrome android.permission.POST_NOTIFICATIONS > /dev/null 2>&1
 adb logcat -c
 if flow "Log-in asks Google" 15-google.yaml; then
   for _ in $(seq 1 20); do front | grep -q "$PKG" || break; sleep 1; done

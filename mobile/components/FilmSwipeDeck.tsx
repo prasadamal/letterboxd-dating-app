@@ -258,7 +258,8 @@ function TicketCard({ movie, width, artHeight }: { movie: Movie; width: number; 
             {meta}
           </Text>
         </View>
-        <Text style={styles.stubAdmit}>ADMIT TWO</Text>
+        {/* On a small phone's narrow card the film's name needs the room. */}
+        {width >= 230 && <Text style={styles.stubAdmit}>ADMIT TWO</Text>}
       </View>
     </View>
   )
