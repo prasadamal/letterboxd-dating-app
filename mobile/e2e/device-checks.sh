@@ -9,13 +9,14 @@ adb root; sleep 3
 adb shell settings put global hide_error_dialogs 1
 adb shell "echo '_ --disable-fre --no-first-run --no-default-browser-check' > /data/local/tmp/chrome-command-line"
 adb shell am set-debug-app --persistent com.android.chrome
+adb shell pm grant com.android.chrome android.permission.POST_NOTIFICATIONS
 say "Chrome $(adb shell dumpsys package com.android.chrome | grep -m1 versionName | tr -d '\r')"
 sleep 10
 for mode in popup tab gpopup gtab; do
   adb shell am force-stop com.android.chrome; sleep 1
   adb shell "am start -a android.intent.action.VIEW -d 'http://10.0.2.2:4010/try?m=$mode' com.android.chrome" > /dev/null
   sleep 12
-  printf 'appId: com.android.chrome\n---\n- tapOn: "Try it"\n' > /tmp/try.yaml
+  printf 'appId: com.android.chrome\n---\n- tapOn: {text: "No thanks", optional: true}\n- tapOn: "Try it"\n' > /tmp/try.yaml
   maestro test /tmp/try.yaml > "$OUT/$mode.log" 2>&1 || tail -5 "$OUT/$mode.log"
   sleep 12
   adb exec-out screencap -p > "$OUT/screens/$mode.png"
