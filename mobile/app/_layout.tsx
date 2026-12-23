@@ -7,7 +7,7 @@ import * as Notifications from 'expo-notifications'
 import { ErrorBoundary as RouterErrorBoundary, Stack, useRouter, type ErrorBoundaryProps } from 'expo-router'
 import * as SplashScreen from 'expo-splash-screen'
 import { StatusBar } from 'expo-status-bar'
-import { useEffect, useRef } from 'react'
+import { useEffect } from 'react'
 import { Platform, Pressable, StyleSheet } from 'react-native'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { wakeServer } from '../lib/api'
@@ -16,6 +16,7 @@ import { AuthProvider, useAuth } from '../lib/auth'
 import { PlatformProvider } from '../lib/platform'
 import { installWebPolyfills } from '../lib/webPolyfills'
 import { hideWebSplash } from '../lib/webSplash'
+import { firstOpening } from '../lib/openedNotification'
 import { rememberDestination } from '../lib/returnTo'
 import { colors, fonts } from '../lib/theme'
 
@@ -40,18 +41,13 @@ rememberDestination()
 // navigation (see the Stack below), so opening a chat before the session is restored would do nothing.
 function useNotificationRouting(ready: boolean) {
   const router = useRouter()
-  // The notification that opened the app is still "the last response" after a sign-out and sign-in;
-  // open each one once.
-  const handled = useRef(new Set<string>())
   useEffect(() => {
     // Wait until the navigator is mounted: navigating earlier throws on a cold start from a notification.
     if (!ready || Platform.OS === 'web') return
-    const open = (data: Record<string, unknown> | undefined, id?: string) => {
-      if (!data) return
-      if (id) {
-        if (handled.current.has(id)) return
-        handled.current.add(id)
-      }
+    let live = true
+    const open = async (response: Notifications.NotificationResponse | null) => {
+      const data = response?.notification.request.content.data
+      if (!response || !data || !(await firstOpening(response)) || !live) return
       if (data.event === 'new_message' && typeof data.fromUserId === 'string') {
         router.push({ pathname: '/chat/[userId]', params: { userId: data.fromUserId } })
       } else if (data.event === 'new_match') {
@@ -62,13 +58,12 @@ function useNotificationRouting(ready: boolean) {
         router.push('/(tabs)/home')
       }
     }
-    Notifications.getLastNotificationResponseAsync()
-      .then((response) => open(response?.notification.request.content.data, response?.notification.request.identifier))
-      .catch(() => null)
-    const sub = Notifications.addNotificationResponseReceivedListener((response) =>
-      open(response.notification.request.content.data, response.notification.request.identifier)
-    )
-    return () => sub.remove()
+    Notifications.getLastNotificationResponseAsync().then(open).catch(() => null)
+    const sub = Notifications.addNotificationResponseReceivedListener((response) => void open(response))
+    return () => {
+      live = false
+      sub.remove()
+    }
   }, [router, ready])
 }
 

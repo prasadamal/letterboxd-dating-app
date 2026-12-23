@@ -109,6 +109,31 @@ adb shell am start -W -n $PKG/.MainActivity > /dev/null 2>&1; sleep 10
 now=$(texts)
 if echo "$now" | grep -q "Explore\|Today"; then say "- Still signed in after Android closed the app: PASS"; else say "- Still signed in after Android closed the app: FAIL (on screen: $now)"; crashlog reopen; fi
 
+# When Android reopens the app it also hands over the notification that opened it, all over again: that one must
+# not open its page a second time.
+shows() {  # pattern: waits up to about half a minute for it
+  for _ in $(seq 1 10); do texts | grep -qE "$1" && return 0; sleep 1; done
+  return 1
+}
+running() { [ -n "$(adb shell pidof $PKG | tr -d '\r')" ]; }
+adb shell am force-stop $PKG; sleep 1
+adb shell "am start -W -n $PKG/.MainActivity --es google.message_id device-check-1 --es title Meera --es message Hello --es body '{\"event\":\"new_message\",\"fromUserId\":\"u-friend\"}'" > /dev/null 2>&1
+if shows "7pm show"; then
+  say "- A tapped notification opens its chat: PASS"
+  adb shell input keyevent KEYCODE_HOME; sleep 3
+  for _ in 1 2 3 4 5; do adb shell am kill $PKG; sleep 2; running || break; done
+  if running; then
+    say "- Note: Android would not close the app, so an old notification wasn't checked"
+  else
+    # The way its icon opens it.
+    adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -f 0x10200000 -n $PKG/.MainActivity > /dev/null 2>&1
+    shows "Explore"; sleep 5; now=$(texts)
+    if echo "$now" | grep -q "Explore" && ! echo "$now" | grep -q "7pm show"; then say "- An old notification doesn't open its chat again: PASS"; else say "- An old notification doesn't open its chat again: FAIL (on screen: $now)"; crashlog old-notification; fi
+  fi
+else
+  say "- A tapped notification opens its chat: FAIL (on screen: $(texts))"; crashlog notification
+fi
+
 # The largest text size Android offers.
 adb shell settings put system font_scale 2.0; adb shell am force-stop $PKG
 adb shell am start -W -n $PKG/.MainActivity > /dev/null 2>&1; sleep 8

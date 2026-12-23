@@ -196,9 +196,9 @@
     {
       "id": "R25",
       "flow": "Notifications / permission / routing",
-      "sources": "`mobile/lib/push.ts`, `server/services/notificationService.js`, `server/routes/notifications.js`",
+      "sources": "`mobile/lib/push.ts`, `mobile/lib/openedNotification.ts`, `mobile/app/_layout.tsx`, `server/services/notificationService.js`, `server/routes/notifications.js`",
       "transitions": "permission unset/denied/granted → device token registered → removed; notification → deep link",
-      "decision": "Token belongs to account; sign-out revocation and foreground/background transitions need device testing. **Changed (Dec 2026):** messages go to Expo in batches of 100 and one failed batch doesn't stop the rest. Covered by `server/tests/dailyReminder.test.js`.",
+      "decision": "Token belongs to account; sign-out revocation and foreground/background transitions need device testing. **Changed (Dec 2026):** messages go to Expo in batches of 100 and one failed batch doesn't stop the rest. Covered by `server/tests/dailyReminder.test.js`. A tapped notification opens its page once (`mobile/lib/openedNotification.ts`, `mobile/tests/openedNotification.test.cjs`): Android hands it over again when it reopens an app it had closed.",
       "inventory": "README.md"
     },
     {

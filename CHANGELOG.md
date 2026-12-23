@@ -20,6 +20,8 @@ App 1.6.7 (needs a new Play build; build 13 is 1.6.6 and doesn't have these):
   there. On the web it used to stay on the launch picture for good; on phones it showed Expo's page for developers.
 - **A Home button on the web** when a screen is reloaded or opened from a link: there was no way back from it.
 - **When the server is asleep or restarting** the app says it isn't answering, instead of "Request failed".
+- **A notification opens its page once.** Android hands the notification that opened the app over again when it reopens
+  the app after closing it to free memory, so an old chat could open by itself; now the app starts on Today.
 - **Small phones and large text:** "Today" no longer breaks in two, Explore's search hint stays inside its box, and the
   tiles, buttons and chat menu keep off the edges.
 
