@@ -6,10 +6,10 @@ Where things stand on 23 December 2026, and what is still to do before the publi
 
 | Area | State |
 |---|---|
-| Code | `main` is app 1.6.6. The launch audit (app 1.6.7, first entry in `CHANGELOG.md`) is on the branch `claude/zealous-brahmagupta-8dxz1z` and isn't live until it is merged. All tests pass, and the screens are checked on Android 14 and 16 emulators (`twotickets-device-check.yml`). |
+| Code | `main` is app 1.6.8. All tests pass, and the screens are checked on Android 14 and 16 emulators (`twotickets-device-check.yml`). |
 | Server (Render) | Updates itself from `main` after each merge. Free plan: it sleeps after about 15 minutes without visitors, and the next one waits up to a minute. |
-| Database (Supabase) | One migration still to run: `20261223120000_refresh_lost_reply.sql` (Supabase, SQL Editor, project moviematch: paste the file and press Run). The rest are applied. Free plan. |
-| Android app | Closed test on Google Play. The newest build is 13 (1.6.6, 22 December). There are no over-the-air updates: app fixes reach people only with a new Play build. |
+| Database (Supabase) | Every migration is applied. Free plan. |
+| Android app | Closed test on Google Play. The newest build is 15 (1.6.8, 23 December). Builds up to 15 change only with a new Play build; from the next one on, most changes go out as quick updates (`docs/production/QUICK_UPDATES.md`). |
 | Web version | https://ariyoo.app/twotickets/, copied by hand into the `ariyoo-clone` repository. |
 | iPhone | No App Store app. iPhone users have the web version. |
 
@@ -17,9 +17,10 @@ Where things stand on 23 December 2026, and what is still to do before the publi
 
 These need the owner's accounts. Best done in this order.
 
-1. **Merge the launch audit into `main`.** The server updates itself; without this update it turns people away when
-   many arrive at once. Then make the next Play build (14) from `main`:
-   `cd mobile && npx eas-cli build -p android --profile production`, and put it in the closed test.
+1. **Make the next Play build (16) from `main`**, in January when Expo's free builds renew:
+   `cd mobile && npx eas-cli build -p android --profile production`, and put it in the closed test. It brings quick
+   updates, so first put the new privacy policy on ariyoo.app and change the Device IDs answer in Play's Data safety form
+   (`docs/store/google-play/data-safety.md`).
 2. **Google sign-in for everyone.** Google is the only way to join, so check this first: in Google Cloud, in the
    project TwoTickets signs in with (Wayfare has its own).
    - An Android client must have the SHA-1 of Play's **app signing** key (Play Console, App integrity). Without it

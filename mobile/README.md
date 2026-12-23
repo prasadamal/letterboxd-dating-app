@@ -31,6 +31,8 @@ npx eas build -p ios --profile production
 
 Android package: **`app.ariyoo.twotickets`** · iOS bundle ID: **`app.ariyoo.twotickets`** (same as Android; set before the first App Store upload)
 
+A change in screens, wording or logic doesn't need a build: **`docs/production/QUICK_UPDATES.md`**.
+
 ## Web version (ariyoo.app/twotickets)
 
 The same screens in the browser, for iPhone (Safari, Add to Home Screen), Android and computers.

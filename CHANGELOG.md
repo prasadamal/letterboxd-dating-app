@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased — Quick updates and shrunk code (24 Dec 2026)
+
+In the next Play build (16, not before January):
+
+- **Most changes no longer need a Play build.** From that build on, the app picks up new screens, wording and fixes from
+  Expo by itself (EAS Update). An update only reaches builds with the same phone code, and one that crashes at start is
+  dropped. How, and what still needs a build: `docs/production/QUICK_UPDATES.md`. Settings, feedback and error reports say
+  which update a phone runs.
+- **Play builds are shrunk (R8)** and carry the mapping file, so Play Console can read their crashes and its notice about a
+  missing deobfuscation file stops.
+- The privacy policy and the Data safety answers cover Expo's update checks.
+
 ## Unreleased — Sign-in and rating, from testers (23 Dec 2026)
 
 App 1.6.8 (needs a new Play build) and web version:
