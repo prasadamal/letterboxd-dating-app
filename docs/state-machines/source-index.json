@@ -1800,7 +1800,7 @@
           "text": "if (user.is_active === false) {"
         },
         {
-          "line": 270,
+          "line": 271,
           "text": "if (!account || account.deleted_at || account.is_active === false) {"
         }
       ]

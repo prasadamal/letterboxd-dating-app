@@ -50,6 +50,8 @@ Server:
   stays at 40 tries (`server/middleware/security.js`, `server/tests/sharedAddress.test.js`).
 - **A member who goes through hundreds of imported films, or chats without a pause,** no longer gets "Too many requests"
   after about 15 minutes: an account may ask 2,000 times in that time, up from 600.
+- **Joining with Google is quicker for the server**: 2 ms of its processor for each new member instead of about 90, spent
+  on hashing a random password nobody types. That matters on a small server when many people join at once.
 - **Reminders** go out once a day, only between 10:00 and 16:30 UTC (15:30 to 22:00 in India), however late GitHub
   starts the job; pushes are sent in batches of 100.
 - **Unknown ages stay unknown** (they read as 25, so Settings never asked and dates could not be turned on); nobody
