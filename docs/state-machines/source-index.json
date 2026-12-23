@@ -695,63 +695,63 @@
           "text": "import { useEffect, useRef, useState, type ReactNode } from 'react'"
         },
         {
-          "line": 52,
+          "line": 53,
           "text": "const [loggingOut, setLoggingOut] = useState(false)"
         },
         {
-          "line": 54,
+          "line": 55,
           "text": "const [deleting, setDeleting] = useState(false)"
         },
         {
-          "line": 56,
+          "line": 57,
           "text": "const [gender, setGender] = useState<Gender | null>(user?.gender === 'other' ? 'nonbinary' : (user?.gender as Gender | null) ?? null)"
         },
         {
-          "line": 57,
+          "line": 58,
           "text": "const [interestedIn, setInterestedIn] = useState<Gender[]>(user?.interested_in || [])"
         },
         {
-          "line": 58,
+          "line": 59,
           "text": "const [minAge, setMinAge] = useState(String(user?.discovery_prefs?.minAge || 18))"
         },
         {
-          "line": 59,
+          "line": 60,
           "text": "const [maxAge, setMaxAge] = useState(String(user?.discovery_prefs?.maxAge || 99))"
         },
         {
-          "line": 60,
+          "line": 61,
           "text": "const [minScore, setMinScore] = useState(user?.discovery_prefs?.minScore ? String(user.discovery_prefs.minScore) : '')"
         },
         {
-          "line": 61,
+          "line": 62,
           "text": "const [needIdentity, setNeedIdentity] = useState(false)"
         },
         {
-          "line": 63,
+          "line": 64,
           "text": "const [myAge, setMyAge] = useState(user?.age ? String(user.age) : '')"
         },
         {
-          "line": 64,
+          "line": 65,
           "text": "const [saving, setSaving] = useState(false)"
         },
         {
-          "line": 65,
+          "line": 66,
           "text": "const [feedbackOpen, setFeedbackOpen] = useState(false)"
         },
         {
-          "line": 67,
+          "line": 68,
           "text": "const [connectingGoogle, setConnectingGoogle] = useState(false)"
         },
         {
-          "line": 72,
+          "line": 73,
           "text": "const timer = setTimeout(() => connectGoogle(), 0)"
         },
         {
-          "line": 206,
+          "line": 207,
           "text": "user.verification_status === 'verified' ? 'Verified' : user.verification_status === 'pending' ? 'Under review' : 'Not verified'"
         },
         {
-          "line": 307,
+          "line": 308,
           "text": "right={user.verification_status === 'verified' || user.verification_status === 'pending' ? undefined : <Button title=\"Request\" size=\"sm\" variant=\"secondary\" onPress={requestVerification} />}"
         }
       ]
