@@ -946,6 +946,33 @@ async function runTopTen(name, browserType, device) {
     const size = await page.evaluate(async (address) => { const image = new Image(); image.src = address; await image.decode(); return [image.naturalWidth, image.naturalHeight] }, given.picture)
     console.log(`    ${size.join('x')}, ${Math.round((given.picture.length * 3) / 4096)} KB`)
     if (size[0] < 700 || Math.abs(size[1] / size[0] - 569 / 320) > 0.02) throw new Error(size.join('x'))
+    // The picture is drawn by a library, not the browser: it must look like the board on the screen.
+    const board = page.getByTestId('top10-board')
+    await board.scrollIntoViewIfNeeded()
+    const real = `data:image/png;base64,${(await board.screenshot({ path: `${OUT}/${name}-board.png` })).toString('base64')}`
+    const apart = await page.evaluate(async (addresses) => {
+      const [W, H] = [160, 284]
+      const [one, two] = await Promise.all(addresses.map(async (address) => {
+        const image = new Image()
+        image.src = address
+        await image.decode()
+        const canvas = Object.assign(document.createElement('canvas'), { width: W, height: H })
+        const draw = canvas.getContext('2d')
+        draw.imageSmoothingQuality = 'high'
+        draw.drawImage(image, 0, 0, W, H)
+        return draw.getImageData(0, 0, W, H).data
+      }))
+      // The worst tenth of the board, so a missing title can't hide in the average.
+      return Math.max(...Array.from({ length: 10 }, (_, band) => {
+        let sum = 0
+        const from = Math.floor((band * H) / 10) * W * 4
+        const to = Math.floor(((band + 1) * H) / 10) * W * 4
+        for (let i = from; i < to; i++) sum += Math.abs(one[i] - two[i])
+        return sum / (to - from)
+      }))
+    }, [given.picture, real])
+    console.log(`    apart from the screen by ${apart.toFixed(1)} of 255 at worst`)
+    if (apart > 14) throw new Error(`the picture doesn't look like the board: ${apart.toFixed(1)}`)
   })
   await step('a film we missed plays its way in', async () => {
     await page.getByPlaceholder('A 2026 film we missed').fill('Aaaah!')

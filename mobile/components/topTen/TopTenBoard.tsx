@@ -32,7 +32,7 @@ export const TopTenBoard = forwardRef<View, { titles: string[]; name: string; li
   const frameHeight = 32 + 66 + titles.length * rowHeight + 8
   const heading = name ? `${name}’s top ${titles.length}` : `My top ${titles.length}`
   return (
-    <View ref={ref} collapsable={false} style={styles.card}>
+    <View ref={ref} collapsable={false} testID="top10-board" style={styles.card}>
       <View style={[styles.frame, { height: frameHeight }]}>
         <Bulbs frameHeight={frameHeight} />
         <View style={styles.inner}>
