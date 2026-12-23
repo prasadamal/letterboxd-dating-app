@@ -5,8 +5,12 @@ name: Backend keep-alive
 # Every two days this calls the public health endpoint, which wakes the server and runs two small
 # reads against the database. It needs no secrets.
 #
-# A red run means the server or the database is down: check the Render service
-# "reelmates-api-kshi" and the Supabase project "moviematch" (Restore if it is paused).
+# A red run says which it was:
+#   - the server or the database is down: check the Render service "reelmates-api-kshi" and the Supabase
+#     project "moviematch" (Restore if it is paused);
+#   - Render's own front door (Cloudflare) turned this runner away with HTTP 429 every time, so the server was
+#     never asked. Open the health address in a browser; if it says "db":"up", nothing is wrong. The next run
+#     is well inside Supabase's 7 days.
 # GitHub emails the repository owner when a scheduled run fails, and turns off scheduled
 # workflows after 60 days without commits (re-enable it under Actions).
 on:
@@ -20,18 +24,25 @@ permissions:
 jobs:
   ping:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 25
     env:
       HEALTH_URL: https://reelmates-api-kshi.onrender.com/api/v1/health
     steps:
       - name: Wake the server and touch the database
         run: |
-          # A sleeping Render free service needs up to a minute to start.
-          for attempt in 1 2 3; do
-            status=$(curl -sS -o body.txt -w '%{http_code}' --max-time 90 "$HEALTH_URL" || echo 000)
-            echo "attempt $attempt: HTTP $status $(head -c 300 body.txt 2>/dev/null)"
+          # A sleeping Render free service needs up to a minute to start. A 429 comes from Render's front door,
+          # which limits busy addresses such as GitHub's: only waiting helps, so the waits grow.
+          reached=no
+          for wait in 20 60 180 420 0; do
+            status=$(curl -sS -o body.txt -w '%{http_code}' --max-time 90 "$HEALTH_URL" || true)
+            echo "HTTP ${status:-000} $(head -c 200 body.txt 2>/dev/null | tr -d '\n')"
             if [ "$status" = 200 ] && grep -q '"db":"up"' body.txt; then exit 0; fi
-            sleep 20
+            [ "$status" = 429 ] || reached=yes
+            sleep "$wait"
           done
-          echo "::error::TwoTickets health check failed. Check Render (reelmates-api-kshi) and Supabase (moviematch)."
+          if [ "$reached" = no ]; then
+            echo "::error::Render's front door answered 429 every time, so the TwoTickets server was never reached. Open $HEALTH_URL in a browser to check it."
+          else
+            echo "::error::TwoTickets health check failed. Check Render (reelmates-api-kshi) and Supabase (moviematch)."
+          fi
           exit 1

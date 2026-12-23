@@ -5,6 +5,7 @@ import { ActivityIndicator, Alert, AppState, Pressable, RefreshControl, ScrollVi
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { DailyResultsCard } from '../../components/DailyResultsCard'
 import { FilmSwipeDeck } from '../../components/FilmSwipeDeck'
+import { FriendRequestsCard } from '../../components/FriendRequestsCard'
 import { PeopleComingSoon } from '../../components/PeopleComingSoon'
 import { InstallAppCard } from '../../components/InstallAppCard'
 import { Avatar, Button, Card, MatchPill, SectionTitle, TAB_BAR_SPACE } from '../../components/ui'
@@ -21,7 +22,7 @@ import { useScreenSize } from '../../lib/screenSize'
 import { useSlowHint } from '../../lib/useSlowHint'
 import { createSaveTracker, shortDay, utcDayKey } from '../../lib/todayRollover'
 import { scoreKnown } from '../../lib/matchScore'
-import type { DailyResults, Friend, Movie, Reaction, Streak } from '../../lib/types'
+import type { DailyResults, Friend, FriendRequest, FriendsAnswer, Movie, Reaction, Streak } from '../../lib/types'
 
 const DEFAULT_DAILY_COUNT = 10
 const UNDO_MS = 12_000
@@ -38,6 +39,7 @@ export default function TodayScreen() {
   const [number, setNumber] = useState<number | null>(null)
   const [results, setResults] = useState<DailyResults | null>(null)
   const [friends, setFriends] = useState<Friend[]>([])
+  const [requests, setRequests] = useState<FriendRequest[]>([])
   const [myCode, setMyCode] = useState('')
   const [streak, setStreak] = useState<Streak | null>(null)
   const [later, setLater] = useState(false)
@@ -73,7 +75,7 @@ export default function TodayScreen() {
       if (seq !== loadSeq.current) return false
       const [daily, people] = await Promise.all([
         apiFetch<{ movies: Movie[]; number: number }>('/movies/daily'),
-        apiFetch<{ friends: Friend[]; myCode: string }>('/friends').catch(() => ({ friends: [] as Friend[], myCode: '' }))
+        apiFetch<FriendsAnswer>('/friends').catch((): FriendsAnswer => ({ friends: [], myCode: '' }))
       ])
       if (seq !== loadSeq.current) return false
       // Undo belongs to the deck it was made on: a new day's films can't take yesterday's answer back.
@@ -82,6 +84,7 @@ export default function TodayScreen() {
       setMovies(daily.movies)
       setNumber(daily.number)
       setFriends(people.friends)
+      setRequests(people.requests || [])
       setMyCode(people.myCode)
       loadedDay.current = utcDayKey()
       // Rated films are no longer in `movies`; the results carry the full count and everyone's verdicts.
@@ -128,9 +131,10 @@ export default function TodayScreen() {
       if (!loadedDay.current) load()
       else if (loadedDay.current !== utcDayKey()) pickUpNewDay().catch(() => null)
       else
-        apiFetch<{ friends: Friend[]; myCode: string }>('/friends')
+        apiFetch<FriendsAnswer>('/friends')
           .then((people) => {
             setFriends(people.friends)
+            setRequests(people.requests || [])
             setMyCode(people.myCode)
           })
           .catch(() => null)
@@ -375,6 +379,7 @@ export default function TodayScreen() {
       <InstallAppCard place="today" />
 
       <SectionTitle title="Your film people" action={friends.length ? 'See all' : undefined} onAction={() => router.push('/friends')} />
+      <FriendRequestsCard requests={requests} />
       {friends.length ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.peopleRow}>
           {friends.slice(0, 8).map((friend) => (

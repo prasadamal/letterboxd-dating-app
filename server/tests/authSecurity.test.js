@@ -43,13 +43,37 @@ test('logout scopes token mutations to the authenticated owner', async () => {
       const filters = []
       supabase.from = name => {
         assert.equal(name, table)
-        return { delete() { return this }, update() { return this }, eq(key, value) { filters.push([key, value]); return this }, then(resolve) { return Promise.resolve({ error: null }).then(resolve) } }
+        return { delete() { return this }, update() { return this }, select() { return this }, eq(key, value) { filters.push([key, value]); return this }, then(resolve) { return Promise.resolve({ error: null }).then(resolve) } }
       }
       await mutate()
       assert.ok(filters.some(([key, value]) => key === 'user_id' && value === 'owner'))
     }
     await assert.rejects(unregisterPushToken('token'), /owner required/)
     await assert.rejects(revokeRefreshToken('token'), /owner required/)
+  } finally { supabase.from = original }
+})
+
+test('signing out also ends the token that replaced this one, in case its reply was lost', async () => {
+  const original = supabase.from
+  const calls = []
+  try {
+    supabase.from = () => {
+      const call = {}
+      calls.push(call)
+      return {
+        update(values) { call.values = values; return this },
+        select() { return this },
+        eq(key, value) { call[key] = value; return this },
+        is(key, value) { call[key] = value; return this },
+        then(resolve) { return Promise.resolve({ data: [{ family_id: 'family' }], error: null }).then(resolve) }
+      }
+    }
+    await revokeRefreshToken('token', 'owner')
+    assert.equal(calls.length, 2)
+    assert.equal(calls[1].family_id, 'family')
+    assert.equal(calls[1].user_id, 'owner')
+    assert.equal(calls[1].revoked_at, null, 'only what is still live')
+    assert.ok(calls[1].values.revoked_at)
   } finally { supabase.from = original }
 })
 

@@ -33,7 +33,8 @@ services:
         generateValue: true
       - key: CRON_SECRET
         generateValue: true
-      # Resend (password reset + email verification). Leave empty until step 5 of the guide.
+      # Resend (password reset, email verification, and an email to support@ariyoo.app for each new report;
+      # REPORTS_EMAIL sends those somewhere else). Leave empty until step 5 of the guide.
       - key: RESEND_API_KEY
         sync: false
       - key: EMAIL_FROM

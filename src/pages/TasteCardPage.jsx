@@ -166,7 +166,7 @@ export default function TasteCardPage({ signedIn }) {
             <section className="cta-card">
               <h2>How well do your tastes match?</h2>
               <p>
-                Swipe today's 10 films on TwoTickets, then add {card.name}'s friend code in Film friends to see your match.
+                Swipe today's 10 films on TwoTickets, then ask {card.name} to be film friends with their code to see your match.
               </p>
               <div className="code-pill">
                 <span>{card.code}</span>

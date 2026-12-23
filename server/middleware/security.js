@@ -3,8 +3,9 @@ import jwt from 'jsonwebtoken'
 import rateLimit, { ipKeyGenerator } from 'express-rate-limit'
 import { env } from '../config/env.js'
 
-// Health checks (Render's probe, the keep-alive job, uptime monitors) are never rate limited.
-const HEALTH_PATH = /^\/(v1\/)?health(\/|$)/
+// The health checks that Render's probe, the keep-alive job and uptime monitors use are never rate limited.
+// The ones for a person looking into a problem (/health/db, /health/storage) are.
+const HEALTH_PATH = /^\/(v1\/)?health(\/live)?\/?$/
 // Posters have their own limiter (routes/posters.js): images load without a sign-in header, many per screen.
 const POSTER_PATH = /^\/(v1\/)?posters\//
 

@@ -44,8 +44,25 @@ export async function revokeRefreshToken(rawToken, userId) {
   if (!userId) throw new Error('Refresh token owner required')
   const secret = env.JWT_REFRESH_SECRET || env.JWT_SECRET
   const tokenHash = hash(`${rawToken}:${secret}`)
-  const { error } = await supabase.from('refresh_tokens').update({ revoked_at: new Date().toISOString() }).eq('token_hash', tokenHash).eq('user_id', userId)
+  const now = new Date().toISOString()
+  const { data, error } = await supabase
+    .from('refresh_tokens')
+    .update({ revoked_at: now })
+    .eq('token_hash', tokenHash)
+    .eq('user_id', userId)
+    .select('family_id')
   if (error) throw error
+  // The phone can hold the token before the live one (its last swap's reply was lost), which still works while
+  // the live one is unused. Signing out ends the live one as well.
+  const family = data?.[0]?.family_id
+  if (!family) return
+  const { error: familyError } = await supabase
+    .from('refresh_tokens')
+    .update({ revoked_at: now })
+    .eq('family_id', family)
+    .eq('user_id', userId)
+    .is('revoked_at', null)
+  if (familyError) throw familyError
 }
 
 export async function revokeAllRefreshTokens(userId) {

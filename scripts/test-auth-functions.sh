@@ -35,10 +35,13 @@ if "${PSQL[@]}" -d rm_fn_prod -At -c "insert into public.users(email) values ('x
 else echo "  (fails as expected)"; fi
 "${PSQL[@]}" -d rm_fn_prod >/dev/null < supabase/migrations/20261118120000_refresh_token_family.sql
 "${PSQL[@]}" -d rm_fn_prod >/dev/null < supabase/migrations/20261118120000_refresh_token_family.sql   # twice: re-runnable
+"${PSQL[@]}" -d rm_fn_prod >/dev/null < supabase/migrations/20261223120000_refresh_lost_reply.sql
+"${PSQL[@]}" -d rm_fn_prod >/dev/null < supabase/migrations/20261223120000_refresh_lost_reply.sql
 "${PSQL[@]}" -d rm_fn_prod -At < supabase/tests/refresh_tokens.sql | tail -1
 
 echo "• shape 2: repository definition (no family_id column)"
 build rm_fn_repo ""
 "${PSQL[@]}" -d rm_fn_repo >/dev/null < supabase/migrations/20261118120000_refresh_token_family.sql
+"${PSQL[@]}" -d rm_fn_repo >/dev/null < supabase/migrations/20261223120000_refresh_lost_reply.sql
 "${PSQL[@]}" -d rm_fn_repo -At < supabase/tests/refresh_tokens.sql | tail -1
 echo "all auth function checks passed"

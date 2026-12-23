@@ -24,9 +24,15 @@ export const googleConfigured = () => googleClientIds().length > 0
 /** Google's signing certificates by key id (PEM), cached as long as Google says. */
 async function googleCerts(fetchImpl = fetch) {
   if (certCache.keys && certCache.expires > Date.now()) return certCache.keys
-  const res = await fetchImpl(CERTS_URL, { signal: AbortSignal.timeout(8000) })
-  if (!res.ok) throw new AppError('Could not reach Google. Try again.', 503, 'GOOGLE_UNAVAILABLE')
-  const keys = await res.json()
+  let res
+  let keys = null
+  try {
+    res = await fetchImpl(CERTS_URL, { signal: AbortSignal.timeout(8000) })
+    if (res.ok) keys = await res.json()
+  } catch {
+    // No connection, no answer in time, or half an answer: the same message as an answer that says no.
+  }
+  if (!keys) throw new AppError('Could not reach Google. Try again.', 503, 'GOOGLE_UNAVAILABLE')
   const maxAge = Number(/max-age=(\d+)/.exec(res.headers.get('cache-control') || '')?.[1]) || 3600
   certCache = { keys, expires: Date.now() + Math.min(maxAge, 6 * 3600) * 1000 }
   return keys

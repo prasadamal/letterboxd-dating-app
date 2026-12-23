@@ -54,6 +54,8 @@ function useNotificationRouting(ready: boolean) {
         router.push('/(tabs)/messages')
       } else if (data.event === 'challenge_answered' && data.kind === 'three') {
         router.push('/friend-challenge')
+      } else if (data.event === 'friend_request' || data.event === 'friend_accepted') {
+        router.push('/friends')
       } else if (data.event === 'daily_game') {
         router.push('/(tabs)/home')
       }

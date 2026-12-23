@@ -96,7 +96,7 @@ Use two phones, or one phone plus the web app at http://localhost:3000 (sign-up,
    on screen in dev mode; open it in a browser.
 8. **Explore:** search a film, rate it Like / Dislike / Haven't seen; switch collections in the People's chart.
 9. **Here for:** You → Settings → switch to *Films & friends*: the Match tab disappears; switch back.
-10. **Film friends** (You → Film friends): add the other account's code → compare → Watch together.
+10. **Film friends** (You → Film friends): add the other account's code → accept it on the other phone → compare → Watch together.
 11. **Taste card:** You → *Share my taste card* → open the link in a browser (`/taste/<code>`).
 12. **Send feedback** (Settings) → it appears in `/admin` → Feedback inbox.
 13. **Offline:** turn Wi‑Fi off, reopen the app → *Can't reach TwoTickets / Try again* (you stay signed in).

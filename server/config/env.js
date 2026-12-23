@@ -42,6 +42,8 @@ const envSchema = z.object({
   AUTH_IP_RATE_LIMIT_MAX: optional(z.coerce.number().int().positive()).default(400),
   RESEND_API_KEY: optional(z.string()),
   EMAIL_FROM: optional(emailSender),
+  // Where a new report is announced (needs the two above). The admin page shows the report itself.
+  REPORTS_EMAIL: optional(z.string().email()).default('support@ariyoo.app'),
   APP_PUBLIC_URL: optional(z.string().url()),
   // Where shared links open (challenges, taste cards): the web version on ariyoo.app, which loads at once.
   // APP_PUBLIC_URL stays for email links (reset password, verify email), which only the API's own site serves.
@@ -125,7 +127,7 @@ export function loadEnv() {
 // Features that silently do nothing without configuration; surfaced in /health and startup logs.
 export function missingProductionConfig(env) {
   const missing = []
-  if (!env.RESEND_API_KEY || !env.EMAIL_FROM) missing.push('email (RESEND_API_KEY, EMAIL_FROM): password reset and verification emails are not sent')
+  if (!env.RESEND_API_KEY || !env.EMAIL_FROM) missing.push('email (RESEND_API_KEY, EMAIL_FROM): password reset and verification emails are not sent, and nobody is told about new reports')
   if (!env.APP_PUBLIC_URL) missing.push('APP_PUBLIC_URL: email links point to localhost')
   if (!env.ADMIN_API_KEY) missing.push('ADMIN_API_KEY: moderation and launch controls are disabled')
   if (!env.CRON_SECRET) missing.push('CRON_SECRET: daily reminders and inactivity cleanup cannot run')

@@ -1,7 +1,9 @@
 import { supabase } from './supabaseClient.js'
 import { findUserById } from './db.js'
 import { AppError } from './middleware/errors.js'
-import { forgetAuditAddresses } from './services/auditService.js'
+import { env } from './config/env.js'
+import { logger } from './lib/logger.js'
+import { forgetAuditAddresses, sendEmail } from './services/auditService.js'
 import { removeUserAvatars } from './services/storageService.js'
 import { chunk, selectAll } from './lib/paging.js'
 
@@ -57,12 +59,32 @@ export async function reportUser(reporterId, reportedId, reason, details = '') {
 
   if (error) throw error
 
-  await supabase.from('moderation_queue').insert({
+  // The admin page lists the queue, not the reports table: a report that misses the queue is never reviewed.
+  // The person gets an error and can send it again rather than believing someone will read it.
+  const { error: queueError } = await supabase.from('moderation_queue').insert({
     report_id: data.id,
     status: 'open'
   })
+  if (queueError) throw queueError
 
+  // Off the response path: the report is saved whether or not the email goes out.
+  alertModerators(data.id, reason)
   return data
+}
+
+// The app promises a review within 24 hours, so someone has to hear about a report. No names, ids of people
+// or details in the email: they stay on the admin page.
+async function alertModerators(reportId, reason) {
+  const urgent = reason === 'underage'
+  try {
+    await sendEmail({
+      to: env.REPORTS_EMAIL,
+      subject: `${urgent ? 'URGENT: ' : ''}TwoTickets report ${reportId} (${String(reason || 'other').replace('_', ' ')})`,
+      html: `<p>Someone filed a report in TwoTickets. Review it within ${urgent ? '2' : '24'} hours.</p>${env.APP_PUBLIC_URL ? `<p><a href="${env.APP_PUBLIC_URL}/admin">Open the admin page</a></p>` : ''}`
+    })
+  } catch (error) {
+    logger.error('Report alert email failed', { reportId, error: error.message })
+  }
 }
 
 async function deleteWhere(table, column, values) {

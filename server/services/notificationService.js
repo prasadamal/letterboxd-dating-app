@@ -21,6 +21,14 @@ const EVENT_COPY = {
     title: 'Daily taste game',
     body: 'Rate today’s films to keep your match score sharp.'
   },
+  friend_request: {
+    title: 'Someone wants to be film friends',
+    body: 'Open Film friends to answer.'
+  },
+  friend_accepted: {
+    title: 'You have a new film friend',
+    body: 'See how your taste matches.'
+  },
   challenge_answered: {
     title: 'Someone took your film challenge',
     body: 'See how connected your taste is.'

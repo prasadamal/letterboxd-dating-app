@@ -79,7 +79,16 @@ async function mockApi(context, state) {
     // What the Today, Explore and You tabs load, in the shapes the app expects.
     if (path === '/movies/daily') return json(200, { number: 1, movies: state.results ? [] : films.slice(0, 3) })
     if (path === '/movies/daily/results') return state.results ? json(200, { results: state.results }) : json(404, { message: 'Nothing rated yet' })
-    if (path === '/friends') return json(200, { friends: [], myCode: 'ASHA42' })
+    // Someone used this member's friend code: a request until it is accepted.
+    if (path === '/friends' && route.request().method() === 'POST') return json(201, { friendId: 'u-cara', status: 'requested' })
+    if (path === '/friends/u-ben/accept') {
+      state.ben = 'friend'
+      return json(200, { friendId: 'u-ben', status: 'friends' })
+    }
+    if (path === '/friends') {
+      const ben = { id: 'u-ben', name: 'Ben', photo_url: null }
+      return json(200, { friends: state.ben === 'friend' ? [{ ...ben, score: 82, scored: true, sharedCount: 4 }] : [], requests: state.ben === 'asked' ? [ben] : [], sent: 0, myCode: 'ASHA42' })
+    }
     if (path === '/movies/watchlist') return json(200, { films: [] })
     if (path === '/movies/top' || path === '/movies/search' || path === '/movies/editorial') return json(200, { films, nextOffset: null })
     if (path === '/challenges/three/films') return json(200, { films: films.map((f) => ({ ...f, answer: 'love' })) })
@@ -328,6 +337,22 @@ async function run(name, browserType, device) {
     await shot('7b-friend-challenge')
     await page.goBack()
     await page.getByText('Want the longer version?').waitFor({ timeout: 15_000 })
+  })
+  await step('a friend request waits on Today and People, and accepting it makes a friend', async () => {
+    state.ben = 'asked'
+    await page.getByText('Today', { exact: true }).last().click()
+    await page.getByText('People', { exact: true }).last().click()
+    await page.getByRole('button', { name: 'Ben wants to be film friends' }).last().click()
+    await page.getByRole('button', { name: 'Accept Ben' }).waitFor({ timeout: 15_000 })
+    await shot('7c-friend-request')
+    await page.getByRole('button', { name: 'Accept Ben' }).click()
+    await page.getByRole('button', { name: 'Ben, 82% match. Long press to remove.' }).waitFor({ timeout: 15_000 })
+    if (await page.getByRole('button', { name: 'Accept Ben' }).count()) throw new Error('the request is still there')
+    await page.getByPlaceholder('Their code, e.g. TTK7Q2XM9P').fill('TTCARA2222')
+    await page.getByRole('button', { name: 'Add', exact: true }).last().click()
+    await page.getByText('Request sent.').waitFor({ timeout: 15_000 })
+    await shot('7d-friend-accepted')
+    await page.goBack()
   })
   await step('a reload keeps the screen and the sign-in', async () => {
     const before = new URL(page.url()).pathname
