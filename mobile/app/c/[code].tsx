@@ -27,7 +27,7 @@ type Result = {
   filmsInfo?: { id: number; title: string }[]
 }
 
-const WORD: Record<Answer, string> = { love: 'Liked', hate: 'Didn’t like', meh: 'Seen it, so-so', skip: 'Haven’t seen' }
+const WORD: Record<Answer, string> = { love: 'Liked it', hate: 'Didn’t like', meh: 'So-so', skip: 'Not seen' }
 
 // A friend's daily challenge, opened from their link (ariyoo.app/twotickets/c/<code>): answer the same films,
 // then see how connected you are. No account needed. Part of the web version, so it opens at once instead

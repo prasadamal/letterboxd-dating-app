@@ -299,8 +299,9 @@ export default function TodayScreen() {
   ) : null
 
   if (playing) {
+    // The tab bar stands above Android's own bar at the bottom, so "Finish later" needs that room too.
     return (
-      <View style={[styles.screen, { paddingTop: insets.top + 8, paddingBottom: TAB_BAR_SPACE - 8 }]}>
+      <View style={[styles.screen, { paddingTop: insets.top + 8, paddingBottom: TAB_BAR_SPACE - 8 + Math.max(insets.bottom - 10, 0) }]}>
         <View style={[styles.playHeader, { paddingHorizontal: 20 }]}>
           <View style={{ flex: 1 }}>
             {/* Kept to one line: next to the diary, + and streak buttons, the longer label wrapped onto three. */}

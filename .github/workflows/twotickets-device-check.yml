@@ -29,8 +29,11 @@ jobs:
       # 10.0.2.2 is the test machine, seen from the emulator.
       EXPO_PUBLIC_API_URL: http://10.0.2.2:4010/api/v1
       EXPO_PUBLIC_WEB_URL: https://ariyoo.app/twotickets
-      # Not a real client: the Google buttons show, and the test only opens Google's window and closes it.
+      # Not a real client: Google's own window opens and is closed (or refuses), and then the app goes on to Google in
+      # the browser, which here is a page of the stand-in server that signs in an invented member.
       EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: 1-devicetest.apps.googleusercontent.com
+      EXPO_PUBLIC_GOOGLE_AUTH_URL: http://10.0.2.2:4010/fake-google
+      EXPO_PUBLIC_GOOGLE_CALLBACK_URL: http://10.0.2.2:4010/twotickets/google-callback.html
       CI: '1'
     steps:
       - uses: actions/checkout@v4

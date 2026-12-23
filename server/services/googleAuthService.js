@@ -3,6 +3,7 @@
 // audience, expiry, verified email), then sign the member in, connect Google to their account, or create
 // the account from the signup wizard's answers. Google never gives us a password; members created this
 // way get an unusable random password hash, so email + password sign-in stays off for them.
+import { createHash } from 'node:crypto'
 import jwt from 'jsonwebtoken'
 import { AppError } from '../middleware/errors.js'
 import { env } from '../config/env.js'
@@ -36,10 +37,20 @@ export function resetGoogleCertCache() {
 }
 
 /**
- * Checks a Google ID token and returns { sub, email, name, picture }. Throws 401 on anything doubtful.
- * `certs` and `clientIds` can be passed in for tests.
+ * A token that came back to the Android app through the phone's browser (mobile/lib/googleBrowser.ts) carries the
+ * fingerprint of a secret only that app has: "app." and its SHA-256. Another app could catch the link the token
+ * travels in, so such a token counts only together with the secret. All other tokens need none.
  */
-export async function verifyGoogleIdToken(idToken, { certs, clientIds = googleClientIds(), now } = {}) {
+export function nonceMatches(nonce, secret) {
+  if (typeof nonce !== 'string' || !nonce.startsWith('app.')) return true
+  return typeof secret === 'string' && nonce === `app.${createHash('sha256').update(secret).digest('hex')}`
+}
+
+/**
+ * Checks a Google ID token and returns { sub, email, name, picture }. Throws 401 on anything doubtful.
+ * `secret` goes with a token from the phone's browser. `certs` and `clientIds` can be passed in for tests.
+ */
+export async function verifyGoogleIdToken(idToken, { certs, clientIds = googleClientIds(), now, secret } = {}) {
   if (!clientIds.length) throw new AppError('Google sign-in isn’t set up yet.', 503, 'GOOGLE_NOT_CONFIGURED')
   const invalid = () => new AppError('Google sign-in failed. Try again.', 401, 'GOOGLE_TOKEN_INVALID')
   const decoded = jwt.decode(idToken, { complete: true })
@@ -58,6 +69,7 @@ export async function verifyGoogleIdToken(idToken, { certs, clientIds = googleCl
   } catch {
     throw invalid()
   }
+  if (!nonceMatches(claims.nonce, secret)) throw invalid()
   // Only addresses Google has verified can sign in to (or be connected to) an account with that email.
   if (!claims.sub || !claims.email || (claims.email_verified !== true && claims.email_verified !== 'true')) throw invalid()
   return {

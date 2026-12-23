@@ -105,7 +105,7 @@ async function mockApi(context, state) {
     unmocked.add(`${route.request().method()} ${path}`)
     return json(200, {})
   })
-  // Google's page: instead of Google, send the pop-up straight back to the app's callback with a token.
+  // Google's page: instead of Google, send the pop-up (on a phone, the app itself) straight back to the app's callback with a token.
   // state.google: 'waits' stays on its page; 'cut off' takes a few seconds, in a window of its own (see runGoogleWindow).
   await context.route('https://accounts.google.com/**', async (route) => {
     const u = new URL(route.request().url())
@@ -142,6 +142,8 @@ async function run(name, browserType, device) {
   const errors = []
   page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`))
   page.on('console', (m) => { if (m.type() === 'error') errors.push(`console: ${m.text().slice(0, 300)}`) })
+  // On a tester's phone the pop-up showed Google's page at computer size, a tiny box. Phones get no pop-up.
+  page.on('popup', () => errors.push('pageerror: Google opened in a pop-up on a phone'))
   const state = { signedIn: false }
   const unmockedCalls = await mockApi(context, state)
   const unmocked = unmockedCalls
@@ -211,12 +213,22 @@ async function run(name, browserType, device) {
     await shot('2-login')
   })
   await step('Google on the log-in screen opens Google, then asks the new member a few questions', async () => {
-    const popupPromise = page.waitForEvent('popup')
     await page.getByText('Continue with Google').click()
-    const popup = await popupPromise
-    await popup.waitForEvent('close', { timeout: 30_000 }).catch(() => undefined)
     await page.getByPlaceholder('Your first name').waitFor({ timeout: 30_000 })
     await shot('3-signup-name')
+  })
+  await step('the name and age boxes start and end together on narrow and wide phones', async () => {
+    const own = page.viewportSize()
+    for (const width of [320, 360, 412, 480]) {
+      await page.setViewportSize({ width, height: 740 })
+      await page.waitForTimeout(300)
+      const name = await page.getByPlaceholder('Your first name').boundingBox()
+      const age = await page.getByLabel('Your age').boundingBox()
+      const right = width - (name.x + name.width)
+      if (Math.abs(name.x - age.x) > 1 || Math.abs(name.width - age.width) > 1 || Math.abs(name.x - right) > 1) throw new Error(`at ${width}: name ${JSON.stringify(name)}, age ${JSON.stringify(age)}`)
+      if (width === 360) await shot('3-signup-name-360')
+    }
+    await page.setViewportSize(own)
   })
   await step('sign-up is a name and age (18+), then Google', async () => {
     await page.getByPlaceholder('Your first name').fill('Asha')
@@ -233,9 +245,7 @@ async function run(name, browserType, device) {
   })
   await step('Google creates the account, then the top four: two loved, two can’t stand', async () => {
     await page.getByRole('checkbox').click()
-    const popupPromise = page.waitForEvent('popup')
     await page.getByText('Continue with Google').click()
-    await popupPromise
     // First a page that explains the four, then one question per screen, then the four in two rows.
     await page.getByText('Pick my four').waitFor({ timeout: 30_000 })
     await page.getByText('two films you love and two you can’t stand').waitFor()
@@ -266,6 +276,42 @@ async function run(name, browserType, device) {
     if (sent !== JSON.stringify({ loved: [12, 13], hated: [11, 15] })) throw new Error(`saved picks ${sent}`)
     await page.waitForTimeout(2500)
     await shot('6-home')
+  })
+  await step('rating a film: four buttons, each with its word once, that fit on narrow phones', async () => {
+    const words = ['Didn’t like', 'Not seen', 'So-so', 'Liked it']
+    const own = page.viewportSize()
+    for (const [width, height] of [[320, 568], [360, 640], [412, 780]]) {
+      await page.setViewportSize({ width, height })
+      await page.waitForTimeout(500)
+      let end = 0
+      for (const word of words) {
+        const button = page.getByRole('button', { name: word, exact: true })
+        if ((await button.count()) !== 1) throw new Error(`${width}: ${await button.count()} buttons say ${word}`)
+        const box = await button.boundingBox()
+        const text = await button.getByText(word, { exact: true }).evaluate((el) => ({ cut: el.scrollWidth > el.clientWidth + 1 }))
+        if (text.cut) throw new Error(`${width}: "${word}" is cut off`)
+        if (box.x < end - 1 || box.x + box.width > width + 1 || box.y + box.height > height) throw new Error(`${width}: ${word} at ${JSON.stringify(box)}`)
+        end = box.x + box.width
+      }
+      await shot(`6-rate-${width}`)
+    }
+    await page.setViewportSize(own)
+    if (await page.getByText('Slide to answer').count()) throw new Error('something is drawn over the poster')
+    await page.getByText('Tap an answer, or swipe the poster').waitFor()
+    await page.getByRole('button', { name: 'So-so', exact: true }).click()
+    await page.getByText('Undo · Drishyam').waitFor({ timeout: 10_000 })
+    await shot('6-rate-undo')
+    if (await page.getByText('Tap an answer, or swipe the poster').count()) throw new Error('the hint stays after the first answer')
+    // Swiping still works, and says on the card which answer it will be.
+    const card = await page.getByText('Kumbalangi Nights', { exact: true }).last().boundingBox()
+    await page.mouse.move(card.x + 20, card.y - 60)
+    await page.mouse.down()
+    await page.mouse.move(card.x + 90, card.y - 60, { steps: 6 })
+    await page.waitForTimeout(150)
+    await shot('6-rate-swiping')
+    await page.mouse.move(card.x + 220, card.y - 60, { steps: 6 })
+    await page.mouse.up()
+    await page.getByText('Undo · Kumbalangi Nights').waitFor({ timeout: 10_000 })
   })
   await step('tabs open without a crash', async () => {
     for (const tab of ['Explore', 'You']) {
@@ -570,7 +616,7 @@ async function runInsideApp(name, browserType, device, phone) {
   await browser.close()
 }
 
-// Google's window, closed without choosing an account, and cut off from this page: a site may do that to its own
+// On a computer: Google's window, closed without choosing an account, and cut off from this page: a site may do that to its own
 // window (the Cross-Origin-Opener-Policy header), and then it looks closed from the first moment.
 async function runGoogleWindow(name, browserType, device) {
   const browser = await browserType.launch()
@@ -578,7 +624,7 @@ async function runGoogleWindow(name, browserType, device) {
   await context.addInitScript(() => {
     const open = window.open.bind(window)
     window.open = (...args) => (window.__google = open(...args))
-    // On a phone Google's window is a tab that hides this page. In this test both count as shown, so this says it.
+    // Google's window takes the focus from this page. In this test both count as shown, so this says it.
     Object.defineProperty(document, 'visibilityState', { get: () => (window.__covered ? 'hidden' : 'visible'), configurable: true })
   })
   const page = await context.newPage()
@@ -1225,7 +1271,7 @@ if (only.includes('webkit')) {
   await runLinks('iphone-safari', webkit, 'iPhone 15')
   await runHomeScreen('iphone-home-screen', webkit, 'iPhone 15')
   await runInsideApp('iphone-instagram', webkit, 'iPhone 15', 'iphone')
-  await runGoogleWindow('iphone-google-window', webkit, 'iPhone 15')
+  await runGoogleWindow('safari-google-window', webkit, 'Desktop Safari')
   await runFiles('iphone-files', webkit, 'iPhone 15')
   await runShare('iphone-share', webkit, 'iPhone 15')
   await runTopTen('iphone-top10', webkit, 'iPhone 15')
@@ -1237,7 +1283,7 @@ if (only.includes('chromium')) {
   await runLinks('android-chrome', chromium, 'Pixel 7')
   await runHomeScreen('android-home-screen', chromium, 'Pixel 7')
   await runInsideApp('android-instagram', chromium, 'Pixel 7', 'android')
-  await runGoogleWindow('android-google-window', chromium, 'Pixel 7')
+  await runGoogleWindow('chrome-google-window', chromium, 'Desktop Chrome')
   await runFiles('android-files', chromium, 'Pixel 7')
   await runShare('android-share', chromium, 'Pixel 7')
   await runTopTen('android-top10', chromium, 'Pixel 7')
