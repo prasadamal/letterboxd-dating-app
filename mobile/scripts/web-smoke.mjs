@@ -94,10 +94,13 @@ async function mockApi(context, state) {
     return json(200, {})
   })
   // Google's page: instead of Google, send the pop-up straight back to the app's callback with a token.
+  // state.google: 'waits' stays on its page; 'cut off' takes a few seconds, in a window of its own (see runGoogleWindow).
   await context.route('https://accounts.google.com/**', async (route) => {
     const u = new URL(route.request().url())
     const back = `${u.searchParams.get('redirect_uri')}#state=${u.searchParams.get('state')}&id_token=${fakeIdToken(u.searchParams.get('nonce'))}`
-    return route.fulfill({ status: 200, contentType: 'text/html', body: `<!doctype html><script>location.replace(${JSON.stringify(back)})</script>` })
+    const go = `setTimeout(() => location.replace(${JSON.stringify(back)}), ${state.google === 'cut off' ? 5000 : 0})`
+    const headers = state.google === 'cut off' ? { 'Cross-Origin-Opener-Policy': 'same-origin' } : {}
+    return route.fulfill({ status: 200, contentType: 'text/html', headers, body: `<!doctype html><title>Choose an account</title><script>${state.google === 'waits' ? '' : go}</script>` })
   })
   // Posters, fonts and other outside files aren't needed for the test.
   await context.route(/^https:\/\/(image\.tmdb\.org|img\.omdbapi\.com|m\.media-amazon\.com|.*\.supabase\.co)\//, (route) => route.abort())
@@ -467,6 +470,153 @@ async function runHomeScreen(name, browserType, device) {
   await browser.close()
 }
 
+// A link tapped inside Instagram opens in Instagram's own browser, where Google signs nobody in. Sign-up and log-in
+// lead out to the phone's own browser instead, before anything is typed, and keep the page someone came for.
+const INSTAGRAM = {
+  iphone: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/22F76 Instagram 380.0.0.28.85 (iPhone15,2; iOS 18_5; en_IN; en; scale=3.00; 1179x2556; 736000000)',
+  android: 'Mozilla/5.0 (Linux; Android 15; Pixel 8 Build/AP4A; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/137.0.0.0 Mobile Safari/537.36 Instagram 380.0.0.45.109 Android (35/15; 420dpi; 1080x2400; Google/google; Pixel 8)'
+}
+async function runInsideApp(name, browserType, device, phone) {
+  const browser = await browserType.launch()
+  const context = await browser.newContext({ ...devices[device], ...MOCKED, userAgent: INSTAGRAM[phone] })
+  await context.addInitScript(() => {
+    // The way out is noted, not followed: there is no phone here to follow it. And these browsers refuse the newer
+    // way of copying on Android, so only the older one is left.
+    window.__out = []
+    window.__copied = []
+    window.addEventListener('click', (event) => {
+      const link = event.target instanceof HTMLAnchorElement ? event.target.href : ''
+      if (!/^(intent|x-safari-https?):/.test(link)) return
+      event.preventDefault()
+      window.__out.push(link)
+    }, true)
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => Promise.reject(new Error('not allowed here')) }, configurable: true })
+    document.addEventListener('copy', () => {
+      const box = document.activeElement
+      window.__copied.push(box && 'value' in box ? box.value.slice(box.selectionStart, box.selectionEnd) : String(getSelection()))
+    })
+  })
+  const page = await context.newPage()
+  const errors = []
+  page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`))
+  await mockApi(context, { signedIn: false })
+  const step = async (label, fn) => {
+    try {
+      await fn()
+      console.log(`  ✓ ${label}`)
+    } catch (e) {
+      await page.screenshot({ path: `${OUT}/${name}-FAILED-${label.replace(/\W+/g, '-')}.png` }).catch(() => undefined)
+      const text = await page.evaluate(() => document.body.innerText).catch(() => '')
+      throw new Error(`${name}: ${label}: ${e.message}\nAt ${page.url()}\nScreen text: ${text.replace(/\s+/g, ' ').slice(0, 1200)}\n${errors.join('\n')}`)
+    }
+  }
+  console.log(`${name} (${device}, inside Instagram)`)
+  const browserName = phone === 'iphone' ? 'Safari' : 'your browser'
+  const wayOut = (address) =>
+    phone === 'iphone' ? `x-safari-${address}` : `intent://${address.split('://')[1]}#Intent;scheme=${address.split('://')[0]};action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;end`
+  const leadsTo = async (address) => {
+    await page.getByRole('button', { name: `Open in ${browserName}` }).click()
+    const last = await page.evaluate(() => window.__out.at(-1))
+    if (last !== wayOut(address)) throw new Error(`the way out is ${last}`)
+  }
+
+  await step('sign-up offers the phone’s own browser before any question', async () => {
+    await page.goto(`${APP}signup`)
+    await page.getByText('You’re inside Instagram, and Google doesn’t sign people in from there.').waitFor({ timeout: 60_000 })
+    if (await page.getByPlaceholder('Your first name').count()) throw new Error('the questions show too')
+    if (await page.getByText('Continue', { exact: true }).count()) throw new Error('there is still a Continue button')
+    await page.locator('#tt-splash').waitFor({ state: 'detached', timeout: 5_000 })
+    await page.screenshot({ path: `${OUT}/${name}-1-signup.png` })
+    await leadsTo(`${APP}signup`)
+  })
+  await step('the link can be copied', async () => {
+    await page.getByRole('button', { name: 'Copy the link' }).click()
+    await page.getByRole('button', { name: `Copied. Paste it in ${browserName}` }).waitFor({ timeout: 5_000 })
+    const copied = await page.evaluate(() => window.__copied.at(-1))
+    if (copied !== `${APP}signup`) throw new Error(`copied ${copied}`)
+  })
+  await step('log-in does the same, for the chat they came for, and a tester can still log in', async () => {
+    await page.goto(`${APP}chat/u-friend`)
+    await page.getByText('Find your people.').waitFor({ timeout: 60_000 })
+    await page.getByRole('button', { name: 'Log in', exact: true }).first().click()
+    await page.getByRole('button', { name: `Open in ${browserName}` }).waitFor({ timeout: 15_000 })
+    if (await page.getByText('Continue with Google').count()) throw new Error('Google’s button shows too')
+    await page.locator('#tt-splash').waitFor({ state: 'detached', timeout: 5_000 })
+    await page.screenshot({ path: `${OUT}/${name}-2-login.png` })
+    await leadsTo(`${APP}chat/u-friend`)
+    await page.getByText('Tester login', { exact: true }).click()
+    await page.getByPlaceholder('Email').waitFor()
+  })
+  await step('whoever wants to try Google here anyway can, and isn’t asked again', async () => {
+    await page.getByRole('button', { name: 'Try Google here anyway' }).click()
+    await page.getByText('Continue with Google').waitFor()
+    await page.getByRole('button', { name: 'Create an account' }).click()
+    await page.getByPlaceholder('Your first name').waitFor({ timeout: 15_000 })
+  })
+  const crashes = errors.filter((e) => e.startsWith('pageerror'))
+  if (crashes.length) throw new Error(`${name}: page errors\n${crashes.join('\n')}`)
+  await browser.close()
+}
+
+// Google's window, closed without choosing an account, and cut off from this page: a site may do that to its own
+// window (the Cross-Origin-Opener-Policy header), and then it looks closed from the first moment.
+async function runGoogleWindow(name, browserType, device) {
+  const browser = await browserType.launch()
+  const context = await browser.newContext({ ...devices[device], ...MOCKED })
+  await context.addInitScript(() => {
+    const open = window.open.bind(window)
+    window.open = (...args) => (window.__google = open(...args))
+    // On a phone Google's window is a tab that hides this page. In this test both count as shown, so this says it.
+    Object.defineProperty(document, 'visibilityState', { get: () => (window.__covered ? 'hidden' : 'visible'), configurable: true })
+  })
+  const page = await context.newPage()
+  const errors = []
+  page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`))
+  const state = { signedIn: false }
+  await mockApi(context, state)
+  console.log(`${name} (${device})`)
+  const step = async (label, fn) => {
+    try {
+      await fn()
+      console.log(`  ✓ ${label}`)
+    } catch (e) {
+      await page.screenshot({ path: `${OUT}/${name}-FAILED-${label.replace(/\W+/g, '-')}.png` }).catch(() => undefined)
+      const text = await page.evaluate(() => document.body.innerText).catch(() => '')
+      throw new Error(`${name}: ${label}: ${e.message}\nAt ${page.url()}\nScreen text: ${text.replace(/\s+/g, ' ').slice(0, 1200)}\n${errors.join('\n')}`)
+    }
+  }
+  const google = page.getByRole('button', { name: 'Continue with Google' })
+  const openGoogle = async () => {
+    const opening = page.waitForEvent('popup')
+    await google.click()
+    const popup = await opening
+    await page.evaluate(() => { window.__covered = true })
+    popup.on('close', () => page.evaluate(() => { window.__covered = false }).catch(() => undefined))
+    await popup.waitForLoadState().catch(() => undefined)
+    return popup
+  }
+  await step('closed without choosing an account, the button works again', async () => {
+    await page.goto(`${APP}login`)
+    await google.waitFor({ timeout: 60_000 })
+    state.google = 'waits'
+    const popup = await openGoogle()
+    await popup.getByText('Choose an account').waitFor({ state: 'attached' }).catch(() => undefined)
+    await popup.close()
+    await page.waitForFunction(() => [...document.querySelectorAll('[role="button"]')].some((b) => b.getAttribute('aria-label') === 'Continue with Google' && b.getAttribute('aria-disabled') !== 'true'), null, { timeout: 10_000 })
+  })
+  await step('cut off from this page, it still signs in', async () => {
+    state.google = 'cut off'
+    await openGoogle()
+    await page.waitForTimeout(3000)
+    const cut = await page.evaluate(() => window.__google.closed)
+    console.log(`    (while someone chooses their account the window looks ${cut ? 'closed' : 'open'} to this page)`)
+    await page.getByPlaceholder('Your first name').waitFor({ timeout: 30_000 })
+  })
+  const crashes = errors.filter((e) => e.startsWith('pageerror'))
+  if (crashes.length) throw new Error(`${name}: page errors\n${crashes.join('\n')}`)
+  await browser.close()
+}
+
 // On a computer the app is a phone-width column in the middle of the window: nothing is laid out for the whole
 // window's width, or shows outside the column.
 async function runComputer(name, browserType, viewport) {
@@ -692,6 +842,8 @@ if (only.includes('webkit')) {
   await run('iphone-safari', webkit, 'iPhone 15')
   await runLinks('iphone-safari', webkit, 'iPhone 15')
   await runHomeScreen('iphone-home-screen', webkit, 'iPhone 15')
+  await runInsideApp('iphone-instagram', webkit, 'iPhone 15', 'iphone')
+  await runGoogleWindow('iphone-google-window', webkit, 'iPhone 15')
   await runUpdate('iphone-update', webkit, 'iPhone 15')
   await runCodeMissing('iphone-code-missing', webkit, 'iPhone 15')
 }
@@ -699,6 +851,8 @@ if (only.includes('chromium')) {
   await run('android-chrome', chromium, 'Pixel 7')
   await runLinks('android-chrome', chromium, 'Pixel 7')
   await runHomeScreen('android-home-screen', chromium, 'Pixel 7')
+  await runInsideApp('android-instagram', chromium, 'Pixel 7', 'android')
+  await runGoogleWindow('android-google-window', chromium, 'Pixel 7')
   await runOffline('android-offline', chromium, 'Pixel 7')
   await runUpdate('android-update', chromium, 'Pixel 7')
   await runCodeMissing('android-code-missing', chromium, 'Pixel 7')

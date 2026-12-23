@@ -31,6 +31,14 @@ App 1.6.7 (needs a new Play build; build 13 is 1.6.6 and doesn't have these):
 
 Web version (on ariyoo.app, no Play build needed):
 
+- **People who come from Instagram, Facebook and similar apps can join.** Those apps open links in a browser of their
+  own, where Google signs nobody in, and Google is the only way to join. Sign-up and log-in now say so before anything
+  is typed and lead out to the phone's own browser with the same page or the link they came for; the link can also be
+  copied (`components/OpenInBrowser.tsx`, `lib/inAppBrowser.ts`, `tests/inAppBrowser.test.cjs`).
+- **Google's window can't lose a sign-in by looking closed.** A site can cut its window off from the page that opened
+  it; it then looked closed while someone was still choosing an account, and the answer went nowhere
+  (`lib/googleAuth.web.ts`, `runGoogleWindow` in `scripts/web-smoke.mjs`).
+- **Copying a link** also works in those browsers and wherever else the newer way of copying is refused.
 - **Updates reach everyone who already has it.** The offline helper keeps the version before for pages still open on it,
   but looked in that one first. So everyone who came back stayed one version behind, and "Tap to reload" opened the old
   version again (`public/sw.js`, `tests/offlineHelper.test.cjs`, `runUpdate` in `scripts/web-smoke.mjs`).

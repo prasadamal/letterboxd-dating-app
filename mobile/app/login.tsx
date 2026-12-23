@@ -7,8 +7,10 @@ import { Button, FormScroll } from '../components/ui'
 import { ApiError } from '../lib/api'
 import { googleSignIn, login, useAuth } from '../lib/auth'
 import { GOOGLE_CLOSED_MESSAGE, getGoogleIdToken, googleEnabled, googleRedirectWaiting, webVersionHelps } from '../lib/googleAuth'
+import { OpenInBrowser } from '../components/OpenInBrowser'
 import { WebVersionLink } from '../components/WebVersionLink'
 import { haptic } from '../lib/haptics'
+import { currentInAppBrowser } from '../lib/ownBrowser'
 import { takeDestination } from '../lib/returnTo'
 import { colors, fonts, radii, type } from '../lib/theme'
 
@@ -36,6 +38,8 @@ export default function LoginScreen() {
   // The tester form stays hidden until "Tester login" is tapped.
   const [testerOpen, setTesterOpen] = useState(false)
   const emailLoginShown = testerOpen
+  // Web version opened inside another app (a link tapped in Instagram): Google signs nobody in there.
+  const [otherApp, setOtherApp] = useState(currentInAppBrowser)
 
   async function finish(data: Awaited<ReturnType<typeof login>>) {
     await setSession(data.token, data.user, data.platform, data.refreshToken)
@@ -112,7 +116,11 @@ export default function LoginScreen() {
 
         {googleEnabled && (
           <>
-            <Button title="Continue with Google" icon="logo-google" loading={busy === 'google'} disabled={busy !== null} onPress={withGoogle} style={{ marginTop: 8 }} />
+            {otherApp ? (
+              <OpenInBrowser where={otherApp} page="login" onStay={() => setOtherApp(null)} />
+            ) : (
+              <Button title="Continue with Google" icon="logo-google" loading={busy === 'google'} disabled={busy !== null} onPress={withGoogle} style={{ marginTop: 8 }} />
+            )}
             {emailLoginShown && (
               <View style={styles.dividerRow}>
                 <View style={styles.divider} />

@@ -54,6 +54,8 @@ As a Home Screen app:
   (`lib/webSplash.web.ts`). iPhone launch screens live in `public/splash/`; redraw them with
   `node scripts/make-web-images.mjs` if the logo changes.
 - Google sign-in uses a pop-up in a browser tab and goes to Google's page and back from the Home Screen
-  (`lib/googleAuth.web.ts`, `public/google-callback.js`).
+  (`lib/googleAuth.web.ts`, `public/google-callback.js`). Google signs nobody in inside other apps' own browsers (a link
+  tapped in Instagram): log-in and sign-up lead out to the phone's browser there (`lib/inAppBrowser.ts`,
+  `components/OpenInBrowser.tsx`).
 - Fonts are trimmed to Latin letters, punctuation and symbols and stored as WOFF2 at build time (`subset-font`).
 

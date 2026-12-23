@@ -605,35 +605,39 @@
           "text": "import { useEffect, useRef, useState } from 'react'"
         },
         {
-          "line": 27,
+          "line": 29,
           "text": "const [email, setEmail] = useState('')"
         },
         {
-          "line": 28,
+          "line": 30,
           "text": "const [password, setPassword] = useState('')"
         },
         {
-          "line": 29,
+          "line": 31,
           "text": "const [showPassword, setShowPassword] = useState(false)"
         },
         {
-          "line": 30,
+          "line": 32,
           "text": "const [error, setError] = useState('')"
         },
         {
-          "line": 32,
+          "line": 34,
           "text": "const [failedEmail, setFailedEmail] = useState(false)"
         },
         {
-          "line": 33,
+          "line": 35,
           "text": "const [busy, setBusy] = useState<'email' | 'google' | null>(null)"
         },
         {
-          "line": 37,
+          "line": 39,
           "text": "const [testerOpen, setTesterOpen] = useState(false)"
         },
         {
-          "line": 99,
+          "line": 42,
+          "text": "const [otherApp, setOtherApp] = useState(currentInAppBrowser)"
+        },
+        {
+          "line": 103,
           "text": "const timer = setTimeout(() => withGoogle(), 0)"
         }
       ]
@@ -728,39 +732,43 @@
           "text": "import { useCallback, useEffect, useRef, useState } from 'react'"
         },
         {
-          "line": 42,
+          "line": 44,
           "text": "const [resumed] = useState(() => {"
         },
         {
-          "line": 46,
+          "line": 48,
           "text": "const [index, setIndex] = useState(() => (resumed ? STEPS.indexOf('account') : 0))"
         },
         {
-          "line": 47,
+          "line": 49,
           "text": "const [error, setError] = useState('')"
         },
         {
-          "line": 48,
+          "line": 50,
           "text": "const [busy, setBusy] = useState(false)"
         },
         {
-          "line": 49,
+          "line": 51,
           "text": "const [created, setCreated] = useState(false)"
         },
         {
-          "line": 50,
+          "line": 52,
           "text": "const [picks, setPicks] = useState<TopFour>(EMPTY_TOP_FOUR)"
         },
         {
-          "line": 51,
+          "line": 53,
           "text": "const [showCode, setShowCode] = useState(false)"
         },
         {
-          "line": 55,
+          "line": 57,
           "text": "const [form, setForm] = useState<Form>(() => resumed ?? EMPTY_FORM)"
         },
         {
-          "line": 111,
+          "line": 60,
+          "text": "const [inApp, setInApp] = useState(currentInAppBrowser)"
+        },
+        {
+          "line": 117,
           "text": "const timer = setTimeout(() => createAccount(), 0)"
         }
       ]
@@ -1078,6 +1086,23 @@
       ]
     },
     {
+      "path": "mobile/components/OpenInBrowser.tsx",
+      "evidence": [
+        {
+          "line": 1,
+          "text": "import { useState } from 'react'"
+        },
+        {
+          "line": 13,
+          "text": "const [address] = useState(() => addressFor(page))"
+        },
+        {
+          "line": 14,
+          "text": "const [copied, setCopied] = useState<boolean | null>(null)"
+        }
+      ]
+    },
+    {
       "path": "mobile/components/PromptsEditor.tsx",
       "evidence": [
         {
@@ -1358,31 +1383,27 @@
           "text": "const state = randomString()"
         },
         {
-          "line": 159,
+          "line": 165,
           "text": "let pending: Promise<string | null> | null = null"
         },
         {
-          "line": 181,
+          "line": 187,
           "text": "const state = randomString()"
         },
         {
-          "line": 197,
+          "line": 203,
           "text": "pending = new Promise<string | null>((resolve, reject) => {"
         },
         {
-          "line": 208,
+          "line": 214,
           "text": "pending = null"
         },
         {
-          "line": 250,
+          "line": 259,
           "text": "const poll = setInterval(() => {"
         },
         {
-          "line": 258,
-          "text": "if (closed) setTimeout(() => (readStored(), finish(null)), 800)"
-        },
-        {
-          "line": 260,
+          "line": 271,
           "text": "const timeout = setTimeout(() => finish(null), WAIT_MS)"
         }
       ]
@@ -1552,11 +1573,11 @@
       "path": "mobile/lib/webPolyfills.web.ts",
       "evidence": [
         {
-          "line": 18,
+          "line": 19,
           "text": "setTimeout(() => {"
         },
         {
-          "line": 98,
+          "line": 90,
           "text": "window.addEventListener('focusout', () => setTimeout(update, 60))"
         }
       ]

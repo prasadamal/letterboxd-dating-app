@@ -33,7 +33,9 @@ These need the owner's accounts. Best done in this order.
      In production leaves no doubt.
 
    To check: install from Play on a phone whose Google account isn't a listed tester, and sign in. Then do the same on
-   https://ariyoo.app/twotickets/.
+   https://ariyoo.app/twotickets/. Last, send yourself that link in an Instagram message and tap it there: Google signs
+   nobody in inside Instagram, so sign-up offers the phone's own browser, and its button must open it. If it doesn't,
+   the link can still be copied; tell us which phone it was.
 3. **Google's two-week test.** For a personal Play account made after 13 November 2023, at least
    [12 testers must be opted in to the closed test for 14 days in a row](https://support.google.com/googleplay/android-developer/answer/14151465)
    before Play Console offers **Apply for production**; the review then usually takes up to a week. Invite a few more

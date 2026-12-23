@@ -8,8 +8,10 @@ import { Button, KeyboardRoom, ProgressBar, useKeyboardOpen } from '../component
 import { TopFourPicker } from '../components/TopFourPicker'
 import { googleSignIn, useAuth } from '../lib/auth'
 import { GOOGLE_CLOSED_MESSAGE, getGoogleIdToken, googleEnabled, googleRedirectDraft, googleRedirectWaiting, webVersionHelps } from '../lib/googleAuth'
+import { OpenInBrowser } from '../components/OpenInBrowser'
 import { WebVersionLink } from '../components/WebVersionLink'
 import { haptic } from '../lib/haptics'
+import { currentInAppBrowser } from '../lib/ownBrowser'
 import { takeDestination } from '../lib/returnTo'
 import { markTopFourPending, clearTopFourPending } from '../lib/topFourPending'
 import { EMPTY_TOP_FOUR, type TopFour } from '../lib/topFour'
@@ -53,8 +55,12 @@ export default function SignupScreen() {
   const creating = useRef(false)
   const ageInput = useRef<TextInput>(null)
   const [form, setForm] = useState<Form>(() => resumed ?? EMPTY_FORM)
+  // Web version opened inside another app (a link tapped in Instagram): Google signs nobody in there, so that comes
+  // before the questions.
+  const [inApp, setInApp] = useState(currentInAppBrowser)
 
   const step = STEPS[index]
+  const otherApp = googleEnabled && step === 'name' ? inApp : null
   const set = (patch: Partial<typeof form>) => setForm((current) => ({ ...current, ...patch }))
 
   function validate(): string {
@@ -178,7 +184,14 @@ export default function SignupScreen() {
         </View>
       ) : (
         <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled" bounces={false}>
-          {step === 'name' && (
+          {otherApp && (
+            <>
+              <Text style={type.h1}>Join TwoTickets</Text>
+              <OpenInBrowser where={otherApp} page="signup" onStay={() => setInApp(null)} />
+            </>
+          )}
+
+          {step === 'name' && !otherApp && (
             <>
               <Text style={type.h1}>What should we call you?</Text>
               <TextInput style={styles.bigInput} value={form.name} onChangeText={(name) => set({ name })} placeholder="Your first name" placeholderTextColor={colors.faint} autoFocus autoCapitalize="words" returnKeyType="next" onSubmitEditing={() => ageInput.current?.focus()} maxLength={80} accessibilityLabel="Your first name" />
@@ -224,7 +237,7 @@ export default function SignupScreen() {
 
       {step !== 'picks' && (
         <View style={[styles.footer, { paddingBottom: (typing ? 0 : insets.bottom) + 16 }]}>
-          <Button title={step === 'account' ? 'Continue with Google' : 'Continue'} icon={step === 'account' ? 'logo-google' : 'arrow-forward'} loading={busy} disabled={step === 'account' && !googleEnabled} onPress={next} />
+          {!otherApp && <Button title={step === 'account' ? 'Continue with Google' : 'Continue'} icon={step === 'account' ? 'logo-google' : 'arrow-forward'} loading={busy} disabled={step === 'account' && !googleEnabled} onPress={next} />}
           {step === 'account' && !googleEnabled && <Button title="Log in" variant="ghost" onPress={() => router.replace('/login')} />}
           {index === 0 && <Button title="I already have an account" variant="ghost" onPress={() => router.replace('/login')} />}
         </View>
