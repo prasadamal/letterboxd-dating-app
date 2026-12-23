@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Button, FormScroll } from '../components/ui'
 import { ApiError } from '../lib/api'
 import { googleSignIn, login, useAuth } from '../lib/auth'
-import { GOOGLE_SETUP_MESSAGE, getGoogleIdToken, googleEnabled, googleRedirectWaiting } from '../lib/googleAuth'
+import { GOOGLE_CLOSED_MESSAGE, getGoogleIdToken, googleEnabled, googleRedirectWaiting, webVersionHelps } from '../lib/googleAuth'
 import { WebVersionLink } from '../components/WebVersionLink'
 import { haptic } from '../lib/haptics'
 import { takeDestination } from '../lib/returnTo'
@@ -70,7 +70,7 @@ export default function LoginScreen() {
     setBusy('google')
     try {
       const idToken = await getGoogleIdToken({ purpose: 'login' })
-      if (!idToken) return
+      if (!idToken) return setError(GOOGLE_CLOSED_MESSAGE)
       await finish(await googleSignIn(idToken))
     } catch (err) {
       if (err instanceof ApiError && err.code === 'NEEDS_SIGNUP') {
@@ -163,7 +163,7 @@ export default function LoginScreen() {
           </>
         )}
         {!emailLoginShown && !!error && <Text style={styles.error} accessibilityRole="alert">{error}</Text>}
-        {error === GOOGLE_SETUP_MESSAGE && <WebVersionLink />}
+        {webVersionHelps(error) && <WebVersionLink page="login" />}
         {!emailLoginShown ? (
           failedEmail ? (
             <View style={styles.help}>

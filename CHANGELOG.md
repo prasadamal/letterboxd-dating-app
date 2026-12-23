@@ -19,6 +19,10 @@ App 1.6.7 (needs a new Play build; build 13 is 1.6.6 and doesn't have these):
 - **A wrong link** (mistyped, or cut short in a message) says "We couldn’t find that page" and opens the app from
   there. On the web it used to stay on the launch picture for good; on phones it showed Expo's page for developers.
 - **A Home button on the web** when a screen is reloaded or opened from a link: there was no way back from it.
+- **When Google's window closes without signing you in**, log-in and sign-up say so and link to the web version, where
+  Google signs in through its own page. Some phones close it even after an account was picked, and the app stayed
+  silent, although Google is the only way to join. Every other Google failure offers the web version too, except a
+  missing connection, which now says so (`lib/googleAuth.ts`, `tests/googleAuth.test.cjs`).
 - **When the server is asleep or restarting** the app says it isn't answering, instead of "Request failed".
 - **A notification opens its page once.** Android hands the notification that opened the app over again when it reopens
   the app after closing it to free memory, so an old chat could open by itself; now the app starts on Today.

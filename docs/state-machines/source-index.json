@@ -1333,7 +1333,7 @@
       "path": "mobile/lib/googleAuth.ts",
       "evidence": [
         {
-          "line": 61,
+          "line": 74,
           "text": "console.warn(`[google] sign-in failed: ${err.code}`)"
         }
       ]
@@ -1342,47 +1342,47 @@
       "path": "mobile/lib/googleAuth.web.ts",
       "evidence": [
         {
-          "line": 31,
+          "line": 35,
           "text": "type GoogleResult = { type: 'twotickets-google'; state: string; idToken: string; error: string }"
         },
         {
-          "line": 37,
+          "line": 41,
           "text": "type RedirectTrip = { state: string; nonce: string; purpose: GooglePurpose; returnTo: string; at: number; draft?: Record<string, unknown> }"
         },
         {
-          "line": 116,
+          "line": 120,
           "text": "function googleUrl(state: string, nonce: string) {"
         },
         {
-          "line": 134,
+          "line": 138,
           "text": "const state = randomString()"
         },
         {
-          "line": 155,
+          "line": 159,
           "text": "let pending: Promise<string | null> | null = null"
         },
         {
-          "line": 177,
+          "line": 181,
           "text": "const state = randomString()"
         },
         {
-          "line": 193,
+          "line": 197,
           "text": "pending = new Promise<string | null>((resolve, reject) => {"
         },
         {
-          "line": 204,
+          "line": 208,
           "text": "pending = null"
         },
         {
-          "line": 246,
+          "line": 250,
           "text": "const poll = setInterval(() => {"
         },
         {
-          "line": 254,
+          "line": 258,
           "text": "if (closed) setTimeout(() => (readStored(), finish(null)), 800)"
         },
         {
-          "line": 256,
+          "line": 260,
           "text": "const timeout = setTimeout(() => finish(null), WAIT_MS)"
         }
       ]

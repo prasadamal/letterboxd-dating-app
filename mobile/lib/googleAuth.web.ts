@@ -20,6 +20,10 @@ export const googleEnabled = Boolean(GOOGLE_WEB_CLIENT_ID) && typeof window !== 
 
 export class GoogleSignInError extends Error {}
 
+// This is the web version: there is no other one to offer, and whoever closes a browser window sees it close.
+export const GOOGLE_CLOSED_MESSAGE = ''
+export const webVersionHelps = (_message: string): boolean => false
+
 const RESULT_KEY = 'twotickets_google_result'
 // Set before the app goes to Google's page (Home Screen app); read by google-callback.js and by the app.
 const REDIRECT_KEY = 'twotickets_google_redirect'

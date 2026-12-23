@@ -25,11 +25,24 @@ function google(): GoogleModule {
 
 export class GoogleSignInError extends Error {}
 
+// Google is the only way to join, so whenever its window doesn't get someone in, the screens say what happened and
+// link to the web version, which signs in through Google's own page instead (webVersionHelps).
+//
 // Google answers DEVELOPER_ERROR (code 10) when this build's package name and signing SHA-1 aren't registered
 // as an Android OAuth client in Google Cloud, or the consent screen is still in Testing and this account isn't
-// a listed tester. Nothing the member does fixes it, so say so and offer the web version, which signs in
-// through Google's page instead. Screens show a link to it when the error is this message.
-export const GOOGLE_SETUP_MESSAGE = 'Google sign-in isn’t set up for this version of the app yet. Sign in on the web version for now; we’re fixing it.'
+// a listed tester. Nothing the member does fixes it.
+const GOOGLE_SETUP_MESSAGE = 'Google sign-in isn’t set up for this version of the app yet. Use the web version for now; we’re fixing it.'
+// Its window closed. Mostly the member closed it, but some phones answer the same after an account was picked, and
+// the two can't be told apart (https://react-native-google-signin.github.io/docs/troubleshooting).
+export const GOOGLE_CLOSED_MESSAGE = 'Google closed before you were signed in. Try again, or use the web version.'
+const GOOGLE_FAILED_MESSAGE = 'Google couldn’t sign you in. Try again, or use the web version.'
+const NO_PLAY_SERVICES_MESSAGE = 'Signing in here needs an up-to-date Google Play services app. Update it, or use the web version.'
+const WEB_HELPS = new Set([GOOGLE_SETUP_MESSAGE, GOOGLE_CLOSED_MESSAGE, GOOGLE_FAILED_MESSAGE, NO_PLAY_SERVICES_MESSAGE])
+
+/** Whether the web version is a way in after this message (not when the phone is offline, for one). */
+export const webVersionHelps = (message: string): boolean => WEB_HELPS.has(message)
+
+const NETWORK_ERROR = '7' // Google's CommonStatusCodes; the library has no name for it
 
 // The web version (googleAuth.web.ts) can leave for Google's page and finish when the app opens again; on the
 // phone Google's chooser opens over the app, so there is never anything waiting.
@@ -42,7 +55,7 @@ export function googleRedirectDraft(_purpose: GooglePurpose): Record<string, unk
   return null
 }
 
-/** Opens Google's account chooser. Returns the ID token, or null if the member backed out. */
+/** Opens Google's account chooser. Returns the ID token, or null if it closed first (GOOGLE_CLOSED_MESSAGE). */
 export async function getGoogleIdToken(_options?: GoogleOptions): Promise<string | null> {
   if (!googleEnabled) throw new GoogleSignInError('Google sign-in isn’t available in this version of the app.')
   const { GoogleSignin, isErrorWithCode, statusCodes } = google()
@@ -52,7 +65,7 @@ export async function getGoogleIdToken(_options?: GoogleOptions): Promise<string
     await GoogleSignin.signOut().catch(() => null)
     const response = await GoogleSignin.signIn()
     if (response.type !== 'success') return null
-    if (!response.data.idToken) throw new GoogleSignInError('Google didn’t confirm your account. Try again.')
+    if (!response.data.idToken) throw new GoogleSignInError(GOOGLE_FAILED_MESSAGE)
     return response.data.idToken
   } catch (err) {
     if (err instanceof GoogleSignInError) throw err
@@ -63,9 +76,10 @@ export async function getGoogleIdToken(_options?: GoogleOptions): Promise<string
       if (String(err.code) === '10' || /DEVELOPER_ERROR/i.test(err.message || '')) throw new GoogleSignInError(GOOGLE_SETUP_MESSAGE)
       if (err.code === statusCodes.SIGN_IN_CANCELLED) return null
       if (err.code === statusCodes.IN_PROGRESS) return null
-      if (err.code === statusCodes.PLAY_SERVICES_NOT_AVAILABLE) throw new GoogleSignInError('Google Play services are needed to sign in with Google.')
+      if (String(err.code) === NETWORK_ERROR) throw new GoogleSignInError('No connection. Check your internet and try again.')
+      if (err.code === statusCodes.PLAY_SERVICES_NOT_AVAILABLE) throw new GoogleSignInError(NO_PLAY_SERVICES_MESSAGE)
     }
-    throw new GoogleSignInError('Could not sign in with Google. Try again.')
+    throw new GoogleSignInError(GOOGLE_FAILED_MESSAGE)
   }
 }
 

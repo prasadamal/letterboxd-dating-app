@@ -29,7 +29,7 @@ jobs:
       # 10.0.2.2 is the test machine, seen from the emulator.
       EXPO_PUBLIC_API_URL: http://10.0.2.2:4010/api/v1
       EXPO_PUBLIC_WEB_URL: https://ariyoo.app/twotickets
-      # Not a real client: the Google buttons show, and the test never taps them.
+      # Not a real client: the Google buttons show, and the test only opens Google's window and closes it.
       EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: 1-devicetest.apps.googleusercontent.com
       CI: '1'
     steps:

@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Button, KeyboardRoom, ProgressBar, useKeyboardOpen } from '../components/ui'
 import { TopFourPicker } from '../components/TopFourPicker'
 import { googleSignIn, useAuth } from '../lib/auth'
-import { GOOGLE_SETUP_MESSAGE, getGoogleIdToken, googleEnabled, googleRedirectDraft, googleRedirectWaiting } from '../lib/googleAuth'
+import { GOOGLE_CLOSED_MESSAGE, getGoogleIdToken, googleEnabled, googleRedirectDraft, googleRedirectWaiting, webVersionHelps } from '../lib/googleAuth'
 import { WebVersionLink } from '../components/WebVersionLink'
 import { haptic } from '../lib/haptics'
 import { takeDestination } from '../lib/returnTo'
@@ -77,7 +77,7 @@ export default function SignupScreen() {
     try {
       // The Home Screen web app leaves for Google's page: the answers go with it and come back filled in.
       const idToken = await getGoogleIdToken({ purpose: 'signup', draft: form })
-      if (!idToken) return
+      if (!idToken) return setError(GOOGLE_CLOSED_MESSAGE)
       // The wizard's answers stay on screen if anything fails, so trying again needs no retyping.
       const data = await googleSignIn(idToken, {
         name: form.name.trim(),
@@ -217,8 +217,8 @@ export default function SignupScreen() {
             </>
           )}
 
-          {!!error && <Text style={styles.error}>{error}</Text>}
-          {error === GOOGLE_SETUP_MESSAGE && <WebVersionLink />}
+          {!!error && <Text style={styles.error} accessibilityRole="alert">{error}</Text>}
+          {webVersionHelps(error) && <WebVersionLink page="signup" />}
         </ScrollView>
       )}
 

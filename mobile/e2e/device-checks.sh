@@ -2,7 +2,8 @@
 # Runs on an Android emulator in CI (.github/workflows/twotickets-device-check.yml): installs the real app, built
 # to talk to the stand-in server (fake-api.mjs), goes through the screens people type on, and checks that the
 # keyboard never covers what they need next. Also: cold start, reopening after Android closed the app, dark and
-# large text, a stress test, crashes. Writes summary.md; a line with FAIL fails the run.
+# large text, a stress test, crashes, and Google's sign-in window closing. Writes summary.md; a line with FAIL fails
+# the run.
 #
 #   bash e2e/device-checks.sh app.apk results-folder
 set -u
@@ -160,5 +161,20 @@ if grep -qE "CRASH|NOT RESPONDING" "$OUT/monkey.txt"; then say "- 1,500 random t
 adb shell dumpsys meminfo $PKG 2>/dev/null | grep -m1 "TOTAL PSS" | sed 's/^ */- Memory: /' | cut -c1-80 | tee -a "$SUM"
 exactly "The app reports no errors of its own" "POST /feedback/client-errors" 0
 grep '"POST /feedback/client-errors"' "$OUT/requests.jsonl" | head -3 | cut -c1-400 | sed 's/^/    /' >> "$SUM"
+
+# Google's window closes without signing anyone in: on some phones even after an account was picked. The app must say
+# so and lead to the web version, because Google is the only way to join. (Last, as Google's answer to a test build may
+# be an error that the app reports.)
+google_window() { ! adb shell dumpsys window 2>/dev/null | grep -m1 mCurrentFocus | grep -q "$PKG"; }
+adb logcat -c
+if flow "Log-in asks Google" 15-google.yaml; then
+  for _ in $(seq 1 20); do google_window && break; sleep 1; done
+  sleep 4; adb exec-out screencap -p > "$OUT/screens/15-google-window.png"
+  if google_window; then opened="its window opened"; else opened="no window of its own"; fi
+  # Back closes Google's window (it can take more than one), or its message over the app when it can't open one.
+  for _ in $(seq 1 6); do texts | grep -q "Open the web version" && break; adb shell input keyevent KEYCODE_BACK; sleep 3; done
+  now=$(texts); adb exec-out screencap -p > "$OUT/screens/16-google-closed.png"
+  if echo "$now" | grep -q "[Uu]se the web version" && echo "$now" | grep -q "Open the web version"; then say "- Google closed without signing in ($opened): the app says so and offers the web version: PASS"; else say "- Google closed without signing in ($opened): the app says so and offers the web version: FAIL (on screen: $now)"; crashlog google; fi
+fi
 grep "^not canned" "$OUT/fake-api.log" | sort | uniq -c | sort -rn | head -20 > "$OUT/not-canned.txt"
 exit 0
