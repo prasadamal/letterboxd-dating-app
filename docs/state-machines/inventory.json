@@ -12,9 +12,9 @@
     {
       "id": "R02",
       "flow": "Token rotation / persistence",
-      "sources": "`mobile/lib/api.ts`, `mobile/lib/session.ts`, `server/services/authService.js`, `supabase/migrations/20261108120000_atomic_auth_sessions.sql`, `supabase/migrations/20261223120000_refresh_lost_reply.sql`",
+      "sources": "`mobile/lib/api.ts`, `mobile/lib/session.ts`, `server/services/authService.js`, `supabase/migrations/20261108120000_atomic_auth_sessions.sql`",
       "transitions": "access-valid → expired → refreshing → rotated / rejected / retryable; refresh row live → revoked / expired",
-      "decision": "Atomic server rotation, one stored pair; the token before the live one is accepted only while the live one is unused (a lost reply), and signing out ends the whole family; never add unbounded automatic mutation retries. A page in place of a new token (host asleep, restarting) is retryable and keeps the stored pair (`mobile/tests/api.test.cjs`). Follow-up: scope in-flight refresh to session generation.",
+      "decision": "Atomic server rotation, one stored pair; never add unbounded automatic mutation retries. A page in place of a new token (host asleep, restarting) is retryable and keeps the stored pair (`mobile/tests/api.test.cjs`). Follow-up: scope in-flight refresh to session generation.",
       "inventory": "README.md"
     },
     {
