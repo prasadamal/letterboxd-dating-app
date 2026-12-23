@@ -42,7 +42,11 @@ These need the owner's accounts. Best done in this order.
      a month for everything on the account together, other servers and websites included. When they are used up,
      Render stops the services until the next month. Film posters (about 60 KB each) alone can use 5 GB with roughly
      a thousand new people. With a payment method, more traffic costs $0.15 per GB.
-   - **Supabase:** Pro (about $25 a month), for daily backups and no pausing.
+   - **Supabase:** Pro ($25 a month, and about $10 for the second project). TwoTickets and Wayfare share one account, and
+     the free plan gives them together [1 GB of files and 5 GB of traffic a month](https://supabase.com/docs/guides/platform/billing-on-supabase).
+     Wayfare backs up photos, so it can use that up with a few thousand of them; after a warning Supabase can then
+     [restrict both apps](https://supabase.com/docs/guides/platform/billing-faq#fair-use-policy). Pro has 100 GB and
+     250 GB, daily backups, and never pauses a project.
 8. **Remove your own test accounts.** The demo accounts are already gone. `npm run db:prelaunch-cleanup -- --emails
    a@example.com,b@example.com` shows what would go; adding `--yes` deletes them for good.
 9. **Read reports every day.** The policies promise a review within 24 hours: `/admin`, and support@ariyoo.app.
