@@ -2,14 +2,16 @@ import { Ionicons } from '@expo/vector-icons'
 import * as ImagePicker from 'expo-image-picker'
 import { useRouter } from 'expo-router'
 import { useRef, useState } from 'react'
-import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import { Alert, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { FilmPicksPicker } from '../components/FilmPicksPicker'
 import { PromptsEditor } from '../components/PromptsEditor'
 import { Avatar, Button, KeyboardRoom, SectionTitle, useKeyboardOpen } from '../components/ui'
 import { apiFetch } from '../lib/api'
 import { useAuth } from '../lib/auth'
+import { chooserAlwaysAnswers } from '../lib/fileChooser'
 import { haptic } from '../lib/haptics'
+import { photoToSend } from '../lib/profilePhoto'
 import { colors, radii, type } from '../lib/theme'
 import type { ProfilePrompt } from '../lib/types'
 
@@ -42,17 +44,16 @@ function EditProfileForm() {
 
   async function pickPhoto() {
     if (choosingPhoto.current) return
-    choosingPhoto.current = true
+    choosingPhoto.current = chooserAlwaysAnswers
     try {
       // The system photo picker needs no library permission; a square crop keeps uploads well under the 2.5MB cap.
-      const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1], quality: 0.5, base64: true })
+      // A browser does neither the crop nor the quality: see lib/profilePhoto.web.ts.
+      const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1], quality: 0.5, base64: Platform.OS !== 'web' })
       const asset = result.assets?.[0]
-      if (result.canceled || !asset?.base64) return
+      if (result.canceled || !asset) return
+      choosingPhoto.current = true
       setUploading(true)
-      await apiFetch('/users/avatar', {
-        method: 'POST',
-        body: JSON.stringify({ imageBase64: asset.base64, contentType: asset.mimeType === 'image/png' ? 'image/png' : 'image/jpeg' })
-      })
+      await apiFetch('/users/avatar', { method: 'POST', body: JSON.stringify(await photoToSend(asset)) })
       await refreshUser()
       haptic.success()
     } catch (err) {

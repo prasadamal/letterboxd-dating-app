@@ -7,6 +7,7 @@
 // Needs Playwright (the web workflow installs it; it is not a project dependency).
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
+import { strToU8, zipSync } from 'fflate'
 import { chromium, devices, webkit } from 'playwright'
 
 const BASE = (process.env.TWOTICKETS_WEB_BASE_URL || '/twotickets').replace(/\/$/, '')
@@ -89,6 +90,17 @@ async function mockApi(context, state) {
     if (path === '/users/film-picks' && route.request().method() === 'PUT') {
       state.picks = route.request().postDataJSON()
       return json(200, { user })
+    }
+    if (path === '/users/avatar') {
+      const photo = Buffer.from(route.request().postDataJSON()?.imageBase64 || '', 'base64')
+      // The real server's limit (server/routes/users.js).
+      if (photo.length > 2_500_000) return json(400, { message: 'Image too large (max 2.5MB)', code: 'FILE_TOO_LARGE' })
+      state.photo = photo
+      return json(200, { user })
+    }
+    if (path === '/movies/import/letterboxd') {
+      state.imported = route.request().postDataJSON()
+      return json(200, { result: { rated: 1, liked: 1, disliked: 0, logged: 0, watchlisted: 0, notFound: [], notFoundCount: 0 } })
     }
     unmocked.add(`${route.request().method()} ${path}`)
     return json(200, {})
@@ -617,6 +629,129 @@ async function runGoogleWindow(name, browserType, device) {
   await browser.close()
 }
 
+// A photo as a phone saves it: 12 megapixels, lying on its side with a note that says how to turn it, and the place it
+// was taken. Upright, its top half is red and its bottom half blue.
+async function phonePhoto(page) {
+  const picture = Buffer.from(await page.evaluate(() => {
+    const canvas = document.createElement('canvas')
+    canvas.width = 4032
+    canvas.height = 3024
+    const draw = canvas.getContext('2d')
+    draw.fillStyle = '#c81e1e'
+    draw.fillRect(0, 0, 2016, 3024)
+    draw.fillStyle = '#1e3cc8'
+    draw.fillRect(2016, 0, 2016, 3024)
+    // Grain, so that the file is as heavy as a real one.
+    const grain = new ImageData(512, 512)
+    for (let i = 0; i < grain.data.length; i += 4) grain.data.set([Math.random() * 255, Math.random() * 255, Math.random() * 255, 60], i)
+    const tile = document.createElement('canvas')
+    tile.width = tile.height = 512
+    tile.getContext('2d').putImageData(grain, 0, 0)
+    draw.fillStyle = draw.createPattern(tile, 'repeat')
+    draw.fillRect(0, 0, 4032, 3024)
+    return canvas.toDataURL('image/jpeg', 0.92).split(',')[1]
+  }), 'base64')
+  const note = Buffer.alloc(140)
+  const entry = (at, tag, kind, count, value) => { note.writeUInt16LE(tag, at); note.writeUInt16LE(kind, at + 2); note.writeUInt32LE(count, at + 4); note.writeUInt32LE(value, at + 8) }
+  note.write('II*\0', 0, 'latin1')
+  note.writeUInt32LE(8, 4)
+  note.writeUInt16LE(2, 8)
+  entry(10, 0x0112, 3, 1, 6) // turn it a quarter to the right
+  entry(22, 0x8825, 4, 1, 38) // the place: 9° 58' 0" N, 76° 14' 0" E
+  note.writeUInt16LE(4, 38)
+  entry(40, 1, 2, 2, 0x4e)
+  entry(52, 2, 5, 3, 92)
+  entry(64, 3, 2, 2, 0x45)
+  entry(76, 4, 5, 3, 116)
+  ;[9, 58, 0, 76, 14, 0].forEach((n, i) => { note.writeUInt32LE(n, 92 + i * 8); note.writeUInt32LE(1, 96 + i * 8) })
+  const head = Buffer.from([0xff, 0xe1, 0, 148, 0x45, 0x78, 0x69, 0x66, 0, 0])
+  return Buffer.concat([picture.subarray(0, 2), head, note, picture.subarray(2)])
+}
+
+// The ZIP that Letterboxd emails.
+const letterboxdZip = () => Buffer.from(zipSync({
+  'ratings.csv': strToU8('Date,Name,Year,Letterboxd URI,Rating\n2025-03-01,Drishyam,2013,https://boxd.it/x,4.5\n'),
+  'watchlist.csv': strToU8('Date,Name,Year,Letterboxd URI\n2025-03-02,Premam,2015,https://boxd.it/y\n'),
+  'profile.csv': strToU8('Date Joined,Username\n2020-01-01,asha\n')
+}))
+
+// The files someone gives the web version: a profile photo and their Letterboxd export. Each chooser is first closed
+// without a choice, in a browser that says nothing about it (Safari before iOS 16.4): the button must still work.
+async function runFiles(name, browserType, device) {
+  const browser = await browserType.launch()
+  const context = await browser.newContext({ ...devices[device], ...MOCKED })
+  await context.addInitScript(() => localStorage.setItem('twotickets_session', JSON.stringify({ accessToken: 'test-access', refreshToken: 'test-refresh' })))
+  const page = await context.newPage()
+  const errors = []
+  page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`))
+  page.on('dialog', (d) => { errors.push(`message: ${d.message()}`); d.dismiss().catch(() => undefined) })
+  const state = { signedIn: true }
+  await mockApi(context, state)
+  console.log(`${name} (${device})`)
+  const step = async (label, fn) => {
+    try {
+      await fn()
+      console.log(`  ✓ ${label}`)
+    } catch (e) {
+      await page.screenshot({ path: `${OUT}/${name}-FAILED-${label.replace(/\W+/g, '-')}.png` }).catch(() => undefined)
+      const text = await page.evaluate(() => document.body.innerText).catch(() => '')
+      throw new Error(`${name}: ${label}: ${e.message}\nAt ${page.url()}\nScreen text: ${text.replace(/\s+/g, ' ').slice(0, 1200)}\n${errors.join('\n')}`)
+    }
+  }
+  const choose = async (button, file) => {
+    await button.waitFor({ timeout: 60_000 })
+    await Promise.all([page.waitForEvent('filechooser'), button.click()])
+    const [chooser] = await Promise.all([page.waitForEvent('filechooser', { timeout: 10_000 }), button.click({ timeout: 10_000 })])
+    await chooser.setFiles(file)
+  }
+  await step('a photo from the phone is accepted: small, upright, and without the place it was taken', async () => {
+    await page.goto(`${APP}edit-profile/`)
+    const photo = await phonePhoto(page)
+    if (photo.length < 4_000_000 || !photo.includes('Exif')) throw new Error(`the test's own photo is not like a phone's (${photo.length} bytes)`)
+    await choose(page.getByRole('button', { name: 'Change photo' }), { name: 'IMG_2041.jpg', mimeType: 'image/jpeg', buffer: photo })
+    const end = Date.now() + 30_000
+    while (!state.photo) {
+      if (errors.length || Date.now() > end) throw new Error('the photo did not arrive')
+      await page.waitForTimeout(100)
+    }
+    if (state.photo.includes('Exif')) throw new Error('the place it was taken went along')
+    const seen = await page.evaluate(async (base64) => {
+      const image = new Image()
+      image.src = `data:image/jpeg;base64,${base64}`
+      await image.decode()
+      const canvas = document.createElement('canvas')
+      canvas.width = image.naturalWidth
+      canvas.height = image.naturalHeight
+      const draw = canvas.getContext('2d')
+      draw.drawImage(image, 0, 0)
+      const colour = (x, y) => { const [r, , b] = draw.getImageData(canvas.width * x, canvas.height * y, 1, 1).data; return r > b ? 'red' : 'blue' }
+      return { width: canvas.width, height: canvas.height, corners: [colour(0.1, 0.1), colour(0.9, 0.1), colour(0.1, 0.9), colour(0.9, 0.9)].join(' ') }
+    }, state.photo.toString('base64'))
+    console.log(`    ${Math.round(photo.length / 1024)} KB, 4032x3024 on its side → ${Math.round(state.photo.length / 1024)} KB, ${seen.width}x${seen.height}`)
+    if (seen.width !== seen.height || seen.width > 1080) throw new Error(`sent as ${seen.width}x${seen.height}`)
+    if (seen.corners !== 'red red blue blue') throw new Error(`not upright: ${seen.corners}`)
+    await page.getByRole('button', { name: 'Change photo' }).waitFor()
+  })
+  await step('a file that is no photo is refused in plain words', async () => {
+    state.photo = null
+    await choose(page.getByRole('button', { name: 'Change photo' }), { name: 'notes.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('not a photo at all') })
+    const end = Date.now() + 15_000
+    while (!errors.length && Date.now() < end) await page.waitForTimeout(100)
+    if (state.photo || !/can’t be opened/.test(errors.at(-1) || '')) throw new Error(`said ${errors.at(-1) || 'nothing'}`)
+    errors.length = 0
+  })
+  await step('a Letterboxd export (the ZIP) is read and imported', async () => {
+    await page.goto(`${APP}import-letterboxd/`)
+    await choose(page.getByRole('button', { name: 'Pick the export file' }), { name: 'letterboxd-asha-2026-12-20.zip', mimeType: 'application/zip', buffer: letterboxdZip() })
+    await page.getByText('Found in your export').waitFor({ timeout: 15_000 })
+    await page.getByRole('button', { name: 'Import', exact: true }).click()
+    await page.getByText('Imported', { exact: true }).waitFor({ timeout: 15_000 })
+    if (!JSON.stringify(state.imported || {}).includes('Drishyam')) throw new Error(`sent ${JSON.stringify(state.imported)}`)
+  })
+  if (errors.length) throw new Error(`${name}: ${errors.join('\n')}`)
+  await browser.close()
+}
+
 // On a computer the app is a phone-width column in the middle of the window: nothing is laid out for the whole
 // window's width, or shows outside the column.
 async function runComputer(name, browserType, viewport) {
@@ -844,6 +979,7 @@ if (only.includes('webkit')) {
   await runHomeScreen('iphone-home-screen', webkit, 'iPhone 15')
   await runInsideApp('iphone-instagram', webkit, 'iPhone 15', 'iphone')
   await runGoogleWindow('iphone-google-window', webkit, 'iPhone 15')
+  await runFiles('iphone-files', webkit, 'iPhone 15')
   await runUpdate('iphone-update', webkit, 'iPhone 15')
   await runCodeMissing('iphone-code-missing', webkit, 'iPhone 15')
 }
@@ -853,6 +989,7 @@ if (only.includes('chromium')) {
   await runHomeScreen('android-home-screen', chromium, 'Pixel 7')
   await runInsideApp('android-instagram', chromium, 'Pixel 7', 'android')
   await runGoogleWindow('android-google-window', chromium, 'Pixel 7')
+  await runFiles('android-files', chromium, 'Pixel 7')
   await runOffline('android-offline', chromium, 'Pixel 7')
   await runUpdate('android-update', chromium, 'Pixel 7')
   await runCodeMissing('android-code-missing', chromium, 'Pixel 7')

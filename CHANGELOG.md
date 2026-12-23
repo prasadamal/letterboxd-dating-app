@@ -31,6 +31,11 @@ App 1.6.7 (needs a new Play build; build 13 is 1.6.6 and doesn't have these):
 
 Web version (on ariyoo.app, no Play build needed):
 
+- **A profile photo chosen in the browser is accepted.** The browser handed over the photo as the phone took it
+  (several megabytes, with the place it was taken written inside), and the server refused anything over 2.5 MB. It is
+  now drawn again as a small upright square, without the place (`lib/profilePhoto.web.ts`). The photo and Letterboxd
+  file buttons also work again after their chooser was closed without a choice in browsers that don't say so
+  (`lib/fileChooser.ts`, `runFiles` in `scripts/web-smoke.mjs`).
 - **People who come from Instagram, Facebook and similar apps can join.** Those apps open links in a browser of their
   own, where Google signs nobody in, and Google is the only way to join. Sign-up and log-in now say so before anything
   is typed and lead out to the phone's own browser with the same page or the link they came for; the link can also be
