@@ -15,13 +15,25 @@ on:
         description: 'Check the app an earlier run built (the number in its address) instead of building it; it is kept for 3 days'
         type: string
         default: ''
+      api:
+        description: 'One Android version only: 34 (Android 14) or 36 (Android 16); empty for both'
+        type: string
+        default: ''
+      only:
+        description: 'people = a quick look at the People tab and the Top 10 game at three text sizes; empty for everything'
+        type: string
+        default: ''
+      gpu:
+        description: 'How the virtual phone draws (the emulator''s -gpu)'
+        type: string
+        default: swiftshader_indirect
 
 permissions:
   contents: read
   actions: read
 
 concurrency:
-  group: twotickets-device-check-${{ github.ref }}-${{ inputs.apk_run }}
+  group: twotickets-device-check-${{ github.ref }}-${{ inputs.apk_run }}-${{ inputs.api }}-${{ inputs.only }}-${{ inputs.gpu }}
   cancel-in-progress: true
 
 jobs:
@@ -85,7 +97,7 @@ jobs:
       fail-fast: false
       matrix:
         # Android 14, and Android 16, where every app draws behind the navigation bar.
-        api: [34, 36]
+        api: ${{ fromJSON(inputs.api && format('[{0}]', inputs.api) || '[34, 36]') }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -114,13 +126,15 @@ jobs:
           exit 1
       - name: Run on an Android phone emulator
         uses: reactivecircus/android-emulator-runner@v2
+        env:
+          ONLY: ${{ inputs.only }}
         with:
           api-level: ${{ matrix.api }}
           target: google_apis
           arch: x86_64
           profile: pixel_6
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none
+          emulator-options: -no-window -gpu ${{ inputs.gpu || 'swiftshader_indirect' }} -noaudio -no-boot-anim -camera-back none -camera-front none
           script: bash mobile/e2e/device-checks.sh apk/app-release.apk device-results
       - name: Report
         if: always()

@@ -2,10 +2,11 @@
 # Runs on an Android emulator in CI (.github/workflows/twotickets-device-check.yml): installs the real app, built
 # to talk to the stand-in server (fake-api.mjs), goes through the screens people type on, and checks that the
 # keyboard never covers what they need next. Also: cold start, reopening after Android closed the app, dark and
-# large text, the Top 10 game (top_ten.py), a stress test, crashes, and Google sign-in going on in the browser when
-# its own window can't. Writes summary.md; a line with FAIL fails the run.
+# large text, the People tab, the Top 10 game (top_ten.py), a stress test, crashes, and Google sign-in going on in
+# the browser when its own window can't. Writes summary.md; a line with FAIL fails the run.
 #
 #   bash e2e/device-checks.sh app.apk results-folder
+#   ONLY=people bash e2e/device-checks.sh app.apk results-folder   (a quick look at the People tab, about 3 minutes)
 set -u
 APK="$1"; OUT="$2"; PKG=app.ariyoo.twotickets
 E2E="$(cd "$(dirname "$0")" && pwd)"
@@ -37,6 +38,7 @@ phone_here() {  # what it was doing: the virtual phone itself can switch off; "a
   # Why: a crash of the emulator itself, or a test machine that ran out of memory.
   sudo dmesg 2>/dev/null | grep -iE "segfault|traps:|general protection|out of memory|killed process" | tail -4 | cut -c1-240 | sed 's/^/    | /' | tee -a "$SUM"
   free -m 2>/dev/null | sed 's/^/    | /' | tee -a "$SUM"
+  sleep 5; python3 "$E2E/emulator_crash.py" 2>&1 | sed 's/^/    | /' | tee -a "$SUM"
   exit 1
 }
 crashlog() {  # name: a crash or JavaScript error since the last look
@@ -62,6 +64,10 @@ keyboard() {  # what must be above the keyboard, text pattern, short name
   { adb shell dumpsys window windows; adb shell dumpsys window; adb shell dumpsys input_method; } > "$OUT/$3-window.txt" 2>&1
   adb exec-out screencap -p > "$OUT/screens/$3-keyboard.png"
   say "- $(python3 "$E2E/keyboard_check.py" "$OUT/$3-ui.xml" "$OUT/$3-window.txt" "$2" "$1")"
+}
+link() {  # address inside the app, picture name: opens a link the way another app would
+  adb shell am start -W -a android.intent.action.VIEW -d "twotickets:///$1" $PKG > /dev/null 2>&1; sleep 4
+  adb exec-out screencap -p > "$OUT/screens/$2.png"
 }
 sent() { grep -c "\"call\":\"$1\"" "$OUT/requests.jsonl" 2>/dev/null; }
 exactly() {  # what, call, how many
@@ -91,7 +97,21 @@ fi
 if flow "Tester log-in page" 03-login.yaml; then
   keyboard "the password box" '^(Password|•+|right-password)$' login
   flow "Logs in from the keyboard" 04-login-go.yaml
-  flow "Rating a film: four buttons with their words, one hint, Undo, and a swipe" 04b-rate.yaml
+  [ "${ONLY:-}" = people ] || flow "Rating a film: four buttons with their words, one hint, Undo, and a swipe" 04b-rate.yaml
+fi
+# A quick look at People alone (the workflow's "only"): at which text size, if any, it ends the virtual phone.
+if [ "${ONLY:-}" = people ]; then
+  for size in 1.0 1.3 2.0; do
+    adb shell settings put system font_scale $size; adb shell am force-stop $PKG
+    adb shell am start -W -n $PKG/.MainActivity > /dev/null 2>&1; sleep 6
+    for screen in meet-how top10 dating; do
+      link "$screen" "size-$size-$screen"; sleep 3
+      phone_here "opening $screen at text size $size"
+      say "- Opens $screen at text size $size: PASS"
+    done
+  done
+  adb shell settings put system font_scale 1.0
+  exit 0
 fi
 if flow "Chat opens" 05-chat.yaml; then
   keyboard "the message box" '^Hello from the device test$' chat-box
@@ -119,6 +139,11 @@ if flow "Add a friend" 12-friends.yaml; then
 fi
 if flow "Diary entry" 13-diary.yaml; then keyboard "the diary note" '^(A note from the device test|Note)$' diary-note; fi
 flow "A film friend can be reported" 14-compare-report.yaml
+# The checks above don't open these.
+for screen in meet-how meet-setup top10 dating; do
+  link "$screen" "open-$screen"
+  phone_here "opening $screen"
+done
 
 # Android closes apps in the background to free memory: the sign-in must survive it.
 adb logcat -c
@@ -157,10 +182,6 @@ adb shell settings put system font_scale 2.0; adb shell am force-stop $PKG
 adb shell am start -W -n $PKG/.MainActivity > /dev/null 2>&1; sleep 8
 adb exec-out screencap -p > "$OUT/screens/large-text-today.png"
 if [ -n "$(adb shell pidof $PKG)" ]; then say "- Opens with the largest text size: PASS"; else say "- Opens with the largest text size: FAIL"; crashlog large-text; fi
-link() {  # address inside the app, picture name: opens a link the way another app would
-  adb shell am start -W -a android.intent.action.VIEW -d "twotickets:///$1" $PKG > /dev/null 2>&1; sleep 4
-  adb exec-out screencap -p > "$OUT/screens/$2.png"
-}
 for screen in taste profile settings diary friends friend-challenge compare/u-friend chat/u-friend edit-profile meet-how meet-setup dating; do
   link "$screen" "large-text-${screen%%/*}"
   phone_here "opening $screen with the largest text size"

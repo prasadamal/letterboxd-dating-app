@@ -33,12 +33,26 @@ test('words on things drawn at a fixed size keep their size', () => {
 // Once Meet people opens there are five tabs in a row: at twice the size they read "Expl…" and "Peo…".
 test('tab names stop growing before they are cut off, and numbers stay inside their circles', () => {
   const bar = read('components/ui/FloatingTabBar.tsx')
-  assert.match(bar, /styles\.label,[^>]*maxFontSizeMultiplier=\{1\.\d+\}/)
+  assert.match(bar, /styles\.label,[^\n]*maxFontSizeMultiplier=\{routes\.length > 4 \? 1\.\d+ : 1\.\d+\}/)
   assert.match(bar, /<DrawnText style=\{styles\.badgeText\}/)
   assert.match(read('app/(tabs)/messages.tsx'), /<DrawnText style=\{styles\.unreadText\}/)
 })
 
-test('a button’s words get a second line instead of being cut off', () => {
+test('a button’s words get more lines instead of being cut off', () => {
   const button = between(read('components/ui/index.tsx'), 'export function Button(', '// Round icon button')
-  assert.match(button, /numberOfLines=\{2\}/)
+  assert.match(button, /numberOfLines=\{3\}/)
+})
+
+// Android breaks a hint that is too long for its box into lines and shows half of the second one.
+test('hints in one-line boxes are short enough for a narrow phone', () => {
+  for (const file of ['app/friends.tsx', 'app/top10/index.tsx', 'app/c/[code].tsx', 'components/FilmPicksPicker.tsx']) {
+    for (const [, hint] of read(file).matchAll(/placeholder="([^"]+)"/g)) assert.ok(hint.length <= 23, `${file}: "${hint}" is too long`)
+  }
+})
+
+// Each has a column of its own, as wide as it is at the usual size: "22" stood there as "2" over "2".
+test('dates and numbers in narrow columns stay on one line', () => {
+  for (const [file, style] of [['app/diary.tsx', 'dateDay'], ['app/diary.tsx', 'dateWeek'], ['components/DailyResultsCard.tsx', 'pct'], ['components/TasteStatsCard.tsx', 'barCount']]) {
+    assert.match(read(file), new RegExp(`<Text style=\\{styles\\.${style}\\} numberOfLines=\\{1\\} maxFontSizeMultiplier=\\{1\\.\\d\\}>`), `${file}: ${style}`)
+  }
 })

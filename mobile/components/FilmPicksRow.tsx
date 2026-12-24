@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { useScreenSize } from '../lib/screenSize'
 import { colors, fonts, radii } from '../lib/theme'
 import type { TopFilm } from '../lib/types'
-import { Poster, type IconName } from './ui'
+import { DrawnText, Poster, type IconName } from './ui'
 
 export type PickKind = 'loved' | 'hated'
 
@@ -50,7 +50,7 @@ export function FilmPicksRow({ loved, hated, slots = false, onPressSlot, onRemov
       <View style={styles.group}>
         <View style={styles.groupHead}>
           <Ionicons name={meta.icon} size={11} color={meta.color} />
-          <Text style={[styles.groupLabel, { color: meta.color }]}>{meta.label}</Text>
+          <Text style={[styles.groupLabel, { color: meta.color }]} maxFontSizeMultiplier={1.2}>{meta.label}</Text>
         </View>
         <View style={styles.posters}>
           {count === 0 && <Text style={[styles.none, { width: posterWidth * 2 + GAP }]}>Not picked yet</Text>}
@@ -82,7 +82,7 @@ export function FilmPicksRow({ loved, hated, slots = false, onPressSlot, onRemov
                   {both && <View pointerEvents="none" style={[styles.ring, { borderColor: meta.color }]} />}
                   {both && (
                     <View style={[styles.bothTag, { backgroundColor: meta.color }]}>
-                      <Text style={styles.bothText}>BOTH</Text>
+                      <DrawnText style={styles.bothText}>BOTH</DrawnText>
                     </View>
                   )}
                 </Pressable>
@@ -97,7 +97,7 @@ export function FilmPicksRow({ loved, hated, slots = false, onPressSlot, onRemov
                     <Ionicons name="close" size={14} color={colors.onLime} />
                   </Pressable>
                 )}
-                <Text style={[styles.title, size === 'sm' && styles.titleSmall, both && styles.titleBoth]} numberOfLines={2}>
+                <Text style={[styles.title, size === 'sm' && styles.titleSmall, both && styles.titleBoth]} numberOfLines={2} maxFontSizeMultiplier={1.2}>
                   {film ? shortTitle(film.title) : ' '}
                 </Text>
               </View>

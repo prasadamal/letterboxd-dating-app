@@ -98,7 +98,7 @@ export default function ImportedFilmsScreen() {
           <View style={styles.header}>
             <Text style={type.h2}>Your imported films</Text>
             <Text style={type.small}>
-              {films.length} films from your Letterboxd{savedAt ? ` · imported ${new Date(savedAt).toLocaleDateString()}` : ''}. Long press a film for options.
+              {films.length === 1 ? '1 film' : `${films.length} films`} from your Letterboxd{savedAt ? ` · imported ${new Date(savedAt).toLocaleDateString()}` : ''}. Long press a film for options.
             </Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false}>
               <View style={styles.filters} accessibilityRole="tablist">

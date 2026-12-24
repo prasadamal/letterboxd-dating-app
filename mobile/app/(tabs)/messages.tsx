@@ -120,7 +120,7 @@ export default function ChatsScreen() {
               {fresh.map((c) => (
                 <Pressable key={String(c.matchId)} onPress={() => open(c.peer)} style={styles.freshItem} accessibilityRole="button" accessibilityLabel={`Say hi to ${c.peer.name}`}>
                   <Avatar uri={c.peer.avatar_url} name={c.peer.name} size={72} ring />
-                  <Text style={styles.freshName} numberOfLines={1}>{c.peer.name}</Text>
+                  <Text style={styles.freshName} numberOfLines={1} maxFontSizeMultiplier={1.3}>{c.peer.name}</Text>
                   <Text style={styles.freshScore}>{Math.round(c.compatibility)}%</Text>
                 </Pressable>
               ))}

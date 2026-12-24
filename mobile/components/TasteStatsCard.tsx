@@ -12,13 +12,13 @@ function Bars({ title, items }: { title: string; items: { name: string; count: n
       <Text style={type.label}>{title}</Text>
       {items.map((item, i) => (
         <View key={item.name} style={styles.barRow}>
-          <Text style={styles.barLabel} numberOfLines={1}>
+          <Text style={styles.barLabel} numberOfLines={2} maxFontSizeMultiplier={1.3}>
             {item.name}
           </Text>
           <View style={styles.track}>
             <View style={[styles.fill, { width: `${Math.max(8, (item.count / max) * 100)}%`, backgroundColor: BAR_COLORS[i % BAR_COLORS.length] }]} />
           </View>
-          <Text style={styles.barCount}>{item.count}</Text>
+          <Text style={styles.barCount} numberOfLines={1} maxFontSizeMultiplier={1.3}>{item.count}</Text>
         </View>
       ))}
     </View>
@@ -60,5 +60,5 @@ const styles = StyleSheet.create({
   barLabel: { color: colors.text, width: 92, fontSize: 13 },
   track: { flex: 1, height: 10, borderRadius: 5, backgroundColor: 'rgba(255,255,255,0.06)', overflow: 'hidden' },
   fill: { height: '100%', borderRadius: 5 },
-  barCount: { fontFamily: fonts.semi, color: colors.muted, width: 28, textAlign: 'right', fontSize: 12 }
+  barCount: { fontFamily: fonts.semi, color: colors.muted, minWidth: 28, textAlign: 'right', fontSize: 12 }
 })

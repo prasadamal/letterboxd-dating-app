@@ -56,7 +56,7 @@ export function FloatingTabBar({ state, descriptors, navigation }: BottomTabBarP
                   </View>
                 )}
               </View>
-              <Text style={[styles.label, { color }, focused && styles.labelOn]} numberOfLines={1} maxFontSizeMultiplier={1.25}>
+              <Text style={[styles.label, { color }, focused && styles.labelOn]} numberOfLines={1} maxFontSizeMultiplier={routes.length > 4 ? 1.15 : 1.25}>
                 {label}
               </Text>
             </Pressable>

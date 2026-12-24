@@ -58,13 +58,13 @@ function LeadCard({ label, color, lead, name, note }: { label: string; color: st
           <View style={styles.leadAnswers}>
             {lead.mine ? (
               <View style={styles.leadAnswer}>
-                <Text style={styles.leadWho}>You</Text>
+                <Text style={styles.leadWho} maxFontSizeMultiplier={1.3}>You</Text>
                 <ReactionPill reaction={lead.mine} who="You" />
               </View>
             ) : null}
             {lead.theirs ? (
               <View style={styles.leadAnswer}>
-                <Text style={styles.leadWho} numberOfLines={1}>{name}</Text>
+                <Text style={styles.leadWho} numberOfLines={1} maxFontSizeMultiplier={1.3}>{name}</Text>
                 <ReactionPill reaction={lead.theirs} who={name} />
               </View>
             ) : null}

@@ -201,7 +201,7 @@ export default function ChallengeScreen() {
             value={name}
             onChangeText={setName}
             maxLength={40}
-            placeholder="Your name, so they know who answered"
+            placeholder="Your first name"
             placeholderTextColor={colors.faint}
             accessibilityLabel="Your name"
           />

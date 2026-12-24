@@ -73,7 +73,7 @@ export function Button({
       ) : (
         <>
           {icon && <Ionicons name={icon} size={size === 'sm' ? 15 : 18} color={palette.fg} />}
-          <Text style={[type.button, styles.buttonText, { color: palette.fg }, size === 'sm' && styles.buttonSmText]} numberOfLines={2}>
+          <Text style={[type.button, styles.buttonText, { color: palette.fg }, size === 'sm' && styles.buttonSmText]} numberOfLines={3}>
             {title}
           </Text>
         </>
@@ -308,7 +308,7 @@ export function StatTile({ value, label, color = colors.text }: { value: string 
   return (
     <View style={styles.stat}>
       <Text style={[type.number, styles.statValue, small && styles.statValueSmall, { color }]} numberOfLines={1} adjustsFontSizeToFit>{value}</Text>
-      <Text style={[styles.statLabel, small && styles.statLabelSmall]}>{label}</Text>
+      <Text style={[styles.statLabel, small && styles.statLabelSmall]} maxFontSizeMultiplier={1.4}>{label}</Text>
     </View>
   )
 }

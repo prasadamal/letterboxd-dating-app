@@ -39,7 +39,8 @@
 - **Large text.** Android lets people make all text up to twice as large. The tickets, film posters and pictures to share
   don't grow with it, but their words did: from 1.3 times on, the "My top 10" picture lost the ends of titles, its "10" and
   the address at the bottom. They keep their size now (`mobile/components/ui/DrawnText.tsx`). A button's words get a second
-  line instead of being cut off ("Continue with Go…"), and tab names stop growing before they are.
+  line instead of being cut off ("Continue with Go…"). Tab names, dates in the diary and numbers in narrow columns stop
+  growing before they break ("22" stood there as "2" over "2"), and hints in one-line boxes are short enough to be read.
 - Comparing with a friend: "2 picks in common" stands in the middle like the rest around it, and one film on both watchlists
   reads "Turn it into a movie night" (`mobile/app/compare/[userId].tsx`).
 - Tested in the browser with stand-in answers (`runMeet` in `mobile/scripts/web-smoke.mjs`) and against the real server code

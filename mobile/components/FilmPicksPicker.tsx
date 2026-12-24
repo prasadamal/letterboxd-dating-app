@@ -153,7 +153,7 @@ export function FilmPicksPicker({ user, onSaved }: Props) {
                 style={styles.search}
                 value={query}
                 onChangeText={setQuery}
-                placeholder="Search a film, director or actor"
+                placeholder="Film, director or actor"
                 placeholderTextColor={colors.faint}
                 autoFocus
                 autoCorrect={false}

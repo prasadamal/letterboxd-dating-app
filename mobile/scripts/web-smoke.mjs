@@ -412,7 +412,7 @@ async function run(name, browserType, device) {
     await page.getByRole('button', { name: 'Accept Ben' }).click()
     await page.getByRole('button', { name: 'Ben, 82% match. Long press to remove.' }).waitFor({ timeout: 15_000 })
     if (await page.getByRole('button', { name: 'Accept Ben' }).count()) throw new Error('the request is still there')
-    await page.getByPlaceholder('Their code, e.g. TTK7Q2XM9P').fill('TTCARA2222')
+    await page.getByPlaceholder('Their code').fill('TTCARA2222')
     await page.getByRole('button', { name: 'Add', exact: true }).last().click()
     await page.getByText('Request sent.').waitFor({ timeout: 15_000 })
     await shot('7d-friend-accepted')
@@ -435,7 +435,7 @@ async function run(name, browserType, device) {
     }
     await page.getByRole('button', { name: 'Cancel' }).click()
     await page.goBack()
-    await page.getByPlaceholder('Their code, e.g. TTK7Q2XM9P').waitFor()
+    await page.getByPlaceholder('Their code').waitFor()
     await page.goBack()
   })
   await step('a reload keeps the screen and the sign-in', async () => {
@@ -1282,7 +1282,7 @@ async function runTopTen(name, browserType, device) {
     const taps = await playOut(false)
     console.log(`    ${taps + 1} taps`)
     if (taps + 1 > 26) throw new Error(`${taps + 1} taps for ten films`)
-    await page.getByPlaceholder('First name for the card (if you like)').fill('Asha')
+    await page.getByPlaceholder('First name (optional)').fill('Asha')
     await page.getByText('ASHA’S TOP 10').waitFor()
     await page.waitForTimeout(400)
     await page.screenshot({ path: `${OUT}/${name}-3-done.png` })

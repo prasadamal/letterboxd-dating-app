@@ -248,7 +248,7 @@ function Finished({ game, filmOf, friend, name, signedIn, onName, onMove, onAdd,
         value={name}
         onChangeText={onName}
         maxLength={NAME_LENGTH}
-        placeholder="First name for the card (if you like)"
+        placeholder="First name (optional)"
         placeholderTextColor={colors.faint}
         accessibilityLabel="First name for the card"
         autoCorrect={false}

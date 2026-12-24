@@ -163,11 +163,11 @@ export function FilmSwipeDeck({ movies, total, onRate, undoTitle, onUndo }: Prop
       <View style={styles.slotRow} accessible accessibilityLabel={visible[0]?.slot ? `${visible[0].slot.label}. ${visible[0].slot.note || ''}` : undefined}>
         {visible[0]?.slot ? (
           <>
-            <Text style={styles.slotLabel} numberOfLines={1}>
+            <Text style={styles.slotLabel} numberOfLines={1} maxFontSizeMultiplier={1.3}>
               {visible[0].slot.label}
             </Text>
             {visible[0].slot.note ? (
-              <Text style={styles.slotNote} numberOfLines={1}>
+              <Text style={styles.slotNote} numberOfLines={1} maxFontSizeMultiplier={1.3}>
                 {visible[0].slot.note}
               </Text>
             ) : null}

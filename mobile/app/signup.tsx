@@ -193,12 +193,12 @@ export default function SignupScreen() {
           {step === 'name' && !otherApp && (
             <>
               <Text style={type.h1}>What should we call you?</Text>
-              <TextInput style={styles.bigInput} value={form.name} onChangeText={(name) => set({ name })} placeholder="Your first name" placeholderTextColor={colors.faint} autoFocus autoCapitalize="words" returnKeyType="next" onSubmitEditing={() => ageInput.current?.focus()} maxLength={80} accessibilityLabel="Your first name" />
+              <TextInput style={styles.bigInput} maxFontSizeMultiplier={1.15} value={form.name} onChangeText={(name) => set({ name })} placeholder="Your first name" placeholderTextColor={colors.faint} autoFocus autoCapitalize="words" returnKeyType="next" onSubmitEditing={() => ageInput.current?.focus()} maxLength={80} accessibilityLabel="Your first name" />
               <Text style={type.small}>This is how you&apos;ll appear on your taste profile.</Text>
               {/* The same line as the name above it, so the two boxes start and end together on every phone. */}
               <View style={styles.ageBlock}>
                 <Text style={styles.ageLabel}>Your age</Text>
-                <TextInput ref={ageInput} style={styles.bigInput} value={form.age} onChangeText={(v) => set({ age: v.replace(/[^0-9]/g, '').slice(0, 3) })} placeholder="18+" placeholderTextColor={colors.faint} keyboardType="number-pad" returnKeyType="next" onSubmitEditing={next} maxLength={3} accessibilityLabel="Your age" />
+                <TextInput ref={ageInput} style={styles.bigInput} maxFontSizeMultiplier={1.15} value={form.age} onChangeText={(v) => set({ age: v.replace(/[^0-9]/g, '').slice(0, 3) })} placeholder="18+" placeholderTextColor={colors.faint} keyboardType="number-pad" returnKeyType="next" onSubmitEditing={next} maxLength={3} accessibilityLabel="Your age" />
               </View>
               <Text style={type.small}>TwoTickets is for people 18 and over. Other members can see your age on your profile.</Text>
             </>

@@ -55,6 +55,8 @@ const FAQ = [
   }
 ]
 
+const counted = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
+
 // Bring your Letterboxd history: the member downloads their own export from Letterboxd and picks it here.
 // The file is read on the phone; only names, years, stars and dates are sent.
 export default function ImportLetterboxdScreen() {
@@ -147,7 +149,7 @@ export default function ImportLetterboxdScreen() {
           {step.error ? <Text style={styles.error} accessibilityRole="alert">{step.error}</Text> : null}
           <Button title="Pick the export file" icon="folder-open-outline" onPress={pick} loading={reading} disabled={reading} />
           {lastCount ? (
-            <Button title={`See your last import (${lastCount} films)`} variant="ghost" icon="list-outline" onPress={() => router.push('/imported-films')} />
+            <Button title={`See your last import (${counted(lastCount, 'film')})`} variant="ghost" icon="list-outline" onPress={() => router.push('/imported-films')} />
           ) : null}
           <Faq />
           <Text style={styles.disclaimer}>TwoTickets isn&apos;t affiliated with or endorsed by Letterboxd. Letterboxd is a trademark of Letterboxd Limited.</Text>
@@ -201,13 +203,13 @@ export default function ImportLetterboxdScreen() {
           <Card style={{ gap: 6 }}>
             <Text style={styles.stepTitle}>Imported</Text>
             <Text style={type.body}>
-              {step.result.rated} ratings ({step.result.liked} liked, {step.result.disliked} not for you) · {step.result.logged} diary entries · {step.result.watchlisted} on your watchlist
+              {counted(step.result.rated, 'rating')} ({step.result.liked} liked, {step.result.disliked} not for you) · {counted(step.result.logged, 'diary entry', 'diary entries')} · {step.result.watchlisted} on your watchlist
             </Text>
             {step.result.diaryFull ? <Text style={type.small}>Your diary is full, so some older entries were left out.</Text> : null}
             {step.result.watchlistFull ? <Text style={type.small}>Your watchlist is full, so some films were left out.</Text> : null}
             {step.result.notFoundCount ? (
               <Text style={type.small}>
-                {step.result.notFoundCount} films aren&apos;t in TwoTickets yet, so they were skipped: {step.result.notFound.slice(0, 12).join(', ')}
+                {step.result.notFoundCount === 1 ? '1 film isn’t in TwoTickets yet, so it was skipped' : `${step.result.notFoundCount} films aren’t in TwoTickets yet, so they were skipped`}: {step.result.notFound.slice(0, 12).join(', ')}
                 {step.result.notFoundCount > 12 ? '…' : ''}
               </Text>
             ) : null}
