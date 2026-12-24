@@ -7,6 +7,7 @@ import { createHash } from 'node:crypto'
 import jwt from 'jsonwebtoken'
 import { AppError } from '../middleware/errors.js'
 import { env } from '../config/env.js'
+import { cutText } from '../lib/storableText.js'
 
 const CERTS_URL = 'https://www.googleapis.com/oauth2/v1/certs'
 const ISSUERS = ['accounts.google.com', 'https://accounts.google.com']
@@ -81,7 +82,7 @@ export async function verifyGoogleIdToken(idToken, { certs, clientIds = googleCl
   return {
     sub: String(claims.sub),
     email: String(claims.email).trim().toLowerCase(),
-    name: typeof claims.name === 'string' ? claims.name.slice(0, 80) : null,
+    name: typeof claims.name === 'string' ? cutText(claims.name, 80) : null,
     picture: typeof claims.picture === 'string' ? claims.picture : null
   }
 }

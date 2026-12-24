@@ -7,6 +7,7 @@ import { fileURLToPath } from 'url'
 
 import { env, missingProductionConfig } from './config/env.js'
 import { logger } from './lib/logger.js'
+import { storableBody } from './lib/storableText.js'
 import { trustedProxies } from './lib/visitorAddress.js'
 import { requestIdMiddleware } from './middleware/requestId.js'
 import { applySecurityMiddleware } from './middleware/security.js'
@@ -82,6 +83,7 @@ export function createApp() {
   app.use(['/api/movies/import/letterboxd', '/api/v1/movies/import/letterboxd'], express.json({ limit: '2mb' }))
   app.use(express.json({ limit: '200kb' }))
   app.use(express.urlencoded({ extended: false, limit: '200kb', parameterLimit: 100 }))
+  app.use(storableBody)
   // User profiles, chat and session tokens must never be stored by shared caches.
   app.use('/api', (_req, res, next) => { res.set('Cache-Control', 'no-store'); next() })
 

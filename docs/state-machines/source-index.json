@@ -2222,11 +2222,11 @@
       "path": "server/services/challengeService.js",
       "evidence": [
         {
-          "line": 68,
+          "line": 69,
           "text": "if (!data || data.owner?.deleted_at || data.owner?.is_active === false) throw new AppError('Challenge not found', 404, 'NOT_FOUND')"
         },
         {
-          "line": 317,
+          "line": 318,
           "text": "expires_at: threeExpiry(now),"
         }
       ]
@@ -2326,7 +2326,7 @@
       "path": "server/services/googleAuthService.js",
       "evidence": [
         {
-          "line": 97,
+          "line": 98,
           "text": "if (account?.is_active === false) return { error: 'ACCOUNT_SUSPENDED' }"
         }
       ]
