@@ -10,8 +10,12 @@ const PlatformContext = createContext<{
 } | null>(null)
 
 export function PlatformProvider({ children }: { children: ReactNode }) {
-  const { token } = useAuth()
-  const [platform, setPlatform] = useState<PlatformStatus | null>(null)
+  const { token, platform: withMember } = useAuth()
+  // The status, and the session it was asked for: after an account switch the old account's doesn't stay up.
+  const [asked, setAsked] = useState<{ token: string | null; status: PlatformStatus } | null>(null)
+  // The status comes with the member when the app starts and at sign-in, so nobody is told "nobody sees you until
+  // Meet people opens" while the first request here is under way or fails.
+  const platform = asked && asked.token === token ? asked.status : withMember
 
   // Only the newest request may set the status: after an account switch, a slow answer for the old
   // account must not land on top of the new one.
@@ -21,7 +25,7 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
     const data = token
       ? await apiFetch<PlatformStatus>('/platform/status/me', {}, token)
       : await apiFetch<PlatformStatus>('/platform/status')
-    if (request === latest.current) setPlatform(data)
+    if (request === latest.current) setAsked({ token, status: data })
   }, [token])
 
   useEffect(() => {

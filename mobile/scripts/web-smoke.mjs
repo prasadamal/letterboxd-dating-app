@@ -71,7 +71,7 @@ async function mockApi(context, state) {
       state.signedIn = true
       return json(200, { token: 'test-access', refreshToken: 'test-refresh', user, platform })
     }
-    if (path.startsWith('/platform')) return json(200, { ...platform, ...state.platform })
+    if (path.startsWith('/platform')) return state.noStatus ? json(500, { message: 'Could not load platform status' }) : json(200, { ...platform, ...state.platform })
     // Meet people: who the member says they are, and the deck once it is open (runMeet).
     if (path === '/users/profile' && route.request().method() === 'PUT') {
       const body = route.request().postDataJSON()
@@ -89,6 +89,11 @@ async function mockApi(context, state) {
     }
     if (path === '/dating/swipe') {
       const { targetId, action } = route.request().postDataJSON()
+      // Someone who left after their card had loaded: the server's own words for it.
+      if (state.gone === targetId) {
+        state.deck = state.deck.filter((p) => p.id !== targetId)
+        return json(400, { message: 'This person is not dating right now.' })
+      }
       state.swipes = [...(state.swipes || []), `${action} ${targetId}`]
       state.deck = state.deck.filter((p) => p.id !== targetId)
       return json(200, { ok: true, matched: action === 'like' })
@@ -1010,17 +1015,55 @@ async function runMeet(name, browserType, device) {
     await page.goBack()
     await button('Look again').waitFor({ timeout: 15_000 })
   })
+  await step('someone who has just left makes way for the next person', async () => {
+    state.deck = [deckPerson('u-noor', 'Noor', 66, 'You both loved Parasite'), deckPerson('u-dev', 'Dev', 58, 'You both loved Roma')]
+    state.gone = 'u-noor'
+    await button('Look again').click()
+    await button('Start meeting people').click({ timeout: 15_000 })
+    await button('Like Noor').click({ timeout: 15_000 })
+    await page.getByText('Noor isn’t available any more.').waitFor({ timeout: 15_000 })
+    await button('Pass on Dev').waitFor({ timeout: 15_000 })
+    await page.waitForTimeout(500)
+    await shot('9-left')
+    await button('Pass on Dev').click()
+    await page.getByText("That's everyone for now").waitFor({ timeout: 15_000 })
+    if (await page.getByText('Noor isn’t available any more.').count()) throw new Error('the note about Noor stayed after the next answer')
+    if (state.swipes.at(-1) !== 'pass u-dev') throw new Error(state.swipes.join())
+    await page.goBack()
+    await button('Look again').waitFor({ timeout: 15_000 })
+  })
   await step('without a photo the card asks for one', async () => {
     state.deck = 'no photo'
     await button('Look again').click()
     await button('Add a photo').waitFor({ timeout: 15_000 })
   })
-  await step('switched off, it offers the way back in with one tap', async () => {
+  await step('switched off, it offers the way back in with one tap, and says that people can see you then', async () => {
     state.member = { ...state.member, dating_enabled: false }
     state.deck = [deckPerson('u-lena', 'Lena', 41, 'You both loved Spirited Away')]
     await page.goto(`${APP}dating/`)
-    await button('Count me in').click({ timeout: 60_000 })
+    await button('Count me in').waitFor({ timeout: 60_000 })
+    await page.getByText('Once you’re in, people you could match with can see you.').waitFor({ timeout: 15_000 })
+    await page.waitForTimeout(500)
+    await shot('10-off')
+    await button('Count me in').click()
     await page.getByText('Lena is next. You both loved Spirited Away.').waitFor({ timeout: 15_000 })
+  })
+  await step('whether it is open is known from the first moment, also when asking again fails', async () => {
+    state.noStatus = true
+    await page.goto(`${APP}dating/`)
+    await page.getByText('Lena is next. You both loved Spirited Away.').waitFor({ timeout: 60_000 })
+    if (await page.getByText('COMING SOON').count()) throw new Error('it says coming soon while it is open')
+    await page.goto(`${APP}meet/`)
+    await button('Like Lena').waitFor({ timeout: 60_000 })
+    state.noStatus = false
+  })
+  await step('logging out takes the Top 10 list off this device', async () => {
+    const list = () => page.evaluate(() => localStorage.getItem('twotickets_top10_2026'))
+    if (!(await list())) throw new Error('there was no list to begin with')
+    await page.goto(`${APP}settings/`)
+    await button('Log out').click({ timeout: 60_000 })
+    await page.getByText('Find your people.').waitFor({ timeout: 30_000 })
+    if (await list()) throw new Error('the next person on this device would see it')
   })
   if (errors.length) throw new Error(`${name}: ${errors.join('\n')}`)
   await browser.close()

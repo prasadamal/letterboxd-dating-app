@@ -1,5 +1,24 @@
 # Changelog
 
+## Unreleased — Meet people, checked line by line (24 Dec 2026)
+
+- **"Nobody sees you until Meet people opens" is only said when it is true.** The People tab waited for a second request to
+  learn whether it is open, and said "coming soon" and "nobody sees you" until then, or for up to a minute when that
+  request failed. The answer already comes with the member at every start and sign-in, and that one is used now
+  (`mobile/lib/platform.tsx`). A deck opened by a link no longer waits for it either.
+- **Someone who has just left makes way for the next person.** Liking or passing on somebody who paused, left or changed
+  who they'd like to meet while their card was up said so in red and kept the card, so the deck stood still
+  (`mobile/app/meet.tsx`).
+- **Once it is open, "Count me in" says that people can see you from then on**, next to the button and where you say who you
+  are.
+- **Film friends' apps no longer receive each other's age and gender.** No screen ever showed them; they are given for Meet
+  people, where the app says "nothing here is shown to anyone until it opens" (`server/services/friendsService.js`).
+- **Logging out takes the Top 10 list off the device**, like the imported film list, so the next person there doesn't see
+  whose number 1 it was (`mobile/lib/auth.tsx`).
+- Tested in the browser with stand-in answers (`runMeet` in `mobile/scripts/web-smoke.mjs`) and against the real server code
+  with made-up members: pausing, changing one's mind and deleting the account while the card is up, a match, undo and a
+  report.
+
 ## Unreleased — People opens with Meet people (24 Dec 2026)
 
 - **Meet people is the first card on the People tab**, and the only coral one. It was the last card, a small "coming soon".

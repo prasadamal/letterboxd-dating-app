@@ -126,7 +126,13 @@ export async function listFriendRequests(userId) {
   }
 }
 
-const PERSON_COLUMNS = 'id, display_name, bio, hobbies, city, age, country, gender, photo_url, verification_status, deleted_at, is_active'
+const PERSON_COLUMNS = 'id, display_name, bio, hobbies, city, country, photo_url, verification_status, deleted_at, is_active'
+
+/** A film friend, for the other one's app: without the age and gender, which are for Meet people. */
+function friendCard(row) {
+  const { age: _age, gender: _gender, ...person } = mapPublicUser(row)
+  return person
+}
 
 export async function listFriends(userId) {
   const blocked = await getBlockedUserIds(userId)
@@ -141,7 +147,7 @@ export async function listFriends(userId) {
     .map((p) => {
       const stats = compareTaste(mine, ratings.get(p.id), { odds })
       return {
-        ...mapPublicUser(p),
+        ...friendCard(p),
         score: stats.score,
         // False: nothing to go on yet (the score is only the 50% starting point), so the app shows no %.
         scored: stats.scored,
@@ -205,7 +211,7 @@ export async function compareWith(userId, otherId) {
   const myFavorite = mine?.favorite != null ? mine.titles?.get(mine.favorite) || null : null
 
   return {
-    person: { ...mapPublicUser(other), personality: personalityBadge(personalities.get(otherId)) },
+    person: { ...friendCard(other), personality: personalityBadge(personalities.get(otherId)) },
     myPersonality: personalityBadge(personalities.get(userId)),
     score: stats.score,
     sharedCount: stats.sharedCount,

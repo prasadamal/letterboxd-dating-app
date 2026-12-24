@@ -692,7 +692,7 @@
         },
         {
           "line": 27,
-          "text": "const [notice, setNotice] = useState('')"
+          "text": "const [notice, setNotice] = useState<{ text: string; icon?: IconName } | null>(null)"
         },
         {
           "line": 29,
@@ -709,6 +709,10 @@
         {
           "line": 41,
           "text": "const [saving, setSaving] = useState(false)"
+        },
+        {
+          "line": 60,
+          "text": "if (err instanceof ApiError && err.status === 400) {"
         }
       ]
     },
@@ -1225,6 +1229,10 @@
         },
         {
           "line": 77,
+          "text": "{state === 'off' && <Text style={styles.note}>{SEEN_ONCE_IN}</Text>}"
+        },
+        {
+          "line": 78,
           "text": "{state === 'waiting' && ("
         }
       ]
@@ -1237,31 +1245,31 @@
           "text": "import { useRef, useState } from 'react'"
         },
         {
-          "line": 18,
+          "line": 19,
           "text": "const [gender, setGender] = useState<Gender | null>(user?.gender === 'other' ? 'nonbinary' : (user?.gender as Gender | null) ?? null)"
         },
         {
-          "line": 19,
+          "line": 20,
           "text": "const [interestedIn, setInterestedIn] = useState<Gender[]>(user?.interested_in || [])"
         },
         {
-          "line": 20,
+          "line": 21,
           "text": "const [minAge, setMinAge] = useState(String(user?.discovery_prefs?.minAge || 18))"
         },
         {
-          "line": 21,
+          "line": 22,
           "text": "const [maxAge, setMaxAge] = useState(String(user?.discovery_prefs?.maxAge || 99))"
         },
         {
-          "line": 22,
+          "line": 23,
           "text": "const [minScore, setMinScore] = useState(user?.discovery_prefs?.minScore ? String(user.discovery_prefs.minScore) : '')"
         },
         {
-          "line": 24,
+          "line": 25,
           "text": "const [myAge, setMyAge] = useState(user?.age ? String(user.age) : '')"
         },
         {
-          "line": 25,
+          "line": 26,
           "text": "const [saving, setSaving] = useState(false)"
         }
       ]
@@ -1565,27 +1573,27 @@
           "text": "import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'"
         },
         {
-          "line": 37,
+          "line": 38,
           "text": "const [user, setUser] = useState<User | null>(null)"
         },
         {
-          "line": 38,
+          "line": 39,
           "text": "const [token, setToken] = useState<string | null>(null)"
         },
         {
-          "line": 39,
+          "line": 40,
           "text": "const [platform, setPlatform] = useState<PlatformStatus | null>(null)"
         },
         {
-          "line": 40,
+          "line": 41,
           "text": "const [ready, setReady] = useState(false)"
         },
         {
-          "line": 41,
+          "line": 42,
           "text": "const [offline, setOffline] = useState(false)"
         },
         {
-          "line": 55,
+          "line": 56,
           "text": "if (err instanceof ApiError && (err.status === 401 || err.status === 404)) await clearTokens()"
         }
       ]
@@ -1715,23 +1723,31 @@
           "text": "import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'"
         },
         {
-          "line": 14,
-          "text": "const [platform, setPlatform] = useState<PlatformStatus | null>(null)"
+          "line": 15,
+          "text": "const [asked, setAsked] = useState<{ token: string | null; status: PlatformStatus } | null>(null)"
         },
         {
-          "line": 16,
+          "line": 18,
+          "text": "const platform = asked && asked.token === token ? asked.status : withMember"
+        },
+        {
+          "line": 20,
           "text": "// Only the newest request may set the status: after an account switch, a slow answer for the old"
         },
         {
-          "line": 30,
-          "text": "let timer: ReturnType<typeof setInterval> | null = setInterval(() => refreshPlatform().catch(() => null), 60000)"
-        },
-        {
-          "line": 32,
-          "text": "if (state === 'active') {"
+          "line": 28,
+          "text": "if (request === latest.current) setAsked({ token, status: data })"
         },
         {
           "line": 34,
+          "text": "let timer: ReturnType<typeof setInterval> | null = setInterval(() => refreshPlatform().catch(() => null), 60000)"
+        },
+        {
+          "line": 36,
+          "text": "if (state === 'active') {"
+        },
+        {
+          "line": 38,
           "text": "if (!timer) timer = setInterval(() => refreshPlatform().catch(() => null), 60000)"
         }
       ]
@@ -2439,7 +2455,7 @@
           "text": "if (!other || other.deleted_at || other.is_active === false || blocked.has(otherId) || !(await wants(otherId, userId))) {"
         },
         {
-          "line": 163,
+          "line": 169,
           "text": "if (!other || other.deleted_at || other.is_active === false) return false"
         }
       ]
