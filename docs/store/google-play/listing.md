@@ -63,5 +63,7 @@ The policy and terms on ariyoo.app are copies of `docs/legal/PRIVACY_POLICY.md` 
 
 ## Graphics
 - Icon and feature graphic: `docs/store/assets/` (made by `node scripts/generate-brand-assets.mjs`)
-- Screenshots, film side first: Today's ten, Explore, your taste profile and film personality, compare with a friend,
-  People "coming soon". Headlines in `docs/store/assets/README.md`.
+- Phone screenshots, film side first: `docs/store/google-play/screenshots/`, in the order of their numbers (today's ten,
+  how everyone voted, your taste profile, compare with a friend, Explore, your top 10 of 2026, the film diary, People
+  "coming soon"). They show made-up members and the app's own posters. New ones after a redesign:
+  `node scripts/play-screenshots.mjs`. Once People opens, number 8 needs a new one.

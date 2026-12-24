@@ -43,7 +43,10 @@ These need the owner's accounts. Best done in this order.
    [12 testers must be opted in to the closed test for 14 days in a row](https://support.google.com/googleplay/android-developer/answer/14151465)
    before Play Console offers **Apply for production**; the review then usually takes up to a week. Invite a few more
    than 12, because the number must not drop below it. Play Console shows how many there are.
-4. **Decide about dating.** Left alone, dating opens by itself once enough men and women have turned dates on, in one
+4. **Upload the new store pictures.** Play Console, Main store listing, Phone screenshots: replace what is there with the
+   eight from `docs/store/google-play/screenshots/`. The ones made on 21 December show an older app: rating buttons
+   without words, and the old People tab.
+5. **Decide about dating.** Left alone, dating opens by itself once enough men and women have turned dates on, in one
    country or everywhere. The Play listing says People is coming soon, so either
    - open `/admin`, and under Launch gate press **Keep it closed until I open it**, or
    - be ready for it: change the listing and its category (`docs/store/google-play/listing.md`) and complete Play's
@@ -51,15 +54,15 @@ These need the owner's accounts. Best done in this order.
 
    Members without a photo count towards the opening, but nobody is shown without one. So ask people to add a photo
    before you open it, or the first ones find hardly anyone there.
-5. **Try notifications on a real phone.** Install the newest build from Play, allow notifications, close the app, and
+6. **Try notifications on a real phone.** Install the newest build from Play, allow notifications, close the app, and
    send it a message or a friend request from a second account. If nothing arrives, do step 3 of
    `docs/production/PUSH_NOTIFICATIONS.md` (the FCM V1 key).
-6. **Switch on the reminders.** GitHub, this repository, Settings, Secrets and variables, Actions: add
+7. **Switch on the reminders.** GitHub, this repository, Settings, Secrets and variables, Actions: add
    `TWOTICKETS_API_URL` (`https://reelmates-api-kshi.onrender.com`) and `TWOTICKETS_CRON_SECRET` (the `CRON_SECRET`
    value from Render). Until then the daily reminder and the weekly pause of inactive accounts do nothing.
-7. **Set up emails.** Without them nobody is told when a report comes in. In Render, add `RESEND_API_KEY` and `EMAIL_FROM` (`LAUNCH_GUIDE.md`). Each new
+8. **Set up emails.** Without them nobody is told when a report comes in. In Render, add `RESEND_API_KEY` and `EMAIL_FROM` (`LAUNCH_GUIDE.md`). Each new
    report then emails support@ariyoo.app. Password resets use it too; new accounts use Google. `/api/v1/health` then says `"email":"configured"`.
-8. **Paid plans before many people come** (`LAUNCH_GUIDE.md`).
+9. **Paid plans before many people come** (`LAUNCH_GUIDE.md`).
    - **Render:** add a payment method and put this server on Starter (about $7 a month), so it never sleeps. The free
      plan has [750 server hours](https://render.com/docs/free) and [5 GB of traffic](https://render.com/docs/outbound-bandwidth)
      a month for everything on the account together, other servers and websites included. When they are used up,
@@ -71,13 +74,13 @@ These need the owner's accounts. Best done in this order.
      [restrict both apps](https://supabase.com/docs/guides/platform/billing-faq#fair-use-policy). Pro has 100 GB and
      250 GB, never pauses a project, and makes [daily backups](https://supabase.com/docs/guides/platform/backups); the
      free plan makes none.
-9. **Remove your own test accounts.** The demo accounts are already gone. `npm run db:prelaunch-cleanup -- --emails
+10. **Remove your own test accounts.** The demo accounts are already gone. `npm run db:prelaunch-cleanup -- --emails
    a@example.com,b@example.com` shows what would go; adding `--yes` deletes them for good.
-10. **Read reports and complaints, several times a day:** `/admin` (reports with the profile and chat, and people waiting
+11. **Read reports and complaints, several times a day:** `/admin` (reports with the profile and chat, and people waiting
     to be verified; `LAUNCH_GUIDE.md` 2.3), and support@ariyoo.app. The policies promise a review
     of reports and an answer to complaints within 24 hours, and that intimate or impersonating content comes down within
     2 hours. They name the Grievance Officer, as India's IT Rules ask of every app where people post or chat.
-11. **Film posters.** Posters fetched through OMDb come from IMDb. Check that the licence covers a commercial app, or
+12. **Film posters.** Posters fetched through OMDb come from IMDb. Check that the licence covers a commercial app, or
     set `OMDB_POSTERS=off` in Render: the app then draws its own posters. Review TMDB's terms before charging money.
 
 ## Waiting for a yes
