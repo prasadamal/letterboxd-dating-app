@@ -17,8 +17,8 @@ Where things stand on 24 December 2026, and what is still to do before the publi
 
 These need the owner's accounts. Best done in this order.
 
-1. **Make Play build 16.** Build it from `main`: `cd mobile && npx eas-cli build -p android --profile production`, and
-   put it in the closed test. It brings everything finished since build 15 to the app: friend requests can be accepted
+1. **Make Play build 16**, after merging the corrections under "Waiting for a yes", so that the app has them too. Build
+   it from `main`: `cd mobile && npx eas-cli build -p android --profile production`, and put it in the closed test. It brings everything finished since build 15 to the app: friend requests can be accepted
    in it (until then the web version does it), the new People tab, and the fixes in the first entries of `CHANGELOG.md`.
    Expo's free plan has 15 Android builds a month for all apps together. Up to 24 December, 14 were finished
    (6 TwoTickets, 8 Wayfare), so one may be left: expo.dev, Billing, Usage shows it. If not, they renew in January.
@@ -82,7 +82,11 @@ These need the owner's accounts. Best done in this order.
 
 ## Waiting for a yes
 
-Finished work in open pull requests, checked by their own tests. The order matters:
+- **The corrections to Meet people** (the first entry of `CHANGELOG.md`), on `claude/zealous-brahmagupta-8dxz1z`: first.
+  Merging updates the server. The web version with them is built already and waits in `ariyoo-clone`, on the branch of
+  the same name.
+
+Then the finished work in open pull requests, checked by their own tests. The order matters:
 
 - **#75, one command for every check:** changes nothing in the product. Any time.
 - **#76, faster film search and 1,842 more Indian films:** merging updates the server, which adds the films to the live
