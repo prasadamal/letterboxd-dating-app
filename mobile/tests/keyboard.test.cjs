@@ -11,7 +11,8 @@ const read = (f) => fs.readFileSync(f, 'utf8')
 const INSIDE = {
   [path.join('components', 'PromptsEditor.tsx')]: [path.join('app', 'edit-profile.tsx')],
   [path.join('components', 'FilmExplorer.tsx')]: [path.join('app', '(tabs)', 'taste.tsx')],
-  [path.join('components', 'TopFourPicker.tsx')]: [path.join('app', 'signup.tsx'), path.join('app', 'pick-four.tsx')]
+  [path.join('components', 'TopFourPicker.tsx')]: [path.join('app', 'signup.tsx'), path.join('app', 'pick-four.tsx')],
+  [path.join('components', 'topTen', 'AddFilm.tsx')]: [path.join('app', 'top10', 'index.tsx'), path.join('components', 'topTen', 'ChooseFilms.tsx')]
 }
 const makesRoom = (source) => /<(KeyboardRoom|FormScroll)\b/.test(source)
 

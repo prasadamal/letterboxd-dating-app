@@ -12,6 +12,18 @@ In the next Play build (16, not before January):
   missing deobfuscation file stops.
 - The privacy policy and the Data safety answers cover Expo's update checks.
 
+## Unreleased — My top 10 of 2026
+
+- **A year-end game at ariyoo.app/twotickets/top10**, for anyone, with no account and no server. First, twenty films in no
+  order: tap the ones that could make your ten, see twenty more, or add one we missed. Then two at a time, tap the one you
+  liked more, and films come back until the ten are in order: about 22 taps for ten films. An answer that earlier ones
+  settle is never asked for (`lib/topTen/game.ts`).
+- **152 films released in 2026**, from Hollywood to Malayalam to festival films, in `lib/topTen/films2026.ts`. The app's own
+  catalogue ends in 2025. Films are drawn as paper tickets, without posters, so nothing on the shared card belongs to a studio.
+- **A letter-board card to share**, and a link that asks a friend to make theirs before both lists are compared. The link
+  carries the ten films and a first name; nothing is stored.
+- Needs no database change and no server deploy.
+
 ## Unreleased — Sign-in and rating, from testers (23 Dec 2026)
 
 App 1.6.8 (needs a new Play build) and web version:

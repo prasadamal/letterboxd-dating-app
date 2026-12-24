@@ -827,6 +827,67 @@
       ]
     },
     {
+      "path": "mobile/app/top10/index.tsx",
+      "evidence": [
+        {
+          "line": 3,
+          "text": "import { useEffect, useMemo, useRef, useState } from 'react'"
+        },
+        {
+          "line": 45,
+          "text": "const [kept] = useState(() => keptGame(FILMS_2026, code))"
+        },
+        {
+          "line": 47,
+          "text": "const [history, setHistory] = useState<Game[]>(() => (kept ? [kept.game] : []))"
+        },
+        {
+          "line": 48,
+          "text": "const [own, setOwn] = useState<Own[]>(kept?.own || [])"
+        },
+        {
+          "line": 49,
+          "text": "const [name, setName] = useState(kept?.name || cleanName(user?.name?.split(' ')[0] || ''))"
+        },
+        {
+          "line": 61,
+          "text": "return now.phase === 'choose' && after.phase === 'choose' ? [...all.slice(0, -1), after] : [...all, after]"
+        },
+        {
+          "line": 89,
+          "text": "if (game.phase === 'choose') return <ChooseFilms game={game} filmOf={filmOf} friend={friend && called(friend)} onMove={move} onAdd={add} onLeave={leave} />"
+        },
+        {
+          "line": 91,
+          "text": "if (game.phase === 'done') {"
+        },
+        {
+          "line": 116,
+          "text": "const [still, setStill] = useState(false)"
+        },
+        {
+          "line": 132,
+          "text": "const [picked, setPicked] = useState<number | null>(null)"
+        },
+        {
+          "line": 147,
+          "text": "timer.current = setTimeout(() => {"
+        },
+        {
+          "line": 215,
+          "text": "const [busy, setBusy] = useState(false)"
+        },
+        {
+          "line": 216,
+          "text": "const [again, setAgain] = useState(false)"
+        },
+        {
+          "line": 217,
+          "text": "const [moving, setMoving] = useState(false)"
+        }
+      ]
+    },
+    {
       "path": "mobile/app/watchlist.tsx",
       "evidence": [
         {
@@ -1269,6 +1330,40 @@
       ]
     },
     {
+      "path": "mobile/components/topTen/AddFilm.tsx",
+      "evidence": [
+        {
+          "line": 1,
+          "text": "import { useState } from 'react'"
+        },
+        {
+          "line": 13,
+          "text": "const [typed, setTyped] = useState('')"
+        },
+        {
+          "line": 14,
+          "text": "const [note, setNote] = useState('')"
+        }
+      ]
+    },
+    {
+      "path": "mobile/components/topTen/FilmTicket.tsx",
+      "evidence": [
+        {
+          "line": 1,
+          "text": "import { useEffect, useState } from 'react'"
+        },
+        {
+          "line": 14,
+          "text": "const [arrive] = useState(() => new Animated.Value(still ? 1 : 0))"
+        },
+        {
+          "line": 15,
+          "text": "const [stamp] = useState(() => new Animated.Value(0))"
+        }
+      ]
+    },
+    {
       "path": "mobile/components/ui/Avatar.tsx",
       "evidence": [
         {
@@ -1555,6 +1650,51 @@
         {
           "line": 37,
           "text": "pending: () => running.size,"
+        }
+      ]
+    },
+    {
+      "path": "mobile/lib/topTen/game.ts",
+      "evidence": [
+        {
+          "line": 18,
+          "text": "phase: 'choose' | 'rank' | 'done'"
+        },
+        {
+          "line": 157,
+          "text": "if (game.phase === 'done') game.top.forEach((id, i) => places.set(i + 1, id))"
+        },
+        {
+          "line": 170,
+          "text": "if (pair) return { ...game, phase: 'rank', pair }"
+        },
+        {
+          "line": 173,
+          "text": "return { ...game, phase: 'done', pair: null, top }"
+        },
+        {
+          "line": 192,
+          "text": "return { phase: 'choose', shown: shuffle(firstPage(films, friends), seed), picked: [], pair: null, answers: [], top: [], seed }"
+        },
+        {
+          "line": 208,
+          "text": "return phase === 'choose' && picked.length >= 2 ? rank(game) : game"
+        },
+        {
+          "line": 215,
+          "text": "if (phase === 'choose') return game"
+        },
+        {
+          "line": 216,
+          "text": "return { ...game, phase: 'choose', pair: null, top: [], answers: phase === 'done' ? asAnswers(game.top, picked) : game.answers }"
+        },
+        {
+          "line": 218,
+          "text": "if (phase === 'rank' || picked.includes(move.id)) return game"
+        },
+        {
+          "line": 220,
+          "text": "return phase === 'choose' ? next : rank({ ...next, answers: asAnswers(game.top, picked), top: [] })"
         }
       ]
     },

@@ -911,6 +911,202 @@ async function runShare(name, browserType, device) {
   await browser.close()
 }
 
+// "My top 10 of 2026" (app/top10): a whole game signed out, with no server; the picture, the friend's link and the
+// comparison; and that nothing falls off a small phone.
+async function runTopTen(name, browserType, device) {
+  const browser = await browserType.launch()
+  const context = await browser.newContext({ ...devices[device], ...MOCKED, serviceWorkers: 'block' })
+  await context.addInitScript(() => {
+    window.__given = []
+    const define = (key, value) => Object.defineProperty(Navigator.prototype, key, { configurable: true, value })
+    define('canShare', () => true)
+    define('share', async (what) => {
+      const file = what.files?.[0]
+      const picture = file && (await new Promise((resolve) => { const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.readAsDataURL(file) }))
+      window.__given.push({ text: what.text, type: file?.type, picture })
+    })
+  })
+  const page = await context.newPage()
+  const errors = []
+  page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`))
+  await context.route(`${API}/**`, (route) => route.abort())
+  console.log(`${name} (${device})`)
+  const step = async (label, fn) => {
+    try {
+      await fn()
+      console.log(`  ✓ ${label}`)
+    } catch (e) {
+      await page.screenshot({ path: `${OUT}/${name}-FAILED-${label.replace(/\W+/g, '-')}.png` }).catch(() => undefined)
+      const text = await page.evaluate(() => document.body.innerText).catch(() => '')
+      throw new Error(`${name}: ${label}: ${e.message}\nAt ${page.url()}\nScreen text: ${text.replace(/\s+/g, ' ').slice(0, 1200)}\n${errors.join('\n')}`)
+    }
+  }
+  const tickets = page.getByRole('button').filter({ hasText: 'ADMIT TWO' })
+  const share = page.getByRole('button', { name: 'Share the picture' })
+  // Everything the game needs is on the screen, whole, without scrolling.
+  const allOnScreen = async () => {
+    const { width, height } = page.viewportSize()
+    const parts = [tickets.nth(0), tickets.nth(1), page.getByRole('button', { name: 'Undo the last tap' }), page.getByLabel(/places settled/)]
+    for (const part of parts) {
+      const box = await part.boundingBox()
+      if (!box || box.x < -4 || box.y < -1 || box.x + box.width > width + 4 || box.y + box.height > height + 1) throw new Error(`off the screen (${width}x${height}): ${JSON.stringify(box)}`)
+    }
+    if (await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)) throw new Error('the page scrolls sideways')
+  }
+  // Taps the ticket whose title comes first in the alphabet (or last), like someone with firm opinions.
+  const playOut = async (last) => {
+    let taps = 0
+    while (!(await share.count())) {
+      if (++taps > 90) throw new Error('the game never ended')
+      const titles = [await tickets.nth(0).getAttribute('aria-label'), await tickets.nth(1).getAttribute('aria-label')]
+      await tickets.nth((titles[0] < titles[1]) === last ? 1 : 0).click()
+      await page.waitForFunction((was) => {
+        const now = [...document.querySelectorAll('[role=button]')].filter((b) => b.textContent.includes('ADMIT TWO')).map((b) => b.getAttribute('aria-label'))
+        return now.length === 0 || now.join() !== was
+      }, titles.join(), { timeout: 5_000 })
+    }
+    return taps
+  }
+  const films = page.getByRole('checkbox')
+  const chosen = page.getByRole('checkbox', { checked: true })
+  const inOrder = page.getByRole('button', { name: /^Put my \d+ in order$/ })
+  // Taps films from the top of the page until ten are in.
+  const chooseTen = async () => {
+    for (let i = 0; (await chosen.count()) < 10; i++) if ((await films.nth(i).getAttribute('aria-checked')) !== 'true') await films.nth(i).click()
+  }
+  let link = ''
+  await step('starts without an account or a server: twenty films to choose from', async () => {
+    await page.goto(`${APP}top10/`)
+    await page.getByRole('button', { name: 'Start', exact: true }).click({ timeout: 60_000 })
+    await films.nth(19).waitFor()
+    if ((await films.count()) !== 20) throw new Error(`${await films.count()} films`)
+    const { width, height } = page.viewportSize()
+    const box = await page.getByRole('button', { name: 'Tap at least two' }).boundingBox()
+    if (!box || box.y + box.height > height) throw new Error(`the button is off the screen: ${JSON.stringify(box)}`)
+    if (await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)) throw new Error('the page scrolls sideways')
+    for (let i = 0; i < 20; i++) {
+      const film = await films.nth(i).boundingBox()
+      if (film.x < 0 || film.x + film.width > width) throw new Error(`film ${i} is cut off: ${JSON.stringify(film)}`)
+    }
+  })
+  await step('a film can be searched for and added, taken out again, and twenty more shown', async () => {
+    const box = page.getByPlaceholder('A 2026 film we missed')
+    await box.fill('cliff')
+    await page.getByRole('button', { name: /^Add The Further Mis-Adventures of Cliff Booth/ }).click()
+    const cliff = page.getByRole('checkbox', { name: /Cliff Booth/, checked: true })
+    await cliff.waitFor()
+    await cliff.click()
+    if (await chosen.count()) throw new Error('still in')
+    await page.getByRole('button', { name: 'Show me 20 more' }).click()
+    await films.nth(39).waitFor()
+    await chooseTen()
+    await films.first().scrollIntoViewIfNeeded()
+    await page.screenshot({ path: `${OUT}/${name}-0-choose.png` })
+  })
+  await step('two at a time, Undo leads back to the films, and a reload keeps the game', async () => {
+    await inOrder.click()
+    await tickets.nth(1).waitFor()
+    await page.waitForTimeout(400) // the tickets slide in
+    await allOnScreen()
+    await page.screenshot({ path: `${OUT}/${name}-1-pair.png` })
+    await page.getByRole('button', { name: 'Undo the last tap' }).click()
+    await films.nth(39).waitFor()
+    if ((await chosen.count()) !== 10) throw new Error(`${await chosen.count()} still chosen`)
+    await inOrder.click()
+    const pair = () => page.evaluate(() => [...document.querySelectorAll('[role=button]')].filter((b) => b.textContent.includes('ADMIT TWO')).map((b) => b.getAttribute('aria-label')).join())
+    await tickets.nth(1).waitFor()
+    const was = await pair()
+    await tickets.nth(0).click()
+    await page.waitForTimeout(700)
+    const now = await pair()
+    if (now === was) throw new Error('the same two films')
+    await page.reload()
+    await tickets.nth(1).waitFor({ timeout: 60_000 })
+    if ((await pair()) !== now) throw new Error(`${await pair()} instead of ${now}`)
+  })
+  await step('it still fits on a small phone', async () => {
+    const size = page.viewportSize()
+    await page.setViewportSize({ width: 320, height: 500 })
+    await page.waitForTimeout(400)
+    await allOnScreen()
+    await page.screenshot({ path: `${OUT}/${name}-2-small.png` })
+    await page.setViewportSize(size)
+  })
+  await step('films come back until ten are in order, then the letter board', async () => {
+    const taps = await playOut(false)
+    console.log(`    ${taps + 1} taps`)
+    if (taps + 1 > 26) throw new Error(`${taps + 1} taps for ten films`)
+    await page.getByPlaceholder('First name for the card (if you like)').fill('Asha')
+    await page.getByText('ASHA’S TOP 10').waitFor()
+    await page.waitForTimeout(400)
+    await page.screenshot({ path: `${OUT}/${name}-3-done.png` })
+  })
+  await step('the picture is story-shaped and sharp', async () => {
+    await share.click()
+    await page.waitForFunction(() => window.__given.length === 1, null, { timeout: 30_000 })
+    const [given] = await page.evaluate(() => window.__given)
+    if (given.type !== 'image/png') throw new Error(`shared ${given.type}`)
+    writeFileSync(`${OUT}/${name}-picture.png`, Buffer.from(given.picture.split(',')[1], 'base64'))
+    const size = await page.evaluate(async (address) => { const image = new Image(); image.src = address; await image.decode(); return [image.naturalWidth, image.naturalHeight] }, given.picture)
+    console.log(`    ${size.join('x')}, ${Math.round((given.picture.length * 3) / 4096)} KB`)
+    if (size[0] < 700 || Math.abs(size[1] / size[0] - 569 / 320) > 0.02) throw new Error(size.join('x'))
+    // The picture is drawn by a library, not the browser: it must look like the board on the screen.
+    const board = page.getByTestId('top10-board')
+    await board.scrollIntoViewIfNeeded()
+    const real = `data:image/png;base64,${(await board.screenshot({ path: `${OUT}/${name}-board.png` })).toString('base64')}`
+    const apart = await page.evaluate(async (addresses) => {
+      const [W, H] = [160, 284]
+      const [one, two] = await Promise.all(addresses.map(async (address) => {
+        const image = new Image()
+        image.src = address
+        await image.decode()
+        const canvas = Object.assign(document.createElement('canvas'), { width: W, height: H })
+        const draw = canvas.getContext('2d')
+        draw.imageSmoothingQuality = 'high'
+        draw.drawImage(image, 0, 0, W, H)
+        return draw.getImageData(0, 0, W, H).data
+      }))
+      // The worst tenth of the board, so a missing title can't hide in the average.
+      return Math.max(...Array.from({ length: 10 }, (_, band) => {
+        let sum = 0
+        const from = Math.floor((band * H) / 10) * W * 4
+        const to = Math.floor(((band + 1) * H) / 10) * W * 4
+        for (let i = from; i < to; i++) sum += Math.abs(one[i] - two[i])
+        return sum / (to - from)
+      }))
+    }, [given.picture, real])
+    console.log(`    apart from the screen by ${apart.toFixed(1)} of 255 at worst`)
+    if (apart > 14) throw new Error(`the picture doesn't look like the board: ${apart.toFixed(1)}`)
+  })
+  await step('a film we missed plays its way in', async () => {
+    await page.getByPlaceholder('A 2026 film we missed').fill('Aaaah!')
+    await page.getByRole('button', { name: 'Add', exact: true }).click()
+    const taps = await playOut(false)
+    if (taps > 6) throw new Error(`${taps} taps`)
+    await page.getByText('AAAAH!', { exact: true }).waitFor()
+  })
+  await step('the friend’s link hides the list until they have made theirs, then compares', async () => {
+    await page.getByRole('button', { name: 'Dare a friend to beat it' }).click()
+    await page.waitForFunction(() => window.__given.length === 2)
+    link = (await page.evaluate(() => window.__given[1].text)).match(/https:\/\/\S+$/)[0]
+    const { search } = new URL(link)
+    await page.goto(`${APP}top10/${search}`)
+    await page.getByText('Asha went first').waitFor({ timeout: 60_000 })
+    await page.getByRole('button', { name: 'Start', exact: true }).click()
+    await page.getByText(/The films Asha chose are somewhere in here/).waitFor()
+    await chooseTen()
+    await inOrder.click()
+    await tickets.nth(1).waitFor()
+    await playOut(true)
+    await page.getByText('you and Asha').waitFor()
+    await page.getByText(/^\d+%$/).waitFor()
+    await page.waitForTimeout(400)
+    await page.screenshot({ path: `${OUT}/${name}-4-friend.png` })
+  })
+  if (errors.length) throw new Error(`${name}: ${errors.join('\n')}`)
+  await browser.close()
+}
+
 // On a computer the app is a phone-width column in the middle of the window: nothing is laid out for the whole
 // window's width, or shows outside the column.
 async function runComputer(name, browserType, viewport) {
@@ -1140,6 +1336,7 @@ if (only.includes('webkit')) {
   await runGoogleWindow('safari-google-window', webkit, 'Desktop Safari')
   await runFiles('iphone-files', webkit, 'iPhone 15')
   await runShare('iphone-share', webkit, 'iPhone 15')
+  await runTopTen('iphone-top10', webkit, 'iPhone 15')
   await runUpdate('iphone-update', webkit, 'iPhone 15')
   await runCodeMissing('iphone-code-missing', webkit, 'iPhone 15')
 }
@@ -1151,6 +1348,7 @@ if (only.includes('chromium')) {
   await runGoogleWindow('chrome-google-window', chromium, 'Desktop Chrome')
   await runFiles('android-files', chromium, 'Pixel 7')
   await runShare('android-share', chromium, 'Pixel 7')
+  await runTopTen('android-top10', chromium, 'Pixel 7')
   await runOffline('android-offline', chromium, 'Pixel 7')
   await runUpdate('android-update', chromium, 'Pixel 7')
   await runCodeMissing('android-code-missing', chromium, 'Pixel 7')
