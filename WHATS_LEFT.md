@@ -77,7 +77,9 @@ These need the owner's accounts. Best done in this order.
      250 GB, never pauses a project, and makes [daily backups](https://supabase.com/docs/guides/platform/backups); the
      free plan makes none.
 10. **Remove your own test accounts.** The demo accounts are already gone. `npm run db:prelaunch-cleanup -- --emails
-   a@example.com,b@example.com` shows what would go; adding `--yes` deletes them for good.
+   a@example.com,b@example.com` shows what would go; adding `--yes` deletes them for good. Keep the reviewers' account:
+   Google signs in with it before it lets the app out to everyone. Nobody had used it by 24 December, so try it once:
+   log-in screen, **Tester login**, with the email and password that are in Play Console under App access.
 11. **Read reports and complaints, several times a day:** `/admin` (reports with the profile and chat, and people waiting
     to be verified; `LAUNCH_GUIDE.md` 2.3), and support@ariyoo.app. First send that address a message from another one
     and see that it arrives: every policy and the Play listing name it. The policies promise a review
