@@ -29,3 +29,31 @@ test('readiness fails with a clear reason while the auth migration is not applie
   assert.equal(result.body.db, 'migration_pending')
   assert.ok(!JSON.stringify(result.body).includes('does not exist'))
 })
+test('one server: the migrations are looked at until they are there, then a check is one read, and a failed database still shows', async () => {
+  let migrated = false
+  let down = false
+  const reads = []
+  const run = async (table) => {
+    reads.push(table)
+    if (down) return { error: { message: 'connection refused' } }
+    return { error: table === 'users' && !migrated ? { message: 'column users.auth_version does not exist' } : null }
+  }
+  const database = { from: (table) => ({ select: () => ({ limit: () => ({ abortSignal: () => run(table) }) }) }) }
+  const handler = createHealthHandler({ database, configuration: { NODE_ENV: 'production' }, missingConfig: () => [] })
+  const check = async () => {
+    reads.length = 0
+    let answer
+    const response = { status(value) { answer = { status: value }; return this }, json(body) { answer.db = body.db } }
+    await handler({}, response)
+    return { ...answer, reads: reads.length }
+  }
+  assert.deepEqual(await check(), { status: 503, db: 'migration_pending', reads: 2 })
+  assert.deepEqual(await check(), { status: 503, db: 'migration_pending', reads: 2 })
+  migrated = true
+  assert.deepEqual(await check(), { status: 200, db: 'up', reads: 3 })
+  assert.deepEqual(await check(), { status: 200, db: 'up', reads: 1 })
+  down = true
+  assert.deepEqual(await check(), { status: 503, db: 'down', reads: 1 })
+  down = false
+  assert.deepEqual(await check(), { status: 200, db: 'up', reads: 1 })
+})
