@@ -136,6 +136,9 @@ function AppStack() {
       <Stack.Protected guard={signedIn}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="pick-four" />
+        <Stack.Screen name="meet" options={pushed('Meet people')} />
+        <Stack.Screen name="meet-how" options={pushed('Meet people')} />
+        <Stack.Screen name="meet-setup" options={pushed('Who you’d like to meet')} />
         <Stack.Screen name="friends" options={pushed('Film friends')} />
         <Stack.Screen name="friend-challenge" options={pushed('Friend challenge')} />
         <Stack.Screen name="card-preview" options={pushed('Taste Card preview')} />

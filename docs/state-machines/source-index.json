@@ -17,52 +17,40 @@
           "text": "import { useCallback, useRef, useState } from 'react'"
         },
         {
-          "line": 30,
-          "text": "const [profile, setProfile] = useState<DatingProfile | null>(null)"
+          "line": 29,
+          "text": "const state = meetState(user, platform)"
         },
         {
-          "line": 31,
-          "text": "const [meta, setMeta] = useState<DeckMeta | null>(null)"
+          "line": 30,
+          "text": "const open = state === 'open'"
         },
         {
           "line": 32,
-          "text": "const [blocker, setBlocker] = useState<'incomplete' | null>(null)"
-        },
-        {
-          "line": 33,
-          "text": "const [loading, setLoading] = useState(true)"
-        },
-        {
-          "line": 34,
-          "text": "const [message, setMessage] = useState('')"
-        },
-        {
-          "line": 35,
-          "text": "const [reporting, setReporting] = useState(false)"
-        },
-        {
-          "line": 36,
-          "text": "const [dragging, setDragging] = useState(false)"
-        },
-        {
-          "line": 37,
-          "text": "const [match, setMatch] = useState<DatingProfile | null>(null)"
-        },
-        {
-          "line": 38,
           "text": "const [friends, setFriends] = useState<Friend[] | null>(null)"
         },
         {
-          "line": 39,
+          "line": 33,
           "text": "const [requests, setRequests] = useState<FriendRequest[]>([])"
         },
         {
-          "line": 40,
+          "line": 34,
           "text": "const [myCode, setMyCode] = useState<string | null>(null)"
         },
         {
-          "line": 87,
-          "text": "const [saving, setSaving] = useState(false)"
+          "line": 35,
+          "text": "const [topTen, setTopTen] = useState<Kept | null>(null)"
+        },
+        {
+          "line": 36,
+          "text": "const [joinError, setJoinError] = useState('')"
+        },
+        {
+          "line": 60,
+          "text": "const [joining, setJoining] = useState(false)"
+        },
+        {
+          "line": 92,
+          "text": "state={state}"
         }
       ]
     },
@@ -675,6 +663,52 @@
       ]
     },
     {
+      "path": "mobile/app/meet-how.tsx",
+      "evidence": [
+        {
+          "line": 48,
+          "text": "verification_status: undefined"
+        },
+        {
+          "line": 57,
+          "text": "const state = meetState(user, platform)"
+        },
+        {
+          "line": 79,
+          "text": "{(state === 'join' || state === 'off') && <Button title=\"Count me in\" icon=\"heart\" onPress={() => router.push('/meet-setup')} />}"
+        },
+        {
+          "line": 80,
+          "text": "{state === 'waiting' && <Notice tone=\"success\" text=\"You’re in. Nobody sees you until Meet people opens.\" />}"
+        }
+      ]
+    },
+    {
+      "path": "mobile/app/meet.tsx",
+      "evidence": [
+        {
+          "line": 2,
+          "text": "import { useCallback, useRef, useState } from 'react'"
+        },
+        {
+          "line": 26,
+          "text": "const [reporting, setReporting] = useState(false)"
+        },
+        {
+          "line": 27,
+          "text": "const [dragging, setDragging] = useState(false)"
+        },
+        {
+          "line": 28,
+          "text": "const [match, setMatch] = useState<DatingProfile | null>(null)"
+        },
+        {
+          "line": 38,
+          "text": "const [saving, setSaving] = useState(false)"
+        }
+      ]
+    },
+    {
       "path": "mobile/app/pick-four.tsx",
       "evidence": [
         {
@@ -695,63 +729,35 @@
           "text": "import { useEffect, useRef, useState, type ReactNode } from 'react'"
         },
         {
-          "line": 52,
+          "line": 49,
           "text": "const [loggingOut, setLoggingOut] = useState(false)"
         },
         {
-          "line": 54,
+          "line": 51,
           "text": "const [deleting, setDeleting] = useState(false)"
         },
         {
-          "line": 56,
-          "text": "const [gender, setGender] = useState<Gender | null>(user?.gender === 'other' ? 'nonbinary' : (user?.gender as Gender | null) ?? null)"
-        },
-        {
-          "line": 57,
-          "text": "const [interestedIn, setInterestedIn] = useState<Gender[]>(user?.interested_in || [])"
-        },
-        {
-          "line": 58,
-          "text": "const [minAge, setMinAge] = useState(String(user?.discovery_prefs?.minAge || 18))"
-        },
-        {
-          "line": 59,
-          "text": "const [maxAge, setMaxAge] = useState(String(user?.discovery_prefs?.maxAge || 99))"
-        },
-        {
-          "line": 60,
-          "text": "const [minScore, setMinScore] = useState(user?.discovery_prefs?.minScore ? String(user.discovery_prefs.minScore) : '')"
-        },
-        {
-          "line": 61,
+          "line": 53,
           "text": "const [needIdentity, setNeedIdentity] = useState(false)"
         },
         {
-          "line": 63,
-          "text": "const [myAge, setMyAge] = useState(user?.age ? String(user.age) : '')"
-        },
-        {
-          "line": 64,
-          "text": "const [saving, setSaving] = useState(false)"
-        },
-        {
-          "line": 65,
+          "line": 54,
           "text": "const [feedbackOpen, setFeedbackOpen] = useState(false)"
         },
         {
-          "line": 67,
+          "line": 56,
           "text": "const [connectingGoogle, setConnectingGoogle] = useState(false)"
         },
         {
-          "line": 72,
+          "line": 61,
           "text": "const timer = setTimeout(() => connectGoogle(), 0)"
         },
         {
-          "line": 206,
+          "line": 166,
           "text": "user.verification_status === 'verified' ? 'Verified' : user.verification_status === 'pending' ? 'Under review' : 'Not verified'"
         },
         {
-          "line": 307,
+          "line": 232,
           "text": "right={user.verification_status === 'verified' || user.verification_status === 'pending' ? undefined : <Button title=\"Request\" size=\"sm\" variant=\"secondary\" onPress={requestVerification} />}"
         }
       ]
@@ -1179,6 +1185,84 @@
       ]
     },
     {
+      "path": "mobile/components/MeetPeopleCard.tsx",
+      "evidence": [
+        {
+          "line": 11,
+          "text": "state: MeetState"
+        },
+        {
+          "line": 32,
+          "text": "const person = state === 'open' ? next : null"
+        },
+        {
+          "line": 33,
+          "text": "const exhausted = state === 'open' && !person && !loading && !needsPhoto"
+        },
+        {
+          "line": 34,
+          "text": "const soon = state === 'join' || state === 'waiting' || state === 'elsewhere'"
+        },
+        {
+          "line": 56,
+          "text": "{soon && <Text style={styles.soon}>{state === 'elsewhere' && where ? `COMING SOON · STARTING IN ${where.toUpperCase()}` : 'COMING SOON'}</Text>}"
+        },
+        {
+          "line": 61,
+          "text": ": needsPhoto && state === 'open'"
+        },
+        {
+          "line": 68,
+          "text": "{state === 'open' &&"
+        },
+        {
+          "line": 76,
+          "text": "{(state === 'join' || state === 'off') && <Button title=\"Count me in\" icon=\"heart\" loading={joining} onPress={onJoin} />}"
+        },
+        {
+          "line": 77,
+          "text": "{state === 'waiting' && ("
+        }
+      ]
+    },
+    {
+      "path": "mobile/components/MeetPreferences.tsx",
+      "evidence": [
+        {
+          "line": 1,
+          "text": "import { useRef, useState } from 'react'"
+        },
+        {
+          "line": 18,
+          "text": "const [gender, setGender] = useState<Gender | null>(user?.gender === 'other' ? 'nonbinary' : (user?.gender as Gender | null) ?? null)"
+        },
+        {
+          "line": 19,
+          "text": "const [interestedIn, setInterestedIn] = useState<Gender[]>(user?.interested_in || [])"
+        },
+        {
+          "line": 20,
+          "text": "const [minAge, setMinAge] = useState(String(user?.discovery_prefs?.minAge || 18))"
+        },
+        {
+          "line": 21,
+          "text": "const [maxAge, setMaxAge] = useState(String(user?.discovery_prefs?.maxAge || 99))"
+        },
+        {
+          "line": 22,
+          "text": "const [minScore, setMinScore] = useState(user?.discovery_prefs?.minScore ? String(user.discovery_prefs.minScore) : '')"
+        },
+        {
+          "line": 24,
+          "text": "const [myAge, setMyAge] = useState(user?.age ? String(user.age) : '')"
+        },
+        {
+          "line": 25,
+          "text": "const [saving, setSaving] = useState(false)"
+        }
+      ]
+    },
+    {
       "path": "mobile/components/OpenInBrowser.tsx",
       "evidence": [
         {
@@ -1360,6 +1444,15 @@
         {
           "line": 15,
           "text": "const [stamp] = useState(() => new Animated.Value(0))"
+        }
+      ]
+    },
+    {
+      "path": "mobile/components/topTen/TopTenCard.tsx",
+      "evidence": [
+        {
+          "line": 21,
+          "text": "const top = kept?.game.phase === 'done' ? kept.game.top.map((id) => films.get(id)!) : []"
         }
       ]
     },
@@ -1708,6 +1801,35 @@
         {
           "line": 68,
           "text": "plus?: { active: boolean; until: string | null }"
+        }
+      ]
+    },
+    {
+      "path": "mobile/lib/useMeetDeck.ts",
+      "evidence": [
+        {
+          "line": 1,
+          "text": "import { useCallback, useRef, useState } from 'react'"
+        },
+        {
+          "line": 9,
+          "text": "const [profile, setProfile] = useState<DatingProfile | null>(null)"
+        },
+        {
+          "line": 10,
+          "text": "const [meta, setMeta] = useState<DeckMeta | null>(null)"
+        },
+        {
+          "line": 11,
+          "text": "const [needsPhoto, setNeedsPhoto] = useState(false)"
+        },
+        {
+          "line": 12,
+          "text": "const [loading, setLoading] = useState(true)"
+        },
+        {
+          "line": 13,
+          "text": "const [message, setMessage] = useState('')"
         }
       ]
     },

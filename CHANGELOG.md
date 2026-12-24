@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased — People opens with Meet people (24 Dec 2026)
+
+- **Meet people is the first card on the People tab**, and the only coral one. It was the last card, a small "coming soon".
+  Before it opens: what it is, **Count me in** and **See how it works** (with an example card). Once it opens, the same card
+  shows the next person and why you match. The page is the same before and after (`components/MeetPeopleCard.tsx`,
+  `lib/meetState.ts`).
+- **Count me in** is the switch that was only in Settings. Whoever hasn't said who they are is asked first
+  (`app/meet-setup.tsx`; Settings uses the same form, `components/MeetPreferences.tsx`). Meet people opens by itself once
+  enough men and women are counted in, and nobody could find the switch.
+- **The deck has a screen of its own** (`app/meet.tsx`), so it no longer takes the place of film friends and challenges once
+  Meet people opens. Undo, preferences, report and the match screen moved with it.
+- **My top 10 of 2026 opens from People**, second on the tab. Once a list is finished, the card shows its number 1. In the
+  phone app the game now lasts while the app is open (`lib/topTen/keep.ts`).
+- Screens only: no server or database change. Tested on both browser engines (`runMeet` in `scripts/web-smoke.mjs`).
+
 ## Unreleased — Around the new sign-in (24 Dec 2026)
 
 - **Google sign-in in the Android app works the first time on every phone.** The app opens Google in the phone's browser,

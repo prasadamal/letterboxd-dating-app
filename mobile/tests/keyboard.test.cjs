@@ -9,6 +9,7 @@ const read = (f) => fs.readFileSync(f, 'utf8')
 
 // Text boxes that live inside a page which already makes room for the keyboard.
 const INSIDE = {
+  [path.join('components', 'MeetPreferences.tsx')]: [path.join('app', 'settings.tsx'), path.join('app', 'meet-setup.tsx')],
   [path.join('components', 'PromptsEditor.tsx')]: [path.join('app', 'edit-profile.tsx')],
   [path.join('components', 'FilmExplorer.tsx')]: [path.join('app', '(tabs)', 'taste.tsx')],
   [path.join('components', 'TopFourPicker.tsx')]: [path.join('app', 'signup.tsx'), path.join('app', 'pick-four.tsx')],

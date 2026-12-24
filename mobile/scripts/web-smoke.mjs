@@ -54,7 +54,7 @@ async function mockApi(context, state) {
     const json = (status, body) => route.fulfill({ status, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': ORIGIN }, body: JSON.stringify(body) })
     if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: { 'Access-Control-Allow-Origin': ORIGIN, 'Access-Control-Allow-Headers': 'authorization,content-type', 'Access-Control-Allow-Methods': 'GET,POST,PATCH,PUT,DELETE' } })
     if (path.startsWith('/health')) return json(200, { ok: true })
-    if (path === '/auth/me') return state.signedIn ? json(200, { user, platform }) : json(401, { message: 'Sign in' })
+    if (path === '/auth/me') return state.signedIn ? json(200, { user: { ...user, ...state.member }, platform: { ...platform, ...state.platform } }) : json(401, { message: 'Sign in' })
     if (path === '/auth/google') {
       const body = route.request().postDataJSON() || {}
       if (!body.profile) return json(404, { message: 'No TwoTickets account for this Google account yet.', code: 'NEEDS_SIGNUP', email: user.email, name: 'Asha' })
@@ -68,7 +68,28 @@ async function mockApi(context, state) {
       state.signedIn = true
       return json(200, { token: 'test-access', refreshToken: 'test-refresh', user, platform })
     }
-    if (path.startsWith('/platform')) return json(200, platform)
+    if (path.startsWith('/platform')) return json(200, { ...platform, ...state.platform })
+    // Meet people: who the member says they are, and the deck once it is open (runMeet).
+    if (path === '/users/profile' && route.request().method() === 'PUT') {
+      const body = route.request().postDataJSON()
+      state.saves = [...(state.saves || []), body]
+      if (state.saveFails) {
+        state.saveFails = false
+        return json(503, { message: 'The server is waking up. Try again.' })
+      }
+      state.member = { ...state.member, ...(body.gender ? { gender: body.gender } : {}), ...(body.interestedIn ? { interested_in: body.interestedIn } : {}), ...('datingEnabled' in body ? { dating_enabled: body.datingEnabled } : {}) }
+      return json(200, { user: { ...user, ...state.member } })
+    }
+    if (path === '/dating/deck') {
+      if (state.deck === 'no photo') return json(403, { message: 'Finish your profile first', code: 'PROFILE_INCOMPLETE' })
+      return json(200, { profile: state.deck?.[0] || null, meta: { remainingInPool: state.deck?.length || 0 } })
+    }
+    if (path === '/dating/swipe') {
+      const { targetId, action } = route.request().postDataJSON()
+      state.swipes = [...(state.swipes || []), `${action} ${targetId}`]
+      state.deck = state.deck.filter((p) => p.id !== targetId)
+      return json(200, { ok: true, matched: action === 'like' })
+    }
     // A friend's chat, and a chat link with an id that doesn't exist.
     if (path === '/messages/u-friend') return json(200, { chatUnlocked: true, hasEarlier: false, messages: [{ id: 1, from_user_id: 'u-friend', to_user_id: user.id, text: 'See you at the 7pm show', created_at: '2026-12-15T10:00:00.000Z', read_at: null }] })
     if (path === '/messages/u-friend/starters') return json(200, { starters: [] })
@@ -340,8 +361,10 @@ async function run(name, browserType, device) {
     }
     if (await page.getByText('Something went wrong').count()) throw new Error('error screen shown')
   })
-  await step('People leads with the friend challenge, which opens the three-film picker', async () => {
+  await step('People leads with Meet people, and the friend challenge opens the three-film picker', async () => {
     await page.getByText('People', { exact: true }).last().click()
+    await page.getByRole('button', { name: 'See how it works' }).waitFor({ timeout: 15_000 })
+    await shot('7a-people')
     await page.getByRole('button', { name: 'Send a friend challenge' }).click()
     await page.getByText('0 of 3 picked').waitFor({ timeout: 15_000 })
     await shot('7b-friend-challenge')
@@ -830,6 +853,124 @@ async function runFiles(name, browserType, device) {
     await page.getByRole('button', { name: 'Import', exact: true }).click()
     await page.getByText('Imported', { exact: true }).waitFor({ timeout: 15_000 })
     if (!JSON.stringify(state.imported || {}).includes('Drishyam')) throw new Error(`sent ${JSON.stringify(state.imported)}`)
+  })
+  if (errors.length) throw new Error(`${name}: ${errors.join('\n')}`)
+  await browser.close()
+}
+
+// Meet people, first on the People tab: before it opens (how it works, being counted in, a save that fails), then with
+// a deck. And the Top 10 game's way in from there.
+const deckPerson = (id, name, score, reason) => ({ ...user, id, name, email: '', score, scored: true, sharedCount: 4, sharedLoved: ['Drishyam'], sharedHated: [], reasons: [reason, 'You agree on 9 of 11 films'], topFilms: films.slice(0, 2), hatedFilms: [] })
+async function runMeet(name, browserType, device) {
+  const browser = await browserType.launch()
+  const context = await browser.newContext({ ...devices[device], ...MOCKED })
+  await context.addInitScript(() => localStorage.setItem('twotickets_session', JSON.stringify({ accessToken: 'test-access', refreshToken: 'test-refresh' })))
+  const page = await context.newPage()
+  const errors = []
+  let dialog = ''
+  page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`))
+  page.on('dialog', (d) => { dialog = d.message(); d.dismiss().catch(() => undefined) })
+  const state = { signedIn: true }
+  await mockApi(context, state)
+  console.log(`${name} (${device})`)
+  const shot = (n, fullPage = false) => page.screenshot({ path: `${OUT}/${name}-${n}.png`, fullPage })
+  const step = async (label, fn) => {
+    try {
+      await fn()
+      console.log(`  ✓ ${label}`)
+    } catch (e) {
+      await shot(`FAILED-${label.replace(/\W+/g, '-')}`).catch(() => undefined)
+      const text = await page.evaluate(() => document.body.innerText).catch(() => '')
+      throw new Error(`${name}: ${label}: ${e.message}\nAt ${page.url()}\nScreen text: ${text.replace(/\s+/g, ' ').slice(0, 1200)}\n${errors.join('\n')}`)
+    }
+  }
+  const button = (label) => page.getByRole('button', { name: label, exact: true }).last()
+
+  await step('People opens with Meet people, then the Top 10 game, then the friend challenge', async () => {
+    await page.goto(`${APP}dating/`)
+    await button('Count me in').waitFor({ timeout: 60_000 })
+    await page.waitForTimeout(1500)
+    await shot('1-people')
+    const tops = []
+    for (const label of ['Count me in', 'Make my top 10', 'Send a friend challenge']) tops.push((await button(label).boundingBox()).y)
+    if (tops[0] > tops[1] || tops[1] > tops[2]) throw new Error(`wrong order: ${tops.join(', ')}`)
+    const wide = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+    if (wide > 0) throw new Error(`${wide} px too wide`)
+    await button('Make my top 10').scrollIntoViewIfNeeded()
+    await page.waitForTimeout(300)
+    await shot('2-people-top10')
+  })
+  await step('how it works shows an example, and Back returns', async () => {
+    await button('See how it works').click()
+    await page.getByText('What you’ll see (example)').waitFor({ timeout: 15_000 })
+    await page.waitForTimeout(500)
+    await shot('3-how')
+    await page.goBack()
+    await button('See how it works').waitFor({ timeout: 15_000 })
+  })
+  await step('Count me in asks who you are; a save that fails keeps the answers, and the next one counts', async () => {
+    await button('Count me in').click()
+    await page.getByRole('radio', { name: 'Man', exact: true }).click({ timeout: 15_000 })
+    await page.getByRole('checkbox', { name: 'Women', exact: true }).click()
+    await shot('4-setup')
+    state.saveFails = true
+    await button('Count me in').click()
+    await page.waitForTimeout(1500)
+    if (!dialog.includes('Could not save')) throw new Error(`nothing said about the failed save (${dialog})`)
+    await page.getByRole('radio', { name: 'Man', exact: true, checked: true }).waitFor()
+    await button('Count me in').click()
+    await page.getByText('You’re in', { exact: true }).waitFor({ timeout: 15_000 })
+    const sent = state.saves.at(-1)
+    if (state.saves.length !== 2 || sent.datingEnabled !== true || sent.gender !== 'male' || sent.interestedIn.join() !== 'female') throw new Error(JSON.stringify(state.saves))
+    await shot('5-in')
+  })
+  await step('the Top 10 game opens from People, and the card carries on where it was left', async () => {
+    await button('Make my top 10').click()
+    await button('Start').click({ timeout: 15_000 })
+    await page.getByRole('checkbox').first().click()
+    await button('Close').click()
+    await button('Carry on with my top 10').waitFor({ timeout: 15_000 })
+  })
+  await step('a link to the deck before it opens leads to People', async () => {
+    await page.goto(`${APP}meet/`)
+    await page.getByText('You’re in', { exact: true }).waitFor({ timeout: 60_000 })
+  })
+  await step('once open, the card shows the next person and the deck is one tap away', async () => {
+    state.platform = { datingLaunched: true }
+    state.deck = [deckPerson('u-meera', 'Meera', 87, 'You both can’t stand The Notebook'), deckPerson('u-arjun', 'Arjun', 74, 'You both loved Andhadhun')]
+    await page.goto(`${APP}dating/`)
+    await page.getByText('Meera is next. You both can’t stand The Notebook.').waitFor({ timeout: 60_000 })
+    await page.getByText('2 people in your deck').waitFor()
+    await page.waitForTimeout(500)
+    await shot('6-open')
+    await button('Start meeting people').click()
+    await button('Like Meera').waitFor({ timeout: 15_000 })
+    await page.waitForTimeout(500)
+    await shot('7-deck')
+  })
+  await step('pass, then like into a match, then nobody is left', async () => {
+    await button('Pass on Meera').click()
+    await button('Like Arjun').click({ timeout: 15_000 })
+    await page.getByText('MATCH', { exact: true }).waitFor({ timeout: 15_000 })
+    await page.waitForTimeout(600)
+    await shot('8-match')
+    await button('Keep swiping').click()
+    await page.getByText("That's everyone for now").waitFor({ timeout: 15_000 })
+    if (state.swipes.join() !== 'pass u-meera,like u-arjun') throw new Error(state.swipes.join())
+    await page.goBack()
+    await button('Look again').waitFor({ timeout: 15_000 })
+  })
+  await step('without a photo the card asks for one', async () => {
+    state.deck = 'no photo'
+    await button('Look again').click()
+    await button('Add a photo').waitFor({ timeout: 15_000 })
+  })
+  await step('switched off, it offers the way back in with one tap', async () => {
+    state.member = { ...state.member, dating_enabled: false }
+    state.deck = [deckPerson('u-lena', 'Lena', 41, 'You both loved Spirited Away')]
+    await page.goto(`${APP}dating/`)
+    await button('Count me in').click({ timeout: 60_000 })
+    await page.getByText('Lena is next. You both loved Spirited Away.').waitFor({ timeout: 15_000 })
   })
   if (errors.length) throw new Error(`${name}: ${errors.join('\n')}`)
   await browser.close()
@@ -1390,6 +1531,7 @@ if (only.includes('webkit')) {
   await runGoogleWindow('safari-google-window', webkit, 'Desktop Safari')
   await runFiles('iphone-files', webkit, 'iPhone 15')
   await runShare('iphone-share', webkit, 'iPhone 15')
+  await runMeet('iphone-meet', webkit, 'iPhone 15')
   await runTopTen('iphone-top10', webkit, 'iPhone 15')
   await runUpdate('iphone-update', webkit, 'iPhone 15')
   await runCodeMissing('iphone-code-missing', webkit, 'iPhone 15')
@@ -1402,6 +1544,7 @@ if (only.includes('chromium')) {
   await runGoogleWindow('chrome-google-window', chromium, 'Desktop Chrome')
   await runFiles('android-files', chromium, 'Pixel 7')
   await runShare('android-share', chromium, 'Pixel 7')
+  await runMeet('android-meet', chromium, 'Pixel 7')
   await runTopTen('android-top10', chromium, 'Pixel 7')
   await runTopTenComputer('computer-top10', chromium, { width: 1440, height: 900 })
   await runTopTenComputer('narrow-window-top10', chromium, { width: 500, height: 844 })
