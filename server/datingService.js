@@ -521,6 +521,7 @@ export async function getReferralInfo(userId) {
 export async function applyReferralCode(userId, code) {
   const normalized = String(code || '').trim().toUpperCase()
   if (!normalized) throw new Error('Referral code required')
+  if (normalized.length > 32) throw new Error('Invalid referral code')
 
   const { data: referrer, error } = await supabase
     .from('users')

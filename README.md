@@ -14,9 +14,10 @@ Express API on Supabase Postgres.
 
 ### 1. Sign up
 
-Name, age (18+), country, **Here for** (*Films & friends* or *Dating too*), email + password, terms, and an optional
-friend code. People who choose dating also pick *I am* (woman / man / non-binary) and *Show me*. A photo is asked for
-last and can be skipped. There is no filler bio.
+Name and age (18+), then **Continue with Google** (with the Terms and 18+ box, and an optional friend code), then the
+**top four**: two films you love and two you can't stand. Nothing about dating is asked: whoever wants to meet people
+switches it on later and then says who they are (woman / man / non-binary) and who to show. A photo is asked for when
+they want to see people. Country and bio are optional, in Edit profile. Email and password only log testers in.
 
 ### 2. Today: the daily drop
 
@@ -53,9 +54,9 @@ Asian, European, Latin American, Middle Eastern & African, Southeast Asian), und
 
 ### 6. Dating (opt-in)
 
-- **Here for** is changeable in Settings (`users.dating_enabled`). Films-only members never appear in decks, need no
-  gender, and don't count towards the launch gate. The *Match* tab shows only when dating is on; *Chats* shows once
-  dating is live for you and you date (or still have matches).
+- **What brings you here** in Settings: *Films + friends* or *+ Someone special* (`users.dating_enabled`). Films-only
+  members never appear in decks, need no gender, and don't count towards the launch gate. The deck is in *People*;
+  *Chats* shows once dating is live for you and you date (or still have matches).
 - **Who you see:** interest has to go both ways (*Show me*). To appear in decks you need a name and a photo.
 - **Card:** photo, name, age, place, taste match %, personality, films in common, favourite, up to three prompts, bio.
 - **Likes you:** everyone sees how many; **TwoTickets Plus** shows who, plus a minimum taste-match filter.
@@ -119,7 +120,7 @@ Tokens live in `mobile/lib/theme.ts`, mirrored for the web in `src/styles/tokens
 
 | Route | Purpose |
 |--------|---------|
-| `POST /auth/signup` | Register (here for, optional gender, country, terms, friend code) |
+| `POST /auth/google` | Sign in or join with Google (name, age, terms, friend code). `POST /auth/signup` is closed in production |
 | `GET /auth/me` | Profile + platform status |
 | `GET /movies/daily` | Today's films with crowd votes, and the daily number |
 | `GET /movies/daily/results` | Agreement with the crowd, favourite, most divisive, share text |

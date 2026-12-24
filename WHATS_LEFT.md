@@ -49,6 +49,9 @@ These need the owner's accounts. Best done in this order.
    - open `/admin`, and under Launch gate press **Keep it closed until I open it**, or
    - be ready for it: change the listing and its category (`docs/store/google-play/listing.md`) and complete Play's
      child safety declaration with https://ariyoo.app/legal/twotickets/child-safety/.
+
+   Members without a photo count towards the opening, but nobody is shown without one. So ask people to add a photo
+   before you open it, or the first ones find hardly anyone there.
 5. **Try notifications on a real phone.** Install the newest build from Play, allow notifications, close the app, and
    send it a message or a friend request from a second account. If nothing arrives, do step 3 of
    `docs/production/PUSH_NOTIFICATIONS.md` (the FCM V1 key).
@@ -85,6 +88,9 @@ Finished work in open pull requests, checked by their own tests. The order matte
 - **#75, one command for every check:** changes nothing in the product. Any time.
 - **#76, faster film search and 1,842 more Indian films:** merging updates the server, which adds the films to the live
   database at its next start. The web version then has to be built and copied again; the app gets its part with a build.
+- **#78, People opens with Meet people** (still a draft): Meet people becomes the first card on the tab, with "Count me
+  in" before it opens, and the Top 10 game gets a way in from the app. It is built on `claude/zealous-brahmagupta-8dxz1z`,
+  so merge that branch first. Screens only: it needs the web version built and copied again, and belongs in build 16.
 - **#74, quick updates without a new Play build:** before build 16, so that later fixes don't need one. Together with it,
   merge #106 in `ariyoo-clone` (the privacy policy) and change the Device IDs answer in Play's Data safety form
   (`docs/store/google-play/data-safety.md`).

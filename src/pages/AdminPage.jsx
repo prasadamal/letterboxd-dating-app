@@ -234,7 +234,8 @@ export default function AdminPage() {
             {platform.closedByAdmin
               ? 'Countries no longer open by themselves. The ones listed below are open.'
               : 'A country opens by itself when it has this many men and women. Countries listed below are open now regardless.'}{' '}
-            Before the global launch, people only meet others in their own country.
+            Before the global launch, people only meet others in their own country. Sign-up doesn&apos;t ask for a country, so
+            this reaches only members who added theirs in Edit profile. &quot;Open dating now&quot; above is for everyone.
           </p>
           <div className="action-row">
             <input

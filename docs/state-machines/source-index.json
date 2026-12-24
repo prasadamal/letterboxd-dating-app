@@ -1322,6 +1322,14 @@
         {
           "line": 33,
           "text": "const [error, setError] = useState('')"
+        },
+        {
+          "line": 34,
+          "text": "const [gone, setGone] = useState(false)"
+        },
+        {
+          "line": 60,
+          "text": "await new Promise((done) => setTimeout(done, 350))"
         }
       ]
     },
@@ -2336,11 +2344,11 @@
       "path": "server/services/challengeService.js",
       "evidence": [
         {
-          "line": 68,
+          "line": 69,
           "text": "if (!data || data.owner?.deleted_at || data.owner?.is_active === false) throw new AppError('Challenge not found', 404, 'NOT_FOUND')"
         },
         {
-          "line": 317,
+          "line": 318,
           "text": "expires_at: threeExpiry(now),"
         }
       ]
@@ -2440,7 +2448,7 @@
       "path": "server/services/googleAuthService.js",
       "evidence": [
         {
-          "line": 97,
+          "line": 98,
           "text": "if (account?.is_active === false) return { error: 'ACCOUNT_SUSPENDED' }"
         }
       ]
@@ -2792,11 +2800,11 @@
           "text": "const [queue, waiting] = await Promise.all([adminRequest('/moderation/queue?status=open', {}, key), adminRequest('/verifications', {}, key)])"
         },
         {
-          "line": 307,
+          "line": 308,
           "text": "className={status === feedbackStatus ? 'primary-button' : 'ghost-button'}"
         },
         {
-          "line": 311,
+          "line": 312,
           "text": "{status === 'new' ? 'New' : status === 'read' ? 'Read' : 'Done'}"
         }
       ]

@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons'
 import { useRef, useState } from 'react'
-import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import { ActivityIndicator, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { apiFetch } from '../lib/api'
 import { colors, fonts } from '../lib/theme'
@@ -31,6 +31,7 @@ export function ReportSheet({ visible, userId, userName, onClose, onReported }: 
   const [block, setBlock] = useState(true)
   const [sending, setSending] = useState(false)
   const [error, setError] = useState('')
+  const [gone, setGone] = useState(false)
   // A double tap must not file two reports (React state lands a frame late).
   const busy = useRef(false)
 
@@ -52,6 +53,13 @@ export function ReportSheet({ visible, userId, userName, onClose, onReported }: 
         body: JSON.stringify({ userId, reason, details: details.trim() || undefined, block })
       })
       reset()
+      if (Platform.OS === 'web') {
+        // The sheet slides away before the screen hears of it (react-native-web takes 250 ms). Then the browser gives the
+        // focus back to the button that opened the sheet, which scrolled the page down from "Thanks for reporting".
+        setGone(true)
+        await new Promise((done) => setTimeout(done, 350))
+        setGone(false)
+      }
       onReported(block)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not send report')
@@ -67,7 +75,7 @@ export function ReportSheet({ visible, userId, userName, onClose, onReported }: 
   }
 
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={close}>
+    <Modal visible={visible && !gone} transparent animationType="slide" onRequestClose={close}>
       <KeyboardRoom offset={0} style={[styles.backdrop, { paddingTop: insets.top + 12 }]}>
         <ScrollView style={styles.sheet} contentContainerStyle={[styles.sheetBody, { paddingBottom: insets.bottom + 16 }]} keyboardShouldPersistTaps="handled" bounces={false}>
           <Text style={styles.title}>Report {userName || 'this person'}</Text>

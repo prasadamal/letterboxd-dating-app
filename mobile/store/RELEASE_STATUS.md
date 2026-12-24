@@ -1,12 +1,11 @@
 # Android and iOS release status
 
-Updated 21 December 2026. The mobile source targets both platforms. A JavaScript bundle export is not a signed
+Updated 24 December 2026. The mobile source targets both platforms. A JavaScript bundle export is not a signed
 Android AAB/APK or iOS IPA and does not prove native runtime behaviour.
 
 ## Where it stands
-- **Android:** build 10 (1.6.5) is in Closed testing on Google Play, package `app.ariyoo.twotickets`. Build 11 adds
-  the three-step sign-up with a top four, push notifications (once Firebase is set up), share links on ariyoo.app
-  and error reports.
+- **Android:** in Closed testing on Google Play, package `app.ariyoo.twotickets`. The newest build is 15 (1.6.8,
+  23 December). Build 16 brings friend requests that can be accepted in the app and the fixes since (`WHATS_LEFT.md`).
 - **iOS:** no build yet. The bundle ID is `app.ariyoo.twotickets`, the same as Android (set before the first App
   Store upload, after which it can't change).
 - **Sign-in:** the phone app signs up with Google only, and asks for age (18+) at sign-up. A small "Tester login"

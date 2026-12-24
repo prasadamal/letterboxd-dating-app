@@ -1,3 +1,5 @@
+import { cutText } from './storableText.js'
+
 // Film prompts on the profile card (up to three). Keys are stable; the mobile app has the same list.
 export const PROFILE_PROMPTS = {
   defend_forever: 'A film I will defend forever',
@@ -21,7 +23,7 @@ export function normalizePrompts(list) {
   const out = []
   for (const item of list) {
     const key = String(item?.key || '')
-    const answer = String(item?.answer || '').trim().replace(/\s+/g, ' ').slice(0, MAX_PROMPT_ANSWER)
+    const answer = cutText(String(item?.answer || '').trim().replace(/\s+/g, ' '), MAX_PROMPT_ANSWER)
     if (!PROFILE_PROMPTS[key] || !answer || seen.has(key)) continue
     seen.add(key)
     out.push({ key, answer })

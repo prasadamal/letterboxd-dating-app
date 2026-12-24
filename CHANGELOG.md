@@ -24,6 +24,10 @@ database scripts on a test machine, with made-up members.
   asking for a country in December: someone new would have added their photo, been told to add a photo again, and stayed
   out of everyone's deck. Fixed on the server, so it holds for every version of the app
   (`server/services/auditService.js`).
+- **A message with half an emoji in it can be sent.** Some keyboards' delete key leaves half an emoji behind. The database
+  refuses such a text, so the message could never go out ("Could not send message"), and the same held for a bio, a diary
+  note, a report or feedback. The half that says nothing is now taken out on the way in, on the server
+  (`server/lib/storableText.js`). Found by sending every address nonsense, some 4,600 calls: none ends in a server error now.
 - **`/admin` shows what is needed to answer a report.** Who it is about (photo, name, age, country, bio, prompts), the
   report's whole text, how many people reported them before, and the chat between the two when you press "Show their
   chat" (each look is logged). Child safety comes first, then the longest waiting. A report marked as being looked at
