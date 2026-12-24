@@ -79,7 +79,8 @@ These need the owner's accounts. Best done in this order.
 10. **Remove your own test accounts.** The demo accounts are already gone. `npm run db:prelaunch-cleanup -- --emails
    a@example.com,b@example.com` shows what would go; adding `--yes` deletes them for good.
 11. **Read reports and complaints, several times a day:** `/admin` (reports with the profile and chat, and people waiting
-    to be verified; `LAUNCH_GUIDE.md` 2.3), and support@ariyoo.app. The policies promise a review
+    to be verified; `LAUNCH_GUIDE.md` 2.3), and support@ariyoo.app. First send that address a message from another one
+    and see that it arrives: every policy and the Play listing name it. The policies promise a review
     of reports and an answer to complaints within 24 hours, and that intimate or impersonating content comes down within
     2 hours. They name the Grievance Officer, as India's IT Rules ask of every app where people post or chat.
 12. **Film posters.** Posters fetched through OMDb come from IMDb. Check that the licence covers a commercial app, or
