@@ -13,6 +13,7 @@ export { Poster } from './Poster'
 export { PersonalityBadge, PersonalityCard } from './Personality'
 export { FloatingTabBar, TAB_BAR_SPACE } from './FloatingTabBar'
 export { FormScroll, KeyboardRoom, useKeyboardOpen } from './Keyboard'
+export { Toggle } from './Toggle'
 
 type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'love' | 'danger'
 
@@ -55,7 +56,7 @@ export function Button({
       disabled={disabled || loading}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel || title}
-      accessibilityState={{ disabled: disabled || loading, busy: loading }}
+      aria-busy={loading}
       style={({ pressed }) => [
         styles.button,
         size === 'md' && styles.buttonMd,
@@ -145,7 +146,7 @@ export function Chip({
         onPress?.()
       }}
       accessibilityRole={accessibilityRole}
-      accessibilityState={accessibilityRole === 'checkbox' ? { checked: selected } : { selected }}
+      {...(accessibilityRole === 'button' ? null : accessibilityRole === 'tab' ? { 'aria-selected': selected } : { 'aria-checked': selected })}
       style={({ pressed }) => [styles.chip, selected && styles.chipOn, pressed && styles.pressed]}
     >
       {icon && <Ionicons name={icon} size={14} color={selected ? colors.onLime : colors.soft} />}

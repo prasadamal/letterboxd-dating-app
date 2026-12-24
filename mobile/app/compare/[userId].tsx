@@ -11,7 +11,14 @@ import { apiFetch } from '../../lib/api'
 import { useAuth } from '../../lib/auth'
 import { colors, fonts, radii, type } from '../../lib/theme'
 import { scoreKnown } from '../../lib/matchScore'
-import type { CompareLead, TasteComparison } from '../../lib/types'
+import type { CompareLead, Reaction, TasteComparison } from '../../lib/types'
+
+/** Why a film is suggested. "Hasn't seen it" is said only when that person said so: a film they never answered may be an old favourite. */
+function nextWatchNote({ forWhom, mine, theirs }: { forWhom: 'both' | 'you' | 'them'; mine: Reaction | null; theirs: Reaction | null }, name: string) {
+  if (forWhom === 'both') return 'A possible next watch for you both.'
+  if (forWhom === 'you') return `${name} loved it and you haven’t ${mine === 'skip' ? 'seen it' : 'rated it yet'}.`
+  return `You loved it and ${name} hasn’t ${theirs === 'skip' ? 'seen it' : 'rated it yet'}.`
+}
 
 const RELATION = {
   same: { text: 'You love it most too!', tone: 'lime' as const },
@@ -29,6 +36,13 @@ function verdict(score: number, sharedPicks: number) {
   if (score >= 55) return 'Good overlap'
   if (score >= 45) return 'Still figuring it out'
   return 'Opposites attract?'
+}
+
+/** "3 films rated alike · 2 you disagree on", with nothing said about a zero. */
+function ratedTogether(alike: number, conflicts: number) {
+  const films = (n: number) => `${n} ${n === 1 ? 'film' : 'films'}`
+  if (!alike) return `${films(conflicts)} you disagree on`
+  return `${films(alike)} rated alike${conflicts ? ` · ${conflicts} you disagree on` : ''}`
 }
 
 // One lead film: its poster, title and both answers (or, for a next watch, why it's suggested).
@@ -137,9 +151,7 @@ export default function CompareScreen() {
               </>
             )}
             <FavouritesChip count={sharedPicks.length} />
-            {known && <Text style={type.small}>
-              {data.sharedCount} {data.sharedCount === 1 ? 'film' : 'films'} rated alike{data.conflicts ? ` · ${data.conflicts} you disagree on` : ''}
-            </Text>}
+            {known && Boolean(data.sharedCount || data.conflicts) && <Text style={type.small}>{ratedTogether(data.sharedCount, data.conflicts)}</Text>}
           </View>
 
           {/* The films behind the match lead: one both loved, one split, one to watch next. */}
@@ -151,13 +163,7 @@ export default function CompareScreen() {
               color={colors.cyan}
               lead={lead.nextWatch}
               name={data.person.name}
-              note={
-                lead.nextWatch.forWhom === 'both'
-                  ? 'A possible next watch for you both.'
-                  : lead.nextWatch.forWhom === 'you'
-                    ? `${data.person.name} loved it and you haven’t seen it.`
-                    : `You loved it and ${data.person.name} hasn’t seen it.`
-              }
+              note={nextWatchNote(lead.nextWatch, data.person.name)}
             />
           )}
 

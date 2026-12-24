@@ -40,3 +40,15 @@ test('watch-together picks are films one person loved that the other has not rat
   assert.deepEqual(watchTogetherPicks(from, to, 1), ['Rare'])
   assert.deepEqual(watchTogetherPicks(null, to), [])
 })
+
+test('watch-together picks leave out every film the other person has an opinion on, and keep the unseen', () => {
+  const ids = [1, 2, 3, 4, 5, 6]
+  const from = {
+    love: new Set(ids),
+    top: [7],
+    titles: new Map([[1, 'So-so'], [2, 'Their favourite'], [3, "Can't stand"], [4, 'In the diary'], [5, 'Not seen'], [6, 'Never asked'], [7, 'A pick of mine']]),
+    popularity: new Map([[5, 30], [6, 60], [7, 80]])
+  }
+  const to = { love: new Set(), hate: new Set(), meh: new Set([1]), skip: new Set([5]), top: [2], bottom: [3], stars: new Map([[4, 5]]) }
+  assert.deepEqual(watchTogetherPicks(from, to), ['Not seen', 'Never asked', 'A pick of mine'])
+})

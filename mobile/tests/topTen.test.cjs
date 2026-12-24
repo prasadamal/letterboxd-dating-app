@@ -234,3 +234,16 @@ test('a game survives a reload, unless it belongs to another link or no longer m
   box.set('twotickets_top10_2026', '{"game":')
   assert.equal(keptGame(films, ''), null)
 })
+
+test('in the phone app, which has no browser storage, the game lasts while the app is open', () => {
+  const app = {}
+  const code = ts.transpileModule(fs.readFileSync('lib/topTen/keep.ts', 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText
+  vm.runInNewContext(code, { exports: app, globalThis: {} })
+  assert.equal(app.keptGame(films, ''), null)
+  const game = play(choose(start(films), () => true), { type: 'go' }, films)
+  app.keepGame({ game, own: [], name: 'Amal', code: '' })
+  assert.deepEqual(plain(app.keptGame(films, '').game), plain(game))
+  assert.equal(app.keptGame(films, 'a0102'), null)
+  app.forgetGame()
+  assert.equal(app.keptGame(films, ''), null)
+})

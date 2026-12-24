@@ -122,6 +122,33 @@ test('a request can be turned down or taken back, and a friend removed, from eit
     }
   }))
 
+test('asking again after a no, or after taking the request back, rings the phone once a day', () =>
+  withApp(async ({ pushes, ben, cara }) => {
+    const now = Date.now
+    const rings = () => pushes.filter((p) => p.to === `push-${BEN}` && p.event === 'friend_request').length
+    const ask = async () => assert.equal((await cara('POST', '', { code: 'TTBEN22222' })).body.status, 'requested')
+    try {
+      await ask()
+      for (let i = 0; i < 3; i++) {
+        await cara('DELETE', `/${BEN}`)
+        await ask()
+        await ben('DELETE', `/${CARA}`)
+        await ask()
+      }
+      assert.deepEqual((await ben('GET')).body.requests.map((r) => r.id), [CARA], 'the request itself is there')
+      assert.equal(rings(), 1)
+
+      Date.now = () => now() + 24 * 60 * 60_000
+      await cara('DELETE', `/${BEN}`)
+      await ask()
+      assert.equal(rings(), 2, 'a day later it rings again')
+      await ben('POST', `/${CARA}/accept`)
+      assert.equal(pushes.filter((p) => p.to === `push-${CARA}` && p.event === 'friend_accepted').length, 1, 'a yes always rings')
+    } finally {
+      Date.now = now
+    }
+  }))
+
 test('blocked, suspended and deleted people can neither ask nor be accepted', () =>
   withApp(async ({ db, asha, ben }) => {
     await ben('POST', '', { code: 'TTASHA2222' })

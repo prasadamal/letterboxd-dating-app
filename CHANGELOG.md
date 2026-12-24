@@ -1,5 +1,71 @@
 # Changelog
 
+## Unreleased — People opens with Meet people (24 Dec 2026)
+
+- **Meet people is the first card on the People tab**, and the only coral one. It was the last card, a small "coming soon".
+  Before it opens: what it is, **Count me in** and **See how it works** (with an example card). Once it opens, the same card
+  shows the next person and why you match. The page is the same before and after (`components/MeetPeopleCard.tsx`,
+  `lib/meetState.ts`).
+- **Count me in** is the switch that was only in Settings. Whoever hasn't said who they are is asked first
+  (`app/meet-setup.tsx`; Settings uses the same form, `components/MeetPreferences.tsx`). Meet people opens by itself once
+  enough men and women are counted in.
+- **The deck has a screen of its own** (`app/meet.tsx`), so it no longer takes the place of film friends and challenges once
+  Meet people opens. Undo, preferences, report and the match screen moved with it.
+- **My top 10 of 2026 opens from People**, second on the tab. Once a list is finished, the card shows its number 1. In the
+  phone app the game now lasts while the app is open (`lib/topTen/keep.ts`).
+- Screens only: no server or database change. Tested on both browser engines (`runMeet` in `scripts/web-smoke.mjs`).
+
+## Unreleased — The review page, and small faults found by using everything once (24 Dec 2026)
+
+The whole app was used once from sign-up to account deletion, the real web version against the real server code and
+database scripts on a test machine, with made-up members.
+
+- **A photo is enough to meet people, as the app says.** Dates also needed a country (or a bio with it), and sign-up stopped
+  asking for a country in December: someone new would have added their photo, been told to add a photo again, and stayed
+  out of everyone's deck. Fixed on the server, so it holds for every version of the app
+  (`server/services/auditService.js`).
+- **A message with half an emoji in it can be sent.** Some keyboards' delete key leaves half an emoji behind. The database
+  refuses such a text, so the message could never go out ("Could not send message"), and the same held for a bio, a diary
+  note, a report or feedback. The half that says nothing is now taken out on the way in, on the server
+  (`server/lib/storableText.js`). Found by sending every address nonsense, some 4,600 calls: none ends in a server error now.
+- **`/admin` shows what is needed to answer a report.** Who it is about (photo, name, age, country, bio, prompts), the
+  report's whole text, how many people reported them before, and the chat between the two when you press "Show their
+  chat" (each look is logged). Child safety comes first, then the longest waiting. A report marked as being looked at
+  stays on the page until it is closed. A suspension can be lifted and a photo deleted there, file included
+  (`src/components/ReviewPanel.jsx`, `server/services/moderationService.js`, tested in `server/tests/moderation.test.js`).
+- **Requests for the "Verified" badge are on `/admin` too**, with Verify and Not now.
+- The page fits a phone, and what a button did is said where you are on the page.
+- **The privacy policy says it:** when someone reports a member, we look at that member's profile and at the chat
+  between the two of them.
+- **"Watch next" and "loved these" know your picks and diary.** They could suggest a film you had picked as a favourite,
+  found so-so, or given stars in your diary. "Hasn't seen it" is said only of someone who said so
+  (`server/lib/compareHighlights.js`).
+- **"Not your thing" in your taste numbers** is only what you disliked more often than you liked, at least twice, and
+  never a genre that also stands under "Genres you love" (`server/lib/tasteNumbers.js`).
+- **Screens:** four picks stay inside their card on phones; switches are in our colours in the web version; the "Also
+  block" box shows a tick; "Thanks for reporting" is no longer red and stands where it is seen; nothing says "0 films
+  rated alike"; search hints fit their box; screen readers hear which film a "Log" button is for.
+
+## Unreleased — Around the new sign-in (24 Dec 2026)
+
+- **Google sign-in in the Android app works the first time on every phone.** The app opens Google in the phone's browser,
+  and the page Google returns to hands the answer back to the app. A browser that had opened the web version before 1.6.8
+  still had that page's old script saved, which doesn't know the app: it said "Done. You can close this window" and the
+  sign-in was lost (the second try worked). The script's address now changes with its content, so an older copy is never
+  used (`public/google-callback.html`, `scripts/build-web.mjs`; seen with the two web builds before, and tested in
+  `tests/offlineHelper.test.cjs` and `runUpdate` in `scripts/web-smoke.mjs`). **Only the web version has to go live for
+  this**, not a new app.
+- **Back on Google's page keeps the sign-up answers** in the web version, also when the browser had let go of the page.
+- **Screen readers hear what is ticked, chosen and open** in the web version (the "I'm 18+" box, the answers, the tabs).
+  `accessibilityState` says nothing there; `aria-checked` and the like work in the phone app too
+  (`tests/screenReader.test.cjs`).
+- **A shared challenge result carries the challenge's link** ("Take the challenge" had none).
+- **The health check reads the database once instead of three times.** The host asks every few seconds while the server is
+  awake; the newest migrations are looked for until they are there and then not again (`server/health.js`).
+- **A friend request rings the same phone once a day.** Turned down or taken back, it could be sent again at once and rang
+  every time (`server/services/friendsService.js`).
+- **Top 10 game on a computer: the films lie two in a row**, as on a phone (`components/topTen/ChooseFilms.tsx`).
+
 ## Unreleased — My top 10 of 2026
 
 - **A year-end game at ariyoo.app/twotickets/top10**, for anyone, with no account and no server. First, twenty films in no
