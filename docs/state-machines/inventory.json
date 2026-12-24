@@ -54,7 +54,7 @@
       "flow": "Profile eligibility / discovery preferences",
       "sources": "`mobile/app/edit-profile.tsx`, `mobile/app/settings.tsx`, `server/services/profileService.js`, `server/lib/datingEligibility.js`",
       "transitions": "draft → saving → saved / error; incomplete → eligible; dating off ↔ on",
-      "decision": "Name/photo/country, adult eligibility and mutual interest remain backend rules. Keep computed eligibility separate from form state. **Changed (Dec 2026):** an unknown age stays unknown (it used to read as 25, which hid the age question and then refused to turn dates on), and nobody without an age is suggested; an empty country takes it off the profile; ages in Settings are kept between 18 and 100 (`mobile/lib/ageRange.ts`); one save and one photo upload at a time. Covered by `server/tests/{profileUpdateHttp,publicUser,discoveryPrefs}.test.js`, `mobile/tests/ageRange.test.cjs`.",
+      "decision": "Name and photo, adult eligibility and mutual interest remain backend rules. Keep computed eligibility separate from form state. **Changed (Dec 2026):** an unknown age stays unknown (it used to read as 25, which hid the age question and then refused to turn dates on), and nobody without an age is suggested; an empty country takes it off the profile; ages in Settings are kept between 18 and 100 (`mobile/lib/ageRange.ts`); one save and one photo upload at a time; a name and a photo are enough for dates (a country counted too, which sign-up no longer asks for, so someone new could never get in). Covered by `server/tests/{profileUpdateHttp,publicUser,discoveryPrefs,profileCompletion}.test.js`, `mobile/tests/ageRange.test.cjs`.",
       "inventory": "README.md"
     },
     {

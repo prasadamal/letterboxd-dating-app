@@ -64,7 +64,7 @@ and 16:30 UTC. Other calls answer `outside_hours` or `already_sent` and send not
 ## 4. Smoke script (manual QA)
 
 1. Sign up male + female test accounts with `LAUNCH_*=2`.
-2. Complete onboarding (photo, bio, country) until profile ≥80%.
+2. Add a photo to each (a name and a photo are enough for dates).
 3. Play daily taste game (10 films).
 4. Confirm dating tabs unlock; swipe until mutual match.
 5. Send intro messages; verify read receipts and inbox tab.

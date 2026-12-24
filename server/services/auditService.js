@@ -87,13 +87,14 @@ export async function sendEmail({ to, subject, html }) {
   return { queued: true }
 }
 
-// Dating needs 80: a name, a photo and a country get you there; a bio or prompt and a verified email are extras.
+// Dating needs 80: a name and a photo get you there, which is all the app asks for ("Add a photo to start matching").
+// Country counted too until sign-up stopped asking for it: everyone new was told to add a photo again, for good.
 export function computeProfileCompletion(user) {
   let score = 0
   if (user?.display_name) score += 20
-  if (user?.photo_url) score += 40
-  if (user?.country) score += 20
+  if (user?.photo_url) score += 60
+  if (user?.country) score += 5
   if (user?.bio || (Array.isArray(user?.prompts) && user.prompts.length)) score += 10
-  if (user?.email_verified_at) score += 10
+  if (user?.email_verified_at) score += 5
   return Math.min(100, score)
 }

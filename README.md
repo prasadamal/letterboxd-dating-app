@@ -56,7 +56,7 @@ Asian, European, Latin American, Middle Eastern & African, Southeast Asian), und
 - **Here for** is changeable in Settings (`users.dating_enabled`). Films-only members never appear in decks, need no
   gender, and don't count towards the launch gate. The *Match* tab shows only when dating is on; *Chats* shows once
   dating is live for you and you date (or still have matches).
-- **Who you see:** interest has to go both ways (*Show me*). To appear in decks you need a name, a photo and a country.
+- **Who you see:** interest has to go both ways (*Show me*). To appear in decks you need a name and a photo.
 - **Card:** photo, name, age, place, taste match %, personality, films in common, favourite, up to three prompts, bio.
 - **Likes you:** everyone sees how many; **TwoTickets Plus** shows who, plus a minimum taste-match filter.
 - **Launch gate:** dating opens everywhere when dating-enabled men ≥ target AND women ≥ target (default 500 / 500), and

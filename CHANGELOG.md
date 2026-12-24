@@ -5,6 +5,10 @@
 The whole app was used once from sign-up to account deletion, the real web version against the real server code and
 database scripts on a test machine, with made-up members.
 
+- **A photo is enough to meet people, as the app says.** Dates also needed a country (or a bio with it), and sign-up stopped
+  asking for a country in December: someone new would have added their photo, been told to add a photo again, and stayed
+  out of everyone's deck. Fixed on the server, so it holds for every version of the app
+  (`server/services/auditService.js`).
 - **`/admin` shows what is needed to answer a report.** Who it is about (photo, name, age, country, bio, prompts), the
   report's whole text, how many people reported them before, and the chat between the two when you press "Show their
   chat" (each look is logged). Child safety comes first, then the longest waiting. A report marked as being looked at
