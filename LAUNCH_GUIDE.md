@@ -84,18 +84,20 @@ Expected and harmless in Expo Go: a warning that remote push notifications need 
 
 ### 1.5 What to test (you need two accounts: one man, one woman)
 Use two phones, or one phone plus the web app at http://localhost:3000 (sign-up, taste cards and an older dashboard).
-1. **Sign up** on both. Age must be 18+; pick **Dating too** and how you identify; tick the Terms box. Add a photo at
-   the last step (or later in You → Edit profile). A third account with **Films & friends** should never appear in decks.
+1. **Sign up** on both: name and age (18+), Continue with Google with the Terms box ticked, then your top four. Then on
+   both: You → Settings → **+ Someone special**, say how you identify, and add a photo when People asks for it. A third
+   account that stays on **Films + friends** should never be shown to anyone.
 2. **Today:** swipe the 10 films (right = loved it, left = nah, up = haven't seen). Each swipe shows how everyone else
    voted; after the last one you get **Daily results** with a *Share my results* button.
 3. **You:** after 8 ratings your **film personality** appears. Set an all-time favourite and prompts in Edit profile.
-4. **Match:** each account should see the other (dating needs a name and a photo). Like each other → *It's a match*.
+4. **People:** each account should see the other (a name and a photo are enough). Like each other → *It's a match*.
 5. **Chats:** each sends one hello (try a conversation starter) → full chat unlocks → send a few messages, see *Read*.
 6. **Safety:** Report (pick a reason) and Block from the chat menu; the conversation should close.
 7. **Reset password:** Log in → *Forgot password?* → enter the email. Without email configured, the reset link appears
    on screen in dev mode; open it in a browser.
 8. **Explore:** search a film, rate it Like / Dislike / Haven't seen; switch collections in the People's chart.
-9. **Here for:** You → Settings → switch to *Films & friends*: the Match tab disappears; switch back.
+9. **What brings you here:** You → Settings → switch to *Films + friends*: People no longer shows you or anyone else
+   (*Someone special is off*); switch back.
 10. **Film friends** (You → Film friends): add the other account's code → accept it on the other phone → compare → Watch together.
 11. **Taste card:** You → *Share my taste card* → open the link in a browser (`/taste/<code>`).
 12. **Send feedback** (Settings) → it appears in `/admin` → Feedback inbox.
@@ -257,8 +259,8 @@ Once the Expo project exists and the GitHub repo is linked to it (expo.dev → p
    are my estimates (`server/data/curatedFilmsMeta.js`) — popularity drives the rarity bonus in matching, so skim and
    correct any that look off, then run `npm run db:seed` to top up. To grow beyond this list (e.g. Empire's 500), add
    films to `server/movieCatalog.js` (or send me the list) — the sites can't be fetched from my environment.
-5. **Decide the launch gate.** 500 men + 500 women means early users only see the daily game. Options in `/admin`:
-   keep 500/500, lower the targets, or open dating now.
+5. **Decide the launch gate** in `/admin`: until enough men and women have joined, people see the films and friends part
+   only. Keep dating closed until you open it, lower the targets, or open it now (`WHATS_LEFT.md`, "Decide about dating").
 
 ### 4.2 Google Play
 1. **play.google.com/console** → create a developer account ($25 once; identity verification can take days).
@@ -268,11 +270,13 @@ Once the Expo project exists and the GitHub repo is linked to it (expo.dev → p
    `eas build -p android --profile production` → `eas submit -p android --latest` (track `internal`; see the service
    account note below) → promote to a closed test → invite testers by email.
 4. **App content** (left menu), using the files in this repo:
-   - Privacy policy URL: `https://github.com/prasadamal/letterboxd-dating-app/blob/main/docs/legal/PRIVACY_POLICY.md`
+   - Privacy policy URL: `https://ariyoo.app/legal/twotickets/privacy/`
    - Data safety: answers in `docs/store/google-play/data-safety.md`
-   - Account deletion URL: same privacy policy link (section *Retention*) — deletion is in-app under Profile
+   - Account deletion URL: `https://ariyoo.app/legal/twotickets/delete-account/` (in the app: You → Settings → Delete account)
+   - Child safety standards URL: `https://ariyoo.app/legal/twotickets/child-safety/`
    - Target audience: 18+ only · Content rating questionnaire: dating app with user-generated content and chat
-   - App access: give reviewers a test login and a note about the launch gate (or open dating in `/admin` during review)
+   - App access: the reviewers' email and password (`npm run db:reviewer-account`; they use *Tester login* on the log-in
+     screen), and a note about the launch gate (or open dating in `/admin` during review)
    - Ads: none
 5. **Store listing:** copy from `docs/store/google-play/listing.md`; icon 512×512 from `mobile/assets/icon.png`;
    feature graphic 1024×500 (template in `docs/store/assets/`); 2–8 phone screenshots.
@@ -292,7 +296,9 @@ Once the Expo project exists and the GitHub repo is linked to it (expo.dev → p
 6. Listing copy: `docs/store/app-store/listing.md`; screenshots for 6.7" and 6.5" iPhones.
 7. `eas build -p ios --profile production` → `eas submit -p ios --latest` → select the build in App Store Connect → **Submit for Review**.
 
-Sign in with Apple is not required: the app only offers email/password sign-in.
+Apple wants a second way to sign in next to Google, such as Sign in with Apple
+([App Review Guidelines](https://developer.apple.com/app-store/review/guidelines/), 4.8 Login Services). The app doesn't have
+one yet: add it before the first iPhone release.
 
 ### 4.4 After launch
 - Check `/admin` several times a day: reports first, then requests to be verified.
