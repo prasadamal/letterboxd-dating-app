@@ -22,13 +22,14 @@ These need the owner's accounts. Best done in this order.
      `ariyoo-clone` (the web version). Pull request #77 here is already in it. Close #108 in `ariyoo-clone` without
      merging: its web version is older and would take a sign-in fix back.
    - Then build from `main`: `cd mobile && npx eas-cli build -p android --profile production`, and put it in the closed
-     test. Expo's free plan has 15 Android builds a month, and they renew in January. Friend requests can be accepted in
-     the app from this build on; until then the web version does it.
-2. **Google sign-in for everyone.** Google is the only way to join, so check this first: in Google Cloud, in the
-   project TwoTickets signs in with (Wayfare has its own).
-   - The Web client must have `https://ariyoo.app` under JavaScript origins and
-     `https://ariyoo.app/twotickets/google-callback.html` under redirect URIs. Without them Google refuses the web
-     version, and the app whenever it signs in through the phone's browser.
+     test. Expo's free plan has 15 Android builds a month for all apps together. Up to 24 December, 14 were finished
+     (6 TwoTickets, 8 Wayfare), so one may be left: expo.dev, Billing, Usage shows it. If not, they renew in January.
+     Friend requests can be accepted in the app from this build on; until then the web version does it.
+2. **Google sign-in for everyone.** Google is the only way to join. Seen on the live site on 24 December: sign-up on
+   https://ariyoo.app/twotickets/ reaches Google's own page on phones and computers, and Google accepts the address it
+   comes back to (`https://ariyoo.app/twotickets/google-callback.html`), which the app uses too when it signs in through
+   the phone's browser. Two settings can't be seen from outside. In Google Cloud, in the project TwoTickets signs in with
+   (Wayfare has its own):
    - An Android client should have the SHA-1 of Play's **app signing** key (Play Console, App integrity). Without it the
      app goes through the phone's browser; with it, people pick their account from Google's own list, which is quicker.
    - Google Auth Platform, Audience, should say **In production**.
@@ -89,8 +90,9 @@ Finished work in open pull requests, checked by their own tests. The order matte
 - **#76, faster film search and 1,842 more Indian films:** merging updates the server, which adds the films to the live
   database at its next start. The web version then has to be built and copied again; the app gets its part with a build.
 - **#78, People opens with Meet people** (still a draft): Meet people becomes the first card on the tab, with "Count me
-  in" before it opens, and the Top 10 game gets a way in from the app. It is built on `claude/zealous-brahmagupta-8dxz1z`,
-  so merge that branch first. Screens only: it needs the web version built and copied again, and belongs in build 16.
+  in" before it opens, and the Top 10 game gets a way in from the app. It already contains
+  `claude/zealous-brahmagupta-8dxz1z`; merge that branch first all the same, so that the fixes don't wait for it. Screens
+  only: it needs the web version built and copied again, and belongs in build 16.
 - **#74, quick updates without a new Play build:** before build 16, so that later fixes don't need one. Together with it,
   merge #106 in `ariyoo-clone` (the privacy policy) and change the Device IDs answer in Play's Data safety form
   (`docs/store/google-play/data-safety.md`).
