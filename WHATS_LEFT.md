@@ -25,11 +25,11 @@ These need the owner's accounts. Best done in this order.
      test. Expo's free plan has 15 Android builds a month for all apps together. Up to 24 December, 14 were finished
      (6 TwoTickets, 8 Wayfare), so one may be left: expo.dev, Billing, Usage shows it. If not, they renew in January.
      Friend requests can be accepted in the app from this build on; until then the web version does it.
-2. **Google sign-in for everyone.** Google is the only way to join, so check this first: in Google Cloud, in the
-   project TwoTickets signs in with (Wayfare has its own).
-   - The Web client must have `https://ariyoo.app` under JavaScript origins and
-     `https://ariyoo.app/twotickets/google-callback.html` under redirect URIs. Without them Google refuses the web
-     version, and the app whenever it signs in through the phone's browser.
+2. **Google sign-in for everyone.** Google is the only way to join. Seen on the live site on 24 December: sign-up on
+   https://ariyoo.app/twotickets/ reaches Google's own page on phones and computers, and Google accepts the address it
+   comes back to (`https://ariyoo.app/twotickets/google-callback.html`), which the app uses too when it signs in through
+   the phone's browser. Two settings can't be seen from outside. In Google Cloud, in the project TwoTickets signs in with
+   (Wayfare has its own):
    - An Android client should have the SHA-1 of Play's **app signing** key (Play Console, App integrity). Without it the
      app goes through the phone's browser; with it, people pick their account from Google's own list, which is quicker.
    - Google Auth Platform, Audience, should say **In production**.
