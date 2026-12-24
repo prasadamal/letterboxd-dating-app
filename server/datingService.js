@@ -226,7 +226,7 @@ async function readDeckPool(userId, self) {
       .select(columns)
       .neq('id', userId)
       .is('deleted_at', null)
-      // Only complete, active profiles (photo, bio, country) that the inactivity job has not paused.
+      // Only people with a name and a photo, whom the inactivity job has not paused.
       .eq('matchmaking_enabled', true)
       .eq('dating_enabled', true)
       .eq('is_active', true)

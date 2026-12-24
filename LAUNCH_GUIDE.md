@@ -89,7 +89,7 @@ Use two phones, or one phone plus the web app at http://localhost:3000 (sign-up,
 2. **Today:** swipe the 10 films (right = loved it, left = nah, up = haven't seen). Each swipe shows how everyone else
    voted; after the last one you get **Daily results** with a *Share my results* button.
 3. **You:** after 8 ratings your **film personality** appears. Set an all-time favourite and prompts in Edit profile.
-4. **Match:** each account should see the other (dating needs a name, photo and country). Like each other → *It's a match*.
+4. **Match:** each account should see the other (dating needs a name and a photo). Like each other → *It's a match*.
 5. **Chats:** each sends one hello (try a conversation starter) → full chat unlocks → send a few messages, see *Read*.
 6. **Safety:** Report (pick a reason) and Block from the chat menu; the conversation should close.
 7. **Reset password:** Log in → *Forgot password?* → enter the email. Without email configured, the reset link appears
@@ -310,7 +310,7 @@ Sign in with Apple is not required: the app only offers email/password sign-in.
 | `npm run smoke` → `health` fails | Wrong/missing `SUPABASE_SERVICE_ROLE_KEY`, or the API isn't running. |
 | Phone: "No connection" | Same Wi‑Fi? Firewall allowed? Otherwise use the cloudflared tunnel (Stage 1.4). |
 | Dating tab missing | Locally: `FORCE_DATING_OPEN=true` and restart `npm run dev`. Online: open dating or lower targets in `/admin`. |
-| "Complete your profile before matchmaking" | Add photo, bio and country (80%). |
+| "Complete your profile before matchmaking" | Add a photo. |
 | Build fails with `EXPO_PUBLIC_API_URL must be a public HTTPS URL` | Set the three EAS environment variables (Stage 3.2) and rebuild. |
 | Nobody can log in; health shows `migration_pending` | Run the newest migration (Stage 2.0). |
 | Reset email never arrives | `/api/v1/health` must show `"email":"configured"`; `EMAIL_FROM` must use the Resend-verified domain. |

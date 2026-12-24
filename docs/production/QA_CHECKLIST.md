@@ -19,7 +19,7 @@ Run in **staging** before merging to production and before EAS store builds.
 ## Product flows (manual)
 
 - [ ] Signup with *Films & friends* (no gender asked) and with *Dating too* (identity + Show me), country, terms
-- [ ] Photo step at the end of signup; profile ≥ 80% with name, photo and country
+- [ ] Someone new, with no country and no bio: People asks for a photo, and shows people once it is added
 - [ ] Today: swipe right / left / up saves ratings; crowd reveal after each swipe; Daily results + share text
 - [ ] Film personality appears after 8 ratings (You, friend cards, taste card)
 - [ ] Launch gate (use `LAUNCH_*=2` or `country_target` in staging); films-only members don't count
