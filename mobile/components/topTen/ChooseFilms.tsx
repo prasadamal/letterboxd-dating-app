@@ -19,7 +19,8 @@ export function ChooseFilms({ game, filmOf, friend, onMove, onAdd, onLeave }: { 
   const { width } = useScreenSize()
   const count = game.picked.length
   const taps = tapsLeft(game)
-  const each = Math.floor((width - 36 - 12) / 2)
+  // For the size of the letters. On a computer the scrollbar takes some of the page's width.
+  const each = Math.floor((width - 36 - (width >= 480 ? 18 : 0)) * 0.48)
   return (
     <View style={styles.screen}>
       <FormScroll style={{ flex: 1 }} contentContainerStyle={[styles.page, { paddingTop: insets.top + 10 }]}>
@@ -70,7 +71,7 @@ function SmallTicket({ film, width, chosen, onPress }: { film: TicketFilm; width
       accessibilityRole="checkbox"
       aria-checked={chosen} // accessibilityState says nothing on the web
       accessibilityLabel={`${film.title}${film.by ? `, ${film.by}` : ''}`}
-      style={({ pressed }) => [styles.ticket, { width, backgroundColor: stock(film.id), transform: [{ rotate: `${tilt(film.id, 1.1)}deg` }, { scale: pressed ? 0.97 : 1 }] }]}
+      style={({ pressed }) => [styles.ticket, { backgroundColor: stock(film.id), transform: [{ rotate: `${tilt(film.id, 1.1)}deg` }, { scale: pressed ? 0.97 : 1 }] }]}
     >
       <Text selectable={false} style={styles.small} numberOfLines={1}>{(film.language || 'Your pick').toUpperCase()}</Text>
       <Text selectable={false} style={[styles.title, { fontSize: size, lineHeight: Math.round(size * 1.14) }]} numberOfLines={3}>{film.title.toUpperCase()}</Text>
@@ -92,8 +93,9 @@ const styles = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   scribble: { fontFamily: hand, fontSize: 32, lineHeight: 34, color: colors.peach, transform: [{ rotate: '-2deg' }] },
   headline: { fontFamily: board, fontSize: 32, lineHeight: 40, color: colors.text, letterSpacing: 0.4, marginTop: -10 },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, paddingVertical: 6 },
-  ticket: { height: HEIGHT, paddingHorizontal: 13, paddingVertical: 8, justifyContent: 'space-between', borderTopLeftRadius: 4, borderTopRightRadius: 3, borderBottomRightRadius: 5, borderBottomLeftRadius: 2, overflow: 'hidden' },
+  // Shares of the page, not points: a computer's scrollbar would push the second ticket to the next row.
+  grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 12, paddingVertical: 6 },
+  ticket: { width: '48%', height: HEIGHT, paddingHorizontal: 13, paddingVertical: 8, justifyContent: 'space-between', borderTopLeftRadius: 4, borderTopRightRadius: 3, borderBottomRightRadius: 5, borderBottomLeftRadius: 2, overflow: 'hidden' },
   small: { fontFamily: print, fontSize: 10.5, lineHeight: 15, letterSpacing: 1.2, color: ink, opacity: 0.72 },
   title: { fontFamily: board, color: ink, letterSpacing: 0.3 },
   by: { fontFamily: hand, fontSize: 20, lineHeight: 21, color: '#23346E' },

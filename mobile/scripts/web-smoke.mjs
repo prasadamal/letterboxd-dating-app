@@ -1107,6 +1107,29 @@ async function runTopTen(name, browserType, device) {
   await browser.close()
 }
 
+// Computers have scrollbars that take up room (hidden here unless asked for): the films must still lie two in a row.
+async function runTopTenComputer(name, browserType, viewport) {
+  const browser = await browserType.launch({ ignoreDefaultArgs: ['--hide-scrollbars'] })
+  const context = await browser.newContext({ viewport, ...MOCKED, serviceWorkers: 'block' })
+  await context.route(`${API}/**`, (route) => route.abort())
+  const page = await context.newPage()
+  console.log(`${name} (${viewport.width}x${viewport.height})`)
+  await page.goto(`${APP}top10/`)
+  await page.getByRole('button', { name: 'Start', exact: true }).click({ timeout: 60_000 })
+  const films = page.getByRole('checkbox')
+  await films.nth(19).waitFor()
+  await page.waitForTimeout(300)
+  await page.screenshot({ path: `${OUT}/${name}.png` })
+  const bar = await page.evaluate(() => [...document.querySelectorAll('div')].reduce((most, d) => Math.max(most, d.scrollHeight > d.clientHeight + 200 ? d.offsetWidth - d.clientWidth : 0), 0))
+  if (bar < 8) throw new Error(`${name}: no scrollbar to test with (${bar})`)
+  for (let i = 0; i < 20; i += 2) {
+    const [left, right] = [await films.nth(i).boundingBox(), await films.nth(i + 1).boundingBox()]
+    if (Math.abs(left.y - right.y) > 12 || right.x < left.x + left.width) throw new Error(`${name}: films ${i} and ${i + 1} aren't side by side: ${JSON.stringify([left, right])}`)
+  }
+  console.log(`  ✓ films lie two in a row beside a ${bar} px scrollbar`)
+  await browser.close()
+}
+
 // On a computer the app is a phone-width column in the middle of the window: nothing is laid out for the whole
 // window's width, or shows outside the column.
 async function runComputer(name, browserType, viewport) {
@@ -1349,6 +1372,8 @@ if (only.includes('chromium')) {
   await runFiles('android-files', chromium, 'Pixel 7')
   await runShare('android-share', chromium, 'Pixel 7')
   await runTopTen('android-top10', chromium, 'Pixel 7')
+  await runTopTenComputer('computer-top10', chromium, { width: 1440, height: 900 })
+  await runTopTenComputer('narrow-window-top10', chromium, { width: 500, height: 844 })
   await runOffline('android-offline', chromium, 'Pixel 7')
   await runUpdate('android-update', chromium, 'Pixel 7')
   await runCodeMissing('android-code-missing', chromium, 'Pixel 7')
