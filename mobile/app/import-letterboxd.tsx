@@ -3,8 +3,8 @@ import { File } from 'expo-file-system'
 import { Ionicons } from '@expo/vector-icons'
 import { router } from 'expo-router'
 import { useEffect, useRef, useState } from 'react'
-import { Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native'
-import { Button, Card } from '../components/ui'
+import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { Button, Card, Toggle } from '../components/ui'
 import { apiFetch } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { chooserAlwaysAnswers } from '../lib/fileChooser'
@@ -169,13 +169,11 @@ export default function ImportLetterboxdScreen() {
                     </Text>
                     <Text style={type.small}>{count ? hint : 'None in this file'}</Text>
                   </View>
-                  <Switch
+                  <Toggle
                     value={step.parts[key] && count > 0}
                     onValueChange={(on) => setPart(key, on)}
                     disabled={count === 0 || step.name === 'importing'}
                     accessibilityLabel={`Import ${label.toLowerCase()}, ${count}`}
-                    trackColor={{ true: colors.lime, false: colors.cardHigh }}
-                    thumbColor="#fff"
                   />
                 </View>
               )

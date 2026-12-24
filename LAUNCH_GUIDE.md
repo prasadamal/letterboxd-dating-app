@@ -150,9 +150,13 @@ files, so the moderation queue only holds real reports. Every line must start wi
 
 ### 2.3 Admin page
 Open `https://<your-service>.onrender.com/admin`, paste `ADMIN_API_KEY`, **Load queue**.
+- **Reports** come first: who it is about, what was said, and **Show their chat** (each look is logged). Then **Suspend
+  account** (they are signed out at once; you can lift it again), **Delete photo** (copies that browsers kept are gone
+  within an hour), and close the report with **dealt with** or **nothing wrong**. **I'm looking at it** only marks it; it stays until you close it. Look several times a day after
+  launch: the Terms promise a review within 24 hours, and that nude or impersonating content is gone within 2 hours. A
+  report about a child can't wait at all (https://ariyoo.app/legal/twotickets/child-safety/ says what we do then).
+- **Asked to be verified:** people who asked for the "Verified" badge. Verify only someone you are sure about.
 - **Launch gate:** current counts, change the 500/500 targets, or **Open dating now** (e.g. for store reviewers).
-- **Reports:** Review / Resolve / Dismiss, and **Suspend reported user**. Check this at least once a day after launch —
-  the Terms promise action within 24 hours.
 - **Feedback inbox:** messages from *Send feedback* in the app (ideas, bugs, missing films). Mark read / done.
 
 ### 2.4 Email (password reset + verification) — Resend
@@ -291,7 +295,7 @@ Once the Expo project exists and the GitHub repo is linked to it (expo.dev → p
 Sign in with Apple is not required: the app only offers email/password sign-in.
 
 ### 4.4 After launch
-- Check `/admin` reports daily; suspend abusive accounts.
+- Check `/admin` several times a day: reports first, then requests to be verified.
 - Watch Render logs and `/api/v1/health`. Optional: create a Sentry project and set `SENTRY_DSN` on Render for error alerts.
 - New app versions: bump `version` in `mobile/app.json`, then build + submit again (build numbers increment automatically).
 - Have the Terms and Privacy Policy reviewed for the countries you launch in (GDPR if EU/UK users).

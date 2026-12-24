@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react'
 import InsightsPanel from '../components/InsightsPanel.jsx'
+import ReviewPanel from '../components/ReviewPanel.jsx'
 
 const ADMIN_KEY_STORAGE = 'twotickets_admin_key'
 
 export default function AdminPage() {
   const [adminKey, setAdminKey] = useState(localStorage.getItem(ADMIN_KEY_STORAGE) || '')
   const [items, setItems] = useState([])
+  const [verifications, setVerifications] = useState([])
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [platform, setPlatform] = useState(null)
@@ -23,6 +25,7 @@ export default function AdminPage() {
       headers: { 'Content-Type': 'application/json', 'x-admin-key': key, ...(options.headers || {}) }
     })
     const data = await res.json().catch(() => ({}))
+    if (res.status === 401) throw new Error('This key isn’t right. Copy ADMIN_API_KEY from Render, Environment, once more.')
     if (!res.ok) throw new Error(data.message || 'Request failed')
     return data
   }
@@ -92,17 +95,26 @@ export default function AdminPage() {
     }
   }
 
-  async function suspend(userId) {
-    if (!userId || !window.confirm('Suspend this account? They are signed out and hidden from everyone.')) return
+  async function loadReview(key = adminKey) {
+    const [queue, waiting] = await Promise.all([adminRequest('/moderation/queue?status=open', {}, key), adminRequest('/verifications', {}, key)])
+    setItems(queue.items || [])
+    setVerifications(waiting.people || [])
+  }
+
+  /** One change (or look) from the review lists. Returns the answer, or null after showing what went wrong. */
+  async function review(method, path, body, done) {
     setError('')
+    setNotice('')
     try {
-      await adminRequest(`/users/${userId}/suspension`, {
-        method: 'PATCH',
-        body: JSON.stringify({ suspended: true, reason: 'Suspended from moderation queue' })
-      })
-      setNotice('Account suspended.')
+      const data = await adminRequest(path, { method, ...(body ? { body: JSON.stringify(body) } : {}) }, workingKey)
+      if (method !== 'GET') {
+        await loadReview(workingKey)
+        setNotice(done || '')
+      }
+      return data
     } catch (err) {
       setError(err.message)
+      return null
     }
   }
 
@@ -110,12 +122,7 @@ export default function AdminPage() {
     if (!key) return
     setError('')
     try {
-      const res = await fetch('/api/v1/admin/moderation/queue?status=open', {
-        headers: { 'x-admin-key': key }
-      })
-      const data = await res.json()
-      if (!res.ok) throw new Error(data.message || 'Failed to load queue')
-      setItems(data.items || [])
+      await loadReview(key)
       localStorage.setItem(ADMIN_KEY_STORAGE, key)
       setWorkingKey(key)
       await loadPlatform(key)
@@ -129,29 +136,11 @@ export default function AdminPage() {
     if (adminKey) loadQueue(adminKey)
   }, [])
 
-  async function resolve(id, status) {
-    try {
-      const res = await fetch(`/api/v1/admin/moderation/${id}`, {
-        method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-admin-key': adminKey
-        },
-        body: JSON.stringify({ status })
-      })
-      const data = await res.json()
-      if (!res.ok) throw new Error(data.message || 'Update failed')
-      await loadQueue()
-    } catch (err) {
-      setError(err.message)
-    }
-  }
-
   return (
     <div className="admin-shell">
       <header className="admin-head">
         <h1>TwoTickets admin</h1>
-        <p className="hero-text">Launch gate and trust &amp; safety. Review open reports at least once a day.</p>
+        <p className="hero-text">Reports, the launch gate, numbers and feedback. Look at the reports several times a day.</p>
       </header>
 
       <div className="admin-key-row card-panel">
@@ -166,8 +155,15 @@ export default function AdminPage() {
         </button>
       </div>
 
-      {error && <p className="error-text">{error}</p>}
-      {notice && <p className="hero-text">{notice}</p>}
+      {/* Stays in sight: the buttons are further down the page. */}
+      {(error || notice) && (
+        <p className={error ? 'admin-note error-text' : 'admin-note'} role="status">
+          {error || notice}
+        </p>
+      )}
+
+      {/* First on the page: the app and the policies promise an answer within hours. */}
+      {workingKey && <ReviewPanel items={items} people={verifications} act={review} />}
 
       {platform && (
         <section className="admin-table card-panel">
@@ -301,36 +297,6 @@ export default function AdminPage() {
       )}
 
       {workingKey && <InsightsPanel adminKey={workingKey} adminRequest={(path, options) => adminRequest(path, options, workingKey)} />}
-
-      <div className="admin-table card-panel">
-        {!items.length ? (
-          <p className="hero-text">No open moderation items.</p>
-        ) : (
-          items.map((item) => (
-            <article key={item.id} className="admin-row">
-              <div>
-                <strong>#{item.id}</strong>
-                <p>{item.report?.reason || 'report'} — {item.report?.details?.slice(0, 120)}</p>
-                <p className="hero-text">{new Date(item.created_at).toLocaleString()}</p>
-              </div>
-              <div className="action-row">
-                <button className="ghost-button" type="button" onClick={() => resolve(item.id, 'reviewing')}>
-                  Review
-                </button>
-                <button className="primary-button" type="button" onClick={() => resolve(item.id, 'resolved')}>
-                  Resolve
-                </button>
-                <button className="ghost-button" type="button" onClick={() => resolve(item.id, 'dismissed')}>
-                  Dismiss
-                </button>
-                <button className="ghost-button" type="button" onClick={() => suspend(item.report?.reported_id)}>
-                  Suspend reported user
-                </button>
-              </div>
-            </article>
-          ))
-        )}
-      </div>
 
       <section className="admin-table card-panel">
         <h2>Feedback inbox</h2>

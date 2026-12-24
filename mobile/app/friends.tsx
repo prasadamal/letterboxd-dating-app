@@ -169,7 +169,11 @@ export default function FriendsScreen() {
             <PersonalityBadge personality={friend.personality} size="sm" />
             <FavouritesChip count={friend.sharedPickCount ?? friend.sharedTopCount ?? 0} />
             <Text style={type.small}>
-              {friend.sharedCount ? `${friend.sharedCount} ${friend.sharedCount === 1 ? 'film' : 'films'} in common` : 'Rate a few of the same films to see your match'}
+              {friend.sharedCount
+                ? `${friend.sharedCount} ${friend.sharedCount === 1 ? 'film' : 'films'} in common`
+                : scoreKnown(friend)
+                  ? 'Rate a few of the same films for a surer match'
+                  : 'Rate a few of the same films to see your match'}
               {friend.favorite ? ` · ❤ ${friend.favorite.title}` : ''}
             </Text>
           </View>

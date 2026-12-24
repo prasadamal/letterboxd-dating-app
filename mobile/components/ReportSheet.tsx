@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons'
 import { useRef, useState } from 'react'
 import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -92,7 +93,7 @@ export function ReportSheet({ visible, userId, userName, onClose, onReported }: 
             maxLength={1000}
           />
           <Pressable style={styles.blockRow} onPress={() => setBlock((value) => !value)} accessibilityRole="checkbox" aria-checked={block}>
-            <View style={[styles.checkbox, block && styles.checkboxOn]} />
+            <View style={[styles.checkbox, block && styles.checkboxOn]}>{block && <Ionicons name="checkmark" size={14} color={colors.onLime} />}</View>
             <Text style={styles.optionText}>Also block, so you won&apos;t see each other again</Text>
           </Pressable>
           {!!error && <Text style={styles.error}>{error}</Text>}
@@ -120,7 +121,7 @@ const styles = StyleSheet.create({
   optionText: { color: colors.text, flexShrink: 1 },
   input: { borderWidth: 1, borderColor: colors.border, borderRadius: 12, padding: 12, color: colors.text, minHeight: 64, textAlignVertical: 'top' },
   blockRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6 },
-  checkbox: { width: 18, height: 18, borderRadius: 4, borderWidth: 1, borderColor: colors.border },
+  checkbox: { width: 22, height: 22, borderRadius: 7, borderWidth: 1.5, borderColor: colors.borderStrong, alignItems: 'center', justifyContent: 'center' },
   checkboxOn: { backgroundColor: colors.lime, borderColor: colors.lime },
   error: { color: colors.error },
   primary: { backgroundColor: colors.lime, borderRadius: 999, paddingVertical: 16, alignItems: 'center', marginTop: 4 },

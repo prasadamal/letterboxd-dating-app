@@ -9,7 +9,7 @@ import { getPersonalities, withPersonalities } from './personalityService.js'
 import { filmsById, getFilmPicksForUsers, withTopFilms } from './topFilmsService.js'
 import { sharedWatchlistIds } from './watchlistService.js'
 import { getCommunityOdds } from './filmOddsService.js'
-import { compareHighlights } from '../lib/compareHighlights.js'
+import { compareHighlights, lovedBy, newTo } from '../lib/compareHighlights.js'
 import { notifyUser } from './notificationService.js'
 
 // Film friends: compare taste with anyone, not just dating matches. Works before dating opens.
@@ -168,12 +168,12 @@ async function canCompare(userId, otherId) {
   return (await getMutualMatchRow(userId, otherId)) ? other : false
 }
 
-// Films one person liked that the other hasn't liked or disliked yet (unseen or unrated), rarest first.
+// Films one person loved that the other has said nothing about yet (unseen or unrated), rarest first. Not one they
+// found so-so, picked as a favourite or as one they can't stand, or gave stars in their diary.
 export function watchTogetherPicks(from, to, limit = 8) {
   if (!from) return []
-  const rated = new Set([...(to?.love || []), ...(to?.hate || [])])
-  return [...from.love]
-    .filter((id) => !rated.has(id))
+  return lovedBy(from)
+    .filter((id) => newTo(to, id))
     .sort((x, y) => rarityWeight(from.popularity?.get(y)) - rarityWeight(from.popularity?.get(x)))
     .slice(0, limit)
     .map((id) => from.titles?.get(id) || String(id))

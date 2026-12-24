@@ -67,10 +67,12 @@ These need the owner's accounts. Best done in this order.
      the free plan gives them together [1 GB of files and 5 GB of traffic a month](https://supabase.com/docs/guides/platform/billing-on-supabase).
      Wayfare backs up photos, so it can use that up with a few thousand of them; after a warning Supabase can then
      [restrict both apps](https://supabase.com/docs/guides/platform/billing-faq#fair-use-policy). Pro has 100 GB and
-     250 GB, daily backups, and never pauses a project.
+     250 GB, never pauses a project, and makes [daily backups](https://supabase.com/docs/guides/platform/backups); the
+     free plan makes none.
 9. **Remove your own test accounts.** The demo accounts are already gone. `npm run db:prelaunch-cleanup -- --emails
    a@example.com,b@example.com` shows what would go; adding `--yes` deletes them for good.
-10. **Read reports and complaints, several times a day:** `/admin`, and support@ariyoo.app. The policies promise a review
+10. **Read reports and complaints, several times a day:** `/admin` (reports with the profile and chat, and people waiting
+    to be verified; `LAUNCH_GUIDE.md` 2.3), and support@ariyoo.app. The policies promise a review
     of reports and an answer to complaints within 24 hours, and that intimate or impersonating content comes down within
     2 hours. They name the Grievance Officer, as India's IT Rules ask of every app where people post or chat.
 11. **Film posters.** Posters fetched through OMDb come from IMDb. Check that the licence covers a commercial app, or

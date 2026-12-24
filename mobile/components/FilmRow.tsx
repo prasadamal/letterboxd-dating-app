@@ -124,7 +124,7 @@ export function FilmRow({ film, onRate, onPick, pickLabel = 'Pick', showSave = f
           </View>
         )}
       </View>
-      {onPick && <Button title={pickLabel} size="sm" onPress={() => onPick(film)} />}
+      {onPick && <Button title={pickLabel} size="sm" accessibilityLabel={`${pickLabel}: ${film.title}`} onPress={() => onPick(film)} />}
       {onLog && !onPick && (
         <IconButton icon="checkmark-done" size={34} color={colors.lime} background={colors.card} border={colors.border} accessibilityLabel={`Watched ${film.title}: log it in your diary`} onPress={() => onLog(film)} />
       )}

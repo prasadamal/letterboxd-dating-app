@@ -15,6 +15,29 @@
   phone app the game now lasts while the app is open (`lib/topTen/keep.ts`).
 - Screens only: no server or database change. Tested on both browser engines (`runMeet` in `scripts/web-smoke.mjs`).
 
+## Unreleased — The review page, and small faults found by using everything once (24 Dec 2026)
+
+The whole app was used once from sign-up to account deletion, the real web version against the real server code and
+database scripts on a test machine, with made-up members.
+
+- **`/admin` shows what is needed to answer a report.** Who it is about (photo, name, age, country, bio, prompts), the
+  report's whole text, how many people reported them before, and the chat between the two when you press "Show their
+  chat" (each look is logged). Child safety comes first, then the longest waiting. A report marked as being looked at
+  stays on the page until it is closed. A suspension can be lifted and a photo deleted there, file included
+  (`src/components/ReviewPanel.jsx`, `server/services/moderationService.js`, tested in `server/tests/moderation.test.js`).
+- **Requests for the "Verified" badge are on `/admin` too**, with Verify and Not now.
+- The page fits a phone, and what a button did is said where you are on the page.
+- **The privacy policy says it:** when someone reports a member, we look at that member's profile and at the chat
+  between the two of them.
+- **"Watch next" and "loved these" know your picks and diary.** They could suggest a film you had picked as a favourite,
+  found so-so, or given stars in your diary. "Hasn't seen it" is said only of someone who said so
+  (`server/lib/compareHighlights.js`).
+- **"Not your thing" in your taste numbers** is only what you disliked more often than you liked, at least twice, and
+  never a genre that also stands under "Genres you love" (`server/lib/tasteNumbers.js`).
+- **Screens:** four picks stay inside their card on phones; switches are in our colours in the web version; the "Also
+  block" box shows a tick; "Thanks for reporting" is no longer red and stands where it is seen; nothing says "0 films
+  rated alike"; search hints fit their box; screen readers hear which film a "Log" button is for.
+
 ## Unreleased — Around the new sign-in (24 Dec 2026)
 
 - **Google sign-in in the Android app works the first time on every phone.** The app opens Google in the phone's browser,

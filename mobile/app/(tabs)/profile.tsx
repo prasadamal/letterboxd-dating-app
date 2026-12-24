@@ -174,7 +174,7 @@ export default function YouScreen() {
       <SectionTitle title="Your picks" action={pickCount ? 'Change' : undefined} onAction={() => router.push('/edit-profile')} />
       {pickCount ? (
         <Card onPress={() => router.push('/edit-profile')}>
-          <FilmPicksRow loved={picks.loved} hated={picks.hated} />
+          <FilmPicksRow loved={picks.loved} hated={picks.hated} inCard />
           <Text style={type.small}>Shown on your card. Shared picks count most in every match, loved or hated.</Text>
         </Card>
       ) : (

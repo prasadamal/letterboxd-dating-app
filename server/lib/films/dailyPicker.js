@@ -78,7 +78,8 @@ function slotDefinitions(ctx) {
     },
     gem: {
       label: 'Hidden gem',
-      note: "Most people haven't seen this one. Tap Haven't seen if you haven't.",
+      // One short line, or phones cut it off. Name no button: "Haven't seen" became "Not seen".
+      note: "Most people haven't seen this one.",
       familiarity: false,
       match: (f, o) =>
         o.pSeen <= GEM_MAX_SEEN &&
