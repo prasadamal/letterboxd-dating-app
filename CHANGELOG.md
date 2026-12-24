@@ -33,7 +33,7 @@
 - The launch status sent to the app and to visitors says whether Meet people is open, and nothing else. How many men and
   women want to meet people is on `/admin` (`publicStatus` in `server/platformService.js`, `server/tests/launchNumbers.test.js`).
 - App version 1.6.9, so that feedback and error reports from Play build 16 can be told from build 15.
-- **Screen readers and small text**, found with an accessibility checker on 35 screens, the open Meet people ones included:
+- **Screen readers and small text**, found with an accessibility checker on 36 screens, the open Meet people ones included:
   the tabs are announced as a group ("Today, tab, 1 of 4"), the sign-up's progress bar has a name, and three small texts
   that were a little too faint are clear enough now (film chips, the Top 10 board's numbers, the tickets' small print).
 - Comparing with a friend: "2 picks in common" stands in the middle like the rest around it, and one film on both watchlists
