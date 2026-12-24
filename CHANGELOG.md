@@ -15,6 +15,8 @@
   people, where the app says "nothing here is shown to anyone until it opens" (`server/services/friendsService.js`).
 - **Logging out takes the Top 10 list off the device**, like the imported film list, so the next person there doesn't see
   whose number 1 it was (`mobile/lib/auth.tsx`).
+- Comparing with a friend: "2 picks in common" stands in the middle like the rest around it, and one film on both watchlists
+  reads "Turn it into a movie night" (`mobile/app/compare/[userId].tsx`).
 - Tested in the browser with stand-in answers (`runMeet` in `mobile/scripts/web-smoke.mjs`) and against the real server code
   with made-up members: pausing, changing one's mind and deleting the account while the card is up, a match, undo and a
   report.
