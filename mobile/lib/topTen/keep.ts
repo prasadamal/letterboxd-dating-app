@@ -1,6 +1,7 @@
-// The game in progress. In a browser it is kept on the device: a phone that reloads the page in the middle of
-// twenty taps shouldn't cost anyone the twenty taps. Private browsing just doesn't remember it. The phone app has no
-// such place, so there it lasts while the app is open: leaving the game for the People tab and coming back carries on.
+// The game in progress, kept on the device (box.ts on a phone, box.web.ts in a browser): a page that reloads, or an app
+// that Android closes, in the middle of twenty taps shouldn't cost anyone the twenty taps. Where nothing can be kept
+// (private browsing, a full phone) it lasts while the app is open.
+import { box } from './box'
 import type { TopFilm } from './films2026'
 import type { Game } from './game'
 
@@ -13,7 +14,9 @@ export function keepGame(kept: Kept) {
   const text = JSON.stringify(kept)
   inApp = text
   try {
-    globalThis.localStorage?.setItem(KEY, text)
+    const place = box()
+    place?.setItem(KEY, text)
+    if (place) inApp = null
   } catch {
     // Not remembered; nothing else changes.
   }
@@ -22,7 +25,7 @@ export function keepGame(kept: Kept) {
 export function forgetGame() {
   inApp = null
   try {
-    globalThis.localStorage?.removeItem(KEY)
+    box()?.removeItem(KEY)
   } catch {
     // Nothing was kept.
   }
@@ -31,7 +34,7 @@ export function forgetGame() {
 /** The kept game, if every film in it still exists. A link from a friend starts its own game. */
 export function keptGame(films: TopFilm[], code: string): Kept | null {
   try {
-    const kept = JSON.parse((globalThis.localStorage ? globalThis.localStorage.getItem(KEY) : inApp) || 'null') as Kept | null
+    const kept = JSON.parse(inApp || box()?.getItem(KEY) || 'null') as Kept | null
     if (!kept || kept.code !== code || !Array.isArray(kept.own) || !['choose', 'rank', 'done'].includes(kept.game?.phase)) return null
     const real = new Set([...films, ...kept.own].map((f) => f.id))
     const { picked, shown, top, answers, pair } = kept.game

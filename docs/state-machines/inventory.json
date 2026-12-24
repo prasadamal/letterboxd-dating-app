@@ -340,9 +340,9 @@
     {
       "id": "R43",
       "flow": "My top 10 of 2026",
-      "sources": "`mobile/app/top10/index.tsx`, `mobile/lib/topTen/game.ts` (`start`, `play`), `mobile/lib/topTen/films2026.ts`, `mobile/lib/topTen/link.ts`, `mobile/lib/topTen/keep.ts`, `mobile/components/topTen/`",
+      "sources": "`mobile/app/top10/index.tsx`, `mobile/lib/topTen/game.ts` (`start`, `play`), `mobile/lib/topTen/films2026.ts`, `mobile/lib/topTen/link.ts`, `mobile/lib/topTen/keep.ts` (with `box.ts` on a phone, `box.web.ts` in a browser), `mobile/components/topTen/`",
       "transitions": "intro → choose (twenty films in no order, twenty more on request, a missing one searched for or typed; a second tap takes a film out) → rank (two at a time; films come back; the pair whose answer settles the most) → done (every place settled) → back to choose / a missed film / a film moved up → rank or done; Undo goes back one answer, and from the first pair to choose; Start again → intro",
-      "decision": "**New (Dec 2026).** Open to everyone, signed in or not; nothing is sent to the server. One pure reducer: a move that makes no sense returns the same game, and a ref blocks a second tap while the stamp shows. Never asks what earlier answers settle. The friend's list travels in the link (`?with=`), is checked against the film list and is shown only after the player's own is done. The game is kept in the browser and dropped if it belongs to another link or names a film that no longer exists. Covered by `mobile/tests/topTen.test.cjs` and `runTopTen` in `mobile/scripts/web-smoke.mjs`.",
+      "decision": "**New (Dec 2026).** Open to everyone, signed in or not; nothing is sent to the server. One pure reducer: a move that makes no sense returns the same game, and a ref blocks a second tap while the stamp shows. Never asks what earlier answers settle. The friend's list travels in the link (`?with=`), is checked against the film list and is shown only after the player's own is done. The game is kept on the device (a small file on a phone, the browser's storage on the web) until logging out or Start again, and dropped if it belongs to another link or names a film that no longer exists. Covered by `mobile/tests/topTen.test.cjs` and `runTopTen` in `mobile/scripts/web-smoke.mjs`.",
       "inventory": "README.md"
     }
   ]

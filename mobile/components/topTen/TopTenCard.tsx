@@ -15,7 +15,7 @@ const LEAN = ['-5deg', '1deg', '5deg']
 
 // The way into "My top 10 of 2026" from the People tab. Once a list is finished here, it shows their number 1.
 export function TopTenCard({ kept, onPress }: { kept: Kept | null; onPress: () => void }) {
-  // The game's own letters. The card is there before they arrive, in the phone's letters.
+  // The game's own letters. In a browser the card is there before they arrive; phones have them from the start.
   useFonts(topTenFonts)
   const films = new Map<number, TicketFilm>([...FILMS_2026, ...(kept?.own || [])].map((f) => [f.id, f]))
   const top = kept?.game.phase === 'done' ? kept.game.top.map((id) => films.get(id)!) : []

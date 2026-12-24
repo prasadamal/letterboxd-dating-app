@@ -26,7 +26,7 @@ on:
       gpu:
         description: 'How the virtual phone draws (the emulator''s -gpu)'
         type: string
-        default: swiftshader_indirect
+        default: swangle_indirect
 
 permissions:
   contents: read
@@ -134,7 +134,9 @@ jobs:
           arch: x86_64
           profile: pixel_6
           disable-animations: true
-          emulator-options: -no-window -gpu ${{ inputs.gpu || 'swiftshader_indirect' }} -noaudio -no-boot-anim -camera-back none -camera-front none
+          # Not swiftshader_indirect: on Android 14 that engine itself crashed while it drew the People tab (a bad memory
+          # address in its own libGLESv2.so, December 2026). This one draws the same pages without a fault.
+          emulator-options: -no-window -gpu ${{ inputs.gpu || 'swangle_indirect' }} -noaudio -no-boot-anim -camera-back none -camera-front none
           script: bash mobile/e2e/device-checks.sh apk/app-release.apk device-results
       - name: Report
         if: always()

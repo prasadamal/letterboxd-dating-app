@@ -44,6 +44,12 @@
 - **The clock stays readable.** On phones, pages without a title bar (People, You, Explore, Chats, the Top 10 game, shared
   links) scrolled up behind the clock and battery, and the words ran into each other. That strip keeps the page's own colour
   now (`mobile/components/ui/ClockStrip.tsx`).
+- **A Top 10 list survives Android closing the app.** In the phone app it lasted only while the app was open, so a finished
+  list, or one with a few taps to go, was gone a while later. It is kept in a small file of the app's own now, until
+  logging out (`mobile/lib/topTen/box.ts`).
+- **The game's card on People keeps its last word.** Its letters were loaded when the card first showed, and an Android phone
+  keeps the space it measured for the letters it had: "the year in films, yours" lost "yours". Phones load them at the
+  start, with the others (`mobile/app/_layout.tsx`).
 - Comparing with a friend: "2 picks in common" stands in the middle like the rest around it, and one film on both watchlists
   reads "Turn it into a movie night" (`mobile/app/compare/[userId].tsx`).
 - Tested in the browser with stand-in answers (`runMeet` in `mobile/scripts/web-smoke.mjs`) and against the real server code

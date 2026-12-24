@@ -10,7 +10,7 @@ const load = (name) => {
   if (loaded[name]) return loaded[name]
   const exports_ = (loaded[name] = {})
   const code = ts.transpileModule(fs.readFileSync(`lib/topTen/${name}.ts`, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText
-  vm.runInNewContext(code, { exports: exports_, require: (p) => load(p.replace('./', '')), globalThis: { localStorage: storage } })
+  vm.runInNewContext(code, { exports: exports_, require: (p) => load(p === './box' ? 'box.web' : p.replace('./', '')), globalThis: { localStorage: storage } })
   return exports_
 }
 const box = new Map()
@@ -235,15 +235,57 @@ test('a game survives a reload, unless it belongs to another link or no longer m
   assert.equal(keptGame(films, ''), null)
 })
 
-test('in the phone app, which has no browser storage, the game lasts while the app is open', () => {
-  const app = {}
-  const code = ts.transpileModule(fs.readFileSync('lib/topTen/keep.ts', 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText
-  vm.runInNewContext(code, { exports: app, globalThis: {} })
+// The phone's version of the place where the game lies, on a make-believe disk.
+const phone = (disk, broken = false) => {
+  const run = (name, needs) => {
+    const exports_ = {}
+    const code = ts.transpileModule(fs.readFileSync(`lib/topTen/${name}.ts`, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText
+    vm.runInNewContext(code, { exports: exports_, require: (p) => needs[p], globalThis: {} })
+    return exports_
+  }
+  class File {
+    constructor(folder, name) { this.path = `${folder}/${name}` }
+    get exists() { return disk.has(this.path) }
+    textSync() { return disk.get(this.path) }
+    write(text) { if (broken) throw new Error('no space left'); disk.set(this.path, text) }
+    delete() { disk.delete(this.path) }
+  }
+  return run('keep', { './box': run('box', { 'expo-file-system': { File, Paths: { document: 'documents' } } }) })
+}
+
+test('in the phone app the game is still there after Android closed the app, until logging out', () => {
+  const disk = new Map()
+  const app = phone(disk)
   assert.equal(app.keptGame(films, ''), null)
   const game = play(choose(start(films), () => true), { type: 'go' }, films)
   app.keepGame({ game, own: [], name: 'Amal', code: '' })
-  assert.deepEqual(plain(app.keptGame(films, '').game), plain(game))
-  assert.equal(app.keptGame(films, 'a0102'), null)
-  app.forgetGame()
-  assert.equal(app.keptGame(films, ''), null)
+  const reopened = phone(disk)
+  assert.deepEqual(plain(reopened.keptGame(films, '').game), plain(game))
+  assert.equal(reopened.keptGame(films, 'a0102'), null)
+  reopened.forgetGame()
+  assert.equal(disk.size, 0, 'the file is gone')
+  assert.equal(reopened.keptGame(films, ''), null)
+  assert.equal(phone(disk).keptGame(films, ''), null)
+})
+
+test('a phone that can’t write, and a browser without storage, keep the game while the app is open', () => {
+  const game = play(choose(start(films), () => true), { type: 'go' }, films)
+  const browser = {}
+  const code = ts.transpileModule(fs.readFileSync('lib/topTen/keep.ts', 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText
+  vm.runInNewContext(code, { exports: browser, require: () => ({ box: () => { throw new Error('storage is blocked') } }) })
+  for (const app of [phone(new Map(), true), browser]) {
+    app.keepGame({ game, own: [], name: 'Amal', code: '' })
+    assert.deepEqual(plain(app.keptGame(films, '').game), plain(game))
+    app.forgetGame()
+    assert.equal(app.keptGame(films, ''), null)
+  }
+})
+
+// A phone measures a line once, with the letters it has then: "the year in films, yours" lost its last word on Android.
+test('phones have the game’s letters before the first page is drawn', () => {
+  const layout = fs.readFileSync('app/_layout.tsx', 'utf8')
+  const fonts = layout.slice(layout.indexOf('useFonts({'), layout.indexOf('SplashScreen.hideAsync'))
+  assert.match(fonts, /\.\.\.\(Platform\.OS === 'web' \? \{\} : topTenFonts\)/)
+  const lazy = ['app', 'components'].flatMap((dir) => fs.readdirSync(dir, { recursive: true }).filter((f) => f.endsWith('.tsx')).map((f) => `${dir}/${f}`)).filter((f) => f !== 'app/_layout.tsx' && /useFonts\(/.test(fs.readFileSync(f, 'utf8')))
+  for (const file of lazy) assert.match(fs.readFileSync(file, 'utf8'), /useFonts\(topTenFonts\)/, `${file}: load its letters in app/_layout.tsx on phones`)
 })

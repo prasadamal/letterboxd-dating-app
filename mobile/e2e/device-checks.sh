@@ -220,6 +220,11 @@ say "- ${ten:-My top 10, from the first film to the picture: FAIL (the check its
 phone_here "playing the Top 10 game"
 case "$ten" in *FAIL*) crashlog top-ten ;; esac
 adb shell settings put system font_scale 1.0
+# Android closes apps it needs room from: twenty taps must not be lost with them.
+adb shell am force-stop $PKG; adb shell am start -W -n $PKG/.MainActivity > /dev/null 2>&1; sleep 8
+link dating top10-kept; sleep 2
+now=$(texts)
+if echo "$now" | grep -q "your number 1 is"; then say "- The finished top 10 is still there after Android closed the app: PASS"; else say "- The finished top 10 is still there after Android closed the app: FAIL (on screen: $now)"; crashlog top10-kept; fi
 
 # A link to a screen that doesn't exist says so, with a way back into the app.
 adb shell am force-stop $PKG; link no-such-screen wrong-link; sleep 6
@@ -265,7 +270,7 @@ if flow "Log-in asks Google" 15-google.yaml; then
   if texts | grep -q "web version"; then say "- Nothing sends people to the web version: FAIL"; else say "- Nothing sends people to the web version: PASS"; fi
 fi
 
-# People with the largest text size comes last of all: there the Android 14 emulator itself has ended several times, and
+# People with the largest text size comes last of all: the emulator's older drawing engine ended there on Android 14, and
 # everything above must be checked all the same.
 live
 adb shell settings put system font_scale 2.0; adb shell am force-stop $PKG

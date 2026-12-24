@@ -20,6 +20,7 @@ import { firstOpening } from '../lib/openedNotification'
 import { rememberDestination } from '../lib/returnTo'
 import { colors, fonts } from '../lib/theme'
 import { ClockStrip } from '../components/ui'
+import { topTenFonts } from '../components/topTen/look'
 
 // Shows expo-router's recovery screen instead of a white crash if any screen throws while rendering
 // (on the web, with the launch screen taken away so it can be seen).
@@ -178,7 +179,10 @@ export default function RootLayout() {
     Inter_400Regular,
     Inter_500Medium,
     Inter_600SemiBold,
-    Inter_700Bold
+    Inter_700Bold,
+    // The Top 10 game's letters too, on phones: they keep the space measured for the letters they had, so a line whose
+    // own letters came later lost its last word. A browser measures again, and there each font is a download.
+    ...(Platform.OS === 'web' ? {} : topTenFonts)
   })
   useEffect(() => {
     if (loaded || failed) SplashScreen.hideAsync().catch(() => null)
