@@ -226,7 +226,7 @@ async function readDeckPool(userId, self) {
       .select(columns)
       .neq('id', userId)
       .is('deleted_at', null)
-      // Only complete, active profiles (photo, bio, country) that the inactivity job has not paused.
+      // Only people with a name and a photo, whom the inactivity job has not paused.
       .eq('matchmaking_enabled', true)
       .eq('dating_enabled', true)
       .eq('is_active', true)
@@ -521,6 +521,7 @@ export async function getReferralInfo(userId) {
 export async function applyReferralCode(userId, code) {
   const normalized = String(code || '').trim().toUpperCase()
   if (!normalized) throw new Error('Referral code required')
+  if (normalized.length > 32) throw new Error('Invalid referral code')
 
   const { data: referrer, error } = await supabase
     .from('users')

@@ -18,6 +18,8 @@ type Props = {
   disabled?: boolean
   // Picks you share with this person: ringed and marked "Both".
   highlightIds?: number[]
+  // Inside a card, whose padding and border take room too ('sm' always counts on one).
+  inCard?: boolean
 }
 
 export const LOVED_PICKS = 2
@@ -33,11 +35,11 @@ const KINDS: Record<PickKind, { label: string; icon: IconName; color: string; ti
 }
 
 // "Your picks": the two films you love most (coral) and the two you can't stand (lilac), side by side.
-export function FilmPicksRow({ loved, hated, slots = false, onPressSlot, onRemove, size = 'md', disabled = false, highlightIds = [] }: Props) {
+export function FilmPicksRow({ loved, hated, slots = false, onPressSlot, onRemove, size = 'md', disabled = false, highlightIds = [], inCard = false }: Props) {
   const { width } = useScreenSize()
   // Four posters and a gap between the groups, across whatever room the screen has (screens pad 20 each
   // side; cards add their own padding).
-  const room = Math.min(width, 440) - (size === 'sm' ? 100 : 40)
+  const room = Math.min(width, 440) - (size === 'sm' ? 100 : inCard ? 74 : 40)
   const posterWidth = Math.max(48, Math.min(size === 'sm' ? 64 : 84, Math.floor((room - 2 * GAP - GROUP_GAP) / 4)))
   const shared = new Set(highlightIds)
 

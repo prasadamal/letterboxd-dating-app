@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { getUserProfile, updateUserProfile, ensureUserProfile, findUserById } from '../db.js'
 import { authMiddleware } from '../middleware/auth.js'
 import { asyncHandler, AppError } from '../middleware/errors.js'
-import { countryField, nameField, validateBody } from '../middleware/validate.js'
+import { countryField, filmIdField, nameField, validateBody } from '../middleware/validate.js'
 import { containsBlockedContent } from '../lib/contentFilter.js'
 import { detectImageType, uploadAvatar } from '../services/storageService.js'
 import { writeAuditLog } from '../services/auditService.js'
@@ -168,7 +168,7 @@ router.post(
 
 // One all-time favourite film (or null to clear): the film loved most. Kept for older app versions; the
 // film moves to first and the other loved pick moves down.
-const favoriteSchema = z.object({ movieId: z.number().int().positive().nullable() })
+const favoriteSchema = z.object({ movieId: filmIdField.nullable() })
 
 router.put(
   '/favorite',
@@ -182,7 +182,7 @@ router.put(
 )
 
 // Older app versions' Top Four/Five, number one first: the first two become the loved picks.
-const topFilmsSchema = z.object({ movieIds: z.array(z.number().int().positive()).max(MAX_LEGACY_TOP) })
+const topFilmsSchema = z.object({ movieIds: z.array(filmIdField).max(MAX_LEGACY_TOP) })
 
 router.put(
   '/top-films',
@@ -197,10 +197,9 @@ router.put(
 
 // Picks: the two films you love most (the one loved most first) and the two you can't stand. Both
 // lead matching. A film can't be in both lists.
-const filmId = z.number().int().positive()
 const filmPicksSchema = z.object({
-  loved: z.array(filmId).max(MAX_LOVED_PICKS),
-  hated: z.array(filmId).max(MAX_HATED_PICKS)
+  loved: z.array(filmIdField).max(MAX_LOVED_PICKS),
+  hated: z.array(filmIdField).max(MAX_HATED_PICKS)
 })
 
 router.put(

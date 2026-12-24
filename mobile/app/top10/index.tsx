@@ -105,7 +105,7 @@ function TopTen({ code }: { code: string }) {
           setHistory([])
         }}
         onLeave={leave}
-        onJoin={() => router.replace(user ? '/(tabs)/home' : '/welcome')}
+        onJoin={user ? leave : () => router.replace('/welcome')}
       />
     )
   }

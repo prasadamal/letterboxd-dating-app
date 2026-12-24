@@ -99,10 +99,14 @@ export function googleRedirectWaiting(purpose: GooglePurpose): boolean {
   return typeof window !== 'undefined' && finishedTrip(purpose) !== null
 }
 
-/** What the screen noted before going to Google's page (the sign-up answers), if it has just come back. */
+/**
+ * What the screen noted before going to Google's page (the sign-up answers). It may be back without an answer from
+ * Google: someone pressed Back there, and the browser had already let go of this page, so it starts again.
+ */
 export function googleRedirectDraft(purpose: GooglePurpose): Record<string, unknown> | null {
   if (typeof window === 'undefined') return null
-  return finishedTrip(purpose)?.trip.draft ?? null
+  const trip = currentTrip()
+  return trip?.purpose === purpose ? (trip.draft ?? null) : null
 }
 
 function checkResult(result: GoogleResult, nonce: string): string | null {

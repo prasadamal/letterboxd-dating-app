@@ -131,7 +131,7 @@ function FilmLine({ film, onOpen }: { film: ImportedFilm; onOpen: () => void }) 
       onPress={onOpen}
       delayLongPress={300}
       accessibilityRole="button"
-      accessibilityLabel={`${film.title}${film.year ? `, ${film.year}` : ''}. ${answerLabel(film.answer)}${stars ? `. ${film.stars! / 2} stars on Letterboxd` : ''}`}
+      accessibilityLabel={`${film.title}${film.year ? `, ${film.year}` : ''}. ${answerLabel(film.answer)}${stars ? `. ${film.stars! / 2} ${film.stars === 2 ? 'star' : 'stars'} on Letterboxd` : ''}`}
       accessibilityHint="Opens options for this film"
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}
     >
@@ -250,7 +250,7 @@ function FilmOptions({
                 onPress={() => answer(a.key)}
                 disabled={busy !== null}
                 accessibilityRole="radio"
-                accessibilityState={{ selected: on, disabled: busy !== null }}
+                aria-checked={on}
                 style={({ pressed }) => [styles.answer, on && styles.answerOn, pressed && styles.pressed]}
               >
                 {busy === a.key ? (
@@ -292,7 +292,6 @@ function Action({ icon, label, onPress, busy, disabled }: { icon: keyof typeof I
       onPress={onPress}
       disabled={disabled}
       accessibilityRole="button"
-      accessibilityState={{ disabled }}
       style={({ pressed }) => [styles.action, pressed && styles.pressed, disabled && !busy && styles.dim]}
     >
       <Ionicons name={icon} size={20} color={colors.text} />

@@ -18,8 +18,8 @@ function phone() {
 
   const fetch = async (request) => {
     if (!online) throw new TypeError('Failed to fetch')
-    const { pathname } = new URL(addressOf(request))
-    const body = site[pathname]
+    const { pathname, search } = new URL(addressOf(request))
+    const body = site[pathname + search]
     return { ok: body !== undefined, type: 'basic', body, clone() { return this } }
   }
   const storeOf = (files) => ({
@@ -50,13 +50,18 @@ function phone() {
     saved: () => [...stores.keys()],
     goOffline() { online = false },
     // The site gets version n: another page, other code, and the old code is gone from the server.
-    async update(n) {
+    publish(n) {
       site = {
         [`${APP}index.html`]: `page ${n}`,
         [`${APP}manifest.json`]: `manifest ${n}`,
         [`${APP}google-callback.html`]: `callback ${n}`,
+        [`${APP}google-callback.js?v=${n}`]: `callback script ${n}`,
         [code(n)]: `code ${n}`
       }
+    },
+    // The same, and the phone installs the new helper.
+    async update(n) {
+      this.publish(n)
       const files = Object.keys(site).filter((path) => !path.endsWith('index.html'))
       const source = fs.readFileSync('public/sw.js', 'utf8')
         .replace("const VERSION = 'dev'; // filled in by the build", `const VERSION = '2026120${n}T0900-abc';`)
@@ -119,4 +124,17 @@ test('offline, the newest version opens, and so does the page Google returns to'
   assert.equal(await p.open(`${APP}settings`), 'page 2')
   assert.equal(await p.get(code(2)), 'code 2')
   assert.equal(await p.open(`${APP}google-callback.html`), 'callback 2')
+})
+
+test('the page Google returns to never runs the script of a version before', async () => {
+  const p = phone()
+  await p.update(1)
+  assert.equal(await p.get(`${APP}google-callback.js?v=1`), 'callback script 1')
+  // The site has a new version, and the phone still has the helper of the one before.
+  p.publish(2)
+  assert.equal(await p.open(`${APP}google-callback.html`), 'callback 2')
+  assert.equal(await p.get(`${APP}google-callback.js?v=2`), 'callback script 2')
+  // So the page has to name its script with a version, and the build has to fill it in.
+  assert.match(fs.readFileSync('public/google-callback.html', 'utf8'), /src="__BASE__\/google-callback\.js\?v=__CALLBACK__"/)
+  assert.match(fs.readFileSync('scripts/build-web.mjs', 'utf8'), /f === 'google-callback\.js' \? callbackScript : f/)
 })

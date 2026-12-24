@@ -89,7 +89,7 @@ function EditProfileForm() {
   return (
     <KeyboardRoom style={styles.screen}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <Pressable onPress={pickPhoto} disabled={uploading} style={styles.photo} accessibilityRole="button" accessibilityLabel={uploading ? 'Uploading your photo' : 'Change photo'} accessibilityState={{ busy: uploading }}>
+        <Pressable onPress={pickPhoto} disabled={uploading} style={styles.photo} accessibilityRole="button" accessibilityLabel={uploading ? 'Uploading your photo' : 'Change photo'} aria-busy={uploading}>
           <Avatar uri={user.photo_url} name={user.name} size={124} ring />
           <View style={styles.photoBadge}>
             <Ionicons name={uploading ? 'hourglass' : 'camera'} size={16} color={colors.onLime} />

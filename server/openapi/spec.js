@@ -72,8 +72,11 @@ export const openApiDocument = {
     '/safety/block': { post: { summary: 'Block user' } },
     '/safety/report': { post: { summary: 'Report user (reason: spam|harassment|fake_profile|inappropriate|underage|other; block?: boolean)' } },
     '/safety/account': { delete: { summary: 'Delete account' } },
-    '/admin/moderation/queue': { get: { summary: 'Moderation queue (x-admin-key)' } },
+    '/admin/moderation/queue': { get: { summary: 'Reports not closed yet, with the profiles they are about (x-admin-key)' } },
     '/admin/moderation/{id}': { patch: { summary: 'Update moderation item' } },
+    '/admin/moderation/{id}/chat': { get: { summary: 'The chat between the two people of a report (each look is logged)' } },
+    '/admin/verifications': { get: { summary: 'People waiting to be verified' } },
+    '/admin/users/{userId}/photo': { delete: { summary: 'Delete a profile photo, file included' } },
     '/admin/users/{userId}/verification': { patch: { summary: 'Set verification status' } },
     '/admin/platform': {
       get: { summary: 'Launch gate status (x-admin-key)' },

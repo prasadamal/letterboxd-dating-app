@@ -2,21 +2,19 @@ import { Ionicons } from '@expo/vector-icons'
 import Constants from 'expo-constants'
 import { useRouter } from 'expo-router'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Alert, Linking, Pressable, Share, StyleSheet, Switch, Text, TextInput, View } from 'react-native'
+import { Alert, Linking, Pressable, Share, StyleSheet, Text, View } from 'react-native'
 import { FeedbackSheet } from '../components/FeedbackSheet'
 import { InstallAppCard } from '../components/InstallAppCard'
-import { Button, Card, Chip, FormScroll, FromAriyoo, SectionTitle, Tag } from '../components/ui'
+import { MeetPreferences } from '../components/MeetPreferences'
+import { Button, Card, FormScroll, FromAriyoo, SectionTitle, Tag, Toggle } from '../components/ui'
 import { apiFetch } from '../lib/api'
 import { APP_VERSION } from '../lib/appVersion'
 import { useAuth } from '../lib/auth'
-import { usePlatform } from '../lib/platform'
 import { getGoogleIdToken, googleCredentials, googleEnabled, googleRedirectWaiting } from '../lib/googleAuth'
 import { haptic } from '../lib/haptics'
-import { ageRange } from '../lib/ageRange'
-import { GENDER_OPTIONS, WEB_URL, toggleInList } from '../lib/profileOptions'
+import { WEB_URL } from '../lib/profileOptions'
 import { colors, fonts, radii, type } from '../lib/theme'
 import { confirmMakePublic } from '../lib/tasteCardConsent'
-import type { Gender } from '../lib/types'
 
 function Row({ icon, title, subtitle, right, onPress }: { icon: React.ComponentProps<typeof Ionicons>['name']; title: string; subtitle?: string; right?: ReactNode; onPress?: () => void }) {
   const content = (
@@ -49,20 +47,11 @@ export default function SettingsScreen() {
 function SettingsForm() {
   const router = useRouter()
   const { user, refreshUser, signOut } = useAuth()
-  const { platform } = usePlatform()
   const [loggingOut, setLoggingOut] = useState(false)
   const loggingOutRef = useRef(false)
   const [deleting, setDeleting] = useState(false)
   const deletingRef = useRef(false)
-  const [gender, setGender] = useState<Gender | null>(user?.gender === 'other' ? 'nonbinary' : (user?.gender as Gender | null) ?? null)
-  const [interestedIn, setInterestedIn] = useState<Gender[]>(user?.interested_in || [])
-  const [minAge, setMinAge] = useState(String(user?.discovery_prefs?.minAge || 18))
-  const [maxAge, setMaxAge] = useState(String(user?.discovery_prefs?.maxAge || 99))
-  const [minScore, setMinScore] = useState(user?.discovery_prefs?.minScore ? String(user.discovery_prefs.minScore) : '')
   const [needIdentity, setNeedIdentity] = useState(false)
-  // Sign-up asks for age now, but older accounts may have none; dates need it (18+), so it's asked here.
-  const [myAge, setMyAge] = useState(user?.age ? String(user.age) : '')
-  const [saving, setSaving] = useState(false)
   const [feedbackOpen, setFeedbackOpen] = useState(false)
   const connecting = useRef(false)
   const [connectingGoogle, setConnectingGoogle] = useState(false)
@@ -78,19 +67,13 @@ function SettingsForm() {
   if (!user) return null
   const datingOn = user.dating_enabled !== false
 
-  async function update(body: Record<string, unknown>, success?: string) {
-    setSaving(true)
+  async function update(body: Record<string, unknown>) {
     try {
       await apiFetch('/users/profile', { method: 'PUT', body: JSON.stringify(body) })
       await refreshUser()
       haptic.success()
-      if (success) Alert.alert(success)
-      return true
     } catch (err) {
       Alert.alert('Could not save', err instanceof Error ? err.message : 'Try again')
-      return false
-    } finally {
-      setSaving(false)
     }
   }
 
@@ -109,29 +92,6 @@ function SettingsForm() {
       return
     }
     update({ datingEnabled: true })
-  }
-
-  async function savePreferences() {
-    if (!gender) return Alert.alert('Choose how you identify')
-    if (!interestedIn.length) return Alert.alert('Show me', 'Choose at least one group you would like to meet.')
-    const age = Number(myAge)
-    const askAge = !user?.age
-    if (askAge && !(Number.isInteger(age) && age >= 18 && age <= 100)) return Alert.alert('Your age', 'Dates on TwoTickets are for people 18 and over.')
-    const range = ageRange(minAge, maxAge)
-    setMinAge(String(range.minAge))
-    setMaxAge(String(range.maxAge))
-    const ok = await update({
-      gender,
-      interestedIn,
-      ...(askAge ? { age } : {}),
-      ...(needIdentity ? { datingEnabled: true } : {}),
-      discoveryPrefs: {
-        ...range,
-        countries: user?.discovery_prefs?.countries || [],
-        minScore: Math.min(95, Math.max(0, Number(minScore) || 0))
-      }
-    }, needIdentity ? undefined : 'Preferences saved')
-    if (ok) setNeedIdentity(false)
   }
 
   // Turning it on is a deliberate yes (the same question as on the You tab); turning it off is immediate.
@@ -210,11 +170,11 @@ function SettingsForm() {
     <FormScroll style={styles.screen} contentContainerStyle={styles.content}>
       <SectionTitle title="What brings you here" />
       <View style={styles.hereRow}>
-        <Pressable style={[styles.here, !datingOn && !needIdentity && styles.hereOn]} onPress={chooseFilmsOnly} accessibilityRole="radio" accessibilityState={{ selected: !datingOn }}>
+        <Pressable style={[styles.here, !datingOn && !needIdentity && styles.hereOn]} onPress={chooseFilmsOnly} accessibilityRole="radio" aria-checked={!datingOn && !needIdentity}>
           <Text style={styles.hereEmoji}>🍿</Text>
           <Text style={styles.hereTitle}>Films + friends</Text>
         </Pressable>
-        <Pressable style={[styles.here, (datingOn || needIdentity) && styles.hereOn]} onPress={chooseDating} accessibilityRole="radio" accessibilityState={{ selected: datingOn }}>
+        <Pressable style={[styles.here, (datingOn || needIdentity) && styles.hereOn]} onPress={chooseDating} accessibilityRole="radio" aria-checked={datingOn || needIdentity}>
           <Text style={styles.hereEmoji}>🎟️</Text>
           <Text style={styles.hereTitle}>+ Someone special</Text>
         </Pressable>
@@ -223,46 +183,11 @@ function SettingsForm() {
       {showPrefs && (
         <>
           <SectionTitle title={needIdentity ? 'Set up someone special' : 'Who you’d like to meet'} />
-          <Card>
-            {!platform?.datingLaunched && (
-              <Text style={type.small}>People hasn&apos;t opened yet. Nothing here is shown to anyone until it does.</Text>
-            )}
-            {!user.age && (
-              <>
-                <Text style={type.label}>My age</Text>
-                <TextInput style={[styles.ageInput, { alignSelf: 'flex-start' }]} value={myAge} onChangeText={(v) => setMyAge(v.replace(/[^0-9]/g, ''))} keyboardType="number-pad" maxLength={3} placeholder="18+" placeholderTextColor={colors.faint} accessibilityLabel="Your age" />
-              </>
-            )}
-            <Text style={type.label}>I am a</Text>
-            <View style={styles.chips}>
-              {GENDER_OPTIONS.map(({ value, label }) => (
-                <Chip key={value} label={label} selected={gender === value} onPress={() => setGender(value)} accessibilityRole="radio" />
-              ))}
-            </View>
-            <Text style={type.label}>Show me</Text>
-            <View style={styles.chips}>
-              {GENDER_OPTIONS.map(({ value, plural }) => (
-                <Chip key={value} label={plural} selected={interestedIn.includes(value)} onPress={() => setInterestedIn((list) => toggleInList(list, value))} accessibilityRole="checkbox" />
-              ))}
-            </View>
-            <Text style={type.label}>Age range</Text>
-            <View style={styles.ageRow}>
-              <TextInput style={styles.ageInput} value={minAge} onChangeText={setMinAge} keyboardType="number-pad" maxLength={3} accessibilityLabel="Minimum age" />
-              <Text style={type.small}>to</Text>
-              <TextInput style={styles.ageInput} value={maxAge} onChangeText={setMaxAge} keyboardType="number-pad" maxLength={3} accessibilityLabel="Maximum age" />
-            </View>
-            {/* Shown only to Plus members. There is no purchase screen yet, and the stores reject
-                apps that advertise a paid feature people cannot buy. */}
-            {user.plus?.active ? (
-              <>
-                <View style={styles.plusRow}>
-                  <Text style={type.label}>Minimum taste match</Text>
-                </View>
-                <TextInput style={styles.ageInput} value={minScore} onChangeText={setMinScore} keyboardType="number-pad" placeholder="e.g. 70" placeholderTextColor={colors.faint} maxLength={2} accessibilityLabel="Minimum taste match percent" />
-              </>
-            ) : null}
-            <Button title={needIdentity ? 'Switch it on' : 'Save preferences'} size="md" loading={saving} onPress={savePreferences} />
-          </Card>
+          <MeetPreferences
+            joining={needIdentity}
+            action={needIdentity ? 'Switch it on' : 'Save preferences'}
+            onSaved={() => (needIdentity ? setNeedIdentity(false) : Alert.alert('Preferences saved'))}
+          />
         </>
       )}
 
@@ -272,7 +197,7 @@ function SettingsForm() {
           icon="globe-outline"
           title="Public taste card"
           subtitle="Off: nobody can open your link. On: anyone with it sees your first name, personality, picks, top genres and counts. Never your email, exact location or chats."
-          right={<Switch accessibilityLabel="Public taste card" value={Boolean(user.taste_card_public)} onValueChange={setTasteCardPublic} trackColor={{ true: colors.lime, false: colors.cardHigh }} thumbColor="#fff" />}
+          right={<Toggle accessibilityLabel="Public taste card" value={Boolean(user.taste_card_public)} onValueChange={setTasteCardPublic} />}
         />
       </Card>
 
@@ -362,10 +287,6 @@ const styles = StyleSheet.create({
   hereOn: { borderColor: colors.lime, backgroundColor: 'rgba(255,113,91,0.07)' },
   hereEmoji: { fontSize: 30 },
   hereTitle: { fontFamily: fonts.bold, color: colors.text, fontSize: 15, textAlign: 'center' },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  ageRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  ageInput: { backgroundColor: colors.cardHigh, borderRadius: radii.sm, color: colors.text, paddingHorizontal: 14, paddingVertical: 10, fontSize: 16, minWidth: 72, textAlign: 'center' },
-  plusRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   group: { padding: 6, gap: 0 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 10, paddingVertical: 12 },
   rowTitle: { fontFamily: fonts.semi, color: colors.text, fontSize: 15 },

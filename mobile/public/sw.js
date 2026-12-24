@@ -7,7 +7,8 @@
  *
  * - Every address inside the app (/twotickets/, /twotickets/settings, /twotickets/chat/…) opens the saved page, so the app
  *   starts without waiting for the network, and links with an id work without help from the host.
- * - Code, fonts and pictures: the saved copy first; their names change with their content.
+ * - Code, fonts and pictures: the saved copy first; their names change with their content. A page of its own
+ *   (google-callback.html) comes from the server, so its script needs an address that changes with its content too.
  * - A new version (scripts/build-web.mjs fills in VERSION and PRECACHE for each build) downloads in the
  *   background and takes over at once; open pages keep running until the next start or reload.
  *   The version before stays stored, for a page still open on it.

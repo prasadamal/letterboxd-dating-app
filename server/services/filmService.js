@@ -7,6 +7,7 @@ import { filmPersonality } from '../lib/filmPersonality.js'
 import { languageGroup, posterUrl } from '../lib/films/filmFeatures.js'
 import { filmOdds, informativeness } from '../lib/films/filmStats.js'
 import { hotTakes } from '../lib/hotTakes.js'
+import { tasteNumbers } from '../lib/tasteNumbers.js'
 import { buildPeopleIndex, matchGenre, matchLanguage, matchPeople, mergeResults, peopleFilms } from '../lib/filmSearch.js'
 import { filmFacts } from '../data/filmFacts.js'
 import { movieCatalog } from '../movieCatalog.js'
@@ -322,12 +323,6 @@ export async function getCollections() {
     .filter((c) => c.count > 0)
 }
 
-function topCounts(values, n = 5) {
-  const counts = new Map()
-  for (const value of values) if (value) counts.set(value, (counts.get(value) || 0) + 1)
-  return [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, n).map(([name, count]) => ({ name, count }))
-}
-
 // Free taste stats (Letterboxd keeps these behind its paid tier), plus the film personality they add up to.
 /** Every catalogue film with the community's answers, by id (cached with the chart). */
 export async function chartFilmsById() {
@@ -348,19 +343,8 @@ export async function getTasteStats(userId) {
       .eq('user_id', userId)
       .order('movie_id')
   )
-  const liked = rows.filter((r) => r.rating === 'love')
-  const disliked = rows.filter((r) => r.rating === 'hate')
-  const decade = (year) => (year ? `${Math.floor(year / 10) * 10}s` : null)
   return {
-    liked: liked.length,
-    disliked: disliked.length,
-    notSeen: rows.filter((r) => r.rating === 'skip').length,
-    soSo: rows.filter((r) => r.rating === 'meh').length,
-    likeRate: liked.length + disliked.length ? Math.round((liked.length / (liked.length + disliked.length)) * 100) : null,
-    topGenres: topCounts(liked.flatMap((r) => canonicalGenres(r.movies?.genres))),
-    topLanguages: topCounts(liked.map((r) => r.movies?.origin_language)),
-    topDecades: topCounts(liked.map((r) => decade(r.movies?.year)), 4),
-    leastLikedGenres: topCounts(disliked.flatMap((r) => canonicalGenres(r.movies?.genres)), 3),
+    ...tasteNumbers(rows),
     personality: filmPersonality(rows.filter((r) => r.movies).map((r) => ({ rating: r.rating, ...r.movies }))),
     hotTakes: hotTakes(rows.map((r) => ({ movieId: r.movie_id, rating: r.rating })), await filmsById)
   }

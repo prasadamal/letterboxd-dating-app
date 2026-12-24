@@ -119,7 +119,6 @@ export default function DiaryLogScreen() {
           style={[styles.step, watchedOn >= todayDay && { opacity: 0.3 }]}
           accessibilityRole="button"
           accessibilityLabel="Day after"
-          accessibilityState={{ disabled: watchedOn >= todayDay }}
         >
           <Ionicons name="chevron-forward" size={20} color={colors.text} />
         </Pressable>

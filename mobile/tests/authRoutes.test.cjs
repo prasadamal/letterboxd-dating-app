@@ -39,7 +39,7 @@ test('welcome and log-in are closed once signed in', () => {
 
 test('the app itself is closed when signed out', () => {
   const signedInOnly = group('signedIn')
-  for (const name of ['(tabs)', 'settings', 'chat/[userId]', 'friends', 'edit-profile']) {
+  for (const name of ['(tabs)', 'settings', 'chat/[userId]', 'friends', 'edit-profile', 'meet', 'meet-setup']) {
     assert.ok(signedInOnly.includes(name), `${name} needs a signed-in member`)
   }
 })

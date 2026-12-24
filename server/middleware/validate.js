@@ -4,6 +4,8 @@ import { z } from 'zod'
 export const countryField = z.string().transform((value) => value.trim().replace(/\s+/g, ' ')).pipe(z.string().min(2).max(80))
 // Trimmed before it is measured, so a name can't be blank spaces.
 export const nameField = z.string().trim().min(2).max(80)
+// The database keeps film ids as 32-bit numbers and refuses to look for a larger one.
+export const filmIdField = z.number().int().positive().max(2147483647)
 
 function firstFieldMessage(fieldErrors) {
   const first = Object.entries(fieldErrors || {}).find(([, messages]) => Array.isArray(messages) && messages.length)

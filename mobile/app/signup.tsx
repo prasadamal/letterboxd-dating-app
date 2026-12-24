@@ -39,9 +39,9 @@ export default function SignupScreen() {
   const insets = useSafeAreaInsets()
   const typing = useKeyboardOpen()
   const { setSession, refreshUser } = useAuth()
-  // Back from Google's page after a fresh start (web version on a phone): the same answers, on the Google step.
+  // Back from Google's page after a fresh start (web version on a phone), signed in there or not: the same answers, on the Google step.
   const [resumed] = useState(() => {
-    const draft = googleRedirectWaiting('signup') ? googleRedirectDraft('signup') : null
+    const draft = googleRedirectDraft('signup')
     return draft ? formFromDraft(draft) : null
   })
   const [index, setIndex] = useState(() => (resumed ? STEPS.indexOf('account') : 0))
@@ -212,7 +212,7 @@ export default function SignupScreen() {
                   ? 'Sign up with your Google account. No new password to remember.'
                   : 'Sign-up isn’t open in this test version yet. Already have an account? Log in instead.'}
               </Text>
-              <Pressable style={styles.termsRow} onPress={() => set({ terms: !form.terms })} accessibilityRole="checkbox" accessibilityState={{ checked: form.terms }}>
+              <Pressable style={styles.termsRow} onPress={() => set({ terms: !form.terms })} accessibilityRole="checkbox" aria-checked={form.terms}>
                 <View style={[styles.checkbox, form.terms && styles.checkboxOn]}>{form.terms && <Ionicons name="checkmark" size={14} color={colors.onLime} />}</View>
                 <Text style={styles.termsText}>
                   I&apos;m 18+ and accept the{' '}
