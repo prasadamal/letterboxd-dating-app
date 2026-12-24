@@ -104,6 +104,9 @@ Then the finished work in open pull requests, checked by their own tests. The or
 
 ## Later, when there are more members
 
+- **Links that open the app.** A shared link to ariyoo.app/twotickets/ opens the web version, also on a phone that has
+  the app. To open the app instead, a new build needs an intent filter for that address, and the website needs
+  `/.well-known/assetlinks.json` with the SHA-256 of Play's app signing key (Play Console, App integrity).
 - **Deck shortlist above 300 people.** The deck scores at most 300 eligible people per request: those who share your
   picks first, then the most recently active. Above 300 in an area, alike people with no shared pick can be skipped. In
   a 360-fan simulation with a 100-person cutoff, about half of each fan's five most alike people were never scored. Fix
