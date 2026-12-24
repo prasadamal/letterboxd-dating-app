@@ -31,7 +31,12 @@ texts() {  # what is on screen now, for the log when a step fails
   adb shell uiautomator dump /sdcard/now.xml > /dev/null 2>&1
   adb shell cat /sdcard/now.xml 2>/dev/null | grep -oE '(text|content-desc)="[^"]+"' | sed -E 's/^[a-z-]+="(.*)"$/\1/' | head -60 | paste -sd'|' -
 }
+phone_here() {  # the virtual phone itself can switch off; "adb logcat" then waits for it until the run's time is up
+  [ "$(timeout 20 adb get-state 2>/dev/null | tr -d '\r')" = device ] && return
+  say "- The virtual phone switched itself off, so nothing after this was checked. Run it again: FAIL"; exit 1
+}
 crashlog() {  # name: a crash or JavaScript error since the last look
+  phone_here
   adb logcat -d > "$OUT/logcat-$1.txt" 2>/dev/null
   grep -A12 -E "FATAL EXCEPTION|ReactNativeJS.*(Error|Exception)" "$OUT/logcat-$1.txt" | head -30 | sed 's/^/    | /' >> "$SUM"
   adb logcat -c
@@ -163,6 +168,7 @@ now=$(texts)
 if echo "$now" | grep -q "find that page" && echo "$now" | grep -q "Open TwoTickets"; then say "- A wrong link says so: PASS"; else say "- A wrong link says so: FAIL (on screen: $now)"; crashlog wrong-link; fi
 
 # 1,500 random taps and swipes inside the app.
+phone_here
 adb logcat -c
 adb shell monkey -p $PKG -c android.intent.category.LAUNCHER --throttle 60 --pct-syskeys 0 --ignore-security-exceptions -s 7 1500 > "$OUT/monkey.txt" 2>&1
 if grep -qE "CRASH|NOT RESPONDING" "$OUT/monkey.txt"; then say "- 1,500 random taps: FAIL ($(grep -m1 -E 'CRASH|NOT RESPONDING' "$OUT/monkey.txt" | cut -c1-160))"; crashlog monkey; else say "- 1,500 random taps: PASS"; fi

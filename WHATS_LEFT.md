@@ -6,7 +6,7 @@ Where things stand on 24 December 2026, and what is still to do before the publi
 
 | Area | State |
 |---|---|
-| Code | `main` is app 1.6.8 with the launch audit, friend requests and the Top 10 game, and it is live. Newer fixes (first entry in `CHANGELOG.md`) are on the branch `claude/zealous-brahmagupta-8dxz1z` and aren't live until it is merged. All tests pass, and the screens are checked on Android 14 and 16 emulators (`twotickets-device-check.yml`). |
+| Code | `main` is app 1.6.8 with the launch audit, friend requests, the Top 10 game and the new People tab. The server and the web version run it since 24 December; the Android app gets it with Play build 16. All tests pass, and the screens are checked on Android 14 and 16 emulators (`twotickets-device-check.yml`). |
 | Server (Render) | Updates itself from `main` after each merge. Free plan: it sleeps after about 15 minutes without visitors, and the next one waits up to a minute. |
 | Database (Supabase) | Every migration is applied. Free plan. |
 | Android app | Closed test on Google Play. The newest build is 15 (1.6.8, 23 December). There are no over-the-air updates yet: app fixes reach people only with a new Play build. |
@@ -17,14 +17,12 @@ Where things stand on 24 December 2026, and what is still to do before the publi
 
 These need the owner's accounts. Best done in this order.
 
-1. **Merge the newest fixes, then make Play build 16.**
-   - Merge `claude/zealous-brahmagupta-8dxz1z` here (the server updates itself), then the branch with the same name in
-     `ariyoo-clone` (the web version). Pull request #77 here is already in it. Close #108 in `ariyoo-clone` without
-     merging: its web version is older and would take a sign-in fix back.
-   - Then build from `main`: `cd mobile && npx eas-cli build -p android --profile production`, and put it in the closed
-     test. Expo's free plan has 15 Android builds a month for all apps together. Up to 24 December, 14 were finished
-     (6 TwoTickets, 8 Wayfare), so one may be left: expo.dev, Billing, Usage shows it. If not, they renew in January.
-     Friend requests can be accepted in the app from this build on; until then the web version does it.
+1. **Make Play build 16.** Build it from `main`: `cd mobile && npx eas-cli build -p android --profile production`, and
+   put it in the closed test. It brings everything finished since build 15 to the app: friend requests can be accepted
+   in it (until then the web version does it), the new People tab, and the fixes in the first entries of `CHANGELOG.md`.
+   Expo's free plan has 15 Android builds a month for all apps together. Up to 24 December, 14 were finished
+   (6 TwoTickets, 8 Wayfare), so one may be left: expo.dev, Billing, Usage shows it. If not, they renew in January.
+   Best together with #74 below, so that later fixes don't need a build.
 2. **Google sign-in for everyone.** Google is the only way to join. Seen on the live site on 24 December: sign-up on
    https://ariyoo.app/twotickets/ reaches Google's own page on phones and computers, and Google accepts the address it
    comes back to (`https://ariyoo.app/twotickets/google-callback.html`), which the app uses too when it signs in through
@@ -89,10 +87,6 @@ Finished work in open pull requests, checked by their own tests. The order matte
 - **#75, one command for every check:** changes nothing in the product. Any time.
 - **#76, faster film search and 1,842 more Indian films:** merging updates the server, which adds the films to the live
   database at its next start. The web version then has to be built and copied again; the app gets its part with a build.
-- **#78, People opens with Meet people** (still a draft): Meet people becomes the first card on the tab, with "Count me
-  in" before it opens, and the Top 10 game gets a way in from the app. It already contains
-  `claude/zealous-brahmagupta-8dxz1z`; merge that branch first all the same, so that the fixes don't wait for it. Screens
-  only: it needs the web version built and copied again, and belongs in build 16.
 - **#74, quick updates without a new Play build:** before build 16, so that later fixes don't need one. Together with it,
   merge #106 in `ariyoo-clone` (the privacy policy) and change the Device IDs answer in Play's Data safety form
   (`docs/store/google-play/data-safety.md`).
