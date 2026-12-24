@@ -54,7 +54,10 @@ async function mockApi(context, state) {
     const json = (status, body) => route.fulfill({ status, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': ORIGIN }, body: JSON.stringify(body) })
     if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: { 'Access-Control-Allow-Origin': ORIGIN, 'Access-Control-Allow-Headers': 'authorization,content-type', 'Access-Control-Allow-Methods': 'GET,POST,PATCH,PUT,DELETE' } })
     if (path.startsWith('/health')) return json(200, { ok: true })
-    if (path === '/auth/me') return state.signedIn ? json(200, { user, platform }) : json(401, { message: 'Sign in' })
+    // The four films picked at sign-up come back with the account, as from the real server.
+    const pickOf = (id) => starterFilms.find((f) => f.id === id)
+    const me = { ...user, topFilms: (state.picks?.loved || []).map(pickOf), hatedFilms: (state.picks?.hated || []).map(pickOf) }
+    if (path === '/auth/me') return state.signedIn ? json(200, { user: me, platform }) : json(401, { message: 'Sign in' })
     if (path === '/auth/google') {
       const body = route.request().postDataJSON() || {}
       if (!body.profile) return json(404, { message: 'No TwoTickets account for this Google account yet.', code: 'NEEDS_SIGNUP', email: user.email, name: 'Asha' })
@@ -73,6 +76,15 @@ async function mockApi(context, state) {
     if (path === '/messages/u-friend') return json(200, { chatUnlocked: true, hasEarlier: false, messages: [{ id: 1, from_user_id: 'u-friend', to_user_id: user.id, text: 'See you at the 7pm show', created_at: '2026-12-15T10:00:00.000Z', read_at: null }] })
     if (path === '/messages/u-friend/starters') return json(200, { starters: [] })
     if (path === '/messages/no-such-person') return json(404, { message: 'Not found' })
+    // Ben: nothing rated alike, two films split, and a film he loves that this member never answered.
+    if (path === '/friends/compare/u-ben') {
+      const none = { sharedLoved: [], sharedHated: [], bothWatchlist: [], sharedTopIds: [], sharedBottomIds: [], reasons: [] }
+      return json(200, {
+        ...none, person: { id: 'u-ben', name: 'Ben' }, score: 38, scored: true, sharedCount: 0, conflicts: 2, theirFavorite: null, myFavorite: null,
+        highlights: { bothLoved: null, split: null, nextWatch: { id: 1, mine: null, theirs: 'love', film: films[0], forWhom: 'you' } },
+        watchTogether: { forYou: ['Drishyam (2013)'], forThem: [] }
+      })
+    }
     if (path.startsWith('/friends/compare/')) return json(404, { message: 'Not found' })
     // Shared links: a challenge and a taste card that don't exist (the screens say so, no sign-in asked).
     if (path.startsWith('/public/challenges/') || path.startsWith('/public/taste/')) return json(404, { message: 'Not found' })
@@ -98,7 +110,7 @@ async function mockApi(context, state) {
     if (path === '/movies/starter-picks') return json(200, { films: starterFilms })
     if (path === '/users/film-picks' && route.request().method() === 'PUT') {
       state.picks = route.request().postDataJSON()
-      return json(200, { user })
+      return json(200, { user: { ...user, topFilms: state.picks.loved.map(pickOf), hatedFilms: state.picks.hated.map(pickOf) } })
     }
     if (path === '/users/avatar') {
       const photo = Buffer.from(route.request().postDataJSON()?.imageBase64 || '', 'base64')
@@ -340,6 +352,20 @@ async function run(name, browserType, device) {
     }
     if (await page.getByText('Something went wrong').count()) throw new Error('error screen shown')
   })
+  await step('the four picks stay inside their card on narrow and wide phones', async () => {
+    const own = page.viewportSize()
+    for (const width of [320, 360, 412]) {
+      await page.setViewportSize({ width, height: 740 })
+      const last = page.getByLabel('Amélie, one of the films you can’t stand').last()
+      await last.scrollIntoViewIfNeeded()
+      await page.waitForTimeout(400)
+      const poster = await last.boundingBox()
+      const card = await page.getByRole('button').filter({ hasText: 'Shown on your card.' }).boundingBox()
+      if (poster.x + poster.width > card.x + card.width - 15) throw new Error(`${width}: the fourth poster ends at ${poster.x + poster.width}, the card at ${card.x + card.width}`)
+      if (width === 360) await shot('7a-picks')
+    }
+    await page.setViewportSize(own)
+  })
   await step('People leads with the friend challenge, which opens the three-film picker', async () => {
     await page.getByText('People', { exact: true }).last().click()
     await page.getByRole('button', { name: 'Send a friend challenge' }).click()
@@ -362,6 +388,26 @@ async function run(name, browserType, device) {
     await page.getByRole('button', { name: 'Add', exact: true }).last().click()
     await page.getByText('Request sent.').waitFor({ timeout: 15_000 })
     await shot('7d-friend-accepted')
+  })
+  await step('comparing says only what is known, and "Also block" shows a tick when it is on', async () => {
+    await page.getByRole('button', { name: 'Ben, 82% match. Long press to remove.' }).click()
+    await page.getByText('Ben loved it and you haven’t rated it yet.').waitFor({ timeout: 15_000 })
+    await page.getByText('2 films you disagree on', { exact: true }).waitFor()
+    await shot('7e-compare')
+    await page.getByText('Report or block Ben').click()
+    const box = page.getByRole('checkbox', { name: /Also block/ })
+    await box.waitFor()
+    const ticked = async () => ({ says: (await box.getAttribute('aria-checked')) === 'true', shows: (await box.locator('> div').first().innerText()).trim() !== '' })
+    for (let i = 0; i < 2; i++) {
+      const { says, shows } = await ticked()
+      if (says !== shows) throw new Error(`the box says ${says} and shows ${shows ? 'a' : 'no'} tick`)
+      if (says) await shot('7f-report')
+      await box.click()
+      await page.waitForTimeout(200)
+    }
+    await page.getByRole('button', { name: 'Cancel' }).click()
+    await page.goBack()
+    await page.getByPlaceholder('Their code, e.g. TTK7Q2XM9P').waitFor()
     await page.goBack()
   })
   await step('a reload keeps the screen and the sign-in', async () => {

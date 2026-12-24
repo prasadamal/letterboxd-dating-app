@@ -131,7 +131,7 @@ function FilmLine({ film, onOpen }: { film: ImportedFilm; onOpen: () => void }) 
       onPress={onOpen}
       delayLongPress={300}
       accessibilityRole="button"
-      accessibilityLabel={`${film.title}${film.year ? `, ${film.year}` : ''}. ${answerLabel(film.answer)}${stars ? `. ${film.stars! / 2} stars on Letterboxd` : ''}`}
+      accessibilityLabel={`${film.title}${film.year ? `, ${film.year}` : ''}. ${answerLabel(film.answer)}${stars ? `. ${film.stars! / 2} ${film.stars === 2 ? 'star' : 'stars'} on Letterboxd` : ''}`}
       accessibilityHint="Opens options for this film"
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}
     >

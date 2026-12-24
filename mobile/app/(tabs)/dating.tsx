@@ -10,7 +10,7 @@ import { MatchOverlay } from '../../components/MatchOverlay'
 import { PeopleComingSoon } from '../../components/PeopleComingSoon'
 import { ReportSheet } from '../../components/ReportSheet'
 import { SwipeDatingCard } from '../../components/SwipeDatingCard'
-import { Avatar, Button, Card, EmptyState, IconButton, ScreenHeader, TAB_BAR_SPACE } from '../../components/ui'
+import { Avatar, Button, Card, EmptyState, IconButton, Notice, ScreenHeader, TAB_BAR_SPACE } from '../../components/ui'
 import { ApiError, apiFetch } from '../../lib/api'
 import { useAuth } from '../../lib/auth'
 import { haptic } from '../../lib/haptics'
@@ -32,6 +32,9 @@ export default function PeopleScreen() {
   const [blocker, setBlocker] = useState<'incomplete' | null>(null)
   const [loading, setLoading] = useState(true)
   const [message, setMessage] = useState('')
+  // Good news ("Thanks for reporting"), said calmly above the profile; `message` is what went wrong.
+  const [notice, setNotice] = useState('')
+  const page = useRef<ScrollView>(null)
   const [reporting, setReporting] = useState(false)
   const [dragging, setDragging] = useState(false)
   const [match, setMatch] = useState<DatingProfile | null>(null)
@@ -54,6 +57,7 @@ export default function PeopleScreen() {
       setMeta(data.meta || null)
       setBlocker(null)
       setMessage('')
+      setNotice('')
     } catch (err) {
       setProfile(null)
       if (err instanceof ApiError && err.code === 'PROFILE_INCOMPLETE') setBlocker('incomplete')
@@ -244,9 +248,10 @@ export default function PeopleScreen() {
 
   return (
     <View style={styles.screen}>
-      <ScrollView scrollEnabled={!dragging} contentContainerStyle={{ paddingBottom: TAB_BAR_SPACE + 16 }}>
+      <ScrollView ref={page} scrollEnabled={!dragging} contentContainerStyle={{ paddingBottom: TAB_BAR_SPACE + 16 }}>
         {header}
         <View style={styles.body}>
+          {!!notice && <Notice icon="checkmark-circle-outline" text={notice} />}
           {profile ? (
             <>
               <SwipeDatingCard
@@ -285,7 +290,8 @@ export default function PeopleScreen() {
           onReported={async (blocked) => {
             setReporting(false)
             if (blocked) await load()
-            setMessage(blocked ? "Thanks for reporting. You won't see them again." : 'Thanks. Our team will review this profile.')
+            setNotice(blocked ? 'Thanks for reporting. You won’t see them again.' : 'Thanks. Our team will review this profile.')
+            page.current?.scrollTo({ y: 0 })
           }}
         />
       )}

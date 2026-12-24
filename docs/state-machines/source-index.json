@@ -37,31 +37,35 @@
           "text": "const [message, setMessage] = useState('')"
         },
         {
-          "line": 35,
-          "text": "const [reporting, setReporting] = useState(false)"
-        },
-        {
           "line": 36,
-          "text": "const [dragging, setDragging] = useState(false)"
-        },
-        {
-          "line": 37,
-          "text": "const [match, setMatch] = useState<DatingProfile | null>(null)"
+          "text": "const [notice, setNotice] = useState('')"
         },
         {
           "line": 38,
-          "text": "const [friends, setFriends] = useState<Friend[] | null>(null)"
+          "text": "const [reporting, setReporting] = useState(false)"
         },
         {
           "line": 39,
-          "text": "const [requests, setRequests] = useState<FriendRequest[]>([])"
+          "text": "const [dragging, setDragging] = useState(false)"
         },
         {
           "line": 40,
+          "text": "const [match, setMatch] = useState<DatingProfile | null>(null)"
+        },
+        {
+          "line": 41,
+          "text": "const [friends, setFriends] = useState<Friend[] | null>(null)"
+        },
+        {
+          "line": 42,
+          "text": "const [requests, setRequests] = useState<FriendRequest[]>([])"
+        },
+        {
+          "line": 43,
           "text": "const [myCode, setMyCode] = useState<string | null>(null)"
         },
         {
-          "line": 87,
+          "line": 91,
           "text": "const [saving, setSaving] = useState(false)"
         }
       ]
@@ -316,19 +320,19 @@
           "text": "import { useEffect, useState } from 'react'"
         },
         {
-          "line": 70,
+          "line": 84,
           "text": "const [data, setData] = useState<TasteComparison | null>(null)"
         },
         {
-          "line": 71,
+          "line": 85,
           "text": "const [error, setError] = useState('')"
         },
         {
-          "line": 72,
+          "line": 86,
           "text": "const [attempt, setAttempt] = useState(0)"
         },
         {
-          "line": 73,
+          "line": 87,
           "text": "const [reporting, setReporting] = useState(false)"
         }
       ]
@@ -562,7 +566,7 @@
           "text": "const [reading, setReading] = useState(false)"
         },
         {
-          "line": 228,
+          "line": 226,
           "text": "const [open, setOpen] = useState<number | null>(null)"
         }
       ]
@@ -1212,27 +1216,27 @@
       "path": "mobile/components/ReportSheet.tsx",
       "evidence": [
         {
-          "line": 1,
+          "line": 2,
           "text": "import { useRef, useState } from 'react'"
         },
         {
-          "line": 28,
+          "line": 29,
           "text": "const [reason, setReason] = useState<(typeof REASONS)[number]['value'] | null>(null)"
         },
         {
-          "line": 29,
+          "line": 30,
           "text": "const [details, setDetails] = useState('')"
         },
         {
-          "line": 30,
+          "line": 31,
           "text": "const [block, setBlock] = useState(true)"
         },
         {
-          "line": 31,
+          "line": 32,
           "text": "const [sending, setSending] = useState(false)"
         },
         {
-          "line": 32,
+          "line": 33,
           "text": "const [error, setError] = useState('')"
         }
       ]
@@ -1998,19 +2002,23 @@
           "text": "const statusSchema = z.object({ status: z.enum(['open', 'reviewing', 'resolved', 'dismissed']) })"
         },
         {
-          "line": 38,
+          "line": 55,
           "text": "status: z.enum(['unverified', 'pending', 'verified', 'rejected']),"
         },
         {
-          "line": 150,
+          "line": 68,
+          "text": "metadata: { status: req.body.status },"
+        },
+        {
+          "line": 186,
           "text": "const status = ['new', 'read', 'done'].includes(req.query.status) ? req.query.status : 'new'"
         },
         {
-          "line": 164,
+          "line": 200,
           "text": "validateBody(z.object({ status: z.enum(['new', 'read', 'done']) })),"
         },
         {
-          "line": 166,
+          "line": 202,
           "text": "const { error } = await supabase.from('feedback').update({ status: req.body.status }).eq('id', Number(req.params.id))"
         }
       ]
@@ -2336,19 +2344,35 @@
       "path": "server/services/moderationService.js",
       "evidence": [
         {
-          "line": 4,
+          "line": 28,
+          "text": "suspended: !gone && user.is_active === false,"
+        },
+        {
+          "line": 34,
           "text": "export async function listModerationQueue(status = 'open') {"
         },
         {
-          "line": 45,
+          "line": 38,
+          "text": ".order('created_at', { ascending: status === 'open' })"
+        },
+        {
+          "line": 41,
+          "text": "if (status === 'open') query = query.in('status', WAITING)"
+        },
+        {
+          "line": 73,
+          "text": "return status === 'open' ? items.sort((a, b) => urgent(a) - urgent(b)) : items"
+        },
+        {
+          "line": 140,
           "text": "const reportStatus = status === 'dismissed' ? 'dismissed' : status === 'resolved' ? 'reviewed' : 'open'"
         },
         {
-          "line": 46,
+          "line": 141,
           "text": "const { error: reportError } = await supabase.from('reports').update({ status: reportStatus }).eq('id', data.report_id)"
         },
         {
-          "line": 56,
+          "line": 151,
           "text": ".update({ is_active: !suspended, ...(suspended ? { matchmaking_enabled: false } : {}) })"
         }
       ]
@@ -2428,11 +2452,11 @@
       "path": "server/services/verificationService.js",
       "evidence": [
         {
-          "line": 12,
+          "line": 26,
           "text": "verification_status: status,"
         },
         {
-          "line": 14,
+          "line": 28,
           "text": "verified_at: status === 'verified' ? new Date().toISOString() : null"
         }
       ]
@@ -2521,6 +2545,51 @@
       ]
     },
     {
+      "path": "src/components/ReviewPanel.jsx",
+      "evidence": [
+        {
+          "line": 1,
+          "text": "import { useState } from 'react'"
+        },
+        {
+          "line": 64,
+          "text": "const [chats, setChats] = useState({})"
+        },
+        {
+          "line": 65,
+          "text": "const [busy, setBusy] = useState(false)"
+        },
+        {
+          "line": 110,
+          "text": "{item.status === 'reviewing' && <span className=\"review-flag calm\">Being looked at</span>}"
+        },
+        {
+          "line": 142,
+          "text": "{item.status === 'open' && ("
+        },
+        {
+          "line": 143,
+          "text": "<button className=\"ghost-button\" type=\"button\" disabled={busy} onClick={() => run('PATCH', `/moderation/${item.id}`, { status: 'reviewing' }, 'Marked. It stays here until you close it.')}>"
+        },
+        {
+          "line": 147,
+          "text": "<button className=\"ghost-button\" type=\"button\" disabled={busy} onClick={() => run('PATCH', `/moderation/${item.id}`, { status: 'dismissed' }, 'Closed: nothing wrong.')}>"
+        },
+        {
+          "line": 150,
+          "text": "<button className=\"primary-button\" type=\"button\" disabled={busy} onClick={() => run('PATCH', `/moderation/${item.id}`, { status: 'resolved' }, 'Closed: dealt with.')}>"
+        },
+        {
+          "line": 167,
+          "text": "<button className=\"ghost-button\" type=\"button\" disabled={busy} onClick={() => run('PATCH', `/users/${person.id}/verification`, { status: 'rejected' }, `${person.name} is not verified. They can ask again.`)}>"
+        },
+        {
+          "line": 170,
+          "text": "<button className=\"primary-button\" type=\"button\" disabled={busy} onClick={() => run('PATCH', `/users/${person.id}/verification`, { status: 'verified' }, `${person.name} is verified.`)}>"
+        }
+      ]
+    },
+    {
       "path": "src/lib/api.js",
       "evidence": [
         {
@@ -2537,67 +2606,75 @@
           "text": "import { useEffect, useState } from 'react'"
         },
         {
-          "line": 7,
+          "line": 8,
           "text": "const [adminKey, setAdminKey] = useState(localStorage.getItem(ADMIN_KEY_STORAGE) || '')"
         },
         {
-          "line": 8,
+          "line": 9,
           "text": "const [items, setItems] = useState([])"
         },
         {
-          "line": 9,
-          "text": "const [error, setError] = useState('')"
-        },
-        {
           "line": 10,
-          "text": "const [notice, setNotice] = useState('')"
+          "text": "const [verifications, setVerifications] = useState([])"
         },
         {
           "line": 11,
-          "text": "const [platform, setPlatform] = useState(null)"
+          "text": "const [error, setError] = useState('')"
         },
         {
           "line": 12,
-          "text": "const [targets, setTargets] = useState({ male: '', female: '' })"
+          "text": "const [notice, setNotice] = useState('')"
         },
         {
           "line": 13,
-          "text": "const [region, setRegion] = useState({ target: '', open: '', lookup: '', result: null })"
+          "text": "const [platform, setPlatform] = useState(null)"
         },
         {
           "line": 14,
-          "text": "const [plusGrant, setPlusGrant] = useState({ userId: '', days: '30' })"
+          "text": "const [targets, setTargets] = useState({ male: '', female: '' })"
         },
         {
           "line": 15,
-          "text": "const [feedback, setFeedback] = useState([])"
+          "text": "const [region, setRegion] = useState({ target: '', open: '', lookup: '', result: null })"
         },
         {
           "line": 16,
-          "text": "const [feedbackStatus, setFeedbackStatus] = useState('new')"
+          "text": "const [plusGrant, setPlusGrant] = useState({ userId: '', days: '30' })"
+        },
+        {
+          "line": 17,
+          "text": "const [feedback, setFeedback] = useState([])"
         },
         {
           "line": 18,
+          "text": "const [feedbackStatus, setFeedbackStatus] = useState('new')"
+        },
+        {
+          "line": 20,
           "text": "const [workingKey, setWorkingKey] = useState('')"
         },
         {
-          "line": 58,
+          "line": 28,
+          "text": "if (res.status === 401) throw new Error('This key isn’t right. Copy ADMIN_API_KEY from Render, Environment, once more.')"
+        },
+        {
+          "line": 61,
           "text": "async function loadFeedback(key = adminKey, status = feedbackStatus) {"
         },
         {
-          "line": 59,
+          "line": 62,
           "text": "const data = await adminRequest(`/feedback?status=${status}`, {}, key)"
         },
         {
-          "line": 113,
-          "text": "const res = await fetch('/api/v1/admin/moderation/queue?status=open', {"
+          "line": 99,
+          "text": "const [queue, waiting] = await Promise.all([adminRequest('/moderation/queue?status=open', {}, key), adminRequest('/verifications', {}, key)])"
         },
         {
-          "line": 341,
+          "line": 307,
           "text": "className={status === feedbackStatus ? 'primary-button' : 'ghost-button'}"
         },
         {
-          "line": 345,
+          "line": 311,
           "text": "{status === 'new' ? 'New' : status === 'read' ? 'Read' : 'Done'}"
         }
       ]

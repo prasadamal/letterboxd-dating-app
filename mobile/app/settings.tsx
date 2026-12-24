@@ -2,10 +2,10 @@ import { Ionicons } from '@expo/vector-icons'
 import Constants from 'expo-constants'
 import { useRouter } from 'expo-router'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Alert, Linking, Pressable, Share, StyleSheet, Switch, Text, TextInput, View } from 'react-native'
+import { Alert, Linking, Pressable, Share, StyleSheet, Text, TextInput, View } from 'react-native'
 import { FeedbackSheet } from '../components/FeedbackSheet'
 import { InstallAppCard } from '../components/InstallAppCard'
-import { Button, Card, Chip, FormScroll, FromAriyoo, SectionTitle, Tag } from '../components/ui'
+import { Button, Card, Chip, FormScroll, FromAriyoo, SectionTitle, Tag, Toggle } from '../components/ui'
 import { apiFetch } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { usePlatform } from '../lib/platform'
@@ -271,7 +271,7 @@ function SettingsForm() {
           icon="globe-outline"
           title="Public taste card"
           subtitle="Off: nobody can open your link. On: anyone with it sees your first name, personality, picks, top genres and counts. Never your email, exact location or chats."
-          right={<Switch accessibilityLabel="Public taste card" value={Boolean(user.taste_card_public)} onValueChange={setTasteCardPublic} trackColor={{ true: colors.lime, false: colors.cardHigh }} thumbColor="#fff" />}
+          right={<Toggle accessibilityLabel="Public taste card" value={Boolean(user.taste_card_public)} onValueChange={setTasteCardPublic} />}
         />
       </Card>
 

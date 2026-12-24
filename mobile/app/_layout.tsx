@@ -134,7 +134,8 @@ function AppStack() {
         <Stack.Screen name="login" />
       </Stack.Protected>
       <Stack.Protected guard={signedIn}>
-        <Stack.Screen name="(tabs)" />
+        {/* The name is for the web's back arrow on the screens above it, which read out "(tabs), back". */}
+        <Stack.Screen name="(tabs)" options={{ title: 'TwoTickets' }} />
         <Stack.Screen name="pick-four" />
         <Stack.Screen name="friends" options={pushed('Film friends')} />
         <Stack.Screen name="friend-challenge" options={pushed('Friend challenge')} />
