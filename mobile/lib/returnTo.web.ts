@@ -3,7 +3,7 @@
 const KEY = 'twotickets_return_to'
 const SESSION_KEY = 'twotickets_session'
 // Screens anyone can open; every other screen needs a sign-in.
-const OPEN = new Set(['', '/', '/welcome', '/login', '/signup', '/google-callback.html', '/c', '/card'])
+const OPEN = new Set(['', '/', '/welcome', '/login', '/signup', '/google-callback.html', '/c', '/card', '/top10'])
 // Shared links (a taste card, a friend's challenge) open for everyone, so there is nothing to come back to.
 const SHARED = /^\/(taste|c)\//
 

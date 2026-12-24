@@ -127,6 +127,7 @@ function AppStack() {
       <Stack.Screen name="c/[code]" />
       <Stack.Screen name="c/index" />
       <Stack.Screen name="card/index" />
+      <Stack.Screen name="top10/index" />
       <Stack.Screen name="+not-found" />
       <Stack.Protected guard={!signedIn}>
         <Stack.Screen name="welcome" />
