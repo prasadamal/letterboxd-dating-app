@@ -4,6 +4,7 @@ import { Platform, Pressable, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { haptic } from '../../lib/haptics'
 import { colors, fonts } from '../../lib/theme'
+import { DrawnText } from './DrawnText'
 
 type BottomTabBarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>>[0]
 
@@ -51,11 +52,11 @@ export function FloatingTabBar({ state, descriptors, navigation }: BottomTabBarP
                 {options.tabBarIcon?.({ focused, color, size: 23 })}
                 {badge != null && (
                   <View style={styles.badge}>
-                    <Text style={styles.badgeText}>{String(badge)}</Text>
+                    <DrawnText style={styles.badgeText}>{String(badge)}</DrawnText>
                   </View>
                 )}
               </View>
-              <Text style={[styles.label, { color }, focused && styles.labelOn]} numberOfLines={1}>
+              <Text style={[styles.label, { color }, focused && styles.labelOn]} numberOfLines={1} maxFontSizeMultiplier={1.25}>
                 {label}
               </Text>
             </Pressable>

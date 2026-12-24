@@ -3,7 +3,7 @@ import { useFocusEffect, useRouter } from 'expo-router'
 import { useCallback, useRef, useState } from 'react'
 import { Alert, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { TasteProfileCard } from '../../components/TasteProfileCard'
-import { Avatar, Button, Card, EmptyState, ScreenHeader, SectionTitle, TAB_BAR_SPACE, Tag } from '../../components/ui'
+import { Avatar, Button, Card, DrawnText, EmptyState, ScreenHeader, SectionTitle, TAB_BAR_SPACE, Tag } from '../../components/ui'
 import { ApiError, apiFetch } from '../../lib/api'
 import { inboxNotice, likesClosed, nextInbox, type InboxView } from '../../lib/inboxState'
 import { shortTime } from '../../lib/format'
@@ -148,7 +148,7 @@ export default function ChatsScreen() {
               </View>
               {unread ? (
                 <View style={styles.unread}>
-                  <Text style={styles.unreadText}>{c.unread}</Text>
+                  <DrawnText style={styles.unreadText}>{c.unread}</DrawnText>
                 </View>
               ) : (
                 <Text style={styles.score}>{Math.round(c.compatibility)}%</Text>

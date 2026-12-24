@@ -93,7 +93,7 @@ const styles = StyleSheet.create({
   faces: { flexDirection: 'row', marginVertical: 18 },
   face: { borderRadius: 70, borderWidth: 4, borderColor: colors.text, backgroundColor: colors.text },
   faceRight: { marginLeft: -26 },
-  score: { fontFamily: fonts.display, color: colors.onLime, backgroundColor: colors.lime, fontSize: 22, paddingHorizontal: 18, paddingVertical: 8, borderRadius: 999, overflow: 'hidden' },
+  score: { textAlign: 'center', fontFamily: fonts.display, color: colors.onLime, backgroundColor: colors.lime, fontSize: 22, paddingHorizontal: 18, paddingVertical: 8, borderRadius: 999, overflow: 'hidden' },
   sub: { color: colors.text, textAlign: 'center', marginTop: 6 },
   actions: { gap: 4 }
 })
