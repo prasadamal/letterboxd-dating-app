@@ -100,10 +100,12 @@ export default function ImportedFilmsScreen() {
             <Text style={type.small}>
               {films.length} films from your Letterboxd{savedAt ? ` · imported ${new Date(savedAt).toLocaleDateString()}` : ''}. Long press a film for options.
             </Text>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filters}>
-              {FILTERS.filter((f) => f.key === 'all' || f.key === filter || counts[f.key] > 0).map((f) => (
-                <Chip key={f.key} label={`${f.label} ${counts[f.key]}`} selected={filter === f.key} onPress={() => setFilter(f.key)} accessibilityRole="tab" />
-              ))}
+            <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+              <View style={styles.filters} accessibilityRole="tablist">
+                {FILTERS.filter((f) => f.key === 'all' || f.key === filter || counts[f.key] > 0).map((f) => (
+                  <Chip key={f.key} label={`${f.label} ${counts[f.key]}`} selected={filter === f.key} onPress={() => setFilter(f.key)} accessibilityRole="tab" />
+                ))}
+              </View>
             </ScrollView>
           </View>
         }
@@ -306,7 +308,7 @@ const styles = StyleSheet.create({
   center: { alignItems: 'center', justifyContent: 'center' },
   list: { paddingBottom: 48 },
   header: { padding: 20, paddingBottom: 8, gap: 8 },
-  filters: { gap: 8, paddingVertical: 6 },
+  filters: { flexDirection: 'row', gap: 8, paddingVertical: 6 },
   none: { paddingHorizontal: 20 },
   row: { height: ROW_HEIGHT, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20 },
   pressed: { opacity: 0.7 },

@@ -72,13 +72,13 @@ const styles = StyleSheet.create({
   // Corners cut by hand: no two the same.
   ticket: { flex: 1, flexDirection: 'row', borderTopLeftRadius: 5, borderTopRightRadius: 3, borderBottomRightRadius: 6, borderBottomLeftRadius: 2, overflow: 'hidden' },
   main: { flex: 1, paddingLeft: 18, paddingRight: 10, paddingVertical: 10, justifyContent: 'space-between' },
-  small: { fontFamily: print, fontSize: 12, lineHeight: 18, letterSpacing: 1.4, color: ink, opacity: 0.72 },
+  small: { fontFamily: print, fontSize: 12, lineHeight: 18, letterSpacing: 1.4, color: ink, opacity: 0.8 },
   title: { fontFamily: board, color: ink, letterSpacing: 0.4 },
   by: { fontFamily: hand, fontSize: 25, lineHeight: 26, color: '#23346E' },
   stub: { width: STUB, alignItems: 'center', justifyContent: 'center' },
   perforation: { position: 'absolute', left: 0, top: 12, bottom: 12, borderLeftWidth: 2, borderStyle: 'dashed', borderColor: 'rgba(38,32,43,0.5)' },
   turned: { width: 120, alignItems: 'center', transform: [{ rotate: '90deg' }] },
-  admit: { fontFamily: print, fontSize: 13, letterSpacing: 2.4, color: ink, opacity: 0.72 },
+  admit: { fontFamily: print, fontSize: 13, letterSpacing: 2.4, color: ink, opacity: 0.8 },
   hole: { position: 'absolute', right: STUB - 9, width: 18, height: 18, borderRadius: 9, backgroundColor: colors.bg },
   stamp: { position: 'absolute', right: 34, bottom: 18, borderWidth: 3, borderColor: red, borderRadius: 4, paddingHorizontal: 10, paddingVertical: 2 },
   stampText: { fontFamily: board, fontSize: 24, letterSpacing: 1.5, color: red }

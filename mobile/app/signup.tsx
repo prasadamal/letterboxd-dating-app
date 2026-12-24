@@ -172,7 +172,7 @@ export default function SignupScreen() {
           <View style={styles.backBtn} />
         )}
         <View style={{ flex: 1 }}>
-          <ProgressBar value={progress} height={6} />
+          <ProgressBar value={progress} label="Sign-up" height={6} />
         </View>
       </View>
 

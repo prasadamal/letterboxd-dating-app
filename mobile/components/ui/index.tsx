@@ -232,10 +232,10 @@ export function ScreenHeader({ title, subtitle, right }: { title: string; subtit
   )
 }
 
-export function ProgressBar({ value, color = colors.lime, height = 8 }: { value: number; color?: string; height?: number }) {
+export function ProgressBar({ value, label, color = colors.lime, height = 8 }: { value: number; label: string; color?: string; height?: number }) {
   const pct = Math.max(0, Math.min(100, value))
   return (
-    <View style={[styles.track, { height, borderRadius: height }]} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: pct }}>
+    <View style={[styles.track, { height, borderRadius: height }]} accessibilityRole="progressbar" accessibilityLabel={label} accessibilityValue={{ min: 0, max: 100, now: Math.round(pct) }}>
       <View style={{ width: `${pct}%`, height, borderRadius: height, backgroundColor: color }} />
     </View>
   )

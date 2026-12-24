@@ -23,7 +23,7 @@ export function FloatingTabBar({ state, descriptors, navigation }: BottomTabBarP
 
   return (
     <View pointerEvents="box-none" style={[styles.wrap, { paddingBottom: Math.max(insets.bottom, 10) + 4 }]}>
-      <View style={styles.bar}>
+      <View style={styles.bar} accessibilityRole="tablist">
         {routes.map((route) => {
           const options = descriptors[route.key].options
           const focused = state.routes[state.index]?.key === route.key

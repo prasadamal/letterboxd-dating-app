@@ -70,7 +70,7 @@ const styles = StyleSheet.create({
   headingText: { fontFamily: board, color: ink, letterSpacing: 1, lineHeight: 36 },
   year: { fontFamily: print, color: red, fontSize: 13, letterSpacing: 4, lineHeight: 17 },
   row: { flexDirection: 'row', alignItems: 'center', borderTopWidth: 1, borderTopColor: '#CFC39C', paddingHorizontal: 11 },
-  number: { width: 24, fontFamily: print, fontSize: 16, color: '#7A6F55' },
+  number: { width: 24, fontFamily: print, fontSize: 16, color: '#6E644B' },
   title: { flex: 1, fontFamily: board, color: ink, letterSpacing: 0.6 },
   line: { fontFamily: hand, fontSize: 28, lineHeight: 30, color: '#F6ECCF', transform: [{ rotate: '-2deg' }] },
   footer: { flexDirection: 'row', alignItems: 'center', gap: 7 },

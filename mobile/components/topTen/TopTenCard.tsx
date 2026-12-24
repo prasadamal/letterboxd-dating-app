@@ -60,7 +60,7 @@ const styles = StyleSheet.create({
   // Three tickets of 36% that overlap by 4% fill the card exactly.
   fan: { flexDirection: 'row', marginHorizontal: -4, paddingVertical: 8 },
   ticket: { width: '36%', height: HEIGHT, paddingRight: 13, paddingVertical: 8, justifyContent: 'space-between', borderTopLeftRadius: 4, borderTopRightRadius: 3, borderBottomRightRadius: 5, borderBottomLeftRadius: 2, overflow: 'hidden' },
-  small: { fontFamily: print, fontSize: 10.5, lineHeight: 15, letterSpacing: 1.2, color: ink, opacity: 0.72 },
+  small: { fontFamily: print, fontSize: 10.5, lineHeight: 15, letterSpacing: 1.2, color: ink, opacity: 0.8 },
   film: { fontFamily: board, color: ink, letterSpacing: 0.3 },
   by: { fontFamily: hand, fontSize: 20, lineHeight: 21, color: '#23346E' },
   hole: { position: 'absolute', top: HEIGHT / 2 - 7, width: 14, height: 14, borderRadius: 7, backgroundColor: colors.card },

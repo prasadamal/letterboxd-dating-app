@@ -96,7 +96,7 @@ const styles = StyleSheet.create({
   // Shares of the page, not points: a computer's scrollbar would push the second ticket to the next row.
   grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 12, paddingVertical: 6 },
   ticket: { width: '48%', height: HEIGHT, paddingHorizontal: 13, paddingVertical: 8, justifyContent: 'space-between', borderTopLeftRadius: 4, borderTopRightRadius: 3, borderBottomRightRadius: 5, borderBottomLeftRadius: 2, overflow: 'hidden' },
-  small: { fontFamily: print, fontSize: 10.5, lineHeight: 15, letterSpacing: 1.2, color: ink, opacity: 0.72 },
+  small: { fontFamily: print, fontSize: 10.5, lineHeight: 15, letterSpacing: 1.2, color: ink, opacity: 0.8 },
   title: { fontFamily: board, color: ink, letterSpacing: 0.3 },
   by: { fontFamily: hand, fontSize: 20, lineHeight: 21, color: '#23346E' },
   hole: { position: 'absolute', top: HEIGHT / 2 - 7, width: 14, height: 14, borderRadius: 7, backgroundColor: colors.bg },
