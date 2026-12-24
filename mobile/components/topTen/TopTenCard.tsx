@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from 'react-native'
 import { colors, type } from '../../lib/theme'
 import { FILMS_2026 } from '../../lib/topTen/films2026'
 import type { Kept } from '../../lib/topTen/keep'
-import { Button, Card } from '../ui'
+import { Button, Card, DrawnText } from '../ui'
 import type { TicketFilm } from './FilmTicket'
 import { board, hand, ink, print, stock, ticketSize, topTenFonts } from './look'
 
@@ -46,9 +46,9 @@ function MiniTicket({ film, style, tucked }: { film: TicketFilm; style: object; 
   const size = ticketSize(film.title, WIDTH - 13 - left, HEIGHT - 58, 24, 11)
   return (
     <View style={[styles.ticket, { backgroundColor: stock(film.id), paddingLeft: left }, style]}>
-      <Text style={styles.small} numberOfLines={1}>{(film.language || 'Your pick').toUpperCase()}</Text>
-      <Text style={[styles.film, { fontSize: size, lineHeight: Math.round(size * 1.14) }]} numberOfLines={3} maxFontSizeMultiplier={1}>{film.title.toUpperCase()}</Text>
-      <Text style={styles.by} numberOfLines={1}>{film.by || ' '}</Text>
+      <DrawnText style={styles.small} numberOfLines={1}>{(film.language || 'Your pick').toUpperCase()}</DrawnText>
+      <DrawnText style={[styles.film, { fontSize: size, lineHeight: Math.round(size * 1.14) }]} numberOfLines={3}>{film.title.toUpperCase()}</DrawnText>
+      <DrawnText style={styles.by} numberOfLines={1}>{film.by || ' '}</DrawnText>
       <View style={[styles.hole, { left: -7 }]} />
       <View style={[styles.hole, { right: -7 }]} />
     </View>

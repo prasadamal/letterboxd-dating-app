@@ -1458,11 +1458,11 @@
           "text": "import { useEffect, useState } from 'react'"
         },
         {
-          "line": 14,
+          "line": 15,
           "text": "const [arrive] = useState(() => new Animated.Value(still ? 1 : 0))"
         },
         {
-          "line": 15,
+          "line": 16,
           "text": "const [stamp] = useState(() => new Animated.Value(0))"
         }
       ]
@@ -1484,7 +1484,7 @@
           "text": "import { useState } from 'react'"
         },
         {
-          "line": 28,
+          "line": 29,
           "text": "const [failed, setFailed] = useState(false)"
         }
       ]
@@ -1510,7 +1510,7 @@
           "text": "import { useState } from 'react'"
         },
         {
-          "line": 28,
+          "line": 29,
           "text": "const [failed, setFailed] = useState(false)"
         }
       ]

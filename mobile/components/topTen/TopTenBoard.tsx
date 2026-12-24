@@ -1,6 +1,7 @@
 import { forwardRef } from 'react'
-import { Image, StyleSheet, Text, View } from 'react-native'
+import { Image, StyleSheet, View } from 'react-native'
 import { WEB_URL } from '../../lib/profileOptions'
+import { DrawnText } from '../ui'
 import { board, boardSize, hand, ink, paper, plum, print, red } from './look'
 
 // The finished ten on a cinema letter board, story-shaped (9:16) at a fixed size so the shared picture is the
@@ -37,25 +38,25 @@ export const TopTenBoard = forwardRef<View, { titles: string[]; name: string; li
         <Bulbs frameHeight={frameHeight} />
         <View style={styles.inner}>
           <View style={styles.heading}>
-            <Text style={[styles.headingText, { fontSize: boardSize(heading, INNER - 24, 31) }]} numberOfLines={1}>
+            <DrawnText style={[styles.headingText, { fontSize: boardSize(heading, INNER - 24, 31) }]} numberOfLines={1}>
               {heading.toUpperCase()}
-            </Text>
-            <Text style={styles.year}>OF 2026</Text>
+            </DrawnText>
+            <DrawnText style={styles.year}>OF 2026</DrawnText>
           </View>
           {titles.map((title, i) => (
             <View key={i} style={[styles.row, { height: rowHeight }]}>
-              <Text style={[styles.number, i === 0 && { color: red }]}>{i + 1}</Text>
-              <Text style={[styles.title, { fontSize: boardSize(title, INNER - 46, i === 0 ? 21 : 18.5), marginTop: i % 3 === 1 ? 1 : 0 }, i === 0 && { color: red }]} numberOfLines={1}>
+              <DrawnText style={[styles.number, i === 0 && { color: red }]}>{i + 1}</DrawnText>
+              <DrawnText style={[styles.title, { fontSize: boardSize(title, INNER - 46, i === 0 ? 21 : 18.5), marginTop: i % 3 === 1 ? 1 : 0 }, i === 0 && { color: red }]} numberOfLines={1}>
                 {title.toUpperCase()}
-              </Text>
+              </DrawnText>
             </View>
           ))}
         </View>
       </View>
-      <Text style={styles.line}>{line}</Text>
+      <DrawnText style={styles.line}>{line}</DrawnText>
       <View style={styles.footer}>
         <Image source={require('../../assets/brand-mark.png')} style={styles.mark} />
-        <Text style={styles.address}>{WEB_URL.replace(/^https?:\/\//, '')}/top10</Text>
+        <DrawnText style={styles.address}>{WEB_URL.replace(/^https?:\/\//, '')}/top10</DrawnText>
       </View>
     </View>
   )

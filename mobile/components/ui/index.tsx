@@ -8,6 +8,7 @@ import { useScreenSize } from '../../lib/screenSize'
 
 export type IconName = ComponentProps<typeof Ionicons>['name']
 export { Avatar } from './Avatar'
+export { DrawnText } from './DrawnText'
 export { FromAriyoo } from './FromAriyoo'
 export { Poster } from './Poster'
 export { PersonalityBadge, PersonalityCard } from './Personality'
@@ -72,7 +73,7 @@ export function Button({
       ) : (
         <>
           {icon && <Ionicons name={icon} size={size === 'sm' ? 15 : 18} color={palette.fg} />}
-          <Text style={[type.button, { color: palette.fg }, size === 'sm' && styles.buttonSmText]} numberOfLines={1}>
+          <Text style={[type.button, styles.buttonText, { color: palette.fg }, size === 'sm' && styles.buttonSmText]} numberOfLines={2}>
             {title}
           </Text>
         </>
@@ -329,11 +330,14 @@ const styles = StyleSheet.create({
     borderRadius: radii.pill,
     borderWidth: 1,
     paddingHorizontal: 22,
+    paddingVertical: 5,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8
   },
+  // Two lines when the phone's text is large: cut off, "Continue with Google" lost its last word.
+  buttonText: { flexShrink: 1, textAlign: 'center' },
   buttonMd: { minHeight: 46, paddingHorizontal: 18 },
   buttonSm: { minHeight: 36, paddingHorizontal: 14, gap: 6 },
   buttonSmText: { fontSize: 14 },

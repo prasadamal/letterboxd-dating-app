@@ -2,8 +2,8 @@
 # Runs on an Android emulator in CI (.github/workflows/twotickets-device-check.yml): installs the real app, built
 # to talk to the stand-in server (fake-api.mjs), goes through the screens people type on, and checks that the
 # keyboard never covers what they need next. Also: cold start, reopening after Android closed the app, dark and
-# large text, a stress test, crashes, and Google sign-in going on in the browser when its own window can't. Writes summary.md; a line with FAIL fails
-# the run.
+# large text, the Top 10 game (top_ten.py), a stress test, crashes, and Google sign-in going on in the browser when
+# its own window can't. Writes summary.md; a line with FAIL fails the run.
 #
 #   bash e2e/device-checks.sh app.apk results-folder
 set -u
@@ -31,9 +31,13 @@ texts() {  # what is on screen now, for the log when a step fails
   adb shell uiautomator dump /sdcard/now.xml > /dev/null 2>&1
   adb shell cat /sdcard/now.xml 2>/dev/null | grep -oE '(text|content-desc)="[^"]+"' | sed -E 's/^[a-z-]+="(.*)"$/\1/' | head -60 | paste -sd'|' -
 }
-phone_here() {  # the virtual phone itself can switch off; "adb logcat" then waits for it until the run's time is up
+phone_here() {  # what it was doing: the virtual phone itself can switch off; "adb logcat" then waits for it until the run's time is up
   [ "$(timeout 20 adb get-state 2>/dev/null | tr -d '\r')" = device ] && return
-  say "- The virtual phone switched itself off, so nothing after this was checked. Run it again: FAIL"; exit 1
+  say "- The virtual phone switched itself off${1:+ while $1}, so nothing after this was checked. Run it again: FAIL"
+  # Why: a crash of the emulator itself, or a test machine that ran out of memory.
+  sudo dmesg 2>/dev/null | grep -iE "segfault|traps:|general protection|out of memory|killed process" | tail -4 | cut -c1-240 | sed 's/^/    | /' | tee -a "$SUM"
+  free -m 2>/dev/null | sed 's/^/    | /' | tee -a "$SUM"
+  exit 1
 }
 crashlog() {  # name: a crash or JavaScript error since the last look
   phone_here
@@ -157,9 +161,15 @@ link() {  # address inside the app, picture name: opens a link the way another a
   adb shell am start -W -a android.intent.action.VIEW -d "twotickets:///$1" $PKG > /dev/null 2>&1; sleep 4
   adb exec-out screencap -p > "$OUT/screens/$2.png"
 }
-for screen in taste dating profile settings diary friends friend-challenge compare/u-friend chat/u-friend edit-profile; do
+for screen in taste profile settings diary friends friend-challenge compare/u-friend chat/u-friend edit-profile meet-how meet-setup dating; do
   link "$screen" "large-text-${screen%%/*}"
+  phone_here "opening $screen with the largest text size"
 done
+# The game people share: its tickets and its picture have a fixed size, so large text must not cut them off.
+ten=$(python3 "$E2E/top_ten.py" "$OUT/screens" 2> "$OUT/top-ten.err")
+say "- ${ten:-My top 10, from the first film to the picture: FAIL (the check itself stopped: $(tail -1 "$OUT/top-ten.err" | cut -c1-200))}"
+phone_here "playing the Top 10 game"
+case "$ten" in *FAIL*) crashlog top-ten ;; esac
 adb shell settings put system font_scale 1.0
 
 # A link to a screen that doesn't exist says so, with a way back into the app.

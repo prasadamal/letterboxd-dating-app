@@ -75,10 +75,10 @@ export function SwipeDatingCard({ profile, onSwipe, onDragChange, actions, disab
     <Animated.View style={{ transform: [...position.getTranslateTransform(), { rotate }] }} {...responder.panHandlers}>
       <TasteProfileCard profile={profile} actions={actions} />
       <Animated.View pointerEvents="none" style={[styles.stamp, styles.like, { opacity: likeOpacity }]}>
-        <Text style={[styles.stampText, { color: colors.lime }]}>LIKE</Text>
+        <Text style={[styles.stampText, { color: colors.lime }]} maxFontSizeMultiplier={1.2}>LIKE</Text>
       </Animated.View>
       <Animated.View pointerEvents="none" style={[styles.stamp, styles.pass, { opacity: passOpacity }]}>
-        <Text style={[styles.stampText, { color: colors.red }]}>PASS</Text>
+        <Text style={[styles.stampText, { color: colors.red }]} maxFontSizeMultiplier={1.2}>PASS</Text>
       </Animated.View>
     </Animated.View>
   )

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
-import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native'
+import { Animated, Easing, Pressable, StyleSheet, View } from 'react-native'
 import { colors } from '../../lib/theme'
+import { DrawnText } from '../ui'
 import { board, hand, ink, print, red, stock, ticketSize, tilt } from './look'
 import type { TopFilm } from '../../lib/topTen/films2026'
 
@@ -39,20 +40,20 @@ export function FilmTicket({ film, width, height, fate, still, from, onPress }: 
         style={({ pressed }) => [styles.ticket, { backgroundColor: stock(film.id) }, pressed && { transform: [{ scale: 0.98 }] }]}
       >
         <View style={styles.main}>
-          <Text selectable={false} style={styles.small} numberOfLines={1}>
+          <DrawnText selectable={false} style={styles.small} numberOfLines={1}>
             {(film.language || 'Your pick').toUpperCase()} · 2026
-          </Text>
-          <Text selectable={false} style={[styles.title, { fontSize: size, lineHeight: Math.round(size * 1.14) }]} numberOfLines={3}>
+          </DrawnText>
+          <DrawnText selectable={false} style={[styles.title, { fontSize: size, lineHeight: Math.round(size * 1.14) }]} numberOfLines={3}>
             {film.title.toUpperCase()}
-          </Text>
-          <Text selectable={false} style={styles.by} numberOfLines={1}>
+          </DrawnText>
+          <DrawnText selectable={false} style={styles.by} numberOfLines={1}>
             {film.by || ' '}
-          </Text>
+          </DrawnText>
         </View>
         <View style={styles.stub}>
           <View style={styles.perforation} />
           <View style={styles.turned}>
-            <Text selectable={false} style={styles.admit}>ADMIT TWO</Text>
+            <DrawnText selectable={false} style={styles.admit}>ADMIT TWO</DrawnText>
           </View>
         </View>
         {/* Punched where the stub tears off. */}
@@ -60,7 +61,7 @@ export function FilmTicket({ film, width, height, fate, still, from, onPress }: 
         <View style={[styles.hole, { bottom: -9 }]} />
         {fate === 'picked' && (
           <Animated.View style={[styles.stamp, { opacity: stamp, transform: [{ rotate: '-11deg' }, { scale: stamp.interpolate({ inputRange: [0, 1], outputRange: [1.7, 1] }) }] }]}>
-            <Text selectable={false} style={styles.stampText}>THIS ONE</Text>
+            <DrawnText selectable={false} style={styles.stampText}>THIS ONE</DrawnText>
           </Animated.View>
         )}
       </Pressable>

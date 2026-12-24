@@ -36,6 +36,10 @@
 - **Screen readers and small text**, found with an accessibility checker on 36 screens, the open Meet people ones included:
   the tabs are announced as a group ("Today, tab, 1 of 4"), the sign-up's progress bar has a name, and three small texts
   that were a little too faint are clear enough now (film chips, the Top 10 board's numbers, the tickets' small print).
+- **Large text.** Android lets people make all text up to twice as large. The tickets, film posters and pictures to share
+  don't grow with it, but their words did: from 1.3 times on, the "My top 10" picture lost the ends of titles, its "10" and
+  the address at the bottom. They keep their size now (`mobile/components/ui/DrawnText.tsx`). A button's words get a second
+  line instead of being cut off ("Continue with Go…").
 - Comparing with a friend: "2 picks in common" stands in the middle like the rest around it, and one film on both watchlists
   reads "Turn it into a movie night" (`mobile/app/compare/[userId].tsx`).
 - Tested in the browser with stand-in answers (`runMeet` in `mobile/scripts/web-smoke.mjs`) and against the real server code
