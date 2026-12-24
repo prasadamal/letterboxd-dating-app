@@ -90,7 +90,7 @@ These need the owner's accounts. Best done in this order.
 
 ## Waiting for a yes
 
-- **The corrections to Meet people** ("Meet people, checked line by line" in `CHANGELOG.md`), on
+- **The corrections to Meet people and to large text** ("Meet people, checked line by line" in `CHANGELOG.md`), on
   `claude/zealous-brahmagupta-8dxz1z`: first.
   Merging updates the server. The web version with them is built already and waits in `ariyoo-clone`, on the branch of
   the same name.
