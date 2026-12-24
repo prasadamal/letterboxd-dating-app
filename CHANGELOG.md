@@ -8,7 +8,7 @@
   `lib/meetState.ts`).
 - **Count me in** is the switch that was only in Settings. Whoever hasn't said who they are is asked first
   (`app/meet-setup.tsx`; Settings uses the same form, `components/MeetPreferences.tsx`). Meet people opens by itself once
-  enough men and women are counted in, and nobody could find the switch.
+  enough men and women are counted in.
 - **The deck has a screen of its own** (`app/meet.tsx`), so it no longer takes the place of film friends and challenges once
   Meet people opens. Undo, preferences, report and the match screen moved with it.
 - **My top 10 of 2026 opens from People**, second on the tab. Once a list is finished, the card shows its number 1. In the
