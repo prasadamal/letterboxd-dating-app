@@ -38,10 +38,7 @@ const comparison = {
   theirTopFilms: friend.topFilms, myTopFilms: user.topFilms, theirHatedFilms: friend.hatedFilms, myHatedFilms: [], bothWatchlist: [],
   watchTogether: { forYou: ['Parasite'], forThem: ['Inception'] }
 }
-const platform = {
-  maleCount: 0, femaleCount: 0, otherCount: 0, maleTarget: 50, femaleTarget: 50, totalRegistered: 0, datingLaunched: false,
-  datingLaunchedAt: null, progressPercent: 0, datingCountries: null, inDatingCountry: true, hasMatches: true
-}
+const platform = { datingLaunched: false, datingLaunchedAt: null, datingCountries: null, inDatingCountry: true, hasMatches: true }
 const day = (back) => new Date(Date.now() - back * 86_400_000).toISOString().slice(0, 10)
 const diary = [
   { id: 'd-2', watchedOn: day(2), stars: 9, note: 'With Meera, second row.', rewatch: false, loggedAt: `${day(2)}T18:00:00.000Z`, film: films[1] },

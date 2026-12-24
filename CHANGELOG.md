@@ -15,6 +15,9 @@
   people, where the app says "nothing here is shown to anyone until it opens" (`server/services/friendsService.js`).
 - **Logging out takes the Top 10 list off the device**, like the imported film list, so the next person there doesn't see
   whose number 1 it was (`mobile/lib/auth.tsx`).
+- The launch status sent to the app and to visitors says whether Meet people is open, and nothing else. How many men and
+  women want to meet people is on `/admin` (`publicStatus` in `server/platformService.js`, `server/tests/launchNumbers.test.js`).
+- App version 1.6.9, so that feedback and error reports from Play build 16 can be told from build 15.
 - Comparing with a friend: "2 picks in common" stands in the middle like the rest around it, and one film on both watchlists
   reads "Turn it into a movie night" (`mobile/app/compare/[userId].tsx`).
 - Tested in the browser with stand-in answers (`runMeet` in `mobile/scripts/web-smoke.mjs`) and against the real server code

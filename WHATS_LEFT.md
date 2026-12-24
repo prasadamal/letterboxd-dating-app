@@ -6,7 +6,7 @@ Where things stand on 24 December 2026, and what is still to do before the publi
 
 | Area | State |
 |---|---|
-| Code | `main` is app 1.6.8 with the launch audit, friend requests, the Top 10 game and the new People tab. The server and the web version run it since 24 December; the Android app gets it with Play build 16. All tests pass, and the screens are checked on Android 14 and 16 emulators (`twotickets-device-check.yml`). |
+| Code | `main` has the launch audit, friend requests, the Top 10 game and the new People tab. The server and the web version run it since 24 December; the Android app gets it with Play build 16, which calls itself 1.6.9. All tests pass, and the screens are checked on Android 14 and 16 emulators (`twotickets-device-check.yml`). |
 | Server (Render) | Updates itself from `main` after each merge. Free plan: it sleeps after about 15 minutes without visitors, and the next one waits up to a minute. |
 | Database (Supabase) | Every migration is applied. Free plan. |
 | Android app | Closed test on Google Play. The newest build is 15 (1.6.8, 23 December). There are no over-the-air updates yet: app fixes reach people only with a new Play build. |

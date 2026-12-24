@@ -102,6 +102,10 @@ export async function getPlatformStatus({ fresh = false } = {}) {
   return value
 }
 
+// What members and visitors learn about the launch. How many men and women want to meet people stays with /admin: where
+// only a few live in one country, the number alone would tell who of them does.
+export const publicStatus = ({ datingLaunched, datingLaunchedAt }) => ({ datingLaunched, datingLaunchedAt })
+
 async function loadCountryProgress(country, status) {
   const [maleCount, femaleCount] = await Promise.all([countUsers('male', country), countUsers('female', country)])
   return countryProgress({
@@ -154,10 +158,10 @@ export async function getPlatformStatusForUser(user, { includeMatches = false } 
   const country = user?.country ? await getCountryProgress(user.country) : null
   const regionOpen = Boolean(country?.open)
   return {
-    ...status,
+    ...publicStatus(status),
     globalLaunched: status.datingLaunched,
     ...datingAccess(status, user, regionOpen),
-    country,
+    country: country && { name: country.name, open: country.open },
     ...(includeMatches && user?.id ? { hasMatches: await hasAnyMatch(user.id) } : {})
   }
 }

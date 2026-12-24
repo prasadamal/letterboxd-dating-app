@@ -1823,11 +1823,11 @@
       "path": "mobile/lib/types.ts",
       "evidence": [
         {
-          "line": 42,
+          "line": 24,
           "text": "freeze?: { ready: boolean; pending: boolean; usedOn: string | null }"
         },
         {
-          "line": 68,
+          "line": 50,
           "text": "plus?: { active: boolean; until: string | null }"
         }
       ]
@@ -2123,15 +2123,15 @@
           "text": "let cached = null"
         },
         {
-          "line": 120,
+          "line": 124,
           "text": "const status = await getPlatformStatus()"
         },
         {
-          "line": 153,
+          "line": 157,
           "text": "const status = await getPlatformStatus()"
         },
         {
-          "line": 166,
+          "line": 170,
           "text": "const status = user ? await getPlatformStatusForUser(user) : await getPlatformStatus()"
         }
       ]
@@ -2202,11 +2202,7 @@
       "path": "server/routes/platform.js",
       "evidence": [
         {
-          "line": 19,
-          "text": "const status = await getPlatformStatus()"
-        },
-        {
-          "line": 30,
+          "line": 29,
           "text": "const status = await getPlatformStatusForUser(await findUserById(req.user.id), { includeMatches: true })"
         }
       ]

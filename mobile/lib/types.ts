@@ -1,33 +1,15 @@
 export type PlatformStatus = {
-  maleCount: number
-  femaleCount: number
-  otherCount: number
-  maleTarget: number
-  femaleTarget: number
-  totalRegistered: number
   datingLaunched: boolean
   datingLaunchedAt: string | null
-  progressPercent: number
-  countryTarget?: number
   // Signed-in only (/platform/status/me): regional launch for the member's country.
   globalLaunched?: boolean
   regionOnly?: boolean
   // Where People (meeting new people, dates) can open (null: anywhere), and whether the member is there.
   datingCountries?: string[] | null
   inDatingCountry?: boolean
-  country?: CountryProgress | null
+  country?: { name: string; open: boolean } | null
   // People who paused dating keep Chats while they still have matches.
   hasMatches?: boolean
-}
-
-export type CountryProgress = {
-  name: string
-  maleCount: number
-  femaleCount: number
-  target: number
-  open: boolean
-  openedByAdmin: boolean
-  progressPercent: number
 }
 
 export type Gender = 'male' | 'female' | 'nonbinary'
