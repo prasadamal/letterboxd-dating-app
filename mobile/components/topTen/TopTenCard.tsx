@@ -25,7 +25,7 @@ export function TopTenCard({ kept, onPress }: { kept: Kept | null; onPress: () =
     <Card style={styles.card}>
       <View style={styles.fan} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" aria-hidden>
         {shown.map((film, i) => (
-          <MiniTicket key={film.id} film={film} style={{ transform: [{ rotate: LEAN[i] }], zIndex: i === 1 ? 1 : 0 }} />
+          <MiniTicket key={film.id} film={film} style={{ transform: [{ rotate: LEAN[i] }], zIndex: i === 1 ? 1 : 0, marginLeft: i ? '-4%' : 0 }} />
         ))}
       </View>
       <Text style={styles.scribble}>{best ? 'your number 1 is' : 'the year in films, yours'}</Text>
@@ -55,7 +55,8 @@ function MiniTicket({ film, style }: { film: TicketFilm; style: object }) {
 
 const styles = StyleSheet.create({
   card: { overflow: 'hidden' },
-  fan: { flexDirection: 'row', justifyContent: 'space-between', marginHorizontal: -4, paddingVertical: 8 },
+  // Three tickets of 36% that overlap by 4% fill the card exactly.
+  fan: { flexDirection: 'row', marginHorizontal: -4, paddingVertical: 8 },
   ticket: { width: '36%', height: HEIGHT, paddingHorizontal: 13, paddingVertical: 8, justifyContent: 'space-between', borderTopLeftRadius: 4, borderTopRightRadius: 3, borderBottomRightRadius: 5, borderBottomLeftRadius: 2, overflow: 'hidden' },
   small: { fontFamily: print, fontSize: 10.5, lineHeight: 15, letterSpacing: 1.2, color: ink, opacity: 0.72 },
   film: { fontFamily: board, color: ink, letterSpacing: 0.3 },

@@ -99,7 +99,8 @@ const styles = StyleSheet.create({
   pill: { position: 'absolute', bottom: 14, flexDirection: 'row', alignItems: 'baseline', gap: 4, backgroundColor: colors.lime, borderRadius: radii.pill, paddingHorizontal: 12, paddingVertical: 5 },
   pillValue: { fontFamily: fonts.display, fontSize: 17, letterSpacing: -0.5, color: colors.onLime },
   pillLabel: { fontFamily: fonts.semi, fontSize: 12, color: colors.onLime },
-  body: { paddingHorizontal: 18, paddingTop: 8, paddingBottom: 18, gap: 10 },
+  // One point over the picture: a hairline of its coral showed where the two meet.
+  body: { marginTop: -1, backgroundColor: colors.card, paddingHorizontal: 18, paddingTop: 9, paddingBottom: 18, gap: 10 },
   soon: { fontFamily: fonts.bold, fontSize: 12, letterSpacing: 1.2, color: colors.cyan },
   title: { ...type.h1 },
   in: { minHeight: 54, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: radii.pill, borderWidth: 1, borderColor: 'rgba(95,211,160,0.4)', backgroundColor: 'rgba(95,211,160,0.08)' },

@@ -942,6 +942,10 @@ async function runMeet(name, browserType, device) {
     if (tops[0] > tops[1] || tops[1] > tops[2]) throw new Error(`wrong order: ${tops.join(', ')}`)
     const wide = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
     if (wide > 0) throw new Error(`${wide} px too wide`)
+    // The three tickets on the game's card lie inside it (the last one was cut off).
+    const ticket = await page.getByText('Rajinikanth').first().boundingBox()
+    const start = await button('Make my top 10').boundingBox()
+    if (ticket.x + ticket.width > start.x + start.width + 4) throw new Error(`the last ticket ends at ${ticket.x + ticket.width}, its card's content at ${start.x + start.width}`)
     await button('Make my top 10').scrollIntoViewIfNeeded()
     await page.waitForTimeout(300)
     await shot('2-people-top10')
