@@ -1238,6 +1238,14 @@
         {
           "line": 33,
           "text": "const [error, setError] = useState('')"
+        },
+        {
+          "line": 34,
+          "text": "const [gone, setGone] = useState(false)"
+        },
+        {
+          "line": 60,
+          "text": "await new Promise((done) => setTimeout(done, 350))"
         }
       ]
     },
