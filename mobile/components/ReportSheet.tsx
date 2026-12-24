@@ -1,5 +1,6 @@
+import { Ionicons } from '@expo/vector-icons'
 import { useRef, useState } from 'react'
-import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import { ActivityIndicator, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { apiFetch } from '../lib/api'
 import { colors, fonts } from '../lib/theme'
@@ -30,6 +31,7 @@ export function ReportSheet({ visible, userId, userName, onClose, onReported }: 
   const [block, setBlock] = useState(true)
   const [sending, setSending] = useState(false)
   const [error, setError] = useState('')
+  const [gone, setGone] = useState(false)
   // A double tap must not file two reports (React state lands a frame late).
   const busy = useRef(false)
 
@@ -51,6 +53,13 @@ export function ReportSheet({ visible, userId, userName, onClose, onReported }: 
         body: JSON.stringify({ userId, reason, details: details.trim() || undefined, block })
       })
       reset()
+      if (Platform.OS === 'web') {
+        // The sheet slides away before the screen hears of it (react-native-web takes 250 ms). Then the browser gives the
+        // focus back to the button that opened the sheet, which scrolled the page down from "Thanks for reporting".
+        setGone(true)
+        await new Promise((done) => setTimeout(done, 350))
+        setGone(false)
+      }
       onReported(block)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not send report')
@@ -66,7 +75,7 @@ export function ReportSheet({ visible, userId, userName, onClose, onReported }: 
   }
 
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={close}>
+    <Modal visible={visible && !gone} transparent animationType="slide" onRequestClose={close}>
       <KeyboardRoom offset={0} style={[styles.backdrop, { paddingTop: insets.top + 12 }]}>
         <ScrollView style={styles.sheet} contentContainerStyle={[styles.sheetBody, { paddingBottom: insets.bottom + 16 }]} keyboardShouldPersistTaps="handled" bounces={false}>
           <Text style={styles.title}>Report {userName || 'this person'}</Text>
@@ -77,7 +86,7 @@ export function ReportSheet({ visible, userId, userName, onClose, onReported }: 
               style={[styles.option, reason === item.value && styles.optionOn]}
               onPress={() => setReason(item.value)}
               accessibilityRole="radio"
-              accessibilityState={{ selected: reason === item.value }}
+              aria-checked={reason === item.value}
             >
               <Text style={styles.optionText}>{item.label}</Text>
             </Pressable>
@@ -91,8 +100,8 @@ export function ReportSheet({ visible, userId, userName, onClose, onReported }: 
             multiline
             maxLength={1000}
           />
-          <Pressable style={styles.blockRow} onPress={() => setBlock((value) => !value)} accessibilityRole="checkbox" accessibilityState={{ checked: block }}>
-            <View style={[styles.checkbox, block && styles.checkboxOn]} />
+          <Pressable style={styles.blockRow} onPress={() => setBlock((value) => !value)} accessibilityRole="checkbox" aria-checked={block}>
+            <View style={[styles.checkbox, block && styles.checkboxOn]}>{block && <Ionicons name="checkmark" size={14} color={colors.onLime} />}</View>
             <Text style={styles.optionText}>Also block, so you won&apos;t see each other again</Text>
           </Pressable>
           {!!error && <Text style={styles.error}>{error}</Text>}
@@ -120,7 +129,7 @@ const styles = StyleSheet.create({
   optionText: { color: colors.text, flexShrink: 1 },
   input: { borderWidth: 1, borderColor: colors.border, borderRadius: 12, padding: 12, color: colors.text, minHeight: 64, textAlignVertical: 'top' },
   blockRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6 },
-  checkbox: { width: 18, height: 18, borderRadius: 4, borderWidth: 1, borderColor: colors.border },
+  checkbox: { width: 22, height: 22, borderRadius: 7, borderWidth: 1.5, borderColor: colors.borderStrong, alignItems: 'center', justifyContent: 'center' },
   checkboxOn: { backgroundColor: colors.lime, borderColor: colors.lime },
   error: { color: colors.error },
   primary: { backgroundColor: colors.lime, borderRadius: 999, paddingVertical: 16, alignItems: 'center', marginTop: 4 },

@@ -43,7 +43,7 @@ export function FloatingTabBar({ state, descriptors, navigation }: BottomTabBarP
               onPress={onPress}
               onLongPress={() => navigation.emit({ type: 'tabLongPress', target: route.key })}
               accessibilityRole="tab"
-              accessibilityState={{ selected: focused }}
+              aria-selected={focused}
               accessibilityLabel={label}
               style={({ pressed }) => [styles.tab, focused && styles.tabOn, { transform: [{ scale: pressed ? 0.94 : 1 }] }]}
             >

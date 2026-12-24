@@ -1,8 +1,8 @@
 import express from 'express'
 import { adminMiddleware } from '../middleware/admin.js'
 import { asyncHandler, AppError } from '../middleware/errors.js'
-import { listModerationQueue, setUserSuspended, updateModerationItem } from '../services/moderationService.js'
-import { setUserVerification } from '../services/verificationService.js'
+import { getReportedChat, listModerationQueue, removeUserPhoto, setUserSuspended, updateModerationItem } from '../services/moderationService.js'
+import { listVerificationRequests, setUserVerification } from '../services/verificationService.js'
 import { validateBody } from '../middleware/validate.js'
 import { z } from 'zod'
 import { writeAuditLog } from '../services/auditService.js'
@@ -34,6 +34,23 @@ router.patch(
   })
 )
 
+// The chat of a reported pair. Not part of the queue: it is opened one report at a time, and each look is logged.
+router.get(
+  '/moderation/:id/chat',
+  asyncHandler(async (req, res) => {
+    const id = Number(req.params.id)
+    if (!Number.isSafeInteger(id) || id < 1) throw new AppError('Report not found', 404, 'NOT_FOUND')
+    const chat = await getReportedChat(id)
+    await writeAuditLog({ action: 'admin.report_chat_view', resourceType: 'report', resourceId: String(chat.reportId), requestId: req.requestId })
+    return res.json({ chat })
+  })
+)
+
+router.get(
+  '/verifications',
+  asyncHandler(async (req, res) => res.json({ people: await listVerificationRequests() }))
+)
+
 const verificationSchema = z.object({
   status: z.enum(['unverified', 'pending', 'verified', 'rejected']),
   notes: z.string().max(500).optional()
@@ -44,6 +61,13 @@ router.patch(
   validateBody(verificationSchema),
   asyncHandler(async (req, res) => {
     const user = await setUserVerification(req.params.userId, req.body.status, req.body.notes)
+    await writeAuditLog({
+      action: 'admin.verification_update',
+      resourceType: 'user',
+      resourceId: req.params.userId,
+      metadata: { status: req.body.status },
+      requestId: req.requestId
+    })
     return res.json({ user })
   })
 )
@@ -63,6 +87,18 @@ router.patch(
       metadata: { reason: req.body.reason || null },
       requestId: req.requestId
     })
+    return res.json({ user })
+  })
+)
+
+// Takes a reported photo down (the policies give two hours for some of them) without closing the account.
+router.delete(
+  '/users/:userId/photo',
+  asyncHandler(async (req, res) => {
+    if (!z.string().uuid().safeParse(req.params.userId).success) throw new AppError('User not found', 404, 'NOT_FOUND')
+    const user = await removeUserPhoto(req.params.userId)
+    if (!user) throw new AppError('User not found', 404, 'NOT_FOUND')
+    await writeAuditLog({ action: 'admin.photo_remove', resourceType: 'user', resourceId: req.params.userId, requestId: req.requestId })
     return res.json({ user })
   })
 )

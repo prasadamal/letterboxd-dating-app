@@ -58,7 +58,7 @@ jobs:
           pip install --quiet pillow && python3 - <<'PY'
           import base64, glob, io, os
           from PIL import Image
-          for path in sorted(glob.glob('web-smoke/android-chrome-*.png') + glob.glob('web-smoke/*FAILED*.png')):
+          for path in sorted(glob.glob('web-smoke/android-chrome-*.png') + glob.glob('web-smoke/*-meet-*.png') + glob.glob('web-smoke/*FAILED*.png')):
               try:
                   picture = Image.open(path).convert('RGB')
               except OSError:

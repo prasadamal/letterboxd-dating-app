@@ -8,6 +8,7 @@ import { canonicalGenres } from '../lib/genres.js'
 import { ANSWERS, scoreChallenge, validateAnswers } from '../lib/challenge.js'
 import { utcDay } from '../lib/streaks.js'
 import { containsBlockedContent } from '../lib/contentFilter.js'
+import { cutText } from '../lib/storableText.js'
 import { getDailySet, slotInfo } from './dailySetService.js'
 import { filmDetails, posterUrl } from '../lib/films/filmFeatures.js'
 import { getCommunityOdds } from './filmOddsService.js'
@@ -170,7 +171,7 @@ export async function answerChallenge(rawCode, { name, answers }, viewerId = nul
   const challenge = await readChallenge(code)
   if (viewerId && viewerId === challenge.owner_id) throw new AppError("This is your own challenge. Share it with a friend.", 400, 'OWN_CHALLENGE')
 
-  const cleanName = String(name || '').replace(/\s+/g, ' ').trim().slice(0, 40)
+  const cleanName = cutText(String(name || '').replace(/\s+/g, ' ').trim(), 40)
   if (!cleanName) throw new AppError('Add your name so they know who answered.', 400, 'NAME_REQUIRED')
   if (containsBlockedContent(cleanName)) throw new AppError('Please use a different name.', 400, 'NAME_BLOCKED')
 
@@ -285,7 +286,7 @@ export async function threePickOptions(userId) {
 
 /** Make a three-film link from films the member already rated. Only these three answers are stored on it. */
 export async function createThreeChallenge(userId, movieIds, now = new Date()) {
-  const wanted = Array.isArray(movieIds) ? movieIds.map(Number).filter((id) => Number.isSafeInteger(id) && id > 0).slice(0, 3) : []
+  const wanted = Array.isArray(movieIds) ? movieIds.map(Number).filter((id) => Number.isSafeInteger(id) && id > 0 && id <= 2147483647).slice(0, 3) : []
   const { data: rated, error } = wanted.length
     ? await supabase.from('user_ratings').select('movie_id, rating').eq('user_id', userId).in('movie_id', wanted)
     : { data: [], error: null }

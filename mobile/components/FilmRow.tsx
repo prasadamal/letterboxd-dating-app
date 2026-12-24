@@ -7,6 +7,10 @@ import type { FilmItem, Reaction } from '../lib/types'
 import { Button, IconButton, Poster, type IconName } from './ui'
 import { WatchlistButton } from './WatchlistButton'
 
+// An answer stays chosen: screen readers say "selected" in the phone app and "pressed" on the web, where a button
+// can't be "selected". (accessibilityState says nothing on the web: tests/screenReader.test.cjs.)
+const chosen = (on: boolean) => (Platform.OS === 'web' ? { 'aria-pressed': on } : { 'aria-selected': on })
+
 type Props = {
   film: FilmItem
   onRate?: (film: FilmItem, reaction: Reaction) => void
@@ -54,7 +58,7 @@ export function FilmRow({ film, onRate, onPick, pickLabel = 'Pick', showSave = f
                 key={reaction}
                 accessibilityRole="button"
                 accessibilityLabel={label + ': ' + film.title}
-                accessibilityState={{ selected: active }}
+                {...chosen(active)}
                 onPress={() => { haptic.select(); onRate(film, reaction) }}
                 style={({ pressed }) => [editorialStyles.reaction, i > 0 && editorialStyles.separator, active && editorialStyles.active, pressed && { opacity: 0.7 }]}
               >
@@ -111,7 +115,7 @@ export function FilmRow({ film, onRate, onPick, pickLabel = 'Pick', showSave = f
                   style={[styles.choice, active && { backgroundColor: color, borderColor: color }]}
                   accessibilityRole="button"
                   accessibilityLabel={`${label}: ${film.title}`}
-                  accessibilityState={{ selected: active }}
+                  {...chosen(active)}
                 >
                   <Ionicons name={icon} size={16} color={active ? colors.onLime : colors.muted} />
                 </Pressable>
@@ -120,7 +124,7 @@ export function FilmRow({ film, onRate, onPick, pickLabel = 'Pick', showSave = f
           </View>
         )}
       </View>
-      {onPick && <Button title={pickLabel} size="sm" onPress={() => onPick(film)} />}
+      {onPick && <Button title={pickLabel} size="sm" accessibilityLabel={`${pickLabel}: ${film.title}`} onPress={() => onPick(film)} />}
       {onLog && !onPick && (
         <IconButton icon="checkmark-done" size={34} color={colors.lime} background={colors.card} border={colors.border} accessibilityLabel={`Watched ${film.title}: log it in your diary`} onPress={() => onLog(film)} />
       )}

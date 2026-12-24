@@ -1,15 +1,15 @@
 # What's left: TwoTickets
 
-Where things stand on 23 December 2026, and what is still to do before the public launch.
+Where things stand on 24 December 2026, and what is still to do before the public launch.
 
 ## Where we stand
 
 | Area | State |
 |---|---|
-| Code | `main` is app 1.6.6. The launch audit (app 1.6.7, first entry in `CHANGELOG.md`) is on the branch `claude/zealous-brahmagupta-8dxz1z` and isn't live until it is merged. All tests pass, and the screens are checked on Android 14 and 16 emulators (`twotickets-device-check.yml`). |
+| Code | `main` is app 1.6.8 with the launch audit, friend requests and the Top 10 game, and it is live. Newer fixes (first entry in `CHANGELOG.md`) are on the branch `claude/zealous-brahmagupta-8dxz1z` and aren't live until it is merged. All tests pass, and the screens are checked on Android 14 and 16 emulators (`twotickets-device-check.yml`). |
 | Server (Render) | Updates itself from `main` after each merge. Free plan: it sleeps after about 15 minutes without visitors, and the next one waits up to a minute. |
-| Database (Supabase) | One migration still to run: `20261223120000_refresh_lost_reply.sql` (Supabase, SQL Editor, project moviematch: paste the file and press Run). The rest are applied. Free plan. |
-| Android app | Closed test on Google Play. The newest build is 13 (1.6.6, 22 December). There are no over-the-air updates: app fixes reach people only with a new Play build. |
+| Database (Supabase) | Every migration is applied. Free plan. |
+| Android app | Closed test on Google Play. The newest build is 15 (1.6.8, 23 December). There are no over-the-air updates yet: app fixes reach people only with a new Play build. |
 | Web version | https://ariyoo.app/twotickets/, copied by hand into the `ariyoo-clone` repository. |
 | iPhone | No App Store app. iPhone users have the web version. |
 
@@ -17,16 +17,21 @@ Where things stand on 23 December 2026, and what is still to do before the publi
 
 These need the owner's accounts. Best done in this order.
 
-1. **Merge the launch audit into `main`.** The server updates itself; without this update it turns people away when
-   many arrive at once. Then make the next Play build (14) from `main`:
-   `cd mobile && npx eas-cli build -p android --profile production`, and put it in the closed test.
-2. **Google sign-in for everyone.** Google is the only way to join, so check this first: in Google Cloud, in the
-   project TwoTickets signs in with (Wayfare has its own).
-   - An Android client must have the SHA-1 of Play's **app signing** key (Play Console, App integrity). Without it
-     Google refuses the app from the Play Store.
-   - The Web client must have `https://ariyoo.app` under JavaScript origins and
-     `https://ariyoo.app/twotickets/google-callback.html` under redirect URIs. Without them Google refuses the web
-     version.
+1. **Merge the newest fixes, then make Play build 16.**
+   - Merge `claude/zealous-brahmagupta-8dxz1z` here (the server updates itself), then the branch with the same name in
+     `ariyoo-clone` (the web version). Pull request #77 here is already in it. Close #108 in `ariyoo-clone` without
+     merging: its web version is older and would take a sign-in fix back.
+   - Then build from `main`: `cd mobile && npx eas-cli build -p android --profile production`, and put it in the closed
+     test. Expo's free plan has 15 Android builds a month for all apps together. Up to 24 December, 14 were finished
+     (6 TwoTickets, 8 Wayfare), so one may be left: expo.dev, Billing, Usage shows it. If not, they renew in January.
+     Friend requests can be accepted in the app from this build on; until then the web version does it.
+2. **Google sign-in for everyone.** Google is the only way to join. Seen on the live site on 24 December: sign-up on
+   https://ariyoo.app/twotickets/ reaches Google's own page on phones and computers, and Google accepts the address it
+   comes back to (`https://ariyoo.app/twotickets/google-callback.html`), which the app uses too when it signs in through
+   the phone's browser. Two settings can't be seen from outside. In Google Cloud, in the project TwoTickets signs in with
+   (Wayfare has its own):
+   - An Android client should have the SHA-1 of Play's **app signing** key (Play Console, App integrity). Without it the
+     app goes through the phone's browser; with it, people pick their account from Google's own list, which is quicker.
    - Google Auth Platform, Audience, should say **In production**.
      [Google says](https://developers.google.com/identity/protocols/oauth2/production-readiness/overview) that an app
      asking only for a name and an email address, like this one, also works for everyone while it says Testing, but
@@ -42,9 +47,12 @@ These need the owner's accounts. Best done in this order.
    than 12, because the number must not drop below it. Play Console shows how many there are.
 4. **Decide about dating.** Left alone, dating opens by itself once enough men and women have turned dates on, in one
    country or everywhere. The Play listing says People is coming soon, so either
-   - open `/admin`, and under Launch gate press **Keep it closed until I open it** (there after step 1), or
+   - open `/admin`, and under Launch gate press **Keep it closed until I open it**, or
    - be ready for it: change the listing and its category (`docs/store/google-play/listing.md`) and complete Play's
      child safety declaration with https://ariyoo.app/legal/twotickets/child-safety/.
+
+   Members without a photo count towards the opening, but nobody is shown without one. So ask people to add a photo
+   before you open it, or the first ones find hardly anyone there.
 5. **Try notifications on a real phone.** Install the newest build from Play, allow notifications, close the app, and
    send it a message or a friend request from a second account. If nothing arrives, do step 3 of
    `docs/production/PUSH_NOTIFICATIONS.md` (the FCM V1 key).
@@ -63,14 +71,31 @@ These need the owner's accounts. Best done in this order.
      the free plan gives them together [1 GB of files and 5 GB of traffic a month](https://supabase.com/docs/guides/platform/billing-on-supabase).
      Wayfare backs up photos, so it can use that up with a few thousand of them; after a warning Supabase can then
      [restrict both apps](https://supabase.com/docs/guides/platform/billing-faq#fair-use-policy). Pro has 100 GB and
-     250 GB, daily backups, and never pauses a project.
+     250 GB, never pauses a project, and makes [daily backups](https://supabase.com/docs/guides/platform/backups); the
+     free plan makes none.
 9. **Remove your own test accounts.** The demo accounts are already gone. `npm run db:prelaunch-cleanup -- --emails
    a@example.com,b@example.com` shows what would go; adding `--yes` deletes them for good.
-10. **Read reports and complaints, several times a day:** `/admin`, and support@ariyoo.app. The policies promise a review
+10. **Read reports and complaints, several times a day:** `/admin` (reports with the profile and chat, and people waiting
+    to be verified; `LAUNCH_GUIDE.md` 2.3), and support@ariyoo.app. The policies promise a review
     of reports and an answer to complaints within 24 hours, and that intimate or impersonating content comes down within
     2 hours. They name the Grievance Officer, as India's IT Rules ask of every app where people post or chat.
 11. **Film posters.** Posters fetched through OMDb come from IMDb. Check that the licence covers a commercial app, or
     set `OMDB_POSTERS=off` in Render: the app then draws its own posters. Review TMDB's terms before charging money.
+
+## Waiting for a yes
+
+Finished work in open pull requests, checked by their own tests. The order matters:
+
+- **#75, one command for every check:** changes nothing in the product. Any time.
+- **#76, faster film search and 1,842 more Indian films:** merging updates the server, which adds the films to the live
+  database at its next start. The web version then has to be built and copied again; the app gets its part with a build.
+- **#78, People opens with Meet people** (still a draft): Meet people becomes the first card on the tab, with "Count me
+  in" before it opens, and the Top 10 game gets a way in from the app. It already contains
+  `claude/zealous-brahmagupta-8dxz1z`; merge that branch first all the same, so that the fixes don't wait for it. Screens
+  only: it needs the web version built and copied again, and belongs in build 16.
+- **#74, quick updates without a new Play build:** before build 16, so that later fixes don't need one. Together with it,
+  merge #106 in `ariyoo-clone` (the privacy policy) and change the Device IDs answer in Play's Data safety form
+  (`docs/store/google-play/data-safety.md`).
 
 ## Later, when there are more members
 

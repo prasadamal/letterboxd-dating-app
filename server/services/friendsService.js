@@ -9,7 +9,7 @@ import { getPersonalities, withPersonalities } from './personalityService.js'
 import { filmsById, getFilmPicksForUsers, withTopFilms } from './topFilmsService.js'
 import { sharedWatchlistIds } from './watchlistService.js'
 import { getCommunityOdds } from './filmOddsService.js'
-import { compareHighlights } from '../lib/compareHighlights.js'
+import { compareHighlights, lovedBy, newTo } from '../lib/compareHighlights.js'
 import { notifyUser } from './notificationService.js'
 
 // Film friends: compare taste with anyone, not just dating matches. Works before dating opens.
@@ -31,6 +31,23 @@ async function wants(userId, friendId) {
   return Boolean(data)
 }
 
+// A request can be turned down or taken back and made again at once, and each time would ring. The same
+// person's asking rings a phone once a day. In memory: at worst a restart lets it ring once more.
+const RINGS_AGAIN_MS = 24 * 60 * 60_000
+const rang = new Map() // who asked whom → when it rang, the oldest first
+
+function mayRing(askerId, askedId) {
+  const now = Date.now()
+  for (const [pair, at] of rang) {
+    if (now - at < RINGS_AGAIN_MS) break
+    rang.delete(pair)
+  }
+  const pair = `${askerId} ${askedId}`
+  if (rang.has(pair)) return false
+  rang.set(pair, now)
+  return true
+}
+
 /** Adds this side's row. When the other side's is there already, they are friends now. */
 async function say(userId, friendId) {
   const { data, error } = await supabase
@@ -39,8 +56,7 @@ async function say(userId, friendId) {
     .select('friend_id')
   if (error) throw error
   const friends = await wants(friendId, userId)
-  // Only the first time: asking twice doesn't ring twice.
-  if (data?.length) notifyUser(friendId, friends ? 'friend_accepted' : 'friend_request')
+  if (data?.length && (friends || mayRing(userId, friendId))) notifyUser(friendId, friends ? 'friend_accepted' : 'friend_request')
   return { friendId, status: friends ? 'friends' : 'requested' }
 }
 
@@ -152,12 +168,12 @@ async function canCompare(userId, otherId) {
   return (await getMutualMatchRow(userId, otherId)) ? other : false
 }
 
-// Films one person liked that the other hasn't liked or disliked yet (unseen or unrated), rarest first.
+// Films one person loved that the other has said nothing about yet (unseen or unrated), rarest first. Not one they
+// found so-so, picked as a favourite or as one they can't stand, or gave stars in their diary.
 export function watchTogetherPicks(from, to, limit = 8) {
   if (!from) return []
-  const rated = new Set([...(to?.love || []), ...(to?.hate || [])])
-  return [...from.love]
-    .filter((id) => !rated.has(id))
+  return lovedBy(from)
+    .filter((id) => newTo(to, id))
     .sort((x, y) => rarityWeight(from.popularity?.get(y)) - rarityWeight(from.popularity?.get(x)))
     .slice(0, limit)
     .map((id) => from.titles?.get(id) || String(id))

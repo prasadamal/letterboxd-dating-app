@@ -1,5 +1,19 @@
 import { supabase } from '../supabaseClient.js'
 import { findUserById } from '../db.js'
+import { PERSON_COLUMNS, personCard } from './moderationService.js'
+
+/** People who asked for the "Verified" badge and are waiting for an answer, the longest-standing members first. */
+export async function listVerificationRequests() {
+  const { data, error } = await supabase
+    .from('users')
+    .select(PERSON_COLUMNS)
+    .eq('verification_status', 'pending')
+    .is('deleted_at', null)
+    .order('created_at', { ascending: true })
+    .limit(100)
+  if (error) throw error
+  return (data || []).map(personCard)
+}
 
 export async function setUserVerification(userId, status, notes = '') {
   const allowed = ['unverified', 'pending', 'verified', 'rejected']

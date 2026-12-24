@@ -10,6 +10,7 @@ import { REACTIONS } from '../../lib/reactions'
 import { ApiError, apiFetch } from '../../lib/api'
 import { linkIsBad } from '../../lib/linkError'
 import { useAuth } from '../../lib/auth'
+import { WEB_URL } from '../../lib/profileOptions'
 import { colors, fonts, radii, type } from '../../lib/theme'
 import { SLOW_HINT, useSlowHint } from '../../lib/useSlowHint'
 
@@ -168,7 +169,7 @@ export default function ChallengeScreen() {
             title="Share your result"
             icon="share-outline"
             onPress={() =>
-              Share.share({ message: `${result.owner} and I are ${result.score}% connected on TwoTickets: ${result.verdict.title}. Take the challenge 🎬` }).catch(() => null)
+              Share.share({ message: `${result.owner} and I are ${result.score}% connected on TwoTickets: ${result.verdict.title}. Take the challenge 🎬 ${WEB_URL}/c/?code=${encodeURIComponent(code)}` }).catch(() => null)
             }
           />
           <Button title={user ? 'Open TwoTickets' : 'Get TwoTickets'} variant="secondary" onPress={open} />
@@ -220,7 +221,7 @@ export default function ChallengeScreen() {
                         key={choice.key}
                         onPress={() => setAnswers((prev) => ({ ...prev, [film.id]: choice.key }))}
                         accessibilityRole="radio"
-                        accessibilityState={{ checked: on }}
+                        aria-checked={on}
                         accessibilityLabel={choice.label}
                         style={[styles.choice, on && { backgroundColor: choice.color, borderColor: choice.color }]}
                       >
