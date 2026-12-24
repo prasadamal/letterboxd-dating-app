@@ -16,6 +16,9 @@
 - **A shared challenge result carries the challenge's link** ("Take the challenge" had none).
 - **The health check reads the database once instead of three times.** The host asks every few seconds while the server is
   awake; the newest migrations are looked for until they are there and then not again (`server/health.js`).
+- **A friend request rings the same phone once a day.** Turned down or taken back, it could be sent again at once and rang
+  every time (`server/services/friendsService.js`).
+- **Top 10 game on a computer: the films lie two in a row**, as on a phone (`components/topTen/ChooseFilms.tsx`).
 
 ## Unreleased — My top 10 of 2026
 

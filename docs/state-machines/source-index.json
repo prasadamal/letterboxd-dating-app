@@ -2289,19 +2289,19 @@
       "path": "server/services/friendsService.js",
       "evidence": [
         {
-          "line": 44,
+          "line": 60,
           "text": "return { friendId, status: friends ? 'friends' : 'requested' }"
         },
         {
-          "line": 58,
+          "line": 74,
           "text": "if (!friend || friend.deleted_at || friend.is_active === false) throw new AppError('No one has that code', 404, 'NOT_FOUND')"
         },
         {
-          "line": 69,
+          "line": 85,
           "text": "if (!other || other.deleted_at || other.is_active === false || blocked.has(otherId) || !(await wants(otherId, userId))) {"
         },
         {
-          "line": 147,
+          "line": 163,
           "text": "if (!other || other.deleted_at || other.is_active === false) return false"
         }
       ]

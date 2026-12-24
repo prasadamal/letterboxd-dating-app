@@ -31,6 +31,23 @@ async function wants(userId, friendId) {
   return Boolean(data)
 }
 
+// A request can be turned down or taken back and made again at once, and each time would ring. The same
+// person's asking rings a phone once a day. In memory: at worst a restart lets it ring once more.
+const RINGS_AGAIN_MS = 24 * 60 * 60_000
+const rang = new Map() // who asked whom → when it rang, the oldest first
+
+function mayRing(askerId, askedId) {
+  const now = Date.now()
+  for (const [pair, at] of rang) {
+    if (now - at < RINGS_AGAIN_MS) break
+    rang.delete(pair)
+  }
+  const pair = `${askerId} ${askedId}`
+  if (rang.has(pair)) return false
+  rang.set(pair, now)
+  return true
+}
+
 /** Adds this side's row. When the other side's is there already, they are friends now. */
 async function say(userId, friendId) {
   const { data, error } = await supabase
@@ -39,8 +56,7 @@ async function say(userId, friendId) {
     .select('friend_id')
   if (error) throw error
   const friends = await wants(friendId, userId)
-  // Only the first time: asking twice doesn't ring twice.
-  if (data?.length) notifyUser(friendId, friends ? 'friend_accepted' : 'friend_request')
+  if (data?.length && (friends || mayRing(userId, friendId))) notifyUser(friendId, friends ? 'friend_accepted' : 'friend_request')
   return { friendId, status: friends ? 'friends' : 'requested' }
 }
 
