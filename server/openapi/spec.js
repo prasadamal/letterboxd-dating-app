@@ -53,7 +53,7 @@ export const openApiDocument = {
     '/users/avatar': { post: { summary: 'Upload avatar (base64)' } },
     '/users/verification/request': { post: { summary: 'Request manual age/location verification' } },
     '/movies/starter-picks': { get: { summary: 'Sign-up top four: a random mix of well-known films from every region (?shuffle=N for a new mix)' } },
-    '/movies/search': { get: { summary: 'Search films by any of their names (?q=), with your rating. Films not stored yet are looked up on Wikidata once and then kept' } },
+    '/movies/search': { get: { summary: 'Search films by any of their names (?q=), in any common spelling, with your rating. Films not stored yet are looked up on Wikidata once and then kept: `more` is true while that goes on, so ask again shortly' } },
     '/movies/top': { get: { summary: "People's chart: films ranked by community likes (?collection=, ?limit=, ?offset=). ?fresh=1 leaves out films you already answered or logged; nextOffset is where the next page starts (null at the end)" } },
     '/movies/import/letterboxd': { post: { summary: 'Import from your own Letterboxd export, read on the phone ({ ratings: [{ name, year, rating 0.5-5, date }], likes: [{ name, year, date }], diary: [{ name, year, watchedOn, rating, rewatch }], watchlist: [{ name, year }] }). Matched by title and year; nothing already in TwoTickets changes; films not in the catalogue are listed back. One import per member every 30 seconds' } },
     '/movies/collections': { get: { summary: 'Film collections with counts' } },

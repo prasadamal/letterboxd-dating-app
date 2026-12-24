@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons'
 import { useEffect, useRef, useState } from 'react'
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type LayoutChangeEvent } from 'react-native'
 import { apiFetch } from '../lib/api'
+import { mergeAnswers, MIN_SEARCH, searchFilms } from '../lib/filmSearch'
 import { haptic } from '../lib/haptics'
 import { useScreenSize } from '../lib/screenSize'
 import { colors, fonts, radii, type } from '../lib/theme'
@@ -48,11 +49,11 @@ export function TopFourPicker({ picks, onChange, onSaved }: Props) {
   // Each answer is kept with what it answers, so a slow one never shows for a newer shuffle or search.
   const [starter, setStarter] = useState<{ shuffle: number; films: TopFilm[] } | null>(null)
   const [query, setQuery] = useState('')
-  const [found, setFound] = useState<{ q: string; films: FilmItem[] } | null>(null)
+  const [found, setFound] = useState<{ q: string; films: FilmItem[]; looking: boolean } | null>(null)
   const films = starter?.films || []
   const loading = starter?.shuffle !== shuffle
   const q = query.trim()
-  const searching = q.length >= 2
+  const searching = q.length >= MIN_SEARCH
   const results = searching && found?.q === q ? found.films : []
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
@@ -74,17 +75,13 @@ export function TopFourPicker({ picks, onChange, onSaved }: Props) {
   }, [shuffle])
 
   useEffect(() => {
-    if (q.length < 2) return
-    let live = true
-    const timer = setTimeout(() => {
-      apiFetch<{ films: FilmItem[] }>(`/movies/search?q=${encodeURIComponent(q)}`)
-        .then((data) => live && setFound({ q, films: data.films || [] }))
-        .catch(() => live && setFound({ q, films: [] }))
-    }, 300)
-    return () => {
-      live = false
-      clearTimeout(timer)
-    }
+    if (q.length < MIN_SEARCH) return
+    return searchFilms(
+      (path) => apiFetch(path),
+      q,
+      ({ films: next, looking }) => setFound((was) => ({ q, looking, films: was?.q === q ? mergeAnswers(was.films, next) : next })),
+      () => setFound({ q, films: [], looking: false })
+    )
   }, [q])
 
   const question = nextQuestion(picks)
@@ -306,7 +303,8 @@ export function TopFourPicker({ picks, onChange, onSaved }: Props) {
               </Text>
             </Pressable>
           ))}
-          {searching && found?.q === q && !list.length && <Text style={type.small}>Nothing yet. Try the original title, a director or a star.</Text>}
+          {searching && found?.q === q && found.looking && <Text style={type.small}>Looking for more films…</Text>}
+          {searching && found?.q === q && !found.looking && !list.length && <Text style={type.small}>Nothing yet. Try the original title, a director or a star.</Text>}
           {!searching && (
             <Pressable onPress={otherFilms} accessibilityRole="button" hitSlop={8} style={styles.moreBtn}>
               <Ionicons name="shuffle" size={16} color={colors.muted} />

@@ -716,7 +716,12 @@ export async function seedMoviesIfEmpty() {
   if (countError) throw countError
   if (count && count >= movieCatalog.length) return { seeded: 0, total: count }
 
-  const rows = movieCatalog.map((movie) => ({
+  // Only films that aren't there yet: rows already stored keep what was added to them since (IMDb ids filled in
+  // by hand, Wikidata links).
+  const stored = new Set(
+    (await selectAll(() => supabase.from('movies').select('id').lt('id', IMPORTED_FILM_ID_START).order('id'))).map((row) => row.id)
+  )
+  const rows = movieCatalog.filter((movie) => !stored.has(movie.id)).map((movie) => ({
     id: movie.id,
     title: movie.title,
     year: movie.year,
@@ -728,19 +733,18 @@ export async function seedMoviesIfEmpty() {
     franchise: null,
     // The Wikidata id itself is linked on the first Wikidata search that finds the film
     // (import_wikidata_films matches title and year), so it can never clash with an imported row.
-    // search_terms is left out on purpose: a database trigger fills it from the title for new rows,
-    // and a top-up must not erase the extra names a Wikidata link added.
+    // search_terms is left out on purpose: a database trigger fills it from the title.
     imdb_id: wikidataFacts(movie)?.imdb || null
   }))
 
   const chunkSize = 100
   for (let i = 0; i < rows.length; i += chunkSize) {
     const chunk = rows.slice(i, i + chunkSize)
-    const { error } = await supabase.from('movies').upsert(chunk, { onConflict: 'id' })
+    const { error } = await supabase.from('movies').upsert(chunk, { onConflict: 'id', ignoreDuplicates: true })
     if (error) throw error
   }
 
-  return { seeded: rows.length, total: rows.length }
+  return { seeded: rows.length, total: stored.size + rows.length }
 }
 
 export { movieCatalog }

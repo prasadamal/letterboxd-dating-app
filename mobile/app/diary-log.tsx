@@ -5,6 +5,7 @@ import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, TextInput, View 
 import { FilmRow } from '../components/FilmRow'
 import { Button, Chip, EmptyState, FormScroll, Poster } from '../components/ui'
 import { apiFetch } from '../lib/api'
+import { mergeAnswers, MIN_SEARCH, searchFilms } from '../lib/filmSearch'
 import { useAuth } from '../lib/auth'
 import { cachedEntry, deleteEntry, editEntry, logFilm } from '../lib/diary'
 import { dayLabel, localDay, shiftDay, starsSpoken, tapStar, type DiaryFilm } from '../lib/diaryFormat'
@@ -174,27 +175,44 @@ function FilmPicker({ onPick }: { onPick: (film: DiaryFilm) => void }) {
   const [query, setQuery] = useState('')
   const [films, setFilms] = useState<FilmItem[]>([])
   const [loading, setLoading] = useState(false)
+  const [looking, setLooking] = useState(false)
   const [error, setError] = useState('')
   const request = useRef(0)
 
   useEffect(() => {
-    const q = query.trim()
     const id = ++request.current
-    const timer = setTimeout(async () => {
-      setLoading(true)
-      setError('')
-      try {
-        const data = q.length >= 2
-          ? await apiFetch<{ films: FilmItem[] }>(`/movies/search?q=${encodeURIComponent(q)}`)
-          : await apiFetch<{ films: FilmItem[] }>('/movies/top?limit=20&fresh=1')
-        if (id === request.current) setFilms(data.films || [])
-      } catch {
-        if (id === request.current) setError('Could not load films. Check your connection.')
-      } finally {
-        if (id === request.current) setLoading(false)
-      }
-    }, q ? 300 : 0)
-    return () => clearTimeout(timer)
+    const current = () => id === request.current
+    const failed = () => {
+      if (!current()) return
+      setError('Could not load films. Check your connection.')
+      setLoading(false)
+    }
+    setLoading(true)
+    setLooking(false)
+    setError('')
+    if (query.trim().length < MIN_SEARCH) {
+      apiFetch<{ films: FilmItem[] }>('/movies/top?limit=20&fresh=1')
+        .then((data) => {
+          if (!current()) return
+          setFilms(data.films || [])
+          setLoading(false)
+        })
+        .catch(failed)
+      return
+    }
+    let first = true
+    return searchFilms(
+      (path) => apiFetch(path),
+      query,
+      (answer) => {
+        if (!current()) return
+        setFilms(first ? answer.films : (shown) => mergeAnswers(shown, answer.films))
+        first = false
+        setLoading(false)
+        setLooking(answer.looking)
+      },
+      failed
+    )
   }, [query])
 
   return (
@@ -217,7 +235,8 @@ function FilmPicker({ onPick }: { onPick: (film: DiaryFilm) => void }) {
       <Text style={styles.label}>{query.trim().length >= 2 ? 'Results' : 'Popular right now'}</Text>
       {loading && !films.length ? <ActivityIndicator color={colors.lime} /> : null}
       {error ? <Text style={styles.error}>{error}</Text> : null}
-      {!loading && !error && !films.length ? <Text style={type.small}>No films found. Try another spelling.</Text> : null}
+      {looking ? <Text style={type.small}>Looking for more films…</Text> : null}
+      {!loading && !looking && !error && !films.length ? <Text style={type.small}>No films found. Try another spelling.</Text> : null}
       <View style={{ gap: 10 }}>
         {films.map((f) => (
           <FilmRow key={f.id} film={{ ...f, votes: undefined }} onPick={() => onPick(f)} pickLabel="Log" />

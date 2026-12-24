@@ -1,5 +1,24 @@
 # Changelog
 
+## Unreleased — Finding films (24 Dec 2026)
+
+Server (reaches every version of the app and the web version as soon as it is deployed):
+
+- **Stored films show at once.** A search with fewer than three stored matches waited for Wikidata, up to six seconds,
+  even when the film was there. Now it answers from memory and looks further in the background.
+- **Other spellings find the film:** "thugs of hindustan", "munnabhai", "munna bhai mbbs", "sholey", "bahubali", "kgf 2".
+- **1,842 popular Indian films added** (Hindi, Malayalam, Tamil, Telugu, Kannada), among them Thugs of Hindostan. The
+  server adds them to the database the first time it starts with this version; no migration. Posters follow over the
+  next days, as Wikidata gives each film's IMDb id. They never join the daily ten.
+- **Half-typed words are no longer sent to Wikidata.** Five of them used up a member's lookups for the minute, so the
+  finished title was never looked up; and one slow answer stopped every lookup for a minute, now five seconds.
+- Adding films to the catalog no longer writes over stored ones (IMDb ids filled in by hand would have been lost).
+
+App (needs a new Play build) and web version:
+
+- **Explore never shows its own picks under "Results"** while a search is on its way, and all film search boxes say
+  "Looking for more films…" and show what was found without typing again (`mobile/lib/filmSearch.ts`).
+
 ## Unreleased — Sign-in and rating, from testers (23 Dec 2026)
 
 App 1.6.8 (needs a new Play build) and web version:
