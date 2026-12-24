@@ -19,6 +19,7 @@ import { hideWebSplash } from '../lib/webSplash'
 import { firstOpening } from '../lib/openedNotification'
 import { rememberDestination } from '../lib/returnTo'
 import { colors, fonts } from '../lib/theme'
+import { ClockStrip } from '../components/ui'
 
 // Shows expo-router's recovery screen instead of a white crash if any screen throws while rendering
 // (on the web, with the launch screen taken away so it can be seen).
@@ -119,7 +120,15 @@ function AppStack() {
   // (On phones the splash screen covers this and the app always opens on Today.)
   if (Platform.OS === 'web' && !ready) return null
   return (
-    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
+    <Stack
+      screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}
+      screenLayout={({ children, options }) => (
+        <>
+          {children}
+          {!options.headerShown && <ClockStrip />}
+        </>
+      )}
+    >
       <Stack.Screen name="index" />
       <Stack.Screen name="signup" />
       {/* Shared links: open for everyone, signed in or not. */}

@@ -20,7 +20,7 @@ on:
         type: string
         default: ''
       only:
-        description: 'people = a quick look at the People tab and the Top 10 game at three text sizes; empty for everything'
+        description: 'Only these pages, as text size:address, for example 1.0:dating 2.0:dating swipe 2.0:top10; empty for everything'
         type: string
         default: ''
       gpu:

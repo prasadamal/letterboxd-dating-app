@@ -41,6 +41,9 @@
   the address at the bottom. They keep their size now (`mobile/components/ui/DrawnText.tsx`). A button's words get a second
   line instead of being cut off ("Continue with Go…"). Tab names, dates in the diary and numbers in narrow columns stop
   growing before they break ("22" stood there as "2" over "2"), and hints in one-line boxes are short enough to be read.
+- **The clock stays readable.** On phones, pages without a title bar (People, You, Explore, Chats, the Top 10 game, shared
+  links) scrolled up behind the clock and battery, and the words ran into each other. That strip keeps the page's own colour
+  now (`mobile/components/ui/ClockStrip.tsx`).
 - Comparing with a friend: "2 picks in common" stands in the middle like the rest around it, and one film on both watchlists
   reads "Turn it into a movie night" (`mobile/app/compare/[userId].tsx`).
 - Tested in the browser with stand-in answers (`runMeet` in `mobile/scripts/web-smoke.mjs`) and against the real server code

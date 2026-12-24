@@ -6,7 +6,7 @@
 # the browser when its own window can't. Writes summary.md; a line with FAIL fails the run.
 #
 #   bash e2e/device-checks.sh app.apk results-folder
-#   ONLY=people bash e2e/device-checks.sh app.apk results-folder   (a quick look at the People tab, about 3 minutes)
+#   ONLY="2.0:dating 1.0:dating" bash e2e/device-checks.sh app.apk results-folder   (only these pages, at this text size)
 set -u
 APK="$1"; OUT="$2"; PKG=app.ariyoo.twotickets
 E2E="$(cd "$(dirname "$0")" && pwd)"
@@ -18,7 +18,15 @@ export MAESTRO_CLI_NO_ANALYTICS=1
 
 node "$E2E/fake-api.mjs" 4010 "$OUT" > "$OUT/fake-api.log" 2>&1 &
 API_PID=$!
-trap 'kill $API_PID 2>/dev/null' EXIT
+trap 'kill $API_PID $LIVE_PID 2>/dev/null' EXIT
+LIVE_PID=""
+
+# The emulator says nothing when it dies: let Linux keep how it ended (emulator_crash.py reads it).
+for emulator in $(pgrep -f qemu-system); do
+  sudo sysctl -qw kernel.core_pattern=/tmp/emulator-core.%s.%p fs.suid_dumpable=1
+  sudo prlimit --pid "$emulator" --core=unlimited
+  echo 0x01 | sudo tee "/proc/$emulator/coredump_filter" > /dev/null
+done
 
 say "## TwoTickets on Android $(adb shell getprop ro.build.version.release | tr -d '\r') ($(adb shell wm size | tr -d '\r' | sed 's/.*: //'))"
 # The emulator's own home app sometimes freezes on a slow machine; hide its pop-up (crashes still show in logcat).
@@ -35,10 +43,13 @@ texts() {  # what is on screen now, for the log when a step fails
 phone_here() {  # what it was doing: the virtual phone itself can switch off; "adb logcat" then waits for it until the run's time is up
   [ "$(timeout 20 adb get-state 2>/dev/null | tr -d '\r')" = device ] && return
   say "- The virtual phone switched itself off${1:+ while $1}, so nothing after this was checked. Run it again: FAIL"
-  # Why: a crash of the emulator itself, or a test machine that ran out of memory.
-  sudo dmesg 2>/dev/null | grep -iE "segfault|traps:|general protection|out of memory|killed process" | tail -4 | cut -c1-240 | sed 's/^/    | /' | tee -a "$SUM"
-  free -m 2>/dev/null | sed 's/^/    | /' | tee -a "$SUM"
-  sleep 5; python3 "$E2E/emulator_crash.py" 2>&1 | sed 's/^/    | /' | tee -a "$SUM"
+  # Why: a crash of the emulator itself, a test machine that ran out of memory, or Android switching itself off.
+  sudo dmesg 2>/dev/null | grep -iE "segfault|traps:|general protection|out of memory|killed process|sig=" | tail -4 | cut -c1-240 | sed 's/^/    | /' | tee -a "$SUM"
+  free -m 2>/dev/null | sed -n 2p | sed 's/^/    | /' | tee -a "$SUM"
+  sleep 20; sudo chmod a+r /tmp/emulator-core.* 2>/dev/null
+  python3 "$E2E/emulator_crash.py" 2>&1 | sed 's/^/    | /' | tee -a "$SUM"
+  sudo rm -f /tmp/emulator-core.*
+  echo "Android's last words:"; tail -40 "$OUT/live.txt" 2>/dev/null | cut -c1-200
   exit 1
 }
 crashlog() {  # name: a crash or JavaScript error since the last look
@@ -69,6 +80,11 @@ link() {  # address inside the app, picture name: opens a link the way another a
   adb shell am start -W -a android.intent.action.VIEW -d "twotickets:///$1" $PKG > /dev/null 2>&1; sleep 4
   adb exec-out screencap -p > "$OUT/screens/$2.png"
 }
+live() {  # Android's own log from now on, kept on the test machine: what it said last is lost with the phone
+  [ -n "$LIVE_PID" ] && kill "$LIVE_PID" 2>/dev/null
+  adb logcat -v time > "$OUT/live.txt" 2>/dev/null &
+  LIVE_PID=$!
+}
 sent() { grep -c "\"call\":\"$1\"" "$OUT/requests.jsonl" 2>/dev/null; }
 exactly() {  # what, call, how many
   local n; n=$(sent "$2")
@@ -97,22 +113,34 @@ fi
 if flow "Tester log-in page" 03-login.yaml; then
   keyboard "the password box" '^(Password|•+|right-password)$' login
   flow "Logs in from the keyboard" 04-login-go.yaml
-  [ "${ONLY:-}" = people ] || flow "Rating a film: four buttons with their words, one hint, Undo, and a swipe" 04b-rate.yaml
+  [ -n "${ONLY:-}" ] || flow "Rating a film: four buttons with their words, one hint, Undo, and a swipe" 04b-rate.yaml
 fi
-# A quick look at People alone (the workflow's "only"): at which text size, if any, it ends the virtual phone.
-if [ "${ONLY:-}" = people ]; then
-  for size in 1.0 1.3 2.0; do
-    adb shell settings put system font_scale $size; adb shell am force-stop $PKG
-    adb shell am start -W -n $PKG/.MainActivity > /dev/null 2>&1; sleep 6
-    for screen in meet-how top10 dating; do
-      link "$screen" "size-$size-$screen"; sleep 3
-      phone_here "opening $screen at text size $size"
-      say "- Opens $screen at text size $size: PASS"
-    done
+# A quick look at a few pages alone (the workflow's "only"), for example "2.0:dating swipe 1.0:top10": the text size and
+# the page's address, one after the other; "swipe" moves the page up. The app starts afresh when the size changes.
+if [ -n "${ONLY:-}" ]; then
+  size=""; n=0; live
+  for step in $ONLY; do
+    n=$((n + 1))
+    if [ "$step" = swipe ]; then
+      adb shell input swipe 540 1700 540 600 300; sleep 2
+      adb exec-out screencap -p > "$OUT/screens/look-$n-swipe.png"
+    else
+      if [ "${step%%:*}" != "$size" ]; then
+        size="${step%%:*}"
+        adb shell settings put system font_scale "$size"; adb shell am force-stop $PKG
+        adb shell am start -W -n $PKG/.MainActivity > /dev/null 2>&1; sleep 6
+        # A finger on the page's title: after typing, Android would put the keyboard's focus on a button and scroll to it.
+        adb shell input tap 150 300; sleep 1
+      fi
+      page="${step#*:}"; link "$page" "look-$n-$size-${page%%/*}"; sleep 3
+    fi
+    phone_here "looking at $step (step $n)"
+    say "- Step $n, $step: PASS"
   done
   adb shell settings put system font_scale 1.0
   exit 0
 fi
+
 if flow "Chat opens" 05-chat.yaml; then
   keyboard "the message box" '^Hello from the device test$' chat-box
   keyboard "the send button" '^Send$' chat-send
@@ -182,7 +210,7 @@ adb shell settings put system font_scale 2.0; adb shell am force-stop $PKG
 adb shell am start -W -n $PKG/.MainActivity > /dev/null 2>&1; sleep 8
 adb exec-out screencap -p > "$OUT/screens/large-text-today.png"
 if [ -n "$(adb shell pidof $PKG)" ]; then say "- Opens with the largest text size: PASS"; else say "- Opens with the largest text size: FAIL"; crashlog large-text; fi
-for screen in taste profile settings diary friends friend-challenge compare/u-friend chat/u-friend edit-profile meet-how meet-setup dating; do
+for screen in taste profile settings diary friends friend-challenge compare/u-friend chat/u-friend edit-profile meet-how meet-setup; do
   link "$screen" "large-text-${screen%%/*}"
   phone_here "opening $screen with the largest text size"
 done
@@ -236,5 +264,16 @@ if flow "Log-in asks Google" 15-google.yaml; then
   if flow "Google opens in the browser $how, and comes back signed in" 17-google-browser.yaml; then :; else say "    in front: $(front)"; fi
   if texts | grep -q "web version"; then say "- Nothing sends people to the web version: FAIL"; else say "- Nothing sends people to the web version: PASS"; fi
 fi
+
+# People with the largest text size comes last of all: there the Android 14 emulator itself has ended several times, and
+# everything above must be checked all the same.
+live
+adb shell settings put system font_scale 2.0; adb shell am force-stop $PKG
+adb shell am start -W -n $PKG/.MainActivity > /dev/null 2>&1; sleep 8
+link dating large-text-dating; sleep 3
+phone_here "opening People with the largest text size"
+say "- Opens People with the largest text size: PASS"
+adb shell settings put system font_scale 1.0
+
 grep "^not canned" "$OUT/fake-api.log" | sort | uniq -c | sort -rn | head -20 > "$OUT/not-canned.txt"
 exit 0

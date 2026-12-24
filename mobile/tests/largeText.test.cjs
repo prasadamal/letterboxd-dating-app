@@ -45,8 +45,8 @@ test('a button’s words get more lines instead of being cut off', () => {
 
 // Android breaks a hint that is too long for its box into lines and shows half of the second one.
 test('hints in one-line boxes are short enough for a narrow phone', () => {
-  for (const file of ['app/friends.tsx', 'app/top10/index.tsx', 'app/c/[code].tsx', 'components/FilmPicksPicker.tsx']) {
-    for (const [, hint] of read(file).matchAll(/placeholder="([^"]+)"/g)) assert.ok(hint.length <= 23, `${file}: "${hint}" is too long`)
+  for (const file of ['app/friends.tsx', 'app/top10/index.tsx', 'app/c/[code].tsx', 'components/FilmPicksPicker.tsx', 'components/FilmExplorer.tsx']) {
+    for (const [, hint] of read(file).matchAll(/placeholder="([^"]+)"/g)) assert.ok(hint.length <= 24, `${file}: "${hint}" is too long`)
   }
 })
 

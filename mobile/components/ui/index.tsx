@@ -8,6 +8,7 @@ import { useScreenSize } from '../../lib/screenSize'
 
 export type IconName = ComponentProps<typeof Ionicons>['name']
 export { Avatar } from './Avatar'
+export { ClockStrip } from './ClockStrip'
 export { DrawnText } from './DrawnText'
 export { FromAriyoo } from './FromAriyoo'
 export { Poster } from './Poster'
@@ -400,7 +401,7 @@ const styles = StyleSheet.create({
   matchValueLg: { fontSize: 30, letterSpacing: -1 },
   matchValueSm: { fontSize: 13 },
   matchLabel: { fontFamily: fonts.semi, fontSize: 12, color: colors.onLime },
-  stat: { flex: 1, backgroundColor: colors.card, borderRadius: radii.md, borderWidth: 1, borderColor: colors.border, paddingVertical: 14, alignItems: 'center', gap: 2 },
+  stat: { flex: 1, backgroundColor: colors.card, borderRadius: radii.md, borderWidth: 1, borderColor: colors.border, paddingVertical: 14, paddingHorizontal: 3, alignItems: 'center', gap: 2 },
   statValue: { fontSize: 26 },
   statValueSmall: { fontSize: 22 },
   statLabel: { fontSize: 12, color: colors.muted, textAlign: 'center' },
