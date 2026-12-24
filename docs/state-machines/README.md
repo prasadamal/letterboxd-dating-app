@@ -64,3 +64,9 @@ The evidence index includes hook state, timers, schema constraints and lifecycle
 is unused, because that is what a reply that never reached the phone looks like
 (`supabase/migrations/20261223120000_refresh_lost_reply.sql`). A family still has one live token at a time, and signing out
 ends the whole family (`server/services/authService.js`).
+
+**R03/R04, back from Google's page (24 Dec 2026).** `google-callback.html` always comes from the site, and its script by an
+address with the script's fingerprint, so page and script are of one version even when the browser's offline helper is a
+version behind: an answer with an `app.` state always goes on to the app. On the web, `/signup` opens on the Google step
+with the noted answers whenever the trip to Google's page is under 15 minutes old, answered or not
+(`googleRedirectDraft`); only an answered trip creates the account by itself (`googleRedirectWaiting`).

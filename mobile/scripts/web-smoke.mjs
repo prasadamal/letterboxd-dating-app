@@ -252,8 +252,17 @@ async function run(name, browserType, device) {
     await page.getByText('save your taste').waitFor()
     await shot('4-signup-account')
   })
+  await step('Back on Google’s page returns to the same answers, box still ticked', async () => {
+    await page.getByRole('checkbox', { checked: false }).click()
+    state.google = 'waits'
+    await page.getByText('Continue with Google').click()
+    await page.waitForURL('https://accounts.google.com/**', { timeout: 30_000 })
+    await page.goBack()
+    await page.getByText('Hi Asha, save your taste').waitFor({ timeout: 30_000 })
+    await page.getByRole('checkbox', { checked: true }).waitFor()
+    state.google = undefined
+  })
   await step('Google creates the account, then the top four: two loved, two can’t stand', async () => {
-    await page.getByRole('checkbox').click()
     await page.getByText('Continue with Google').click()
     // First a page that explains the four, then one question per screen, then the four in two rows.
     await page.getByText('Pick my four').waitFor({ timeout: 30_000 })
@@ -326,6 +335,7 @@ async function run(name, browserType, device) {
     for (const tab of ['Explore', 'You']) {
       await page.getByText(tab, { exact: true }).last().click()
       await page.waitForTimeout(2000)
+      if ((await page.getByRole('tab', { selected: true }).getAttribute('aria-label')) !== tab) throw new Error(`screen readers don't hear that ${tab} is open`)
       await shot(`7-tab-${tab}`)
     }
     if (await page.getByText('Something went wrong').count()) throw new Error('error screen shown')
@@ -371,8 +381,10 @@ async function run(name, browserType, device) {
     // Turning on dates asks who you are; picking "Man" must not choose who to show for them.
     await page.getByText('+ Someone special').click()
     await page.getByText('Man', { exact: true }).waitFor()
+    if ((await page.getByRole('checkbox').count()) < 3) throw new Error('no "Show me" boxes')
     const before = await page.getByRole('checkbox', { checked: true }).count()
     await page.getByText('Man', { exact: true }).click()
+    await page.getByRole('radio', { name: 'Man', exact: true, checked: true }).waitFor()
     await page.waitForTimeout(300)
     const after = await page.getByRole('checkbox', { checked: true }).count()
     if (after !== before) throw new Error(`"Show me" was filled in for them (${after - before} checked)`)
@@ -1262,14 +1274,19 @@ async function runCodeMissing(name, browserType, device) {
 // A new version of the site while someone has the app open, and for someone who comes back later. A small
 // server in front of the site plays the update: the same files, with a mark in the pages and another version in
 // the offline helper. Its pages may only talk to this site, so the real API is out of reach here too.
+// The version before is as it was until 23 December 2026: the page Google returns to named its script without a
+// version, and that script had never heard of the Android app.
 async function runUpdate(name, browserType, device) {
   let updated = false
+  const asBefore = (text) => text.replace(/google-callback\.js\?v=[0-9a-f]+/g, 'google-callback.js')
   const site = createServer(async (req, res) => {
     const from = await fetch(`${ORIGIN}${req.url}`)
     const type = from.headers.get('content-type') || 'application/octet-stream'
     let body = Buffer.from(await from.arrayBuffer())
     if (updated && type.startsWith('text/html')) body = body.toString().replace('<head>', '<head><meta name="new-version">')
     if (updated && req.url === `${BASE}/sw.js`) body = body.toString().replace(/const VERSION = '[^']+'/, "const VERSION = '99991231T2359-new'")
+    if (!updated && (type.startsWith('text/html') || req.url === `${BASE}/sw.js`)) body = asBefore(body.toString())
+    if (!updated && req.url === `${BASE}/google-callback.js`) body = "document.getElementById('msg').textContent = 'Done. You can close this window.'"
     res.writeHead(from.status, { 'content-type': type, 'cache-control': 'no-cache', 'content-security-policy': "connect-src 'self'" })
     res.end(body)
   })
@@ -1306,9 +1323,23 @@ async function runUpdate(name, browserType, device) {
   }
   const staying = await browser.newContext({ ...devices[device] })
   const returning = await browser.newContext({ ...devices[device] })
+  const signingIn = await browser.newContext({ ...devices[device] })
   const page = await open(staying, 1)
   await (await open(returning, 1)).close()
+  await (await open(signingIn, 1)).close()
   updated = true
+  // The Android app sends people to Google in the phone's browser, which may still have the version before.
+  if (device.startsWith('Pixel')) {
+    const callback = await signingIn.newPage()
+    await step('Google’s answer gets back to the Android app through a browser that still has the version before', callback, async () => {
+      const answer = `state=app.${'0f'.repeat(16)}&id_token=a.b.c`
+      // The page goes on to the app by itself, which this browser hasn't got: don't wait for it to settle.
+      await callback.goto(`${app}google-callback.html#${answer}`, { waitUntil: 'commit' })
+      const link = await callback.locator('#open-app').getAttribute('href', { timeout: 15_000 })
+      if (link !== `twotickets://google-callback?${answer}`) throw new Error(`the button leads to ${link}`)
+    })
+  }
+  await signingIn.close()
   await step('an update offers a reload, and the reload opens the new version', page, async () => {
     await page.evaluate(() => navigator.serviceWorker.getRegistration().then((r) => r.update()))
     await page.getByText('TwoTickets has been updated · Tap to reload').click({ timeout: 30_000 })

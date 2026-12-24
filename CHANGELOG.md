@@ -1,5 +1,22 @@
 # Changelog
 
+## Unreleased — Around the new sign-in (24 Dec 2026)
+
+- **Google sign-in in the Android app works the first time on every phone.** The app opens Google in the phone's browser,
+  and the page Google returns to hands the answer back to the app. A browser that had opened the web version before 1.6.8
+  still had that page's old script saved, which doesn't know the app: it said "Done. You can close this window" and the
+  sign-in was lost (the second try worked). The script's address now changes with its content, so an older copy is never
+  used (`public/google-callback.html`, `scripts/build-web.mjs`; seen with the two web builds before, and tested in
+  `tests/offlineHelper.test.cjs` and `runUpdate` in `scripts/web-smoke.mjs`). **Only the web version has to go live for
+  this**, not a new app.
+- **Back on Google's page keeps the sign-up answers** in the web version, also when the browser had let go of the page.
+- **Screen readers hear what is ticked, chosen and open** in the web version (the "I'm 18+" box, the answers, the tabs).
+  `accessibilityState` says nothing there; `aria-checked` and the like work in the phone app too
+  (`tests/screenReader.test.cjs`).
+- **A shared challenge result carries the challenge's link** ("Take the challenge" had none).
+- **The health check reads the database once instead of three times.** The host asks every few seconds while the server is
+  awake; the newest migrations are looked for until they are there and then not again (`server/health.js`).
+
 ## Unreleased — My top 10 of 2026
 
 - **A year-end game at ariyoo.app/twotickets/top10**, for anyone, with no account and no server. First, twenty films in no

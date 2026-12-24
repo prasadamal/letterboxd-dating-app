@@ -137,7 +137,8 @@ export default function FriendChallengeScreen() {
                   onPress={() => toggle(film.id)}
                   style={[styles.tile, { width: tile }, at > -1 && styles.tileOn]}
                   accessibilityRole="checkbox"
-                  accessibilityState={{ checked: at > -1, disabled: at === -1 && picked.length === 3 }}
+                  aria-checked={at > -1}
+                  aria-disabled={at === -1 && picked.length === 3}
                   accessibilityLabel={film.title}
                 >
                   <Poster film={film} width={tile - 6} />
@@ -179,7 +180,7 @@ export default function FriendChallengeScreen() {
                     onPress={() => setOpen((cur) => (cur === r.id ? null : r.id))}
                     style={styles.person}
                     accessibilityRole="button"
-                    accessibilityState={{ expanded: open === r.id }}
+                    aria-expanded={open === r.id}
                   >
                     <Text style={styles.personName}>{r.name}</Text>
                     <Ionicons name={open === r.id ? 'chevron-up' : 'chevron-down'} size={18} color={colors.muted} />

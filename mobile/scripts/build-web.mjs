@@ -7,7 +7,8 @@
 //
 // 1. Exports the app for the web with that base path (app.config.js reads TWOTICKETS_WEB_BASE_URL), with the
 //    release checks on, so the Terms and Privacy links point at the live pages.
-// 2. Fills the base path into the files in public/ (index.html, manifest, sw.js, sign-in helper pages).
+// 2. Fills the base path into the files in public/ (index.html, manifest, sw.js, sign-in helper pages), and the
+//    script's fingerprint into the page Google sends people back to.
 // 3. Fonts: keeps the Latin, punctuation and symbol letters of the text fonts and stores every font the app
 //    loads as WOFF2 (about 0.5 MB instead of 2 MB). Other scripts fall back to the phone's own fonts.
 // 4. Moves fonts and icons out of assets/node_modules/, which .gitignore files skip and some hosts won't serve.
@@ -60,6 +61,20 @@ for (const file of walk(out)) {
   if (!['.html', '.json', '.js'].includes(extname(file)) || file.includes('/_expo/')) continue
   const text = readFileSync(file, 'utf8')
   if (text.includes('__BASE__')) writeFileSync(file, text.split('__BASE__').join(base))
+}
+
+// The page Google sends people back to always comes from the site, but the offline helper answers its script from the
+// copy it saved, maybe a build behind: Android people who had opened the web version before were left on that page
+// instead of going back to the app. With the script's fingerprint in its address, an older copy is never a match.
+const callbackScript = `google-callback.js?v=${createHash('md5').update(readFileSync(join(out, 'google-callback.js'))).digest('hex').slice(0, 10)}`
+{
+  const page = join(out, 'google-callback.html')
+  const text = readFileSync(page, 'utf8')
+  if (!text.includes('google-callback.js?v=__CALLBACK__')) {
+    console.error('google-callback.html does not load google-callback.js?v=__CALLBACK__')
+    process.exit(1)
+  }
+  writeFileSync(page, text.replace('google-callback.js?v=__CALLBACK__', callbackScript))
 }
 
 // Fonts. Text fonts keep these letters (Latin with accents, punctuation, currency, arrows and symbols);
@@ -209,7 +224,7 @@ for (const screen of new Set(screens)) {
   const sw = readFileSync(swPath, 'utf8')
   const filled = sw
     .replace("const VERSION = 'dev'; // filled in by the build", `const VERSION = '${version}';`)
-    .replace('const PRECACHE = []; // filled in by the build', `const PRECACHE = ${JSON.stringify(offline.map((f) => `${base}/${f}`))};`)
+    .replace('const PRECACHE = []; // filled in by the build', `const PRECACHE = ${JSON.stringify(offline.map((f) => `${base}/${f === 'google-callback.js' ? callbackScript : f}`))};`)
   if (filled === sw || filled.includes("'dev'") || filled.includes('PRECACHE = []')) {
     console.error('Could not fill in the offline list in sw.js')
     process.exit(1)

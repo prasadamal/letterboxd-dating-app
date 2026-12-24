@@ -209,11 +209,11 @@ function SettingsForm() {
     <FormScroll style={styles.screen} contentContainerStyle={styles.content}>
       <SectionTitle title="What brings you here" />
       <View style={styles.hereRow}>
-        <Pressable style={[styles.here, !datingOn && !needIdentity && styles.hereOn]} onPress={chooseFilmsOnly} accessibilityRole="radio" accessibilityState={{ selected: !datingOn }}>
+        <Pressable style={[styles.here, !datingOn && !needIdentity && styles.hereOn]} onPress={chooseFilmsOnly} accessibilityRole="radio" aria-checked={!datingOn && !needIdentity}>
           <Text style={styles.hereEmoji}>🍿</Text>
           <Text style={styles.hereTitle}>Films + friends</Text>
         </Pressable>
-        <Pressable style={[styles.here, (datingOn || needIdentity) && styles.hereOn]} onPress={chooseDating} accessibilityRole="radio" accessibilityState={{ selected: datingOn }}>
+        <Pressable style={[styles.here, (datingOn || needIdentity) && styles.hereOn]} onPress={chooseDating} accessibilityRole="radio" aria-checked={datingOn || needIdentity}>
           <Text style={styles.hereEmoji}>🎟️</Text>
           <Text style={styles.hereTitle}>+ Someone special</Text>
         </Pressable>

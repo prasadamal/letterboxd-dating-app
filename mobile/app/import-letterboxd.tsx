@@ -236,7 +236,7 @@ function Faq() {
             <Pressable
               onPress={() => setOpen(isOpen ? null : i)}
               accessibilityRole="button"
-              accessibilityState={{ expanded: isOpen }}
+              aria-expanded={isOpen}
               style={({ pressed }) => [styles.faqQ, pressed && { opacity: 0.7 }]}
             >
               <Text style={styles.faqQText}>{item.q}</Text>

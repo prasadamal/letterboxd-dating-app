@@ -77,7 +77,7 @@ export function ReportSheet({ visible, userId, userName, onClose, onReported }: 
               style={[styles.option, reason === item.value && styles.optionOn]}
               onPress={() => setReason(item.value)}
               accessibilityRole="radio"
-              accessibilityState={{ selected: reason === item.value }}
+              aria-checked={reason === item.value}
             >
               <Text style={styles.optionText}>{item.label}</Text>
             </Pressable>
@@ -91,7 +91,7 @@ export function ReportSheet({ visible, userId, userName, onClose, onReported }: 
             multiline
             maxLength={1000}
           />
-          <Pressable style={styles.blockRow} onPress={() => setBlock((value) => !value)} accessibilityRole="checkbox" accessibilityState={{ checked: block }}>
+          <Pressable style={styles.blockRow} onPress={() => setBlock((value) => !value)} accessibilityRole="checkbox" aria-checked={block}>
             <View style={[styles.checkbox, block && styles.checkboxOn]} />
             <Text style={styles.optionText}>Also block, so you won&apos;t see each other again</Text>
           </Pressable>

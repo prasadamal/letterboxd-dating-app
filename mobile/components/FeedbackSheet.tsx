@@ -74,7 +74,7 @@ export function FeedbackSheet({ visible, onClose }: Props) {
               <Text style={styles.sub}>Ideas, bugs, a film we should add: tell us anything.</Text>
               <View style={styles.chips}>
                 {CATEGORIES.map((c) => (
-                  <Pressable key={c.value} style={[styles.chip, category === c.value && styles.chipOn]} onPress={() => setCategory(c.value)} accessibilityRole="radio" accessibilityState={{ selected: category === c.value }}>
+                  <Pressable key={c.value} style={[styles.chip, category === c.value && styles.chipOn]} onPress={() => setCategory(c.value)} accessibilityRole="radio" aria-checked={category === c.value}>
                     <Text style={[styles.chipText, category === c.value && styles.chipTextOn]}>{c.label}</Text>
                   </Pressable>
                 ))}
