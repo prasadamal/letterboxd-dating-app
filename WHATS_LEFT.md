@@ -101,25 +101,39 @@ These need the owner's accounts. Best done in this order.
 
 ## Waiting for a yes
 
-- **The corrections to Meet people and to large text** ("Meet people, checked line by line" in `CHANGELOG.md`), on
-  `claude/zealous-brahmagupta-8dxz1z`: first.
-  Merging updates the server. The web version with them is built already and waits in `ariyoo-clone`, on the branch of
-  the same name. The terms have a new last paragraph (India's law applies) and the date 27 December 2026: when it is merged
-  later than that, set the day of the merge in both copies (`docs/legal/TERMS_OF_SERVICE.md`, and
-  `apps/corporate-web/legal/twotickets/terms/index.html` in `ariyoo-clone`).
+- **The corrections to Meet people, to large text and for the new server** ("Meet people, checked line by line" in
+  `CHANGELOG.md`), on `claude/zealous-brahmagupta-8dxz1z`: first.
+  Merging updates the server, on Supabase and on Render. The web version with them is built already and waits in
+  `ariyoo-clone`, on the branch of the same name. The terms have a new last paragraph (India's law applies) and the date
+  27 December 2026: when it is merged later than that, set the day of the merge in both copies
+  (`docs/legal/TERMS_OF_SERVICE.md`, and `apps/corporate-web/legal/twotickets/terms/index.html` in `ariyoo-clone`).
 
 Then the finished work in open pull requests, checked by their own tests. All three were tried together with these
-corrections on 25 December, and every test passes. #75 and #76 merge without a clash. #74 clashes in the phone check, its
-workflow and the two lists; both sides can stay, as they add different things. The order matters:
+corrections and the new server on 25 December. Every server test passes, and every app test but one of #74's own (below).
+The order matters:
 
 - **#75, one command for every check:** changes nothing in the product. Any time.
-- **#76, faster film search and 1,842 more Indian films:** merging updates the server, which adds the films to the live
-  database at its next start. The web version then has to be built and copied again; the app gets its part with a build.
+- **#76, faster film search and 1,842 more Indian films.** It was written for a server that never stops. A search costs a
+  Supabase worker about 0.1 s of processor time with it, which is fine. Before merging:
+  - In `loadChart` (`server/services/filmService.js`) both sides changed: keep the one with `getFilmCatalogue`.
+  - What goes on looking after the answer (`asked` in `searchFilmsNow`) has to go through `runInBackground`
+    (`server/lib/host.js`), or a worker that stops takes it along.
+  - The films get into the database when **Render's** server starts, and the search for their posters runs only there too,
+    for about 200 films after each start. So merge it while Render still runs. Afterwards `npm run db:seed` can add the
+    films, but the posters would need a scheduled job.
+
+  The web version then has to be built and copied again; the app gets its part with a build.
 - **#74, quick updates without a new Play build:** before build 16, so that later fixes don't need one. After these
   corrections, not without them: on its own, the app would lose a notification that is tapped when Android has closed it in
-  the meantime, and still lose Google's answer then (`mobile/plugins/fresh-start.cjs` keeps both). Together with it,
-  merge #106 in `ariyoo-clone` (the privacy policy) and change the Device IDs answer in Play's Data safety form
-  (`docs/store/google-play/data-safety.md`).
+  the meantime, and still lose Google's answer then (`mobile/plugins/fresh-start.cjs` keeps both). Before merging:
+  - The phone check, its workflow, `fake-api.mjs`, `errorReports.ts`, the privacy policy and the two lists changed on both
+    sides; they add different things, and both can stay.
+  - Its check that an update still has live chat in it looks for the database's address. The server's address begins with
+    the same words now, so the check always says yes (and its test in `quickUpdates.test.cjs` fails). It has to look for
+    the address on its own (`mobile/scripts/update-rules.cjs`).
+
+  Together with it, merge #106 in `ariyoo-clone` (the privacy policy) and change the Device IDs answer in Play's Data
+  safety form (`docs/store/google-play/data-safety.md`).
 
 ## Later, when there are more members
 

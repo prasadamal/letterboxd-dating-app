@@ -81,8 +81,8 @@ build with `expo-updates` a new notification too: Expo passes nothing on until t
 `tests/freshStart.test.cjs` and, on the phone, in `mobile/e2e/device-checks.sh`.
 
 **R01–R04, the host in the server's place (25 Dec 2026).** When the server can't answer, its host does: Supabase in JSON with
-a header that names its own failure (`sb-error-code`) or a status only it uses, Render with a page (to a browser both look
-like a lost connection). Every request (`send` in `mobile/lib/api.ts`): sent → our server answers (`ourAnswer`) → done.
+a header that names its own failure (`sb-error-code`; a browser may hide it, then the answer itself does) or a status only
+it uses, Render with a page (in a browser both can also look like a lost connection). Every request (`send` in `mobile/lib/api.ts`): sent → our server answers (`ourAnswer`) → done.
 Turned away at the door (429, 503) → knocking (`GET /health`, shared by all who wait: six times in a minute) → there → sent
 once more → done, or "isn't answering". Lost half-way (any other answer of the host's, or no answer in a browser) → the
 same, but only for reading, signing in and swapping the sign-in; everything else might arrive twice. No connection on the
