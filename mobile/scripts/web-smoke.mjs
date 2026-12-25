@@ -50,7 +50,7 @@ async function mockApi(context, state) {
 
   await context.route(`${API}/**`, async (route) => {
     const url = new URL(route.request().url())
-    const path = url.pathname.replace('/api/v1', '')
+    const path = url.pathname.replace(new URL(API).pathname, '')
     const json = (status, body) => route.fulfill({ status, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': ORIGIN }, body: JSON.stringify(body) })
     if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: { 'Access-Control-Allow-Origin': ORIGIN, 'Access-Control-Allow-Headers': 'authorization,content-type,x-region', 'Access-Control-Allow-Methods': 'GET,POST,PATCH,PUT,DELETE' } })
     if (path.startsWith('/health')) return json(200, { ok: true })
@@ -156,8 +156,8 @@ async function mockApi(context, state) {
     const headers = state.google === 'cut off' ? { 'Cross-Origin-Opener-Policy': 'same-origin' } : {}
     return route.fulfill({ status: 200, contentType: 'text/html', headers, body: `<!doctype html><title>Choose an account</title><script>${state.google === 'waits' ? '' : go}</script>` })
   })
-  // Posters, fonts and other outside files aren't needed for the test.
-  await context.route(/^https:\/\/(image\.tmdb\.org|img\.omdbapi\.com|m\.media-amazon\.com|.*\.supabase\.co)\//, (route) => route.abort())
+  // Posters, fonts and other outside files aren't needed for the test. Supabase's /functions/ is the API, answered above.
+  await context.route(/^https:\/\/((image\.tmdb\.org|img\.omdbapi\.com|m\.media-amazon\.com)\/|.*\.supabase\.co\/(?!functions\/))/, (route) => route.abort())
 
   return unmocked
 }
