@@ -5,8 +5,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { MatchOverlay } from '../components/MatchOverlay'
 import { ReportSheet } from '../components/ReportSheet'
 import { SwipeDatingCard } from '../components/SwipeDatingCard'
-import { Button, EmptyState, IconButton, Notice } from '../components/ui'
-import { apiFetch } from '../lib/api'
+import { Button, EmptyState, IconButton, Notice, type IconName } from '../components/ui'
+import { ApiError, apiFetch } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { haptic } from '../lib/haptics'
 import { meetState } from '../lib/meetState'
@@ -23,8 +23,8 @@ export default function MeetScreen() {
   const { platform } = usePlatform()
   const open = meetState(user, platform) === 'open'
   const { profile, meta, needsPhoto, loading, message, setMessage, load } = useMeetDeck(open)
-  // Good news ("Thanks for reporting"), said calmly above the profile; `message` is what went wrong.
-  const [notice, setNotice] = useState('')
+  // Said calmly above the profile ("Thanks for reporting"); `message` is what went wrong.
+  const [notice, setNotice] = useState<{ text: string; icon?: IconName } | null>(null)
   const page = useRef<ScrollView>(null)
   const [reporting, setReporting] = useState(false)
   const [dragging, setDragging] = useState(false)
@@ -54,10 +54,18 @@ export default function MeetScreen() {
         haptic.success()
         setMatch(current)
       }
-      setNotice('')
+      setNotice(null)
       await load()
     } catch (err) {
-      setMessage(err instanceof Error ? err.message : 'Could not save that')
+      if (err instanceof ApiError && err.status === 400) {
+        // They can't be met any more: they left, paused, or changed who they'd like to meet. Another tap would only say
+        // so again, so the next person comes up.
+        await load()
+        setNotice({ text: `${current.name} isn’t available any more.` })
+        page.current?.scrollTo({ y: 0 })
+      } else {
+        setMessage(err instanceof Error ? err.message : 'Could not save that')
+      }
     } finally {
       savingRef.current = false
       setSaving(false)
@@ -71,7 +79,7 @@ export default function MeetScreen() {
     undoingRef.current = true
     try {
       await apiFetch('/dating/undo', { method: 'POST' })
-      setNotice('')
+      setNotice(null)
       await load()
     } catch (err) {
       setMessage(err instanceof Error ? err.message : 'Nothing to undo')
@@ -100,7 +108,7 @@ export default function MeetScreen() {
       />
       <ScrollView ref={page} scrollEnabled={!dragging} contentContainerStyle={[styles.body, { paddingBottom: insets.bottom + 28 }]}>
         {!!meta && !needsPhoto && <Text style={type.small}>{deckLine(meta, country)}</Text>}
-        {!!notice && <Notice icon="checkmark-circle-outline" text={notice} />}
+        {notice && <Notice icon={notice.icon} text={notice.text} />}
         {loading && !profile ? (
           <ActivityIndicator color={colors.lime} size="large" style={styles.spinner} />
         ) : needsPhoto ? (
@@ -144,7 +152,7 @@ export default function MeetScreen() {
           onReported={async (blocked) => {
             setReporting(false)
             if (blocked) await load()
-            setNotice(blocked ? 'Thanks for reporting. You won’t see them again.' : 'Thanks. Our team will review this profile.')
+            setNotice({ icon: 'checkmark-circle-outline', text: blocked ? 'Thanks for reporting. You won’t see them again.' : 'Thanks. Our team will review this profile.' })
             page.current?.scrollTo({ y: 0 })
           }}
         />

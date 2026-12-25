@@ -1,7 +1,8 @@
 import { LinearGradient } from 'expo-linear-gradient'
 import { useState } from 'react'
-import { Image, StyleSheet, Text, View } from 'react-native'
+import { Image, StyleSheet, View } from 'react-native'
 import { colors, fonts } from '../../lib/theme'
+import { DrawnText } from './DrawnText'
 
 const RING: [string, string] = ['#FF715B', '#AC9BEE']
 const INITIAL_BACKGROUNDS: [string, string][] = [
@@ -42,9 +43,9 @@ export function Avatar({ uri, name, size = 48, ring = false }: { uri?: string | 
       end={{ x: 1, y: 1 }}
       style={[styles.initials, { width: inner, height: inner, borderRadius: inner / 2 }]}
     >
-      <Text style={[styles.initialsText, { fontSize: Math.round(inner * 0.38) }]} accessibilityLabel={name}>
+      <DrawnText style={[styles.initialsText, { fontSize: Math.round(inner * 0.38) }]} accessibilityLabel={name}>
         {initials(name)}
-      </Text>
+      </DrawnText>
     </LinearGradient>
   )
   if (!ring) return face

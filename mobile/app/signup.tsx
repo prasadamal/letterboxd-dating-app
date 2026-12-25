@@ -16,6 +16,7 @@ import { markTopFourPending, clearTopFourPending } from '../lib/topFourPending'
 import { EMPTY_TOP_FOUR, type TopFour } from '../lib/topFour'
 import { ageProblem } from '../lib/signupAge'
 import { colors, fonts, radii, type } from '../lib/theme'
+import { SLOW_HINT, useSlowHint } from '../lib/useSlowHint'
 
 type Step = 'name' | 'account' | 'picks'
 const STEPS: Step[] = ['name', 'account', 'picks']
@@ -47,9 +48,12 @@ export default function SignupScreen() {
   const [index, setIndex] = useState(() => (resumed ? STEPS.indexOf('account') : 0))
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  // Waiting for our own server (not for Google).
+  const [sending, setSending] = useState(false)
+  const slow = useSlowHint(sending)
   const [created, setCreated] = useState(false)
   const [picks, setPicks] = useState<TopFour>(EMPTY_TOP_FOUR)
-  const [showCode, setShowCode] = useState(false)
+  const [showCode, setShowCode] = useState(Boolean(resumed?.friendCode))
   // Stops a double tap from opening Google's chooser (and creating the account) twice.
   const creating = useRef(false)
   const ageInput = useRef<TextInput>(null)
@@ -84,6 +88,7 @@ export default function SignupScreen() {
       const idToken = await getGoogleIdToken({ purpose: 'signup', draft: form })
       if (!idToken) return setError(GOOGLE_CLOSED_MESSAGE)
       // The wizard's answers stay on screen if anything fails, so trying again needs no retyping.
+      setSending(true)
       const data = await googleSignIn(idToken, {
         name: form.name.trim(),
         age: Number(form.age),
@@ -101,12 +106,13 @@ export default function SignupScreen() {
       }
       // If the app closes before the four are saved, it comes back to them.
       await markTopFourPending(data.user.id).catch(() => null)
-      setIndex((i) => i + 1)
+      setIndex(STEPS.indexOf('picks'))
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not create your account')
     } finally {
       creating.current = false
       setBusy(false)
+      setSending(false)
     }
   }
 
@@ -172,7 +178,7 @@ export default function SignupScreen() {
           <View style={styles.backBtn} />
         )}
         <View style={{ flex: 1 }}>
-          <ProgressBar value={progress} height={6} />
+          <ProgressBar value={progress} label="Sign-up" height={6} />
         </View>
       </View>
 
@@ -193,12 +199,12 @@ export default function SignupScreen() {
           {step === 'name' && !otherApp && (
             <>
               <Text style={type.h1}>What should we call you?</Text>
-              <TextInput style={styles.bigInput} value={form.name} onChangeText={(name) => set({ name })} placeholder="Your first name" placeholderTextColor={colors.faint} autoFocus autoCapitalize="words" returnKeyType="next" onSubmitEditing={() => ageInput.current?.focus()} maxLength={80} accessibilityLabel="Your first name" />
+              <TextInput style={styles.bigInput} maxFontSizeMultiplier={1.15} value={form.name} onChangeText={(name) => set({ name })} placeholder="Your first name" placeholderTextColor={colors.faint} autoFocus autoCapitalize="words" returnKeyType="next" onSubmitEditing={() => ageInput.current?.focus()} maxLength={80} accessibilityLabel="Your first name" />
               <Text style={type.small}>This is how you&apos;ll appear on your taste profile.</Text>
               {/* The same line as the name above it, so the two boxes start and end together on every phone. */}
               <View style={styles.ageBlock}>
                 <Text style={styles.ageLabel}>Your age</Text>
-                <TextInput ref={ageInput} style={styles.bigInput} value={form.age} onChangeText={(v) => set({ age: v.replace(/[^0-9]/g, '').slice(0, 3) })} placeholder="18+" placeholderTextColor={colors.faint} keyboardType="number-pad" returnKeyType="next" onSubmitEditing={next} maxLength={3} accessibilityLabel="Your age" />
+                <TextInput ref={ageInput} style={styles.bigInput} maxFontSizeMultiplier={1.15} value={form.age} onChangeText={(v) => set({ age: v.replace(/[^0-9]/g, '').slice(0, 3) })} placeholder="18+" placeholderTextColor={colors.faint} keyboardType="number-pad" returnKeyType="next" onSubmitEditing={next} maxLength={3} accessibilityLabel="Your age" />
               </View>
               <Text style={type.small}>TwoTickets is for people 18 and over. Other members can see your age on your profile.</Text>
             </>
@@ -231,6 +237,7 @@ export default function SignupScreen() {
           )}
 
           {!!error && <Text style={styles.error} accessibilityRole="alert">{error}</Text>}
+          {slow && <Text style={type.small} accessibilityLiveRegion="polite">{SLOW_HINT}</Text>}
         </ScrollView>
       )}
 

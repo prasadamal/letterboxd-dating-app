@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { cardDrag } from '../lib/cardDrag'
 import { restoreFailed, visibleQueue } from '../lib/deckQueue'
 import { createPositionStore } from '../lib/deckPositions'
 import { Animated, PanResponder, Platform, Pressable, StyleSheet, Text, View, type ViewStyle } from 'react-native'
@@ -80,9 +81,10 @@ export function FilmSwipeDeck({ movies, total, onRate, undoTitle, onUndo }: Prop
     }
   }, [])
 
-  // Films that left the deck drop their position, so one that comes back starts at rest.
+  // Only the film on top has a position, so one that comes to the top starts at rest: also a film that was being dragged
+  // when Undo put another one over it.
   useEffect(() => {
-    positions.keepOnly(queue.map((m) => m.id))
+    positions.keepOnly(queue.slice(0, 1).map((m) => m.id))
   }, [queue, positions])
 
   // Up is "haven't seen it" and leaves upwards; down is "seen it, so-so" and leaves downwards.
@@ -121,22 +123,26 @@ export function FilmSwipeDeck({ movies, total, onRate, undoTitle, onUndo }: Prop
   useLayoutEffect(() => {
     commitRef.current = commit
   })
-  const responder = useMemo(
-    () =>
-      PanResponder.create({
-        onMoveShouldSetPanResponder: (_, g) => !busy.current && (Math.abs(g.dx) > 6 || Math.abs(g.dy) > 6),
-        onPanResponderMove: (_, g) => position.setValue({ x: g.dx, y: g.dy }),
-        onPanResponderRelease: (_, g) => {
-          if (g.dx > SWIPE_X) return commitRef.current('love')
-          if (g.dx < -SWIPE_X) return commitRef.current('hate')
-          // Up: haven't seen it. Down: seen it, so-so (counts as seen, never as liked or not).
-          if (Math.abs(g.dy) > SWIPE_Y && Math.abs(g.dy) > Math.abs(g.dx)) return commitRef.current(g.dy > 0 ? 'meh' : 'skip')
-          Animated.spring(position, { toValue: { x: 0, y: 0 }, friction: 6, useNativeDriver: true }).start()
-        },
-        onPanResponderTerminate: () => Animated.spring(position, { toValue: { x: 0, y: 0 }, useNativeDriver: true }).start()
-      }),
-    [position]
-  )
+  const responder = useMemo(() => {
+    const drag = cardDrag()
+    return PanResponder.create({
+      onMoveShouldSetPanResponder: (_, g) => {
+        if (busy.current || (Math.abs(g.dx) <= 6 && Math.abs(g.dy) <= 6)) return false
+        drag.take(g)
+        return true
+      },
+      onPanResponderMove: (_, g) => position.setValue(drag.moved(g)),
+      onPanResponderRelease: (_, g) => {
+        const { x, y } = drag.moved(g)
+        if (x > SWIPE_X) return commitRef.current('love')
+        if (x < -SWIPE_X) return commitRef.current('hate')
+        // Up: haven't seen it. Down: seen it, so-so (counts as seen, never as liked or not).
+        if (Math.abs(y) > SWIPE_Y && Math.abs(y) > Math.abs(x)) return commitRef.current(y > 0 ? 'meh' : 'skip')
+        Animated.spring(position, { toValue: { x: 0, y: 0 }, friction: 6, useNativeDriver: true }).start()
+      },
+      onPanResponderTerminate: () => Animated.spring(position, { toValue: { x: 0, y: 0 }, useNativeDriver: true }).start()
+    })
+  }, [position])
 
   const rotate = position.x.interpolate({ inputRange: [-width, 0, width], outputRange: ['-14deg', '0deg', '14deg'] })
   const loveOpacity = position.x.interpolate({ inputRange: [20, SWIPE_X], outputRange: [0, 1], extrapolate: 'clamp' })
@@ -163,11 +169,11 @@ export function FilmSwipeDeck({ movies, total, onRate, undoTitle, onUndo }: Prop
       <View style={styles.slotRow} accessible accessibilityLabel={visible[0]?.slot ? `${visible[0].slot.label}. ${visible[0].slot.note || ''}` : undefined}>
         {visible[0]?.slot ? (
           <>
-            <Text style={styles.slotLabel} numberOfLines={1}>
+            <Text style={styles.slotLabel} numberOfLines={1} maxFontSizeMultiplier={1.3}>
               {visible[0].slot.label}
             </Text>
             {visible[0].slot.note ? (
-              <Text style={styles.slotNote} numberOfLines={1}>
+              <Text style={styles.slotNote} numberOfLines={1} maxFontSizeMultiplier={1.3}>
                 {visible[0].slot.note}
               </Text>
             ) : null}
@@ -229,6 +235,7 @@ export function FilmSwipeDeck({ movies, total, onRate, undoTitle, onUndo }: Prop
           <AnswerButton key={key} reaction={key} onPress={() => commit(key)} />
         ))}
       </View>
+      {/* Undo and the hint are equally tall: the card takes the room that is left, so it would change its size with them. */}
       {undoTitle && onUndo ? (
         <Pressable onPress={onUndo} style={styles.undo} hitSlop={8} accessibilityRole="button" accessibilityLabel={`Undo your answer for ${undoTitle}`}>
           <Ionicons name="arrow-undo" size={14} color={colors.text} />
@@ -330,8 +337,8 @@ const styles = StyleSheet.create({
   answerCircle: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.cardHigh, borderWidth: 1, borderColor: colors.borderStrong },
   answerLove: { backgroundColor: colors.pink, borderColor: colors.pink },
   answerText: { fontFamily: fonts.semi, color: colors.text, fontSize: 13 },
-  hint: { color: colors.muted, fontSize: 13, lineHeight: 18, textAlign: 'center', paddingHorizontal: 24 },
+  hint: { color: colors.muted, fontSize: 13, lineHeight: 18, textAlign: 'center', paddingHorizontal: 24, paddingVertical: 8 },
   undo: { flexDirection: 'row', alignItems: 'center', gap: 6, maxWidth: '80%', paddingHorizontal: 14, paddingVertical: 7, borderRadius: radii.pill, borderWidth: 1, borderColor: colors.borderStrong, backgroundColor: colors.card },
-  undoText: { fontFamily: fonts.semi, color: colors.text, fontSize: 13, flexShrink: 1 },
+  undoText: { fontFamily: fonts.semi, color: colors.text, fontSize: 13, lineHeight: 18, flexShrink: 1 },
   error: { color: colors.red, textAlign: 'center' }
 })

@@ -105,7 +105,7 @@ export function createFilmLookup({
     const days = prior?.found === 0 && !options?.film ? emptyRefreshDays : refreshDays
     if (Number.isFinite(lookedUpAt) && now() - lookedUpAt < days * DAY) {
       remember(key, prior.found, lookedUpAt)
-      return { status: 'cached', imported: 0 }
+      return { status: 'cached', imported: 0, found: prior.found, lookedUpAt }
     }
     if (!withinLimits(userId)) return { status: 'limited', imported: 0 }
 
@@ -147,7 +147,8 @@ export function createFilmLookup({
     return promise
   }
 
-  // Returns { status: 'skipped' | 'superseded' | 'paused' | 'cached' | 'limited' | 'unavailable' | 'imported', imported }.
+  // Returns { status: 'skipped' | 'superseded' | 'paused' | 'cached' | 'limited' | 'unavailable' | 'imported', imported },
+  // and with 'cached' also { found, lookedUpAt }: what that earlier lookup brought, and when.
   // `immediately: true` skips the wait for a pause in typing; other options go to fetchFilms and importFilms.
   function lookup(query, userId, { immediately = settleMs === 0, ...options } = {}) {
     const key = lookupKey(query)

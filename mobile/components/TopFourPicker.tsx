@@ -146,7 +146,7 @@ export function TopFourPicker({ picks, onChange, onSaved }: Props) {
       <View style={styles.row} accessible accessibilityLabel={`${copy.row}: ${list.map((f) => f.title).join(' and ')}`}>
         <View style={styles.rowHead}>
           <Ionicons name={copy.icon} size={16} color={copy.color} />
-          <Text style={[styles.rowLabel, { color: copy.color }]} numberOfLines={1}>
+          <Text style={[styles.rowLabel, { color: copy.color }]} numberOfLines={1} maxFontSizeMultiplier={1.15}>
             {short ? copy.short : copy.row}
           </Text>
         </View>
@@ -154,7 +154,7 @@ export function TopFourPicker({ picks, onChange, onSaved }: Props) {
           {list.map((film) => (
             <View key={film.id} style={{ width: poster }}>
               <Poster film={posterFilm(film)} width={poster} />
-              <Text style={styles.filmTitle} numberOfLines={2}>
+              <Text style={styles.filmTitle} numberOfLines={2} maxFontSizeMultiplier={1.2}>
                 {film.title}
               </Text>
             </View>
@@ -298,7 +298,7 @@ export function TopFourPicker({ picks, onChange, onSaved }: Props) {
               style={({ pressed }) => [{ width: gridWidth }, pressed && { opacity: 0.8 }]}
             >
               <Poster film={posterFilm(film)} width={gridWidth} />
-              <Text style={styles.filmTitle} numberOfLines={1}>
+              <Text style={styles.filmTitle} numberOfLines={1} maxFontSizeMultiplier={1.3}>
                 {film.title}
               </Text>
             </Pressable>
@@ -332,7 +332,7 @@ const styles = StyleSheet.create({
   qTitle: { flex: 1 },
   row: { gap: 8 },
   rowHead: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  rowLabel: { fontFamily: fonts.bodySemi, fontSize: 14 },
+  rowLabel: { flexShrink: 1, fontFamily: fonts.bodySemi, fontSize: 14 },
   rowPosters: { flexDirection: 'row', gap: 10 },
   searchBox: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.card, borderRadius: radii.pill, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 16 },
   search: { flex: 1, minWidth: 0, color: colors.text, fontSize: 16, paddingVertical: 13, fontFamily: 'Inter_400Regular' },

@@ -13,6 +13,7 @@ import { getDailySet, slotInfo } from './dailySetService.js'
 import { filmDetails, posterUrl } from '../lib/films/filmFeatures.js'
 import { getCommunityOdds } from './filmOddsService.js'
 import { notifyUser } from './notificationService.js'
+import { runInBackground } from '../lib/host.js'
 import { dailyNumber } from './dailyService.js'
 import {
   RESPONSES_PER_CHALLENGE,
@@ -206,14 +207,13 @@ export async function answerChallenge(rawCode, { name, answers }, viewerId = nul
   const owner = firstName(challenge.owner?.display_name)
   // Best effort and off the response path. No push from someone either side has blocked, and at most a
   // few an hour per challenge, so a replayed link can't be used to keep notifying the owner.
-  shouldNotifyOwner(code, challenge.owner_id, viewerId)
+  runInBackground(shouldNotifyOwner(code, challenge.owner_id, viewerId)
     .then((ok) => ok && notifyUser(challenge.owner_id, 'challenge_answered', {
       title: challenge.kind === 'three' ? `${cleanName} answered your three films` : `${cleanName} took your film challenge`,
       body: challenge.kind === 'three' ? `See where you agree and what to watch next.` : `${result.score}% connected · ${result.verdict.title}`,
       code,
       kind: challenge.kind === 'three' ? 'three' : 'daily'
-    }))
-    .catch(() => null)
+    })))
 
   return {
     id: row.id,

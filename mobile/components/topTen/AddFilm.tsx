@@ -38,6 +38,7 @@ export function AddFilm({ films, picked, onAdd }: { films: TicketFilm[]; picked:
       <View style={styles.row}>
         <TextInput
           style={styles.input}
+          maxFontSizeMultiplier={1.25}
           value={typed}
           onChangeText={(value) => {
             setTyped(value)

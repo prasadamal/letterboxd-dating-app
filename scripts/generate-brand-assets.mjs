@@ -2,7 +2,8 @@
 // Draws every TwoTickets logo file from scripts/brand/logo.mjs: app icon, Android adaptive icon layers, splash,
 // favicons, the Play feature graphic and the brand sheet. SVG files are written directly; PNGs are rendered with
 // Playwright's Chromium (npm i -D playwright, or a global install) using the fonts in mobile/node_modules.
-//   node scripts/generate-brand-assets.mjs
+//   node scripts/generate-brand-assets.mjs            (all of them)
+//   node scripts/generate-brand-assets.mjs link.png   (only the pictures whose name has these words)
 // Set PLAYFAIR_TTF=/path/PlayfairDisplay_700Bold_Italic.ttf for the editorial line on the brand sheet.
 import fs from 'fs'
 import path from 'path'
@@ -66,6 +67,15 @@ const files = {
   'docs/brand/logo-lockup.svg': lockup
 }
 
+const banner = `<circle cx="836" cy="250" r="236" fill="${lilac}" opacity="0.08"/>
+  <g transform="translate(72 66) scale(0.11)">${markSvgBody({ id: 'g1' })}</g>${wordmark(136, 108, 34)}
+  <text x="72" y="236" fill="${cream}" font-family="Space Grotesk" font-weight="700" font-size="66" letter-spacing="-2.4">Good movies.</text>
+  <text x="72" y="308" fill="${coral}" font-family="Space Grotesk" font-weight="700" font-size="66" letter-spacing="-2.4">Better company.</text>
+  <text x="72" y="368" fill="#B4A9A6" font-family="Inter" font-size="23">Meet people through the films you love.</text>
+  ${fromAriyoo(72, 420, 1.1)}
+  <g transform="translate(600 40) rotate(4 210 210) scale(0.82)">${markSvgBody({ id: 'g2' })}</g>`
+
+const only = process.argv[2] || ''
 const W = (w, h) => ({ w, h })
 const renders = [
   // App icon: full-bleed midnight square (iOS rounds the corners itself).
@@ -87,22 +97,13 @@ const renders = [
   { file: 'docs/brand/logo-lockup.png', ...W(1200, 400), svg: lockup, opaque: true },
   { file: 'mobile/assets/brand-mark.png', ...W(192, 192), svg: svg(192, 192, placed(192, 1.08, { id: 'bm' })) },
   // Google Play feature graphic.
+  { file: 'docs/store/assets/feature-graphic.png', ...W(1024, 500), opaque: true, svg: svg(1024, 500, banner, midnight) },
+  // The same for a link shared in a chat (public/index.html), in the shape chat apps show.
   {
-    file: 'docs/store/assets/feature-graphic.png',
-    ...W(1024, 500),
+    file: 'mobile/public/icons/link.png',
+    ...W(1200, 630),
     opaque: true,
-    svg: svg(
-      1024,
-      500,
-      `<circle cx="836" cy="250" r="236" fill="${lilac}" opacity="0.08"/>
-       <g transform="translate(72 66) scale(0.11)">${markSvgBody({ id: 'g1' })}</g>${wordmark(136, 108, 34)}
-       <text x="72" y="236" fill="${cream}" font-family="Space Grotesk" font-weight="700" font-size="66" letter-spacing="-2.4">Good movies.</text>
-       <text x="72" y="308" fill="${coral}" font-family="Space Grotesk" font-weight="700" font-size="66" letter-spacing="-2.4">Better company.</text>
-       <text x="72" y="368" fill="#B4A9A6" font-family="Inter" font-size="23">Meet people through the films you love.</text>
-       ${fromAriyoo(72, 420, 1.1)}
-       <g transform="translate(600 40) rotate(4 210 210) scale(0.82)">${markSvgBody({ id: 'g2' })}</g>`,
-      midnight
-    )
+    svg: svg(1200, 630, `<g transform="translate(0 22) scale(1.171875)">${banner}</g>`, midnight)
   },
   // One-page identity sheet for designers and the founder.
   {
@@ -136,7 +137,7 @@ const renders = [
   }
 ]
 
-for (const [file, content] of Object.entries(files)) {
+for (const [file, content] of Object.entries(files).filter(([file]) => file.includes(only))) {
   fs.mkdirSync(path.dirname(out(file)), { recursive: true })
   fs.writeFileSync(out(file), content)
   console.log('wrote', file)
@@ -154,7 +155,7 @@ try {
 const browser = await playwright.chromium.launch()
 const page = await browser.newPage()
 const faces = fontFaces()
-for (const r of renders) {
+for (const r of renders.filter((r) => r.file.includes(only))) {
   await page.setViewportSize({ width: r.w, height: r.h })
   await page.setContent(`<style>${faces}html,body{margin:0;background:transparent}</style>${r.svg}`)
   await page.evaluate(() => document.fonts.ready)

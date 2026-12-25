@@ -12,6 +12,7 @@ const { linkFilms, needsLink } = await import('../jobs/linkFilmsJob.js')
 const { seedMoviesIfEmpty, IMPORTED_FILM_ID_START } = await import('../db.js')
 const { movieCatalog } = await import('../movieCatalog.js')
 const { supabase } = await import('../supabaseClient.js')
+const { forgetFilmCatalogue } = await import('../services/filmCatalogueService.js')
 
 const quiet = () => {}
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
@@ -159,7 +160,8 @@ function fakeDatabase(movies) {
     const b = {
       select(_, options) { head = !!options?.head; return b },
       eq: () => b,
-      in: () => b,
+      in(key, values) { if (key === 'id') tests.push((row) => values.includes(row.id)); return b },
+      not(key) { tests.push((row) => row[key] != null); return b },
       order: () => b,
       lt(key, value) { tests.push((row) => row[key] < value); return b },
       range(from, to) { range = [from, to]; return b },
@@ -187,11 +189,13 @@ async function withMovies(movies, run) {
   const db = fakeDatabase(movies)
   supabase.from = db.from
   filmIndex.clear()
+  forgetFilmCatalogue()
   try {
     return await run(db)
   } finally {
     supabase.from = original
     filmIndex.clear()
+    forgetFilmCatalogue()
   }
 }
 const row = (id, title, year, more = {}) => ({ id, title, year, genres: ['Drama'], origin_language: 'Hindi', tags: [], popularity: 50, source: 'catalog', search_terms: title.toLowerCase(), ...more })
@@ -226,13 +230,51 @@ test('with nothing stored it waits a moment, then answers and leaves the lookup 
     const quick = {
       knows: () => false,
       lookup: async () => {
-        movies.push(row(1_000_001, 'Tumbbad', 2018, { source: 'wikidata' }))
+        movies.push(row(1_000_001, 'Tumbbad', 2018, { source: 'wikidata', wikidata_id: 'Q1' }))
         await filmIndex.refresh()
         return { status: 'imported', imported: 1 }
       }
     }
     const { films, more } = await searchFilmsNow('u1', 'Tumbbad', 20, { lookup: quick, wait: { guess: 1000, nothing: 1000 } })
     assert.deepEqual([films.map((f) => f.title), more], [['Tumbbad'], false])
+  })
+})
+
+test('films another copy of the server added are read as soon as their search is known', async () => {
+  const movies = [row(3, 'Sholay', 1975)]
+  await withMovies(movies, async () => {
+    assert.deepEqual((await searchFilmsNow('u1', 'Tumbbad', 20, { lookup: null })).films, [])
+    // The other copy stores it; here the search is found in the database's list of lookups.
+    movies.push(row(1_000_001, 'Tumbbad', 2018, { source: 'wikidata', wikidata_id: 'Q1', search_terms: 'tumbbad | तुम्बाड' }))
+    const lookup = { knows: () => false, lookup: async () => ({ status: 'cached', imported: 0, found: 1, lookedUpAt: Date.now() }) }
+    const { films, more } = await searchFilmsNow('u1', 'Tumbbad', 20, { lookup })
+    assert.deepEqual([films.map((f) => f.title), more], [['Tumbbad'], false])
+    assert.equal((await searchFilmsNow('u1', 'तुम्बाड', 20, { lookup: null })).films[0].id, 1_000_001)
+
+    // A lookup from long before the list was read has nothing new.
+    const before = filmIndex.readAt()
+    await sleep(2)
+    await searchFilmsNow('u1', 'Tumbbad', 20, { lookup: { ...lookup, lookup: async () => ({ status: 'cached', imported: 0, found: 1, lookedUpAt: before - 60_000 }) } })
+    await sleep(2)
+    assert.equal(filmIndex.readAt(), before)
+  })
+})
+
+test('a Supabase worker is told to wait for a lookup that goes on after the answer', async (t) => {
+  const waitedFor = []
+  globalThis.EdgeRuntime = { waitUntil: (work) => waitedFor.push(work) }
+  t.after(() => delete globalThis.EdgeRuntime)
+  await withMovies([row(1, 'Munna Bhai M.B.B.S.', 2003)], async () => {
+    let finish
+    const lookup = { knows: () => false, lookup: () => new Promise((resolve) => (finish = resolve)) }
+    assert.equal((await searchFilmsNow('u1', 'Munna', 20, { lookup })).more, true)
+    assert.equal(waitedFor.length, 1)
+    let done = false
+    waitedFor[0].then(() => (done = true))
+    await sleep(5)
+    assert.equal(done, false)
+    finish({ status: 'imported', imported: 0 })
+    await waitedFor[0]
   })
 })
 
@@ -247,7 +289,7 @@ test('a language or a genre is never sent to Wikidata; a person’s name that is
 })
 
 test('one film under two rows shows once, also when the years are one apart', async () => {
-  await withMovies([row(9, 'Kantara', 2022), row(1_000_001, 'Kantara', 2023, { source: 'wikidata' }), row(1_000_002, 'Kantara', 2022, { source: 'wikidata', origin_language: 'Tamil' })], async () => {
+  await withMovies([row(9, 'Kantara', 2022), row(1_000_001, 'Kantara', 2023, { source: 'wikidata', wikidata_id: 'Q1' }), row(1_000_002, 'Kantara', 2022, { source: 'wikidata', wikidata_id: 'Q2', origin_language: 'Tamil' })], async () => {
     assert.deepEqual((await searchFilmsNow('u1', 'kantara', 20, { lookup: null })).films.map((f) => f.id), [9, 1_000_002])
   })
 })

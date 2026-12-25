@@ -12,6 +12,7 @@ import { haptic } from '../lib/haptics'
 import { currentInAppBrowser } from '../lib/ownBrowser'
 import { takeDestination } from '../lib/returnTo'
 import { colors, fonts, radii, type } from '../lib/theme'
+import { SLOW_HINT, useSlowHint } from '../lib/useSlowHint'
 
 // Everyone signs in with Google. Email and password log-in is only for testers and app-store reviewers
 // (who can't use someone's Google account), behind a small "Tester login" link on the phone and the web.
@@ -32,6 +33,9 @@ export default function LoginScreen() {
   // After a failed email log-in, help is offered more plainly.
   const [failedEmail, setFailedEmail] = useState(false)
   const [busy, setBusy] = useState<'email' | 'google' | null>(null)
+  // Waiting for our own server (not for Google).
+  const [sending, setSending] = useState(false)
+  const slow = useSlowHint(sending)
   // React state lands a frame late: this stops a double tap from signing in twice.
   const working = useRef(false)
   // The tester form stays hidden until "Tester login" is tapped.
@@ -54,6 +58,7 @@ export default function LoginScreen() {
     working.current = true
     setError('')
     setBusy('email')
+    setSending(true)
     try {
       await finish(await login(email.trim(), password))
     } catch (err) {
@@ -63,6 +68,7 @@ export default function LoginScreen() {
     } finally {
       working.current = false
       setBusy(null)
+      setSending(false)
     }
   }
 
@@ -74,6 +80,7 @@ export default function LoginScreen() {
     try {
       const idToken = await getGoogleIdToken({ purpose: 'login' })
       if (!idToken) return setError(GOOGLE_CLOSED_MESSAGE)
+      setSending(true)
       await finish(await googleSignIn(idToken))
     } catch (err) {
       if (err instanceof ApiError && err.code === 'NEEDS_SIGNUP') {
@@ -92,6 +99,7 @@ export default function LoginScreen() {
     } finally {
       working.current = false
       setBusy(null)
+      setSending(false)
     }
   }
 
@@ -170,6 +178,7 @@ export default function LoginScreen() {
           </>
         )}
         {!emailLoginShown && !!error && <Text style={styles.error} accessibilityRole="alert">{error}</Text>}
+        {slow && <Text style={type.small} accessibilityLiveRegion="polite">{SLOW_HINT}</Text>}
         {!emailLoginShown ? (
           failedEmail ? (
             <View style={styles.help}>

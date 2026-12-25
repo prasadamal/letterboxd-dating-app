@@ -26,7 +26,7 @@ export default function Index() {
   }, [userId])
   const pending = !user ? false : checked?.userId === user.id ? checked.pending : null
   const waiting = !ready || (Boolean(user) && pending === null)
-  // A first open after a quiet spell waits for the server to wake: after 5 s, say so instead of a bare spinner.
+  // On a poor connection this can take a while: after 5 s, say so instead of a bare spinner.
   const slow = useSlowHint(waiting)
 
   if (waiting) {

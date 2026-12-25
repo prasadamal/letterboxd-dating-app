@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Animated, PanResponder, StyleSheet, Text } from 'react-native'
+import { cardDrag } from '../lib/cardDrag'
 import { haptic } from '../lib/haptics'
 import { useScreenSize } from '../lib/screenSize'
 import { colors, fonts } from '../lib/theme'
@@ -28,37 +29,43 @@ export function SwipeDatingCard({ profile, onSwipe, onDragChange, actions, disab
   })
   const fired = useRef(false)
 
-  const responder = useMemo(
-    () =>
-      PanResponder.create({
-        // Only horizontal drags: vertical ones scroll the profile.
-        onMoveShouldSetPanResponder: (_, g) =>
-          !latest.current.disabled && !fired.current && Math.abs(g.dx) > 10 && Math.abs(g.dx) > Math.abs(g.dy) * 1.5,
-        onPanResponderGrant: () => latest.current.onDragChange?.(true),
-        onPanResponderMove: (_, g) => position.setValue({ x: g.dx, y: g.dy * 0.15 }),
-        onPanResponderRelease: (_, g) => {
-          latest.current.onDragChange?.(false)
-          const action = g.dx > SWIPE_THRESHOLD ? 'like' : g.dx < -SWIPE_THRESHOLD ? 'pass' : null
-          if (!action) {
-            Animated.spring(position, { toValue: { x: 0, y: 0 }, friction: 6, useNativeDriver: true }).start()
-            return
-          }
-          fired.current = true
-          haptic.swipe()
-          // Save straight away, so the Like / Pass buttons are locked during the fly-out (a quick tap
-          // there used to save the other answer). The card stays off-screen: the next profile mounts as a
-          // new card, and if the save fails the card comes back (see the effect below).
-          latest.current.onSwipe(action)
-          const x = (action === 'like' ? 1 : -1) * latest.current.width * 1.4
-          Animated.timing(position, { toValue: { x, y: g.dy * 0.15 }, duration: 200, useNativeDriver: true }).start()
-        },
-        onPanResponderTerminate: () => {
-          latest.current.onDragChange?.(false)
-          Animated.spring(position, { toValue: { x: 0, y: 0 }, useNativeDriver: true }).start()
+  const responder = useMemo(() => {
+    const drag = cardDrag()
+    return PanResponder.create({
+      // Only horizontal drags: vertical ones scroll the profile.
+      onMoveShouldSetPanResponder: (_, g) => {
+        if (latest.current.disabled || fired.current || Math.abs(g.dx) <= 10 || Math.abs(g.dx) <= Math.abs(g.dy) * 1.5) return false
+        drag.take(g)
+        return true
+      },
+      onPanResponderGrant: () => latest.current.onDragChange?.(true),
+      onPanResponderMove: (_, g) => {
+        const { x, y } = drag.moved(g)
+        position.setValue({ x, y: y * 0.15 })
+      },
+      onPanResponderRelease: (_, g) => {
+        latest.current.onDragChange?.(false)
+        const { x, y } = drag.moved(g)
+        const action = x > SWIPE_THRESHOLD ? 'like' : x < -SWIPE_THRESHOLD ? 'pass' : null
+        if (!action) {
+          Animated.spring(position, { toValue: { x: 0, y: 0 }, friction: 6, useNativeDriver: true }).start()
+          return
         }
-      }),
-    [position]
-  )
+        fired.current = true
+        haptic.swipe()
+        // Save straight away, so the Like / Pass buttons are locked during the fly-out (a quick tap
+        // there used to save the other answer). The card stays off-screen: the next profile mounts as a
+        // new card, and if the save fails the card comes back (see the effect below).
+        latest.current.onSwipe(action)
+        const away = (action === 'like' ? 1 : -1) * latest.current.width * 1.4
+        Animated.timing(position, { toValue: { x: away, y: y * 0.15 }, duration: 200, useNativeDriver: true }).start()
+      },
+      onPanResponderTerminate: () => {
+        latest.current.onDragChange?.(false)
+        Animated.spring(position, { toValue: { x: 0, y: 0 }, useNativeDriver: true }).start()
+      }
+    })
+  }, [position])
 
   // The save finished and this same profile is still showing (it failed): bring the card back.
   useEffect(() => {
@@ -75,10 +82,10 @@ export function SwipeDatingCard({ profile, onSwipe, onDragChange, actions, disab
     <Animated.View style={{ transform: [...position.getTranslateTransform(), { rotate }] }} {...responder.panHandlers}>
       <TasteProfileCard profile={profile} actions={actions} />
       <Animated.View pointerEvents="none" style={[styles.stamp, styles.like, { opacity: likeOpacity }]}>
-        <Text style={[styles.stampText, { color: colors.lime }]}>LIKE</Text>
+        <Text style={[styles.stampText, { color: colors.lime }]} maxFontSizeMultiplier={1.2}>LIKE</Text>
       </Animated.View>
       <Animated.View pointerEvents="none" style={[styles.stamp, styles.pass, { opacity: passOpacity }]}>
-        <Text style={[styles.stampText, { color: colors.red }]}>PASS</Text>
+        <Text style={[styles.stampText, { color: colors.red }]} maxFontSizeMultiplier={1.2}>PASS</Text>
       </Animated.View>
     </Animated.View>
   )

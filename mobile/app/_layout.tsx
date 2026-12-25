@@ -4,7 +4,7 @@ import { SpaceGrotesk_500Medium, SpaceGrotesk_600SemiBold, SpaceGrotesk_700Bold 
 import { Fredoka_600SemiBold, Fredoka_700Bold } from '@expo-google-fonts/fredoka'
 import { useFonts } from 'expo-font'
 import * as Notifications from 'expo-notifications'
-import { ErrorBoundary as RouterErrorBoundary, Stack, useRouter, type ErrorBoundaryProps } from 'expo-router'
+import { ErrorBoundary as RouterErrorBoundary, Stack, usePathname, useRouter, type ErrorBoundaryProps } from 'expo-router'
 import * as SplashScreen from 'expo-splash-screen'
 import { StatusBar } from 'expo-status-bar'
 import { useEffect } from 'react'
@@ -19,6 +19,8 @@ import { hideWebSplash } from '../lib/webSplash'
 import { firstOpening } from '../lib/openedNotification'
 import { rememberDestination } from '../lib/returnTo'
 import { colors, fonts } from '../lib/theme'
+import { ClockStrip } from '../components/ui'
+import { topTenFonts } from '../components/topTen/look'
 
 // Shows expo-router's recovery screen instead of a white crash if any screen throws while rendering
 // (on the web, with the launch screen taken away so it can be seen).
@@ -39,6 +41,8 @@ rememberDestination()
 // Tapping a push notification opens the right place (the server sends { event, fromUserId | peerId }).
 // `ready` waits for the navigator and for a signed-in member: the app's screens are closed to signed-out
 // navigation (see the Stack below), so opening a chat before the session is restored would do nothing.
+// It also waits until the start page (app/index.tsx) has sent the member on to Today. That page asks for Today each time
+// it is drawn, so a chat opened at the same moment was replaced by Today now and then.
 function useNotificationRouting(ready: boolean) {
   const router = useRouter()
   useEffect(() => {
@@ -99,7 +103,8 @@ const pushed = (title: string, more: { presentation?: 'modal' } = {}) =>
 
 function NotificationRouting() {
   const { user, ready } = useAuth()
-  useNotificationRouting(ready && Boolean(user))
+  const started = usePathname() !== '/'
+  useNotificationRouting(ready && Boolean(user) && started)
   return null
 }
 
@@ -119,7 +124,15 @@ function AppStack() {
   // (On phones the splash screen covers this and the app always opens on Today.)
   if (Platform.OS === 'web' && !ready) return null
   return (
-    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
+    <Stack
+      screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}
+      screenLayout={({ children, options }) => (
+        <>
+          {children}
+          {!options.headerShown && <ClockStrip />}
+        </>
+      )}
+    >
       <Stack.Screen name="index" />
       <Stack.Screen name="signup" />
       {/* Shared links: open for everyone, signed in or not. */}
@@ -169,7 +182,10 @@ export default function RootLayout() {
     Inter_400Regular,
     Inter_500Medium,
     Inter_600SemiBold,
-    Inter_700Bold
+    Inter_700Bold,
+    // The Top 10 game's letters too, on phones, where they are part of the app: its card never shows in other letters
+    // first. In a browser each font is a download, so there the game loads them.
+    ...(Platform.OS === 'web' ? {} : topTenFonts)
   })
   useEffect(() => {
     if (loaded || failed) SplashScreen.hideAsync().catch(() => null)

@@ -1,18 +1,21 @@
 // Every stored film, kept in memory for search. Search used to ask the database two to five times per
 // letter typed; now the films are read once and matched here, so an answer costs no database read at all
-// (a few thousand films are a few megabytes). The list is refreshed in the background every hour
-// and right after a search adds films (this server is the only one that adds any).
+// (a few thousand films are a few megabytes). The list is refreshed in the background every ten
+// minutes and right after a search adds films. Several copies of the server run at once and any of them can add
+// films: `readAt` tells how old this copy's list is.
 import { indexNames, matchTier, prepareQuery, TIER } from '../lib/films/titleMatch.js'
 
-export function createFilmIndex({ loadFilms, ttlMs = 60 * 60_000, now = Date.now, log = (message) => console.warn(message) }) {
+export function createFilmIndex({ loadFilms, ttlMs = 10 * 60_000, now = Date.now, log = (message) => console.warn(message) }) {
   let entries = null
   let expires = 0
+  let read = 0
   let loading = null
   let generation = 0
   let loaded = -1
 
   function load() {
     const mine = generation
+    const started = now()
     const promise = loadFilms()
       .then((films) => {
         const fresh = films.map((film) => ({ film, names: indexNames(film) }))
@@ -20,6 +23,7 @@ export function createFilmIndex({ loadFilms, ttlMs = 60 * 60_000, now = Date.now
         if (mine < loaded) return entries
         loaded = mine
         entries = fresh
+        read = started
         expires = now() + ttlMs
         return fresh
       })
@@ -44,16 +48,15 @@ export function createFilmIndex({ loadFilms, ttlMs = 60 * 60_000, now = Date.now
     return load()
   }
 
-  /** Something about a film changed that can wait: read the films again within ten minutes, not an hour. */
-  function expire() {
-    expires = Math.min(expires, now() + 10 * 60_000)
-  }
+  /** When the list in use was read (0: none yet). */
+  const readAt = () => read
 
   function clear() {
     generation += 1
     loaded = generation
     entries = null
     expires = 0
+    read = 0
     loading = null
   }
 
@@ -72,5 +75,5 @@ export function createFilmIndex({ loadFilms, ttlMs = 60 * 60_000, now = Date.now
     )
   }
 
-  return { all, match, refresh, expire, clear }
+  return { all, match, refresh, readAt, clear }
 }

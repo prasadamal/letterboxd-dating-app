@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
-import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native'
+import { Animated, Easing, Pressable, StyleSheet, View } from 'react-native'
 import { colors } from '../../lib/theme'
+import { DrawnText } from '../ui'
 import { board, hand, ink, print, red, stock, ticketSize, tilt } from './look'
 import type { TopFilm } from '../../lib/topTen/films2026'
 
@@ -39,20 +40,20 @@ export function FilmTicket({ film, width, height, fate, still, from, onPress }: 
         style={({ pressed }) => [styles.ticket, { backgroundColor: stock(film.id) }, pressed && { transform: [{ scale: 0.98 }] }]}
       >
         <View style={styles.main}>
-          <Text selectable={false} style={styles.small} numberOfLines={1}>
+          <DrawnText selectable={false} style={styles.small} numberOfLines={1}>
             {(film.language || 'Your pick').toUpperCase()} · 2026
-          </Text>
-          <Text selectable={false} style={[styles.title, { fontSize: size, lineHeight: Math.round(size * 1.14) }]} numberOfLines={3}>
+          </DrawnText>
+          <DrawnText selectable={false} style={[styles.title, { fontSize: size, lineHeight: Math.round(size * 1.14) }]} numberOfLines={3}>
             {film.title.toUpperCase()}
-          </Text>
-          <Text selectable={false} style={styles.by} numberOfLines={1}>
+          </DrawnText>
+          <DrawnText selectable={false} style={styles.by} numberOfLines={1}>
             {film.by || ' '}
-          </Text>
+          </DrawnText>
         </View>
         <View style={styles.stub}>
           <View style={styles.perforation} />
           <View style={styles.turned}>
-            <Text selectable={false} style={styles.admit}>ADMIT TWO</Text>
+            <DrawnText selectable={false} style={styles.admit}>ADMIT TWO</DrawnText>
           </View>
         </View>
         {/* Punched where the stub tears off. */}
@@ -60,7 +61,7 @@ export function FilmTicket({ film, width, height, fate, still, from, onPress }: 
         <View style={[styles.hole, { bottom: -9 }]} />
         {fate === 'picked' && (
           <Animated.View style={[styles.stamp, { opacity: stamp, transform: [{ rotate: '-11deg' }, { scale: stamp.interpolate({ inputRange: [0, 1], outputRange: [1.7, 1] }) }] }]}>
-            <Text selectable={false} style={styles.stampText}>THIS ONE</Text>
+            <DrawnText selectable={false} style={styles.stampText}>THIS ONE</DrawnText>
           </Animated.View>
         )}
       </Pressable>
@@ -72,13 +73,13 @@ const styles = StyleSheet.create({
   // Corners cut by hand: no two the same.
   ticket: { flex: 1, flexDirection: 'row', borderTopLeftRadius: 5, borderTopRightRadius: 3, borderBottomRightRadius: 6, borderBottomLeftRadius: 2, overflow: 'hidden' },
   main: { flex: 1, paddingLeft: 18, paddingRight: 10, paddingVertical: 10, justifyContent: 'space-between' },
-  small: { fontFamily: print, fontSize: 12, lineHeight: 18, letterSpacing: 1.4, color: ink, opacity: 0.72 },
+  small: { fontFamily: print, fontSize: 12, lineHeight: 18, letterSpacing: 1.4, color: ink, opacity: 0.8 },
   title: { fontFamily: board, color: ink, letterSpacing: 0.4 },
   by: { fontFamily: hand, fontSize: 25, lineHeight: 26, color: '#23346E' },
   stub: { width: STUB, alignItems: 'center', justifyContent: 'center' },
   perforation: { position: 'absolute', left: 0, top: 12, bottom: 12, borderLeftWidth: 2, borderStyle: 'dashed', borderColor: 'rgba(38,32,43,0.5)' },
   turned: { width: 120, alignItems: 'center', transform: [{ rotate: '90deg' }] },
-  admit: { fontFamily: print, fontSize: 13, letterSpacing: 2.4, color: ink, opacity: 0.72 },
+  admit: { fontFamily: print, fontSize: 13, letterSpacing: 2.4, color: ink, opacity: 0.8 },
   hole: { position: 'absolute', right: STUB - 9, width: 18, height: 18, borderRadius: 9, backgroundColor: colors.bg },
   stamp: { position: 'absolute', right: 34, bottom: 18, borderWidth: 3, borderColor: red, borderRadius: 4, paddingHorizontal: 10, paddingVertical: 2 },
   stampText: { fontFamily: board, fontSize: 24, letterSpacing: 1.5, color: red }

@@ -3,7 +3,7 @@ import { useFocusEffect, useRouter } from 'expo-router'
 import { useCallback, useRef, useState } from 'react'
 import { Alert, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { TasteProfileCard } from '../../components/TasteProfileCard'
-import { Avatar, Button, Card, EmptyState, ScreenHeader, SectionTitle, TAB_BAR_SPACE, Tag } from '../../components/ui'
+import { Avatar, Button, Card, DrawnText, EmptyState, ScreenHeader, SectionTitle, TAB_BAR_SPACE, Tag } from '../../components/ui'
 import { ApiError, apiFetch } from '../../lib/api'
 import { inboxNotice, likesClosed, nextInbox, type InboxView } from '../../lib/inboxState'
 import { shortTime } from '../../lib/format'
@@ -120,7 +120,7 @@ export default function ChatsScreen() {
               {fresh.map((c) => (
                 <Pressable key={String(c.matchId)} onPress={() => open(c.peer)} style={styles.freshItem} accessibilityRole="button" accessibilityLabel={`Say hi to ${c.peer.name}`}>
                   <Avatar uri={c.peer.avatar_url} name={c.peer.name} size={72} ring />
-                  <Text style={styles.freshName} numberOfLines={1}>{c.peer.name}</Text>
+                  <Text style={styles.freshName} numberOfLines={1} maxFontSizeMultiplier={1.3}>{c.peer.name}</Text>
                   <Text style={styles.freshScore}>{Math.round(c.compatibility)}%</Text>
                 </Pressable>
               ))}
@@ -148,7 +148,7 @@ export default function ChatsScreen() {
               </View>
               {unread ? (
                 <View style={styles.unread}>
-                  <Text style={styles.unreadText}>{c.unread}</Text>
+                  <DrawnText style={styles.unreadText}>{c.unread}</DrawnText>
                 </View>
               ) : (
                 <Text style={styles.score}>{Math.round(c.compatibility)}%</Text>

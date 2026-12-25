@@ -17,9 +17,10 @@ export function createHealthHandler({ database, configuration, missingConfig, ti
         const schema = await database.from('users').select('auth_version').limit(1).abortSignal(controller.signal)
         // The newest migration (three-film challenges) too: challenge links fail without it.
         const challenges = schema.error ? schema : await database.from('challenges').select('kind,expires_at').limit(1).abortSignal(controller.signal)
-        schemaCurrent = !schema.error && !challenges.error
-        schemaSeen = schemaCurrent
-        healthy = schemaCurrent
+        schemaSeen = !schema.error && !challenges.error
+        // Out of time says nothing about the migrations: such a database is slow, not behind.
+        schemaCurrent = schemaSeen || controller.signal.aborted
+        healthy = schemaSeen
       }
     } catch {
       healthy = false

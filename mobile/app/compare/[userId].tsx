@@ -58,13 +58,13 @@ function LeadCard({ label, color, lead, name, note }: { label: string; color: st
           <View style={styles.leadAnswers}>
             {lead.mine ? (
               <View style={styles.leadAnswer}>
-                <Text style={styles.leadWho}>You</Text>
+                <Text style={styles.leadWho} maxFontSizeMultiplier={1.3}>You</Text>
                 <ReactionPill reaction={lead.mine} who="You" />
               </View>
             ) : null}
             {lead.theirs ? (
               <View style={styles.leadAnswer}>
-                <Text style={styles.leadWho} numberOfLines={1}>{name}</Text>
+                <Text style={styles.leadWho} numberOfLines={1} maxFontSizeMultiplier={1.3}>{name}</Text>
                 <ReactionPill reaction={lead.theirs} who={name} />
               </View>
             ) : null}
@@ -150,7 +150,12 @@ export default function CompareScreen() {
                 <Text style={[type.small, { textAlign: 'center' }]}>Rate a few of the same films, or pick your loves and can’t-stands, to see your match.</Text>
               </>
             )}
-            <FavouritesChip count={sharedPicks.length} />
+            {/* The chip keeps to the left of whatever holds it: in a box of its own it stands in the middle, like the rest here. */}
+            {sharedPicks.length > 0 && (
+              <View>
+                <FavouritesChip count={sharedPicks.length} />
+              </View>
+            )}
             {known && Boolean(data.sharedCount || data.conflicts) && <Text style={type.small}>{ratedTogether(data.sharedCount, data.conflicts)}</Text>}
           </View>
 
@@ -262,7 +267,7 @@ export default function CompareScreen() {
               <SectionTitle title="On both your watchlists" />
               <Card>
                 <Text style={type.small}>
-                  You both saved {data.bothWatchlist.length === 1 ? 'this film' : 'these films'} to watch. Turn one into a movie night.
+                  You both saved {data.bothWatchlist.length === 1 ? 'this film to watch. Turn it' : 'these films to watch. Turn one'} into a movie night.
                 </Text>
                 <View style={styles.tags}>
                   {data.bothWatchlist.map((film) => (

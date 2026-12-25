@@ -2,10 +2,13 @@
 # Runs on an Android emulator in CI (.github/workflows/twotickets-device-check.yml): installs the real app, built
 # to talk to the stand-in server (fake-api.mjs), goes through the screens people type on, and checks that the
 # keyboard never covers what they need next. Also: cold start, reopening after Android closed the app, dark and
-# large text, a stress test, crashes, and Google sign-in going on in the browser when its own window can't. Writes summary.md; a line with FAIL fails
-# the run.
+# large text, the People tab, the Top 10 game (top_ten.py), a stress test, crashes, Google sign-in going on in the
+# browser when its own window can't, and a server that sleeps. Writes summary.md; a line with FAIL fails the run.
 #
 #   bash e2e/device-checks.sh app.apk results-folder
+#   ONLY="2.0:dating 1.0:dating" bash e2e/device-checks.sh app.apk results-folder   (only these pages, at this text size)
+#   ONLY=swipes bash e2e/device-checks.sh app.apk results-folder   (only how the film's card takes a finger, many times)
+#   ONLY=reopens bash e2e/device-checks.sh app.apk results-folder   (only opening the app after Android closed it, many times)
 set -u
 APK="$1"; OUT="$2"; PKG=app.ariyoo.twotickets
 E2E="$(cd "$(dirname "$0")" && pwd)"
@@ -17,7 +20,15 @@ export MAESTRO_CLI_NO_ANALYTICS=1
 
 node "$E2E/fake-api.mjs" 4010 "$OUT" > "$OUT/fake-api.log" 2>&1 &
 API_PID=$!
-trap 'kill $API_PID 2>/dev/null' EXIT
+trap 'kill $API_PID $LIVE_PID 2>/dev/null' EXIT
+LIVE_PID=""
+
+# The emulator says nothing when it dies: let Linux keep how it ended (emulator_crash.py reads it).
+for emulator in $(pgrep -f qemu-system); do
+  sudo sysctl -qw kernel.core_pattern=/tmp/emulator-core.%s.%p fs.suid_dumpable=1
+  sudo prlimit --pid "$emulator" --core=unlimited
+  echo 0x01 | sudo tee "/proc/$emulator/coredump_filter" > /dev/null
+done
 
 say "## TwoTickets on Android $(adb shell getprop ro.build.version.release | tr -d '\r') ($(adb shell wm size | tr -d '\r' | sed 's/.*: //'))"
 # The emulator's own home app sometimes freezes on a slow machine; hide its pop-up (crashes still show in logcat).
@@ -31,10 +42,25 @@ texts() {  # what is on screen now, for the log when a step fails
   adb shell uiautomator dump /sdcard/now.xml > /dev/null 2>&1
   adb shell cat /sdcard/now.xml 2>/dev/null | grep -oE '(text|content-desc)="[^"]+"' | sed -E 's/^[a-z-]+="(.*)"$/\1/' | head -60 | paste -sd'|' -
 }
+phone_here() {  # what it was doing: the virtual phone itself can switch off; "adb logcat" then waits for it until the run's time is up
+  [ "$(timeout 20 adb get-state 2>/dev/null | tr -d '\r')" = device ] && return
+  say "- The virtual phone switched itself off${1:+ while $1}, so nothing after this was checked. Run it again: FAIL"
+  # Why: a crash of the emulator itself, a test machine that ran out of memory, or Android switching itself off.
+  sudo dmesg 2>/dev/null | grep -iE "segfault|traps:|general protection|out of memory|killed process|sig=" | tail -4 | cut -c1-240 | sed 's/^/    | /' | tee -a "$SUM"
+  free -m 2>/dev/null | sed -n 2p | sed 's/^/    | /' | tee -a "$SUM"
+  sleep 20; sudo chmod a+r /tmp/emulator-core.* 2>/dev/null
+  python3 "$E2E/emulator_crash.py" 2>&1 | sed 's/^/    | /' | tee -a "$SUM"
+  sudo rm -f /tmp/emulator-core.*
+  echo "Android's last words:"; tail -40 "$OUT/live.txt" 2>/dev/null | cut -c1-200
+  exit 1
+}
 crashlog() {  # name: a crash or JavaScript error since the last look
+  phone_here
   adb logcat -d > "$OUT/logcat-$1.txt" 2>/dev/null
   grep -A12 -E "FATAL EXCEPTION|ReactNativeJS.*(Error|Exception)" "$OUT/logcat-$1.txt" | head -30 | sed 's/^/    | /' >> "$SUM"
-  adb logcat -c
+  grep -A24 -E "Fatal signal" "$OUT/logcat-$1.txt" | grep -E "Fatal signal|>>> |#0[0-5] pc" | cut -c1-220 | head -8 | sed 's/^/    | /' >> "$SUM"
+  adb logcat -d -b events 2>/dev/null | grep -F "$PKG" | cut -c1-220 | tail -12 | sed 's/^/    | /' >> "$SUM"
+  adb logcat -b main,system,crash,events -c
 }
 flow() {  # what it shows, file
   local name="${2%.yaml}"
@@ -54,10 +80,71 @@ keyboard() {  # what must be above the keyboard, text pattern, short name
   adb exec-out screencap -p > "$OUT/screens/$3-keyboard.png"
   say "- $(python3 "$E2E/keyboard_check.py" "$OUT/$3-ui.xml" "$OUT/$3-window.txt" "$2" "$1")"
 }
+link() {  # address inside the app, picture name: opens a link the way another app would
+  adb shell am start -W -a android.intent.action.VIEW -d "twotickets:///$1" $PKG > /dev/null 2>&1; sleep 4
+  adb exec-out screencap -p > "$OUT/screens/$2.png"
+}
+live() {  # Android's own log from now on, kept on the test machine: what it said last is lost with the phone
+  [ -n "$LIVE_PID" ] && kill "$LIVE_PID" 2>/dev/null
+  adb logcat -v time > "$OUT/live.txt" 2>/dev/null &
+  LIVE_PID=$!
+}
+shows() {  # pattern: waits up to about half a minute for it
+  for _ in $(seq 1 10); do texts | grep -qE "$1" && return 0; sleep 1; done
+  return 1
+}
+running() { [ -n "$(adb shell pidof $PKG | tr -d '\r')" ]; }
+closed_by_android() {  # with the app off the screen: no if Android would not close it
+  for _ in 1 2 3 4 5; do adb shell am kill $PKG; sleep 2; running || return 0; done
+  say "- Note: Android would not close the app, so this wasn't checked: $1"; return 1
+}
+notification() {  # its number: opens the app the way a tap on a message from Meera does
+  adb shell "am start -W -n $PKG/.MainActivity --es google.message_id device-check-$1 --es title Meera --es message Hello --es body '{\"event\":\"new_message\",\"fromUserId\":\"u-friend\"}'" > /dev/null 2>&1
+}
+icon() {  # opens the app the way its icon does, and says what Android answered
+  adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -f 0x10200000 -n $PKG/.MainActivity 2>&1 | tr -d '\r' | paste -sd' ' -
+}
 sent() { grep -c "\"call\":\"$1\"" "$OUT/requests.jsonl" 2>/dev/null; }
 exactly() {  # what, call, how many
   local n; n=$(sent "$2")
   if [ "$n" = "$3" ]; then say "- $1: PASS"; else say "- $1: FAIL (the server got $n, wanted $3)"; fi
+}
+
+# A finger on the film's card, point by point. "input swipe", which Maestro uses as well, can't stand in for one on
+# Android 14: it waits for the app after every step, and on a busy phone it lifts the finger far from where it last was.
+where() {  # label (regex): the middle of the first thing on screen that has it, as "x y"
+  adb shell uiautomator dump /sdcard/now.xml > /dev/null 2>&1; adb shell cat /sdcard/now.xml > "$OUT/now.xml" 2>/dev/null
+  python3 - "$OUT/now.xml" "$1" <<'PY'
+import re, sys, xml.etree.ElementTree as ET
+try:
+    nodes = list(ET.parse(sys.argv[1]).iter('node'))
+except ET.ParseError:
+    nodes = []
+for node in nodes:
+    if any(re.search(sys.argv[2], node.get(name) or '') for name in ('text', 'content-desc')):
+        left, top, right, bottom = map(int, re.findall(r'\d+', node.get('bounds')))
+        print((left + right) // 2, (top + bottom) // 2)
+        break
+PY
+}
+CARD=1080  # a height on the poster (of 2400)
+finger() {  # each place (x) it passes: down at the first, lifted at the last
+  local way="input motionevent DOWN $1 $CARD" x="$1"; shift
+  for x in "$@"; do way="$way; input motionevent MOVE $x $CARD"; done
+  adb shell "$way; input motionevent UP $x $CARD"
+}
+IN_ONE_PIECE="324 1026"; STEP_BY_STEP="324 340 420 520 620 720 820 920 1026"
+last_touches() {  # what the phone sent the app last: action and place, the newest ten
+  adb shell dumpsys input 2>/dev/null | sed -n '/RecentQueue/,/PendingEvent/p' | grep 'MotionEvent' |
+    sed -E 's/.*eventTime=([0-9]+).*action=([A-Z_]+).*pointers=\[[0-9]+: \(([0-9.]+), ([0-9.]+)\).*/\2 \3 at \1/' | paste -sd'|' - | cut -c1-900
+}
+liked() { sent 'POST /movies/[0-9]*/rate","body":{"reaction":"love'; }
+swipe_counts() {  # what it is, how: the film's card must take it as "Liked it"
+  local before; before=$(liked)
+  $2; sleep 1.5
+  if [ "$(liked)" = $((before + 1)) ]; then say "- $1: PASS"; else
+    say "- $1: FAIL"; say "    the phone sent: $(last_touches)"; adb exec-out screencap -p > "$OUT/screens/FAILED-swipe.png"; return 1
+  fi
 }
 
 times=""
@@ -82,8 +169,69 @@ fi
 if flow "Tester log-in page" 03-login.yaml; then
   keyboard "the password box" '^(Password|•+|right-password)$' login
   flow "Logs in from the keyboard" 04-login-go.yaml
-  flow "Rating a film: four buttons with their words, one hint, Undo, and a swipe" 04b-rate.yaml
+  if [ -z "${ONLY:-}" ] && flow "Rating a film: four buttons with their words, one hint, and Undo" 04b-rate.yaml; then
+    # Each one right after Undo, while the phone is still busy with it.
+    swipe_counts "A quick flick, its way in one piece, counts" "finger $IN_ONE_PIECE" && undo=$(where '^Undo ')
+    [ -n "${undo:-}" ] && adb shell input tap $undo; sleep 0.4
+    swipe_counts "A slower swipe right after Undo counts" "finger $STEP_BY_STEP"
+    [ -n "${undo:-}" ] && adb shell input tap $undo; sleep 1
+  fi
 fi
+# A quick look at a few pages alone (the workflow's "only"), for example "2.0:dating swipe 1.0:top10": the text size and
+# the page's address, one after the other; "swipe" moves the page up. The app starts afresh when the size changes.
+if [ -n "${ONLY:-}" ]; then
+  size=""; n=0; live
+  for step in $ONLY; do
+    n=$((n + 1))
+    if [ "$step" = swipes ]; then
+      # Twelve times each, right after Undo; of a lost one, what the phone sent.
+      finger $STEP_BY_STEP; sleep 2; undo=$(where '^Undo '); say "    Undo is at ${undo:-(not on screen)}"
+      for how in "adb shell input swipe 324 $CARD 1026 $CARD 100" "adb shell input swipe 324 $CARD 1026 $CARD 400" "finger $IN_ONE_PIECE" "finger $STEP_BY_STEP"; do
+        counted=0
+        for _ in 1 2 3 4 5 6 7 8 9 10 11 12; do
+          adb shell input tap $undo; sleep 0.4
+          before=$(liked); $how; sleep 1
+          if [ "$(liked)" -gt "$before" ]; then counted=$((counted + 1)); else say "    lost: $(last_touches)"; finger $STEP_BY_STEP; sleep 1; fi
+        done
+        say "    $how: $counted of 12 counted"
+      done
+    elif [ "$step" = reopens ]; then
+      # Twenty times: a message's notification opens the chat, the app goes to the background, Android closes it, and its
+      # icon opens it again. Of a failed one, what Android says about it.
+      opened=0; tried=0; chats=0
+      for i in $(seq 1 20); do
+        adb shell am force-stop $PKG; sleep 1; adb logcat -b main,system,crash,events -c
+        notification "$n-$i"
+        if shows "7pm show"; then chats=$((chats + 1)); else say "    $i: the chat did not open (on screen: $(texts))"; crashlog "chat-$n-$i"; continue; fi
+        adb shell input keyevent KEYCODE_HOME; sleep 3
+        closed_by_android "opening it again, number $i" || continue
+        tried=$((tried + 1)); answer=$(icon)
+        if shows "Explore" && sleep 5 && texts | grep -q "Explore"; then opened=$((opened + 1)); else
+          say "    $i: not open (on screen: $(texts))"; say "    Android answered: $answer"; crashlog "reopen-$n-$i"
+        fi
+      done
+      say "    The notification opened its chat: $chats of 20; the icon opened the app again: $opened of $tried"
+      [ "$opened" = "$tried" ] && [ "$chats" = 20 ] || { say "- Step $n, $step: FAIL"; continue; }
+    elif [ "$step" = swipe ]; then
+      adb shell input swipe 540 1700 540 600 300; sleep 2
+      adb exec-out screencap -p > "$OUT/screens/look-$n-swipe.png"
+    else
+      if [ "${step%%:*}" != "$size" ]; then
+        size="${step%%:*}"
+        adb shell settings put system font_scale "$size"; adb shell am force-stop $PKG
+        adb shell am start -W -n $PKG/.MainActivity > /dev/null 2>&1; sleep 6
+        # A finger on the page's title: after typing, Android would put the keyboard's focus on a button and scroll to it.
+        adb shell input tap 150 300; sleep 1
+      fi
+      page="${step#*:}"; link "$page" "look-$n-$size-${page%%/*}"; sleep 3
+    fi
+    phone_here "looking at $step (step $n)"
+    say "- Step $n, $step: PASS"
+  done
+  adb shell settings put system font_scale 1.0
+  exit 0
+fi
+
 if flow "Chat opens" 05-chat.yaml; then
   keyboard "the message box" '^Hello from the device test$' chat-box
   keyboard "the send button" '^Send$' chat-send
@@ -110,6 +258,11 @@ if flow "Add a friend" 12-friends.yaml; then
 fi
 if flow "Diary entry" 13-diary.yaml; then keyboard "the diary note" '^(A note from the device test|Note)$' diary-note; fi
 flow "A film friend can be reported" 14-compare-report.yaml
+# The checks above don't open these.
+for screen in meet-how meet-setup top10 dating; do
+  link "$screen" "open-$screen"
+  phone_here "opening $screen"
+done
 
 # Android closes apps in the background to free memory: the sign-in must survive it.
 adb logcat -c
@@ -120,13 +273,8 @@ if echo "$now" | grep -q "Explore\|Today"; then say "- Still signed in after And
 
 # When Android reopens the app it also hands over the notification that opened it, all over again: that one must
 # not open its page a second time.
-shows() {  # pattern: waits up to about half a minute for it
-  for _ in $(seq 1 10); do texts | grep -qE "$1" && return 0; sleep 1; done
-  return 1
-}
-running() { [ -n "$(adb shell pidof $PKG | tr -d '\r')" ]; }
 adb shell am force-stop $PKG; sleep 1
-adb shell "am start -W -n $PKG/.MainActivity --es google.message_id device-check-1 --es title Meera --es message Hello --es body '{\"event\":\"new_message\",\"fromUserId\":\"u-friend\"}'" > /dev/null 2>&1
+notification 1
 if shows "7pm show"; then
   say "- A tapped notification opens its chat: PASS"
   adb shell input keyevent KEYCODE_HOME; sleep 3
@@ -134,13 +282,18 @@ if shows "7pm show"; then
   if running; then
     say "- Note: Android would not close the app, so an old notification wasn't checked"
   else
-    # The way its icon opens it.
-    adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -f 0x10200000 -n $PKG/.MainActivity > /dev/null 2>&1
+    answer=$(icon)
     shows "Explore"; sleep 5; now=$(texts)
-    if echo "$now" | grep -q "Explore" && ! echo "$now" | grep -q "7pm show"; then say "- An old notification doesn't open its chat again: PASS"; else say "- An old notification doesn't open its chat again: FAIL (on screen: $now)"; crashlog old-notification; fi
+    if echo "$now" | grep -q "Explore" && ! echo "$now" | grep -q "7pm show"; then say "- An old notification doesn't open its chat again: PASS"; else say "- An old notification doesn't open its chat again: FAIL (on screen: $now)"; say "    Android answered: $answer"; crashlog old-notification; fi
   fi
 else
   say "- A tapped notification opens its chat: FAIL (on screen: $(texts))"; crashlog notification
+fi
+# Most are tapped when Android has long closed the app: the tap must arrive all the same (plugins/fresh-start.cjs).
+adb shell input keyevent KEYCODE_HOME; sleep 3
+if closed_by_android "a notification tapped then"; then
+  notification 2
+  if shows "7pm show"; then say "- A notification tapped after Android closed the app opens its chat: PASS"; else say "- A notification tapped after Android closed the app opens its chat: FAIL (on screen: $(texts))"; crashlog late-notification; fi
 fi
 
 # The largest text size Android offers.
@@ -148,14 +301,21 @@ adb shell settings put system font_scale 2.0; adb shell am force-stop $PKG
 adb shell am start -W -n $PKG/.MainActivity > /dev/null 2>&1; sleep 8
 adb exec-out screencap -p > "$OUT/screens/large-text-today.png"
 if [ -n "$(adb shell pidof $PKG)" ]; then say "- Opens with the largest text size: PASS"; else say "- Opens with the largest text size: FAIL"; crashlog large-text; fi
-link() {  # address inside the app, picture name: opens a link the way another app would
-  adb shell am start -W -a android.intent.action.VIEW -d "twotickets:///$1" $PKG > /dev/null 2>&1; sleep 4
-  adb exec-out screencap -p > "$OUT/screens/$2.png"
-}
-for screen in taste dating profile settings diary friends friend-challenge compare/u-friend chat/u-friend edit-profile; do
+for screen in taste profile settings diary friends friend-challenge compare/u-friend chat/u-friend edit-profile meet-how meet-setup; do
   link "$screen" "large-text-${screen%%/*}"
+  phone_here "opening $screen with the largest text size"
 done
+# The game people share: its tickets and its picture have a fixed size, so large text must not cut them off.
+ten=$(python3 "$E2E/top_ten.py" "$OUT/screens" 2> "$OUT/top-ten.err")
+say "- ${ten:-My top 10, from the first film to the picture: FAIL (the check itself stopped: $(tail -1 "$OUT/top-ten.err" | cut -c1-200))}"
+phone_here "playing the Top 10 game"
+case "$ten" in *FAIL*) crashlog top-ten ;; esac
 adb shell settings put system font_scale 1.0
+# Android closes apps it needs room from: twenty taps must not be lost with them.
+adb shell am force-stop $PKG; adb shell am start -W -n $PKG/.MainActivity > /dev/null 2>&1; sleep 8
+link dating top10-kept; sleep 2
+now=$(texts)
+if echo "$now" | grep -q "your number 1 is"; then say "- The finished top 10 is still there after Android closed the app: PASS"; else say "- The finished top 10 is still there after Android closed the app: FAIL (on screen: $now)"; crashlog top10-kept; fi
 
 # A link to a screen that doesn't exist says so, with a way back into the app.
 adb shell am force-stop $PKG; link no-such-screen wrong-link; sleep 6
@@ -163,6 +323,7 @@ now=$(texts)
 if echo "$now" | grep -q "find that page" && echo "$now" | grep -q "Open TwoTickets"; then say "- A wrong link says so: PASS"; else say "- A wrong link says so: FAIL (on screen: $now)"; crashlog wrong-link; fi
 
 # 1,500 random taps and swipes inside the app.
+phone_here
 adb logcat -c
 adb shell monkey -p $PKG -c android.intent.category.LAUNCHER --throttle 60 --pct-syskeys 0 --ignore-security-exceptions -s 7 1500 > "$OUT/monkey.txt" 2>&1
 if grep -qE "CRASH|NOT RESPONDING" "$OUT/monkey.txt"; then say "- 1,500 random taps: FAIL ($(grep -m1 -E 'CRASH|NOT RESPONDING' "$OUT/monkey.txt" | cut -c1-160))"; crashlog monkey; else say "- 1,500 random taps: PASS"; fi
@@ -176,13 +337,14 @@ grep '"POST /feedback/client-errors"' "$OUT/requests.jsonl" | head -3 | cut -c1-
 # isn't registered with Google, like a store build whose signing key is missing in Google Cloud): the app must go on to
 # Google in the browser by itself, or on the next tap when the window was closed, and come back signed in. (Last, as
 # Google's refusal is an error that the app reports.)
-front() { adb shell dumpsys window 2>/dev/null | grep -m1 mCurrentFocus | tr -d '\r'; }
+# ("displays" is what's on now. All of "dumpsys window" starts with how things were when an app last froze, if one did.)
+front() { adb shell dumpsys window displays 2>/dev/null | grep -m1 mCurrentFocus | tr -d '\r'; }
 # Chrome's first-run and notification questions would cover the page.
 adb shell "echo '_ --disable-fre --no-first-run --no-default-browser-check' > /data/local/tmp/chrome-command-line"
 adb shell am set-debug-app --persistent com.android.chrome > /dev/null 2>&1
 adb shell pm grant com.android.chrome android.permission.POST_NOTIFICATIONS > /dev/null 2>&1
 adb logcat -c
-if flow "Log-in asks Google" 15-google.yaml; then
+to_google() {  # from the log-in button to Google's page in the browser
   for _ in $(seq 1 20); do front | grep -q "$PKG" || break; sleep 1; done
   sleep 4; adb exec-out screencap -p > "$OUT/screens/15-google-window.png"
   how="by itself"
@@ -195,9 +357,36 @@ if flow "Log-in asks Google" 15-google.yaml; then
     elif front | grep -q chrome; then sleep 4
     else adb shell input keyevent KEYCODE_BACK; sleep 3; fi
   done
+}
+if flow "Log-in asks Google" 15-google.yaml; then
+  to_google
   adb exec-out screencap -p > "$OUT/screens/17-google-browser.png"
   if flow "Google opens in the browser $how, and comes back signed in" 17-google-browser.yaml; then :; else say "    in front: $(front)"; fi
   if texts | grep -q "web version"; then say "- Nothing sends people to the web version: FAIL"; else say "- Nothing sends people to the web version: PASS"; fi
 fi
+# A phone with little memory closes the app while the browser is in front: Google's answer opens it again, signed in.
+if flow "Log-in asks Google, on a phone with little memory" 15-google.yaml; then
+  to_google
+  if closed_by_android "signing in on a phone with little memory"; then
+    if flow "Google's answer signs in after Android closed the app" 17-google-browser.yaml; then :; else say "    in front: $(front)"; fi
+  fi
+fi
+
+# While the server is away its host answers in its place: the app must not give up, nor show the host's own words.
+if flow "Tester login, before the server goes away" 03-login.yaml; then
+  curl -s "http://localhost:4010/away?visits=4"
+  flow "Turned away while the server is away, the app says so and logs in when it's back" 18-login-away.yaml
+fi
+
+# People with the largest text size comes last of all: the emulator's older drawing engine ended there on Android 14, and
+# everything above must be checked all the same.
+live
+adb shell settings put system font_scale 2.0; adb shell am force-stop $PKG
+adb shell am start -W -n $PKG/.MainActivity > /dev/null 2>&1; sleep 8
+link dating large-text-dating; sleep 3
+phone_here "opening People with the largest text size"
+say "- Opens People with the largest text size: PASS"
+adb shell settings put system font_scale 1.0
+
 grep "^not canned" "$OUT/fake-api.log" | sort | uniq -c | sort -rn | head -20 > "$OUT/not-canned.txt"
 exit 0

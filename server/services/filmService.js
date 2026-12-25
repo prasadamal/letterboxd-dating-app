@@ -1,7 +1,7 @@
 import { supabase } from '../supabaseClient.js'
 import { selectAll, selectAllIn } from '../lib/paging.js'
 import { CINEMA_COLLECTIONS, COLLECTIONS } from '../data/curatedFilmsMeta.js'
-import fs from 'node:fs'
+import wikidataFile from '../data/wikidataFacts.json' with { type: 'json' }
 import { canonicalGenres, GENRE_ALIASES } from '../lib/genres.js'
 import { filmPersonality } from '../lib/filmPersonality.js'
 import { languageGroup, posterUrl } from '../lib/films/filmFeatures.js'
@@ -16,10 +16,10 @@ import { DEFAULT_USER_AGENT, fetchWikidataFilms } from '../lib/films/wikidataSea
 import { indexNames, matchTier, plainName, prepareQuery, TIER } from '../lib/films/titleMatch.js'
 import { createFilmIndex } from './filmIndexService.js'
 import { createFilmLookup } from './filmLookupService.js'
+import { runInBackground } from '../lib/host.js'
+import { filmRowsById, getFilmCatalogue } from './filmCatalogueService.js'
 
-const FILM_COLUMNS = 'id, title, year, genres, origin_language, tags, popularity, imdb_id'
-const CHART_TTL_MS = 5 * 60_000
-let chartCache = null
+let chartCache = { catalogue: null, films: null }
 let orderCache = { source: null, lists: new Map() }
 
 function publicFilm(movie) {
@@ -50,9 +50,25 @@ export const LOOKUP_WAIT_MS = { guess: 1500, nothing: 3500 }
 // A member has stopped typing once this long passes without another letter (the apps wait 300 ms themselves).
 const SETTLE_MS = 500
 
-export const filmIndex = createFilmIndex({
-  loadFilms: () => selectAll(() => supabase.from('movies').select(`${FILM_COLUMNS}, search_terms, source`).order('id'))
-})
+/**
+ * Every film with all its names. The rows come from the list everything else shares (filmCatalogueService), so
+ * they aren't read twice. Only films linked to Wikidata have more names than their title; those are read here, and
+ * a film imported since the shared list was read is looked up on its own.
+ */
+async function filmsWithNames() {
+  const [named, catalogue] = await Promise.all([
+    selectAll(() => supabase.from('movies').select('id, search_terms, source').not('wikidata_id', 'is', null).order('id')),
+    getFilmCatalogue()
+  ])
+  const newer = await filmRowsById(named.map((row) => row.id).filter((id) => !catalogue.byId.has(id)))
+  const names = new Map(named.map((row) => [row.id, row]))
+  return [...catalogue.films, ...newer.values()].map((film) => {
+    const more = names.get(film.id)
+    return more ? { ...film, search_terms: more.search_terms, source: more.source } : film
+  })
+}
+
+export const filmIndex = createFilmIndex({ loadFilms: filmsWithNames })
 
 const filmLookup = createFilmLookup({
   enabled: env.WIKIDATA_LOOKUP !== 'off' && env.NODE_ENV !== 'test',
@@ -64,9 +80,8 @@ const filmLookup = createFilmLookup({
   importFilms: async (films, { film } = {}) => {
     const { data, error } = await supabase.rpc('import_wikidata_films', { films })
     if (error) throw error
-    // A film someone is looking for has to show now; an id for a film we have can wait.
-    if (film) filmIndex.expire()
-    else await filmIndex.refresh().catch(() => null)
+    // A film someone is looking for has to show now; an id for a film we have can wait for the next refresh.
+    if (!film) await filmIndex.refresh().catch(() => null)
     return (data || []).map((row) => row.movie_id)
   },
   getLookup: async (term) => {
@@ -128,12 +143,7 @@ export function rankSearchResults(films, query) {
 let searchIndex = null
 function getSearchIndex() {
   if (searchIndex) return searchIndex
-  let wikidataFilms = {}
-  try {
-    wikidataFilms = JSON.parse(fs.readFileSync(new URL('../data/wikidataFacts.json', import.meta.url), 'utf8')).films || {}
-  } catch {
-    wikidataFilms = {}
-  }
+  const wikidataFilms = wikidataFile.films || {}
   searchIndex = {
     people: buildPeopleIndex(wikidataFilms, filmFacts),
     languages: new Set(movieCatalog.map((film) => film.origin_language).filter(Boolean)),
@@ -169,13 +179,21 @@ export async function searchFilmsNow(userId, query, limit = 20, { lookup = filmL
   // one is asked, without making anyone wait.
   const sure = byTitle.filter((hit) => hit.tier < TIER.TYPO).length
   if (sure < REMOTE_LOOKUP_BELOW && !language && !genre && lookup && !lookup.knows?.(term)) {
-    const asked = Promise.resolve(lookup.lookup(term, userId)).catch(() => ({ status: 'unavailable', imported: 0 }))
+    const asked = Promise.resolve(lookup.lookup(term, userId))
+      .then(async (result) => {
+        // Another copy of the server got the films after this one read its list.
+        if (result.status === 'cached' && result.found > 0 && filmIndex.readAt() < result.lookedUpAt + 5000) await filmIndex.refresh()
+        return result
+      })
+      .catch(() => ({ status: 'unavailable', imported: 0 }))
+    // It goes on after the answer has gone out.
+    runInBackground(asked)
     if (sure || people.size) {
       more = true
     } else {
       const result = await answersWithin(asked, byTitle.length ? wait.guess : wait.nothing)
       more = !result
-      if (result?.imported > 0) byTitle = await filmIndex.match(term)
+      if (result) byTitle = await filmIndex.match(term)
     }
   }
   const stored = await filmIndex.all()
@@ -214,33 +232,25 @@ export function peopleScore(likes, dislikes) {
 }
 
 async function loadChart() {
-  if (chartCache && chartCache.expires > Date.now()) return chartCache.value
-  const [films, stats] = await Promise.all([
-    filmIndex.all().then((entries) => entries.map(({ film }) => film)),
-    selectAll(() => supabase.from('movie_rating_stats').select('movie_id, likes, dislikes, not_seen, so_so').order('movie_id'))
-  ])
-  const byMovie = new Map(stats.map((row) => [row.movie_id, row]))
-  const value = films.map((film) => {
-    const s = byMovie.get(film.id) || { likes: 0, dislikes: 0, not_seen: 0, so_so: 0 }
-    const votes = s.likes + s.dislikes
+  const catalogue = await getFilmCatalogue()
+  if (chartCache.catalogue === catalogue) return chartCache.films
+  const films = catalogue.films.map((film) => {
+    const { likes, dislikes, notSeen, soSo } = catalogue.counts.get(film.id) || { likes: 0, dislikes: 0, notSeen: 0, soSo: 0 }
+    const votes = likes + dislikes
     return {
       ...publicFilm(film),
       popularity: film.popularity,
-      likes: s.likes,
-      dislikes: s.dislikes,
-      notSeen: s.not_seen,
-      soSo: s.so_so || 0,
+      likes,
+      dislikes,
+      notSeen,
+      soSo,
       votes,
-      likedPercent: votes ? Math.round((s.likes / votes) * 100) : null,
-      score: peopleScore(s.likes, s.dislikes)
+      likedPercent: votes ? Math.round((likes / votes) * 100) : null,
+      score: peopleScore(likes, dislikes)
     }
   })
-  chartCache = { value, expires: Date.now() + CHART_TTL_MS }
-  return value
-}
-
-export function invalidateChart() {
-  chartCache = null
+  chartCache = { catalogue, films }
+  return films
 }
 
 // Community "best films": films people have voted on, ranked by peopleScore; films nobody has rated yet follow
@@ -366,13 +376,9 @@ export async function chartFilmsById() {
 
 export async function getTasteStats(userId) {
   const filmsById = chartFilmsById().catch(() => new Map())
-  const rows = await selectAll(() =>
-    supabase
-      .from('user_ratings')
-      .select('movie_id, rating, movies(title, genres, origin_language, year, popularity, tags)')
-      .eq('user_id', userId)
-      .order('movie_id')
-  )
+  const answers = await selectAll(() => supabase.from('user_ratings').select('movie_id, rating').eq('user_id', userId).order('movie_id'))
+  const films = await filmRowsById(answers.map((row) => row.movie_id))
+  const rows = answers.map((row) => ({ ...row, movies: films.get(row.movie_id) || null }))
   return {
     ...tasteNumbers(rows),
     personality: filmPersonality(rows.filter((r) => r.movies).map((r) => ({ rating: r.rating, ...r.movies }))),

@@ -6,17 +6,15 @@
 | Android adaptive icon | 512×512 PNGs | `mobile/assets/android-icon-*.png` (mark inside the 66% safe zone, midnight background, white monochrome) |
 | Splash | 1024×1024 PNG | `mobile/assets/splash-icon.png` (mark over the lowercase `twotickets` wordmark) on `#17151D` |
 | Google Play feature graphic | 1024×500 PNG | `feature-graphic.png`: "Good movies. Better company." with the mark |
-| Android phone screenshots | ≥1080×1920 | Today, Daily results, You (personality), Explore, Match, Chats |
+| Android phone screenshots | 1080×1920 | `docs/store/google-play/screenshots/`, made by `node scripts/play-screenshots.mjs` |
 | iPhone 6.7" | 1290×2796 | Same flows |
 | iPhone 6.5" | 1242×2688 | Optional second set |
 
 All of the above are drawn by `node scripts/generate-brand-assets.mjs` from `scripts/brand/logo.mjs` (brand rules: `docs/brand/BRAND.md`).
 Current screens for reference: `docs/design/preview/` (taken before the TwoTickets rebrand).
 
-**Capture flow**
-1. Run API + `cd mobile && npx expo start`
-2. Open on device/emulator
-3. Screenshot each tab
+**Capture flow** (Android): build the web version, serve it and run the script; `scripts/play-screenshots.mjs` says how. It
+needs no server and no account: the made-up member's answers are in `scripts/play-sample.json`.
 
 Screenshot headlines (from the brand plan, in this order):
 1. "Find your cinematic soulmate."

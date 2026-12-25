@@ -34,5 +34,4 @@ export const MAX_PROMPTS = 3
 
 // Where shared links open: the web version on ariyoo.app (taste cards at /card/?code=<code>, challenges at /c/?code=<code>: query strings, because ariyoo.app is a
 // static site with no page for each code).
-// A static page that opens at once, unlike the API's own site, which can take a minute to wake.
 export const WEB_URL = String(process.env.EXPO_PUBLIC_WEB_URL || Constants.expoConfig?.extra?.webUrl || 'https://ariyoo.app/twotickets').replace(/\/$/, '')

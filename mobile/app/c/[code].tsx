@@ -31,8 +31,8 @@ type Result = {
 const WORD: Record<Answer, string> = { love: 'Liked it', hate: 'Didn’t like', meh: 'So-so', skip: 'Not seen' }
 
 // A friend's daily challenge, opened from their link (ariyoo.app/twotickets/c/<code>): answer the same films,
-// then see how connected you are. No account needed. Part of the web version, so it opens at once instead
-// of waiting for the API's own page to wake.
+// then see how connected you are. No account needed. Part of the web version, so it opens at once and says so if the
+// challenge itself is slow.
 export default function ChallengeScreen() {
   const { code: rawCode } = useLocalSearchParams<{ code: string }>()
   const code = String(rawCode || '')
@@ -201,7 +201,7 @@ export default function ChallengeScreen() {
             value={name}
             onChangeText={setName}
             maxLength={40}
-            placeholder="Your name, so they know who answered"
+            placeholder="Your first name"
             placeholderTextColor={colors.faint}
             accessibilityLabel="Your name"
           />

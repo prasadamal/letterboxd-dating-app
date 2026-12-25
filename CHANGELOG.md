@@ -1,15 +1,15 @@
 # Changelog
 
-## Unreleased — Finding films (24 Dec 2026)
+## Unreleased — Finding films (25 Dec 2026)
 
-Server (reaches every version of the app and the web version as soon as it is deployed):
+Server (Supabase and Render; reaches every version of the app and the web version as soon as it is deployed):
 
 - **Stored films show at once.** A search with fewer than three stored matches waited for Wikidata, up to six seconds,
   even when the film was there. Now it answers from memory and looks further in the background.
 - **Other spellings find the film:** "thugs of hindustan", "munnabhai", "munna bhai mbbs", "sholey", "bahubali", "kgf 2".
 - **1,842 popular Indian films added** (Hindi, Malayalam, Tamil, Telugu, Kannada), among them Thugs of Hindostan. The
-  server adds them to the database the first time it starts with this version; no migration. Posters follow over the
-  next days, as Wikidata gives each film's IMDb id. They never join the daily ten.
+  server on Render adds them to the database the first time it starts with this version; no migration. Posters follow
+  over the next days, while Render is awake, as Wikidata gives each film's IMDb id. They never join the daily ten.
 - **Half-typed words are no longer sent to Wikidata.** Five of them used up a member's lookups for the minute, so the
   finished title was never looked up; and one slow answer stopped every lookup for a minute, now five seconds.
 - Adding films to the catalog no longer writes over stored ones (IMDb ids filled in by hand would have been lost).
@@ -18,6 +18,55 @@ App (needs a new Play build) and web version:
 
 - **Explore never shows its own picks under "Results"** while a search is on its way, and all film search boxes say
   "Looking for more films…" and show what was found without typing again (`mobile/lib/filmSearch.ts`).
+
+## Unreleased — A tapped message opens its chat every time (25 Dec 2026)
+
+- **Tapping a notification could open Today instead of the chat** when the app wasn't running: the start page sends the
+  member on to Today, and replaced a chat that was opened within the same few hundredths of a second. Now the chat waits
+  until the start page is done (`app/_layout.tsx`). In a browser with both at once: 33 of 41 before, 82 of 82 after.
+  In builds up to 16; the next build has it.
+
+## Unreleased — The app no longer closes while it opens on virtual phones (25 Dec 2026)
+
+- **Android's memory checker is off** (`mobile/plugins/memory-checker.cjs`). Since Android 14 it runs in about 1 of 100
+  starts of every app. On Intel processors (virtual phones, some Chromebooks) it could read past the end of the
+  JavaScript engine's stack and close the app. ARM phones don't have this fault, so build 16, made before this change, is fine for them.
+- **The phone check says why an app closed**, also when the crash is below the app's own code, and `only: reopens` opens
+  the app again and again after Android closed it.
+
+## Unreleased — The web version runs on Supabase (25 Dec 2026)
+
+- **ariyoo.app/twotickets uses the Supabase function** instead of Render's free server, so nobody waits up to a minute for
+  it to wake. The next Android build does too; installed ones keep using Render, on the same database.
+- **The admin page is at https://ariyoo.app/twotickets-admin/** (`npm run build:admin`, copied into `ariyoo-clone`). It
+  no longer stores the admin key in the browser: type it, or let the phone's password manager fill it in.
+- **Every call asks for Mumbai** (`x-region`, `mobile/lib/api.ts`), where the database is, wherever the member is.
+- Browsers remember for two hours that ariyoo.app may call the server, instead of asking before nearly every call.
+- The keep-alive check and the scheduled jobs call Supabase. The jobs need `CRON_SECRET` there and the same value as
+  `TWOTICKETS_CRON_SECRET` on GitHub; `TWOTICKETS_API_URL` is no longer used.
+- Privacy policy: Supabase runs the server too, Render only for older versions of the app.
+
+## Unreleased — The API can also run on Supabase (25 Dec 2026)
+
+- **The same API can run as a Supabase Edge Function** (`api`), in Mumbai beside the database, and wake in about half a
+  second instead of up to a minute on Render's free server. A test copy is live. Nothing changes for anyone until an
+  app build points at it: Render keeps running on the same database. Setting it up, switching the app and going back:
+  `docs/supabase-function.md`.
+  The function is the same code, bundled into one file (`npm run build:function`) and deployed by the workflow
+  **API on Supabase** once the repository has a `SUPABASE_ACCESS_TOKEN`.
+- **Sign-in limits that every copy of the API shares.** On Supabase, where workers are short-lived, the sign-in,
+  friend-code and referral limits are counted in the database (migration `20261225120000_rate_limits.sql`; only keyed
+  hashes, never an email or an address). On Render they stay in memory, as before.
+- **Chat signals go to Realtime over HTTP**, one request each, instead of a connection opened, joined and closed for every
+  message (Render too). Push notifications, chat signals and the last-seen time are finished before a Supabase worker stops.
+- **Film data is imported instead of read from disk**, so the function, which has no files, has it too.
+- **Found by trying it on Supabase, and fixed:** requests hung because its runtime has no `Buffer` or `setImmediate`
+  (`server/lib/nodeGlobals.js`), people who came through the same Supabase machine shared one sign-in limit
+  (`visitorFromGateway` in `server/lib/visitorAddress.js`), and a photo over the size limit got no answer at all
+  (`server/middleware/answerAfterUpload.js`).
+- **Google sign-in needs no key on Supabase:** the app's Google client ID is public, so the function has it built in.
+- Server only, no app change. Tested with `npm test`, all of it bundled like the function on Supabase's version of Deno
+  (2.1.4), and on the live copy: health, sign-in limits (blocked after 40 tries, faked addresses don't help), and speed.
 
 ## Unreleased — People opens with Meet people (24 Dec 2026)
 
@@ -33,6 +82,93 @@ App (needs a new Play build) and web version:
 - **My top 10 of 2026 opens from People**, second on the tab. Once a list is finished, the card shows its number 1. In the
   phone app the game now lasts while the app is open (`lib/topTen/keep.ts`).
 - Screens only: no server or database change. Tested on both browser engines (`runMeet` in `scripts/web-smoke.mjs`).
+
+## Unreleased — Meet people, checked line by line (24 Dec 2026)
+
+- **Joining goes on when the server is away for a moment.** The app gave up at once: "TwoTickets isn't answering right
+  now". Render's free server sleeps when nobody uses it, and Render turns some visitors away meanwhile, so people met this
+  when they joined. The move to Supabase ends the sleeping; for every other pause the app now says "This is taking longer
+  than usual", asks after the server for up to a minute, and goes on with what was tapped. A message is only sent again
+  if it can't have arrived the first time (`mobile/lib/api.ts`). The web version gets this with the merge, the Android app
+  with a new Play build.
+- **What Supabase says in the server's place stays out of the app.** Its own failures come as JSON, like our server's
+  answers, so the phone app would have shown "Function failed to start (please check logs)" to members, and a 401 of
+  Supabase's own would have signed everyone out. The app knows them now by their header, their status and, where a browser
+  hides the header, by what they say (`ourAnswer` in `mobile/lib/api.ts`).
+- **The health check no longer reports a missing database step when the database is only slow.** Right after a deployment it
+  said `migration_pending`: the deploy workflow asked from the United States, where three reads took longer than the three
+  seconds they get. It says `down` then, and the workflow asks from Mumbai, as the app does (`server/health.js`).
+- **The email about a new report leaves for certain, and opens the right page.** On Supabase a worker may stop once it has
+  answered, and this email was not among the work it waits for. Its link still led to the admin page on Render, which
+  sleeps; it opens https://ariyoo.app/twotickets-admin/ now (`server/safetyService.js`, `ADMIN_PAGE_URL`).
+- **The start page no longer blames a quiet server.** After 15 seconds it said that opening can take a minute "when TwoTickets
+  has been quiet for a while". Nothing sleeps any more: only a slow connection can take that long (`mobile/public/index.html`).
+- **An open app asks for the launch status every five minutes**, not every minute: every question counts towards Supabase's
+  monthly allowance. Coming back to the app asks at once, as before (`mobile/lib/platform.tsx`).
+- **A Meet people card needs a quarter of the data and half the work.** To choose one card the server read about 3 MB from the
+  database, because each of 12,000 answers brought its whole film along, and took 0.23 s of processor time, of which a
+  Supabase worker has 2 s in all. Films are read once now and shared (`server/services/filmCatalogueService.js`), also by
+  charts, collections, film friends and comparisons. The same people come up in the same order: compared for ten members
+  with 300 cards each.
+- **Every fifth card really is a surprise.** The rule was there, but it counted from the first card of each answer, and the
+  apps ask for one card at a time, so the fifth never came. It counts over all the cards someone has answered now, and an
+  undone answer brings the same card back (`server/lib/deckRanking.js`).
+- **"Nobody sees you until Meet people opens" is only said when it is true.** The People tab waited for a second request to
+  learn whether it is open, and said "coming soon" and "nobody sees you" until then, or for up to a minute when that
+  request failed. The answer already comes with the member at every start and sign-in, and that one is used now
+  (`mobile/lib/platform.tsx`). A deck opened by a link no longer waits for it either.
+- **Someone who has just left makes way for the next person.** Liking or passing on somebody who paused, left or changed
+  who they'd like to meet while their card was up said so in red and kept the card, so the deck stood still
+  (`mobile/app/meet.tsx`).
+- **Once it is open, "Count me in" says that people can see you from then on**, next to the button and where you say who you
+  are.
+- **Film friends' apps no longer receive each other's age and gender.** No screen ever showed them; they are given for Meet
+  people, where the app says "nothing here is shown to anyone until it opens" (`server/services/friendsService.js`).
+- **Logging out takes the Top 10 list off the device**, like the imported film list, so the next person there doesn't see
+  whose number 1 it was (`mobile/lib/auth.tsx`).
+- The launch status sent to the app and to visitors says whether Meet people is open, and nothing else. How many men and
+  women want to meet people is on `/admin` (`publicStatus` in `server/platformService.js`, `server/tests/launchNumbers.test.js`).
+- App version 1.6.9, so that feedback and error reports from Play build 16 can be told from build 15.
+- **Screen readers and small text**, found with an accessibility checker on 36 screens, the open Meet people ones included:
+  the tabs are announced as a group ("Today, tab, 1 of 4"), the sign-up's progress bar has a name, and three small texts
+  that were a little too faint are clear enough now (film chips, the Top 10 board's numbers, the tickets' small print).
+- **Large text.** Android lets people make all text up to twice as large. The tickets, film posters and pictures to share
+  don't grow with it, but their words did: from 1.3 times on, the "My top 10" picture lost the ends of titles, its "10" and
+  the address at the bottom. They keep their size now (`mobile/components/ui/DrawnText.tsx`). A button's words get a second
+  line instead of being cut off ("Continue with Go…"). Tab names, dates in the diary and numbers in narrow columns stop
+  growing before they break ("22" stood there as "2" over "2"), and hints in one-line boxes can be read to their end.
+- **The clock stays readable.** On phones, pages without a title bar (People, You, Explore, Chats, the Top 10 game, shared
+  links) scrolled up behind the clock and battery, and the words ran into each other. That strip keeps the page's own colour
+  now (`mobile/components/ui/ClockStrip.tsx`).
+- **A Top 10 list survives Android closing the app.** In the phone app it lasted only while the app was open, so a finished
+  list, or one with a few taps to go, was gone a while later. It is kept in a small file of the app's own now, until
+  logging out (`mobile/lib/topTen/box.ts`).
+- **Lines keep their last word on Android 15 and newer.** React Native makes a line's box as wide as its letters' official
+  widths; since Android 15 a text view also counts ink that leans over the edge, as handwriting does. "the year in films,
+  yours" on the People tab needed 9 pixels more than it got, and "yours" moved to a second line that nobody sees. The app
+  keeps the way of Android 14 now, for all its text, as React Native's coming versions do (`mobile/plugins/text-widths.cjs`).
+  It is part of the Android app itself, so it needs a new Play build.
+- **What you tap opens, also when Android had closed the app.** Android closes apps in the background to free memory; a phone
+  with little of it does so even while Google's page is in front. Opened again, the app only heard of what had opened it the
+  last time. So an old link's page came up once more, and Google's answer from the browser was lost, and with it the
+  sign-in (with quick updates, #74, a tapped notification too). The old one is dropped now and the new one arrives
+  (`mobile/plugins/fresh-start.cjs`). Part of the Android app itself, so it needs a new Play build.
+- **A quick swipe counts, also on a busy phone.** Such a phone tells the app of a short flick in one piece, and a card counted
+  the finger's way only from the moment it took over: the flick came to nothing and the card jumped back. Today's films and
+  Meet people count from where the finger came down now (`mobile/lib/cardDrag.ts`). Found by the phone check on Android 14,
+  with a swipe right after Undo.
+- **The poster keeps its size when Undo comes and goes.** On a short screen it takes the room that is left, and Undo was
+  taller than the hint in its place: the poster shrank with an answer and grew again twelve seconds later. Found by the
+  browser check with Safari's engine.
+- **The terms say that India's law applies**, in the same words as Wayfare's (`docs/legal/TERMS_OF_SERVICE.md`, and its copy
+  on ariyoo.app).
+- **A shared link shows TwoTickets' banner in chats**, large, not the small icon (`mobile/public/icons/link.png`, drawn by
+  `scripts/generate-brand-assets.mjs` from the Google Play banner). The Top 10 game keeps its own picture.
+- Comparing with a friend: "2 picks in common" stands in the middle like the rest around it, and one film on both watchlists
+  reads "Turn it into a movie night" (`mobile/app/compare/[userId].tsx`).
+- Tested in the browser with stand-in answers (`runMeet` in `mobile/scripts/web-smoke.mjs`) and against the real server code
+  with made-up members: pausing, changing one's mind and deleting the account while the card is up, a match, undo and a
+  report.
 
 ## Unreleased — The review page, and small faults found by using everything once (24 Dec 2026)
 
