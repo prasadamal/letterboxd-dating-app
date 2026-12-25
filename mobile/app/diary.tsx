@@ -95,8 +95,8 @@ export default function DiaryScreen() {
                   style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.cardHigh }]}
                 >
                   <View style={styles.date}>
-                    <Text style={styles.dateDay}>{Number(entry.watchedOn.slice(8, 10))}</Text>
-                    <Text style={styles.dateWeek}>{weekdayShort(entry.watchedOn)}</Text>
+                    <Text style={styles.dateDay} numberOfLines={1} maxFontSizeMultiplier={1.2}>{Number(entry.watchedOn.slice(8, 10))}</Text>
+                    <Text style={styles.dateWeek} numberOfLines={1} maxFontSizeMultiplier={1.2}>{weekdayShort(entry.watchedOn)}</Text>
                   </View>
                   <Poster film={entry.film} width={44} height={62} variant="thumb" />
                   <View style={{ flex: 1, gap: 3 }}>

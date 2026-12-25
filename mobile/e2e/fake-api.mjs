@@ -38,10 +38,7 @@ const comparison = {
   theirTopFilms: friend.topFilms, myTopFilms: user.topFilms, theirHatedFilms: friend.hatedFilms, myHatedFilms: [], bothWatchlist: [],
   watchTogether: { forYou: ['Parasite'], forThem: ['Inception'] }
 }
-const platform = {
-  maleCount: 0, femaleCount: 0, otherCount: 0, maleTarget: 50, femaleTarget: 50, totalRegistered: 0, datingLaunched: false,
-  datingLaunchedAt: null, progressPercent: 0, datingCountries: null, inDatingCountry: true, hasMatches: true
-}
+const platform = { datingLaunched: false, datingLaunchedAt: null, datingCountries: null, inDatingCountry: true, hasMatches: true }
 const day = (back) => new Date(Date.now() - back * 86_400_000).toISOString().slice(0, 10)
 const diary = [
   { id: 'd-2', watchedOn: day(2), stars: 9, note: 'With Meera, second row.', rewatch: false, loggedAt: `${day(2)}T18:00:00.000Z`, film: films[1] },
@@ -181,9 +178,21 @@ function sendUpdate(req, res, pathname) {
   res.end(readFileSync(file), () => note(`downloaded ${pathname}`))
 }
 
+// When the real server can't answer, its host answers in its place. "/away?visits=4" does the same here for the next four.
+let turnAway = 0
+
 createServer((req, res) => {
   const address = new URL(req.url, 'http://x')
   if (address.pathname === '/updates' || address.pathname.startsWith('/updates/')) return sendUpdate(req, res, address.pathname)
+  if (address.pathname === '/away') {
+    turnAway = Number(address.searchParams.get('visits'))
+    return res.end()
+  }
+  if (turnAway > 0) {
+    turnAway -= 1
+    res.writeHead(503, { 'content-type': 'application/json', 'sb-error-code': 'BOOT_ERROR' })
+    return res.end('{"code":"BOOT_ERROR","message":"Function failed to start (please check logs)"}')
+  }
   if (req.method === 'GET' && pages[address.pathname]) {
     res.writeHead(200, { 'content-type': address.pathname.endsWith('.js') ? 'text/javascript' : 'text/html; charset=utf-8' })
     return res.end(pages[address.pathname](address.searchParams))

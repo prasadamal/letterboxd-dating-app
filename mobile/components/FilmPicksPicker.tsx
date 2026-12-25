@@ -151,9 +151,10 @@ export function FilmPicksPicker({ user, onSaved }: Props) {
               <Ionicons name="search" size={18} color={colors.muted} />
               <TextInput
                 style={styles.search}
+                maxFontSizeMultiplier={1.5}
                 value={query}
                 onChangeText={setQuery}
-                placeholder="Search a film, director or actor"
+                placeholder="Film, director or actor"
                 placeholderTextColor={colors.faint}
                 autoFocus
                 autoCorrect={false}

@@ -18,7 +18,7 @@ module.exports = ({ config }) => {
   // TWOTICKETS_WEB_BASE_URL; phone builds leave it unset and keep the root path.
   const webBase = (process.env.TWOTICKETS_WEB_BASE_URL || '').replace(/\/$/, '')
   // The privacy policy and terms open on ariyoo.app (copies of docs/legal), which loads at once; the API's own
-  // /privacy and /terms stay for older app versions but can take a minute to wake on Render's free plan.
+  // /privacy and /terms, on Render, are only for older app versions.
   const policies = { privacyPolicyUrl: 'https://ariyoo.app/legal/twotickets/privacy/', termsUrl: 'https://ariyoo.app/legal/twotickets/terms/' }
   // The device check (e2e/) gets its updates from the stand-in server; a release always asks Expo.
   const testUpdates = !release && process.env.TWOTICKETS_TEST_UPDATES_URL

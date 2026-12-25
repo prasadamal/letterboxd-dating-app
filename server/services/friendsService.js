@@ -11,6 +11,7 @@ import { sharedWatchlistIds } from './watchlistService.js'
 import { getCommunityOdds } from './filmOddsService.js'
 import { compareHighlights, lovedBy, newTo } from '../lib/compareHighlights.js'
 import { notifyUser } from './notificationService.js'
+import { runInBackground } from '../lib/host.js'
 
 // Film friends: compare taste with anyone, not just dating matches. Works before dating opens.
 // Your friend code is your referral code, and a public taste card's address carries it, so a code only
@@ -56,7 +57,7 @@ async function say(userId, friendId) {
     .select('friend_id')
   if (error) throw error
   const friends = await wants(friendId, userId)
-  if (data?.length && (friends || mayRing(userId, friendId))) notifyUser(friendId, friends ? 'friend_accepted' : 'friend_request')
+  if (data?.length && (friends || mayRing(userId, friendId))) runInBackground(notifyUser(friendId, friends ? 'friend_accepted' : 'friend_request'))
   return { friendId, status: friends ? 'friends' : 'requested' }
 }
 
@@ -126,7 +127,13 @@ export async function listFriendRequests(userId) {
   }
 }
 
-const PERSON_COLUMNS = 'id, display_name, bio, hobbies, city, age, country, gender, photo_url, verification_status, deleted_at, is_active'
+const PERSON_COLUMNS = 'id, display_name, bio, hobbies, city, country, photo_url, verification_status, deleted_at, is_active'
+
+/** A film friend, for the other one's app: without the age and gender, which are for Meet people. */
+function friendCard(row) {
+  const { age: _age, gender: _gender, ...person } = mapPublicUser(row)
+  return person
+}
 
 export async function listFriends(userId) {
   const blocked = await getBlockedUserIds(userId)
@@ -141,7 +148,7 @@ export async function listFriends(userId) {
     .map((p) => {
       const stats = compareTaste(mine, ratings.get(p.id), { odds })
       return {
-        ...mapPublicUser(p),
+        ...friendCard(p),
         score: stats.score,
         // False: nothing to go on yet (the score is only the 50% starting point), so the app shows no %.
         scored: stats.scored,
@@ -205,7 +212,7 @@ export async function compareWith(userId, otherId) {
   const myFavorite = mine?.favorite != null ? mine.titles?.get(mine.favorite) || null : null
 
   return {
-    person: { ...mapPublicUser(other), personality: personalityBadge(personalities.get(otherId)) },
+    person: { ...friendCard(other), personality: personalityBadge(personalities.get(otherId)) },
     myPersonality: personalityBadge(personalities.get(userId)),
     score: stats.score,
     sharedCount: stats.sharedCount,

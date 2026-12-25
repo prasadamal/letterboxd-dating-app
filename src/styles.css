@@ -504,23 +504,6 @@ h1, h2, h3, h4 { font-family: var(--font-display); font-weight: 800; letter-spac
   letter-spacing: -0.06em;
 }
 
-.meter {
-  position: relative;
-  height: 12px;
-  margin: 18px 0 20px;
-  border-radius: 999px;
-  overflow: hidden;
-  border: 1px solid var(--border);
-  background: rgba(255,255,255,0.05);
-}
-
-.meter span {
-  position: absolute;
-  inset: 0 auto 0 0;
-  border-radius: inherit;
-  background: var(--lime);
-}
-
 .match-card {
   display: flex;
   align-items: center;

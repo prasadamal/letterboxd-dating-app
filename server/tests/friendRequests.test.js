@@ -14,7 +14,7 @@ const ASHA = id(1), BEN = id(2), CARA = id(3)
 
 /** An in-memory stand-in for the tables these routes read; any other table is empty. */
 async function withApp(run) {
-  const person = (userId, name, code) => ({ id: userId, display_name: name, referral_code: code, email: `${name}@example.com`, age: 30, city: 'Kochi', photo_url: null, auth_version: 0, is_active: true, deleted_at: null })
+  const person = (userId, name, code) => ({ id: userId, display_name: name, referral_code: code, email: `${name}@example.com`, age: 30, gender: 'nonbinary', city: 'Kochi', photo_url: null, auth_version: 0, is_active: true, deleted_at: null })
   const db = {
     users: [person(ASHA, 'Asha', 'TTASHA2222'), person(BEN, 'Ben', 'TTBEN22222'), person(CARA, 'Cara', 'TTCARA2222')],
     film_friends: [], blocks: [], push_tokens: [ASHA, BEN, CARA].map((user_id) => ({ user_id, token: `push-${user_id}` }))
@@ -95,7 +95,10 @@ test('a code asks, and only accepting makes two people friends', () =>
     for (const [who, other] of [[asha, BEN], [ben, ASHA]]) {
       const list = (await who('GET')).body
       assert.deepEqual([list.friends.map((f) => f.id), list.requests, list.sent], [[other], [], 0])
-      assert.equal((await who('GET', `/compare/${other}`)).status, 200)
+      const compared = await who('GET', `/compare/${other}`)
+      assert.equal(compared.status, 200)
+      // "Nothing here is shown to anyone" is said where Meet people asks for these two.
+      for (const person of [list.friends[0], compared.body.person]) assert.ok(person.name && !('age' in person) && !('gender' in person), JSON.stringify(person))
     }
     assert.deepEqual(pushes.map((p) => [p.to, p.event]), [[`push-${ASHA}`, 'friend_request'], [`push-${BEN}`, 'friend_accepted']])
     assert.doesNotMatch(JSON.stringify(pushes), /Asha|Ben/)

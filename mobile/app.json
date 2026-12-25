@@ -2,7 +2,7 @@
   "expo": {
     "name": "TwoTickets",
     "slug": "reelmates",
-    "version": "1.6.8",
+    "version": "1.6.9",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "scheme": "twotickets",
@@ -108,7 +108,10 @@
           "image": "./assets/splash-icon.png",
           "imageWidth": 220
         }
-      ]
+      ],
+      "./plugins/text-widths.cjs",
+      "./plugins/fresh-start.cjs",
+      "./plugins/memory-checker.cjs"
     ],
     "experiments": {
       "typedRoutes": true

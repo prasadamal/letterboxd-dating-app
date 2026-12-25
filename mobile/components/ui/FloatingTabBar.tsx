@@ -4,6 +4,7 @@ import { Platform, Pressable, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { haptic } from '../../lib/haptics'
 import { colors, fonts } from '../../lib/theme'
+import { DrawnText } from './DrawnText'
 
 type BottomTabBarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>>[0]
 
@@ -23,7 +24,7 @@ export function FloatingTabBar({ state, descriptors, navigation }: BottomTabBarP
 
   return (
     <View pointerEvents="box-none" style={[styles.wrap, { paddingBottom: Math.max(insets.bottom, 10) + 4 }]}>
-      <View style={styles.bar}>
+      <View style={styles.bar} accessibilityRole="tablist">
         {routes.map((route) => {
           const options = descriptors[route.key].options
           const focused = state.routes[state.index]?.key === route.key
@@ -51,11 +52,11 @@ export function FloatingTabBar({ state, descriptors, navigation }: BottomTabBarP
                 {options.tabBarIcon?.({ focused, color, size: 23 })}
                 {badge != null && (
                   <View style={styles.badge}>
-                    <Text style={styles.badgeText}>{String(badge)}</Text>
+                    <DrawnText style={styles.badgeText}>{String(badge)}</DrawnText>
                   </View>
                 )}
               </View>
-              <Text style={[styles.label, { color }, focused && styles.labelOn]} numberOfLines={1}>
+              <Text style={[styles.label, { color }, focused && styles.labelOn]} numberOfLines={1} maxFontSizeMultiplier={routes.length > 4 ? 1.15 : 1.25}>
                 {label}
               </Text>
             </Pressable>

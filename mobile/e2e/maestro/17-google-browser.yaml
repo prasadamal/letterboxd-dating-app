@@ -5,6 +5,13 @@ name: Google in the browser, and back into the app
     visible: "Asha from the device test"
     timeout: 60000
 - tapOn: "Asha from the device test"
+# A busy test phone can report this tap as a long press, which opens the browser's menu for links.
+- runFlow:
+    when:
+      visible: "Copy link address"
+    commands:
+      - back
+      - tapOn: "Asha from the device test"
 - extendedWaitUntil:
     visible: "Tap an answer, or swipe the poster|.*films left today|Undo.*|Finish later"
     timeout: 45000

@@ -83,10 +83,14 @@ test("an update is made with the build's own settings, never this machine's", ()
 
 test('an update that would lose the server, live chat or Google sign-in is stopped', () => {
   const { env } = eas.build.production
-  const whole = `${'x'.repeat(200_000)}${env.EXPO_PUBLIC_API_URL} ${env.EXPO_PUBLIC_SUPABASE_URL} ${env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID}`
+  const whole = `${'x'.repeat(200_000)}${env.EXPO_PUBLIC_API_URL} ${env.EXPO_PUBLIC_SUPABASE_URL} ${env.EXPO_PUBLIC_SUPABASE_ANON_KEY} ${env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID}`
   assert.deepEqual(bundleProblems(whole, env), [])
-  for (const name of ['EXPO_PUBLIC_API_URL', 'EXPO_PUBLIC_SUPABASE_URL', 'EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID']) {
+  // The server's address begins with the database's: without live chat only the missing key tells.
+  assert.ok(env.EXPO_PUBLIC_API_URL.startsWith(env.EXPO_PUBLIC_SUPABASE_URL))
+  for (const name of ['EXPO_PUBLIC_API_URL', 'EXPO_PUBLIC_SUPABASE_ANON_KEY', 'EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID']) {
     assert.match(bundleProblems(whole.replace(env[name], ''), env).join(), new RegExp(`does not contain ${name}`))
+  }
+  for (const name of ['EXPO_PUBLIC_API_URL', 'EXPO_PUBLIC_SUPABASE_URL', 'EXPO_PUBLIC_SUPABASE_ANON_KEY', 'EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID']) {
     assert.match(bundleProblems(whole, { ...env, [name]: undefined }).join(), new RegExp(`has no ${name}`))
   }
   assert.match(bundleProblems('tiny', env).join(), /suspiciously small/)

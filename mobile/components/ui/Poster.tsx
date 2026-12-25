@@ -1,8 +1,9 @@
 import { LinearGradient } from 'expo-linear-gradient'
 import { useState } from 'react'
-import { Image, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native'
+import { Image, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native'
 import { posterArt, posterTitleSize } from '../../lib/posterArt'
 import { fonts } from '../../lib/theme'
+import { DrawnText } from './DrawnText'
 
 type Film = { id: number; title: string; year?: number | null; genres?: string[]; origin_language?: string; poster_url?: string | null }
 
@@ -41,9 +42,9 @@ export function Poster({
   if (variant === 'thumb') {
     return (
       <LinearGradient colors={art.colors} start={art.start} end={art.end} style={[styles.thumb, { width, height: h, borderRadius: Math.round(width * 0.2) }, style]}>
-        <Text selectable={false} style={[styles.thumbLetter, { fontSize: Math.round(width * 0.42) }]} numberOfLines={1}>
+        <DrawnText selectable={false} style={[styles.thumbLetter, { fontSize: Math.round(width * 0.42) }]} numberOfLines={1}>
           {film.title.replace(/^(The|A|An) /i, '').charAt(0).toUpperCase()}
-        </Text>
+        </DrawnText>
         {photo}
       </LinearGradient>
     )
@@ -56,18 +57,18 @@ export function Poster({
   return (
     <LinearGradient colors={art.colors} start={art.start} end={art.end} style={[styles.poster, { width, height: h, padding }, style]}>
       <View style={[styles.topRow, yearInset ? { paddingLeft: yearInset } : null]}>
-        <Text selectable={false} style={[styles.year, small && styles.yearSmall]}>{film.year || ''}</Text>
-        {!small && <Text selectable={false} style={styles.brand}>twotickets</Text>}
+        <DrawnText selectable={false} style={[styles.year, small && styles.yearSmall]}>{film.year || ''}</DrawnText>
+        {!small && <DrawnText selectable={false} style={styles.brand}>twotickets</DrawnText>}
       </View>
       {/* Oversized faint year as texture. */}
-      <Text selectable={false} style={[styles.watermark, { fontSize: Math.round(width * 0.42) }]} numberOfLines={1}>
+      <DrawnText selectable={false} style={[styles.watermark, { fontSize: Math.round(width * 0.42) }]} numberOfLines={1}>
         {String(film.year || '').slice(-2)}
-      </Text>
+      </DrawnText>
       <View style={[styles.bottom, small && { gap: 4 }]}>
-        <Text selectable={false} style={[styles.title, { fontSize: titleSize, lineHeight: Math.round(titleSize * 1.04) }]} numberOfLines={4}>
+        <DrawnText selectable={false} style={[styles.title, { fontSize: titleSize, lineHeight: Math.round(titleSize * 1.04) }]} numberOfLines={4}>
           {film.title}
-        </Text>
-        {!!meta && <Text selectable={false} style={[styles.meta, small && styles.metaSmall]} numberOfLines={1}>{meta.toUpperCase()}</Text>}
+        </DrawnText>
+        {!!meta && <DrawnText selectable={false} style={[styles.meta, small && styles.metaSmall]} numberOfLines={1}>{meta.toUpperCase()}</DrawnText>}
       </View>
       {photo}
     </LinearGradient>

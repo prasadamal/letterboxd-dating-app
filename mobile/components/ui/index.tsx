@@ -8,6 +8,8 @@ import { useScreenSize } from '../../lib/screenSize'
 
 export type IconName = ComponentProps<typeof Ionicons>['name']
 export { Avatar } from './Avatar'
+export { ClockStrip } from './ClockStrip'
+export { DrawnText } from './DrawnText'
 export { FromAriyoo } from './FromAriyoo'
 export { Poster } from './Poster'
 export { PersonalityBadge, PersonalityCard } from './Personality'
@@ -72,7 +74,7 @@ export function Button({
       ) : (
         <>
           {icon && <Ionicons name={icon} size={size === 'sm' ? 15 : 18} color={palette.fg} />}
-          <Text style={[type.button, { color: palette.fg }, size === 'sm' && styles.buttonSmText]} numberOfLines={1}>
+          <Text style={[type.button, styles.buttonText, { color: palette.fg }, size === 'sm' && styles.buttonSmText]} numberOfLines={3}>
             {title}
           </Text>
         </>
@@ -232,10 +234,10 @@ export function ScreenHeader({ title, subtitle, right }: { title: string; subtit
   )
 }
 
-export function ProgressBar({ value, color = colors.lime, height = 8 }: { value: number; color?: string; height?: number }) {
+export function ProgressBar({ value, label, color = colors.lime, height = 8 }: { value: number; label: string; color?: string; height?: number }) {
   const pct = Math.max(0, Math.min(100, value))
   return (
-    <View style={[styles.track, { height, borderRadius: height }]} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: pct }}>
+    <View style={[styles.track, { height, borderRadius: height }]} accessibilityRole="progressbar" accessibilityLabel={label} accessibilityValue={{ min: 0, max: 100, now: Math.round(pct) }}>
       <View style={{ width: `${pct}%`, height, borderRadius: height, backgroundColor: color }} />
     </View>
   )
@@ -307,7 +309,7 @@ export function StatTile({ value, label, color = colors.text }: { value: string 
   return (
     <View style={styles.stat}>
       <Text style={[type.number, styles.statValue, small && styles.statValueSmall, { color }]} numberOfLines={1} adjustsFontSizeToFit>{value}</Text>
-      <Text style={[styles.statLabel, small && styles.statLabelSmall]}>{label}</Text>
+      <Text style={[styles.statLabel, small && styles.statLabelSmall]} maxFontSizeMultiplier={1.4}>{label}</Text>
     </View>
   )
 }
@@ -329,11 +331,14 @@ const styles = StyleSheet.create({
     borderRadius: radii.pill,
     borderWidth: 1,
     paddingHorizontal: 22,
+    paddingVertical: 5,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8
   },
+  // Two lines when the phone's text is large: cut off, "Continue with Google" lost its last word.
+  buttonText: { flexShrink: 1, textAlign: 'center' },
   buttonMd: { minHeight: 46, paddingHorizontal: 18 },
   buttonSm: { minHeight: 36, paddingHorizontal: 14, gap: 6 },
   buttonSmText: { fontSize: 14 },
@@ -396,7 +401,7 @@ const styles = StyleSheet.create({
   matchValueLg: { fontSize: 30, letterSpacing: -1 },
   matchValueSm: { fontSize: 13 },
   matchLabel: { fontFamily: fonts.semi, fontSize: 12, color: colors.onLime },
-  stat: { flex: 1, backgroundColor: colors.card, borderRadius: radii.md, borderWidth: 1, borderColor: colors.border, paddingVertical: 14, alignItems: 'center', gap: 2 },
+  stat: { flex: 1, backgroundColor: colors.card, borderRadius: radii.md, borderWidth: 1, borderColor: colors.border, paddingVertical: 14, paddingHorizontal: 3, alignItems: 'center', gap: 2 },
   statValue: { fontSize: 26 },
   statValueSmall: { fontSize: 22 },
   statLabel: { fontSize: 12, color: colors.muted, textAlign: 'center' },

@@ -2,6 +2,7 @@ import { supabase } from '../supabaseClient.js'
 import { selectAllIn } from '../lib/paging.js'
 import { filmPersonality, personalityBadge } from '../lib/filmPersonality.js'
 import { hotTakes } from '../lib/hotTakes.js'
+import { filmRowsById } from './filmCatalogueService.js'
 import { chartFilmsById } from './filmService.js'
 
 // Film personalities for a handful of people (the cards actually shown), from their likes and dislikes.
@@ -15,17 +16,19 @@ async function getPeople(userIds) {
   const rows = await selectAllIn(userIds, (ids) =>
     supabase
       .from('user_ratings')
-      .select('user_id, movie_id, rating, movies(title, genres, origin_language, year, popularity, tags)')
+      .select('user_id, movie_id, rating')
       .in('user_id', ids)
       .in('rating', ['love', 'hate'])
       .order('user_id')
       .order('movie_id')
   )
+  const films = await filmRowsById(rows.map((row) => row.movie_id))
   const byUser = new Map()
   for (const row of rows) {
-    if (!row.movies) continue
+    const movies = films.get(row.movie_id)
+    if (!movies) continue
     if (!byUser.has(row.user_id)) byUser.set(row.user_id, [])
-    byUser.get(row.user_id).push(row)
+    byUser.get(row.user_id).push({ ...row, movies })
   }
   return byUser
 }

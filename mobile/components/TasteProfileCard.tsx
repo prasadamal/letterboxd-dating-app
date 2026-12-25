@@ -6,7 +6,7 @@ import { colors, fonts, radii, type } from '../lib/theme'
 import { scoreKnown } from '../lib/matchScore'
 import { useScreenSize } from '../lib/screenSize'
 import type { DatingProfile } from '../lib/types'
-import { Avatar, FavouritesChip, MatchPill, PersonalityBadge, Tag } from './ui'
+import { Avatar, DrawnText, FavouritesChip, MatchPill, PersonalityBadge, Tag } from './ui'
 import { FilmPicksRow } from './FilmPicksRow'
 import { WhyYouMatch } from './WhyYouMatch'
 import { HotTakeBadge } from './HotTakesCard'
@@ -211,7 +211,7 @@ function PhotoFill({ uri, name }: { uri?: string | null; name: string }) {
   }
   return (
     <LinearGradient colors={['#AC9BEE', '#FF715B']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[StyleSheet.absoluteFill, styles.monogram]}>
-      <Text style={styles.monogramText}>{name.charAt(0).toUpperCase()}</Text>
+      <DrawnText style={styles.monogramText}>{name.charAt(0).toUpperCase()}</DrawnText>
     </LinearGradient>
   )
 }

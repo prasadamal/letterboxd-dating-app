@@ -5,6 +5,7 @@ import { clearRegisteredPushToken, getRegisteredPushToken, registerDevicePushTok
 import { clearTokens, getAccessToken, getRefreshToken, saveTokens } from './session'
 import type { PlatformStatus, User } from './types'
 import { forgetLastImport } from './lastImport'
+import { forgetGame } from './topTen/keep'
 import { refreshWatchlist, setWatchOwner } from './watchlist'
 
 type AuthContextValue = {
@@ -119,6 +120,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         await clearTokens()
         await clearRegisteredPushToken()
         forgetLastImport(user?.id)
+        forgetGame()
         await forgetGoogleAccount()
         setToken(null)
         setUser(null)

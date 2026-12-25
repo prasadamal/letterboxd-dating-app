@@ -120,7 +120,7 @@ export function DailyResultsCard({ results }: { results: DailyResults }) {
                   <View style={[styles.barFill, { width: `${pct ?? 0}%` }]} />
                 </View>
               </View>
-              <Text style={styles.pct}>{pct == null ? '–' : `${pct}%`}</Text>
+              <Text style={styles.pct} numberOfLines={1} maxFontSizeMultiplier={1.3}>{pct == null ? '–' : `${pct}%`}</Text>
               <View style={[styles.vote, { backgroundColor: vote ? vote.color : colors.cardHigh }]}>
                 {vote && <Ionicons name={vote.icon} size={13} color={colors.onLime} />}
               </View>
@@ -179,7 +179,7 @@ const styles = StyleSheet.create({
   title: { fontFamily: fonts.semi, color: colors.text, fontSize: 14 },
   barTrack: { height: 4, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.08)', overflow: 'hidden' },
   barFill: { height: 4, borderRadius: 2, backgroundColor: colors.lime },
-  pct: { fontFamily: fonts.bold, color: colors.soft, fontSize: 13, width: 40, textAlign: 'right' },
+  pct: { fontFamily: fonts.bold, color: colors.soft, fontSize: 13, minWidth: 40, textAlign: 'right' },
   vote: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   hint: { color: colors.faint, fontSize: 11, textAlign: 'center', marginTop: -4 },
   facts: { gap: 6 },

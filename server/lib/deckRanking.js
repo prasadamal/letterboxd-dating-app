@@ -22,6 +22,7 @@
 // Wildcards: every WILDCARD_EVERY-th card is someone picked at random from the rest of the deck,
 // whatever their taste, cinema or country, marked `wildcard`. Taste leads, but anyone can meet anyone:
 // a Marvel fan still meets the occasional world-cinema fan, and nobody stays stuck at the bottom.
+// The apps ask for one card at a time, so the count goes on from the cards the viewer has already answered.
 import { seededRandom } from './films/dailyPicker.js'
 
 const W = { taste: 0.6, reply: 0.25, fresh: 0.1, fairness: 0.05 }
@@ -72,9 +73,10 @@ export function replyChance({ likedYou, likes = 0, swipes = 0 }) {
  * @param {Array} cards  each: { id, alpha, beta, score, sharedTop?, topLinks?, likedYou?, likes?, swipes?,
  *                       daysSinceActive?, pendingLikes?, daysSinceJoined? }
  * @param {string} seed  viewer id + day: the same deck all day, a new draw tomorrow
+ * @param {number} answered  how many cards the viewer has answered so far (for the wildcards' turn)
  * @returns cards sorted best first, each with `rankValue`
  */
-export function rankDeck(cards, seed) {
+export function rankDeck(cards, seed, answered = 0) {
   const ranked = cards.map((card) => {
     const rng = seededRandom(`${seed}:${card.id}`)
     const taste = card.alpha != null ? betaSample(card.alpha, card.beta, rng) : (card.score ?? 50) / 100
@@ -87,17 +89,19 @@ export function rankDeck(cards, seed) {
     return { ...card, rankValue: value }
   })
   ranked.sort((a, b) => b.rankValue - a.rankValue || (b.sharedTop || 0) - (a.sharedTop || 0) || b.score - a.score)
-  return withWildcards(ranked, seed)
+  return withWildcards(ranked, seed, { answered })
 }
 
-/** Puts a random card from further down at every WILDCARD_EVERY-th place (seeded: same deck all day). */
-export function withWildcards(ranked, seed, every = WILDCARD_EVERY) {
+/**
+ * Puts a random card from further down at every WILDCARD_EVERY-th place, counted from the first card the viewer
+ * ever saw. Seeded per place: the same card all day, also when the last answer is undone.
+ */
+export function withWildcards(ranked, seed, { every = WILDCARD_EVERY, answered = 0 } = {}) {
   if (ranked.length <= every) return ranked
-  const rng = seededRandom(`${seed}:wildcards`)
   const out = ranked.slice()
-  for (let at = every - 1; at < out.length - 1; at += every) {
-    const pick = at + 1 + Math.floor(rng() * (out.length - at - 1))
-    const [card] = out.splice(pick, 1)
+  for (let at = every - 1 - (answered % every); at < out.length - 1; at += every) {
+    const draw = seededRandom(`${seed}:wildcard:${answered + at}`)()
+    const [card] = out.splice(at + 1 + Math.floor(draw * (out.length - at - 1)), 1)
     out.splice(at, 0, { ...card, wildcard: true })
   }
   return out

@@ -22,7 +22,7 @@ Use these when filling the Data safety form. Re-check them whenever the app star
 | Messages → Other in-app messages | Yes | Optional | App functionality (chat) |
 | App activity → App interactions (ratings, likes, passes) | Yes | Required | App functionality (matching) |
 | App activity → Other user-generated content (reports) | Yes | Optional | Fraud prevention, security |
-| Device or other IDs | Yes | **Required** (Optional up to build 15, which has only the push token) | App functionality, Analytics. The random installation ID that every check for a quick update sends to Expo, and the push token if notifications are on |
+| Device or other IDs | Yes | **Required** (Optional up to build 16, which has only the push token) | App functionality, Analytics. The random installation ID that every check for a quick update sends to Expo, and the push token if notifications are on |
 | App info and performance → Crash logs and diagnostics | Yes: the app sends its own error reports to our API (kind, short message, code location, app version, platform; no account details), kept in the API's logs. No Sentry or other crash service is used. From the first build with quick updates, Expo also gets the ID and error message of an update that failed to start. | Required | App functionality, Analytics |
 
 Change the Device IDs answer in Play Console when the first build with quick updates (`docs/production/QUICK_UPDATES.md`)

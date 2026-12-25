@@ -1,5 +1,6 @@
 import 'dotenv/config'
 import { z } from 'zod'
+import { hostSettings } from '../lib/host.js'
 
 // `KEY=` in a .env file arrives as an empty string; treat it as "not set" so copying .env.example works.
 const optional = (schema) => z.preprocess((value) => (value === '' ? undefined : value), schema.optional())
@@ -45,9 +46,14 @@ const envSchema = z.object({
   // Where a new report is announced (needs the two above). The admin page shows the report itself.
   REPORTS_EMAIL: optional(z.string().email()).default('support@ariyoo.app'),
   APP_PUBLIC_URL: optional(z.string().url()),
+  // Where this API itself is reached, for links in its replies (posters). Unset: Render's address, then APP_PUBLIC_URL.
+  // The Supabase function sets it to <project>/functions/v1 (lib/host.js).
+  API_PUBLIC_URL: optional(z.string().url()),
   // Where shared links open (challenges, taste cards): the web version on ariyoo.app, which loads at once.
   // APP_PUBLIC_URL stays for email links (reset password, verify email), which only the API's own site serves.
   SHARE_PUBLIC_URL: optional(z.string().url()).default('https://ariyoo.app/twotickets'),
+  // The admin page, for the link in the email about a new report. It lies on the website, whichever host runs this server.
+  ADMIN_PAGE_URL: optional(z.string().url()).default('https://ariyoo.app/twotickets-admin/'),
   ADMIN_API_KEY: optional(z.string().min(16)),
   CRON_SECRET: optional(z.string().min(16)),
   SENTRY_DSN: optional(z.string().url()),
@@ -83,7 +89,8 @@ function looksLikePlaceholder(secret) {
 }
 
 export function loadEnv() {
-  const parsed = envSchema.safeParse(process.env)
+  // The host's own defaults (lib/host.js) go under the environment: a variable or secret that is set always wins.
+  const parsed = envSchema.safeParse({ ...hostSettings(), ...process.env })
   if (!parsed.success) {
     const details = parsed.error.flatten().fieldErrors
     console.error('Invalid environment configuration:', JSON.stringify(details, null, 2))

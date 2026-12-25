@@ -37,7 +37,7 @@ if (!/^\/[a-z0-9-]+(\/[a-z0-9-]+)*$/.test(base)) {
 const defaults = {
   EXPO_PUBLIC_SUPABASE_URL: 'https://kounpkxjjkuoabbofgay.supabase.co',
   EXPO_PUBLIC_SUPABASE_ANON_KEY: 'sb_publishable_mGGVjbDjEE9KET5IjaiUmw_nuk-I_gv',
-  EXPO_PUBLIC_API_URL: 'https://reelmates-api-kshi.onrender.com/api/v1',
+  EXPO_PUBLIC_API_URL: 'https://kounpkxjjkuoabbofgay.supabase.co/functions/v1/api/v1',
   EXPO_PUBLIC_WEB_URL: 'https://ariyoo.app/twotickets',
   EXPO_PUBLIC_EAS_PROJECT_ID: 'a3bbbbc6-34c1-4388-b870-ef4c49eaad72',
   EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: '637012456949-o0g6gcgmjh03aom7bjau323ob1e4omg9.apps.googleusercontent.com'
@@ -191,7 +191,6 @@ for (const screen of new Set(screens)) {
     }
     page = filled
   }
-  page = page.replace('<meta property="og:title"', '<meta name="twitter:card" content="summary_large_image" />\n    <meta property="og:title"')
   writeFileSync(join(out, 'top10', 'index.html'), page)
 }
 
@@ -209,7 +208,7 @@ for (const screen of new Set(screens)) {
         f.startsWith('assets/assets/') ||
         f.startsWith('assets/pkg/expo-router/assets/react-navigation/') ||
         ['manifest.json', 'open-link.js', 'register-sw.js', 'favicon.ico', 'google-callback.html', 'google-callback.js'].includes(f) ||
-        (f.startsWith('icons/') && f !== 'icons/icon-512.png' && f !== 'icons/icon-maskable-512.png' && f !== 'icons/top10-link.png')
+        (f.startsWith('icons/') && !['icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/link.png', 'icons/top10-link.png'].includes(f))
     )
     .sort()
   if (!offline.some((f) => f.startsWith('_expo/static/js/web/')) || !offline.some((f) => f.includes('Ionicons'))) {

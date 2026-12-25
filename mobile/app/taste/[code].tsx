@@ -11,8 +11,7 @@ import { colors, fonts, radii, type } from '../../lib/theme'
 import { SLOW_HINT, useSlowHint } from '../../lib/useSlowHint'
 
 // A member's public taste card (shared from the You tab), opened from a link: ariyoo.app/twotickets/taste/<code>.
-// No sign-in needed. It used to live on the API's own web page, which can take a minute to wake; this page
-// is part of the web version, so it opens at once and says so if the card itself is slow. A private card
+// No sign-in needed. It is part of the web version, so it opens at once and says so if the card itself is slow. A private card
 // (or one made private again) shows nothing but that.
 export default function TasteCardScreen() {
   const { code } = useLocalSearchParams<{ code: string }>()

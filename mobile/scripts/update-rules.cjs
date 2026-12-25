@@ -58,6 +58,9 @@ function bundleProblems(bundle, env) {
   const needed = [
     ['EXPO_PUBLIC_API_URL', 'the app could not reach its server'],
     ['EXPO_PUBLIC_SUPABASE_URL', 'chat would stop being live'],
+    // The server's address begins with the database's, so finding that one in the JavaScript proves nothing by itself.
+    // The key next to it is used for live chat alone.
+    ['EXPO_PUBLIC_SUPABASE_ANON_KEY', 'chat would stop being live'],
     ['EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID', 'nobody could sign in with Google']
   ]
   return needed.flatMap(([name, harm]) => {

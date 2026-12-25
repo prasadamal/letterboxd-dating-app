@@ -2,6 +2,7 @@ import { supabase } from './supabaseClient.js'
 import { findUserById } from './db.js'
 import { AppError } from './middleware/errors.js'
 import { env } from './config/env.js'
+import { runInBackground } from './lib/host.js'
 import { logger } from './lib/logger.js'
 import { forgetAuditAddresses, sendEmail } from './services/auditService.js'
 import { removeUserAvatars } from './services/storageService.js'
@@ -68,7 +69,7 @@ export async function reportUser(reporterId, reportedId, reason, details = '') {
   if (queueError) throw queueError
 
   // Off the response path: the report is saved whether or not the email goes out.
-  alertModerators(data.id, reason)
+  runInBackground(alertModerators(data.id, reason))
   return data
 }
 
@@ -80,7 +81,7 @@ async function alertModerators(reportId, reason) {
     await sendEmail({
       to: env.REPORTS_EMAIL,
       subject: `${urgent ? 'URGENT: ' : ''}TwoTickets report ${reportId} (${String(reason || 'other').replace('_', ' ')})`,
-      html: `<p>Someone filed a report in TwoTickets. Review it within ${urgent ? '2' : '24'} hours.</p>${env.APP_PUBLIC_URL ? `<p><a href="${env.APP_PUBLIC_URL}/admin">Open the admin page</a></p>` : ''}`
+      html: `<p>Someone filed a report in TwoTickets. Review it within ${urgent ? '2' : '24'} hours.</p><p><a href="${env.ADMIN_PAGE_URL}">Open the admin page</a></p>`
     })
   } catch (error) {
     logger.error('Report alert email failed', { reportId, error: error.message })

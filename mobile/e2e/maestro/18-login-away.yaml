@@ -1,0 +1,11 @@
+appId: app.ariyoo.twotickets
+name: Logging in waits for the server
+---
+- pressKey: Enter
+- extendedWaitUntil:
+    visible: "This is taking longer than usual.*"
+    timeout: 15000
+- takeScreenshot: 19-server-away
+- extendedWaitUntil:
+    visible: "Today.*"
+    timeout: 60000

@@ -39,8 +39,8 @@ import { isUniqueViolation, withFreshFriendCode } from '../lib/friendCode.js'
 const router = express.Router()
 
 // Strict limit on endpoints that take credentials or send email; session endpoints use the global limit.
-const credentialLimiter = authRateLimiter()
-const googleLimiter = authRateLimiter({ google: true })
+const credentialLimiter = authRateLimiter({ name: 'sign-in' })
+const googleLimiter = authRateLimiter({ google: true, name: 'google' })
 
 // A new member: one code path for email sign-up and Google sign-up.
 async function createMemberAccount({ email, passwordHash, profile, extra = {} }, req) {

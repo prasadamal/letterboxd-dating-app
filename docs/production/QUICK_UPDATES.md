@@ -1,8 +1,8 @@
 # Quick updates: changing the app without a new Play build
 
-Builds made since this was added (the first one after build 15) check Expo at every start for a newer copy of the app's
+Builds made since this was added (the first one after build 16) check Expo at every start for a newer copy of the app's
 own code. A change in screens, wording or logic then reaches phones without a new build or a Play review: the app
-downloads it in the background and uses it from the start after. Opening the app never waits for it. Builds 15 and
+downloads it in the background and uses it from the start after. Opening the app never waits for it. Builds 16 and
 older can't receive any.
 
 ## What still needs a new build
@@ -31,11 +31,11 @@ same one. If the fingerprint has changed since the last build, `scripts/publish-
 
 3. **check only** makes and checks everything and sends nothing. Then run it again with **send**. `rollout` 20 sends it to a
    fifth of the phones first; raise it on expo.dev under Updates.
-4. On a phone, open the app, wait a little, close it and open it again. Settings then shows `TwoTickets 1.6.8+1a2b3c4d`:
+4. On a phone, open the app, wait a little, close it and open it again. Settings then shows `TwoTickets 1.6.9+1a2b3c4d`:
    the letters after the plus are the start of the update's ID. Feedback and error reports carry the same.
 
 It refuses to send when no finished build on that channel has the same phone code, when tests fail, when the code
-doesn't contain the server's address or the Google sign-in ID, or when `google-services.json` is missing (notifications
+doesn't contain the server's address, the key for live chat or the Google sign-in ID, or when `google-services.json` is missing (notifications
 would switch off).
 
 **Taking one back.** For the last one only, revert its change on `main` and send again. **undo** returns every phone to the

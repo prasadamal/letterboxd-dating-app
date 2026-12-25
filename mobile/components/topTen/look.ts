@@ -3,7 +3,7 @@ import { Oswald_600SemiBold } from '@expo-google-fonts/oswald/600SemiBold'
 import { Oswald_700Bold } from '@expo-google-fonts/oswald/700Bold'
 import { ReenieBeanie_400Regular } from '@expo-google-fonts/reenie-beanie/400Regular'
 
-// Loaded by the game's own screen, so nobody else waits for them.
+// Phones load them at the start (app/_layout.tsx). In a browser the game does, so nobody else waits for them.
 export const topTenFonts = { Oswald_600SemiBold, Oswald_700Bold, ReenieBeanie_400Regular }
 
 export const board = 'Oswald_700Bold'
