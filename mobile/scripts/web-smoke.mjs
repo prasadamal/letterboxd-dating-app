@@ -378,9 +378,10 @@ async function run(name, browserType, device) {
     await page.getByText('Undo · Kumbalangi Nights').click()
     await page.getByText('Undo · Kumbalangi Nights').waitFor({ state: 'detached' })
     const card = await page.getByText('Kumbalangi Nights', { exact: true }).last().boundingBox()
-    await page.mouse.move(card.x + 20, card.y - 60)
+    // It ends on the card: a mouse that jumps off in one go never reaches it, unlike a finger, which stays with the card.
+    await page.mouse.move(card.x, card.y - 60)
     await page.mouse.down()
-    await page.mouse.move(card.x + 220, card.y - 60)
+    await page.mouse.move(card.x + 165, card.y - 60)
     await page.mouse.up()
     await page.getByText('Undo · Kumbalangi Nights').waitFor({ timeout: 10_000 })
   })
