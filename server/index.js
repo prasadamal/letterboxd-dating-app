@@ -3,6 +3,8 @@ import { env, missingProductionConfig } from './config/env.js'
 import { logger } from './lib/logger.js'
 import { seedMoviesIfEmpty } from './db.js'
 import { ensurePlatformSettings } from './platformService.js'
+import { filmIndex, linkFilm } from './services/filmService.js'
+import { linkFilms } from './jobs/linkFilmsJob.js'
 
 const app = createApp()
 
@@ -16,6 +18,18 @@ const server = app.listen(env.PORT, async () => {
   } catch (error) {
     logger.error('Startup seed failed', { error: error.message })
   }
+
+  // The film list is read before anyone searches, then the films without a poster are looked up, slowly.
+  filmIndex
+    .refresh()
+    .then((entries) => {
+      setTimeout(() => {
+        linkFilms({ films: entries.map(({ film }) => film), link: linkFilm, log: (message, details) => logger.info(message, details) }).catch((error) =>
+          logger.warn('Linking films stopped', { error: error.message })
+        )
+      }, 60_000).unref()
+    })
+    .catch((error) => logger.warn('Reading the film list failed', { error: error.message }))
 
   logger.info('TwoTickets API listening', { port: env.PORT, env: env.NODE_ENV })
   if (env.FORCE_DATING_OPEN) logger.warn('FORCE_DATING_OPEN is on: this instance reports dating as open (local testing only)')

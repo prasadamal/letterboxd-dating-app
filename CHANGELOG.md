@@ -11,6 +11,25 @@
   were rating films, as soon as a new version took over. The new version is still used the next time the app opens,
   and an app left open reloads by itself when someone comes back after half an hour away.
 
+## Unreleased — Finding films (25 Dec 2026)
+
+Server (Supabase and Render; reaches every version of the app and the web version as soon as it is deployed):
+
+- **Stored films show at once.** A search with fewer than three stored matches waited for Wikidata, up to six seconds,
+  even when the film was there. Now it answers from memory and looks further in the background.
+- **Other spellings find the film:** "thugs of hindustan", "munnabhai", "munna bhai mbbs", "sholey", "bahubali", "kgf 2".
+- **1,842 popular Indian films added** (Hindi, Malayalam, Tamil, Telugu, Kannada), among them Thugs of Hindostan. The
+  server on Render adds them to the database the first time it starts with this version; no migration. Posters follow
+  over the next days, while Render is awake, as Wikidata gives each film's IMDb id. They never join the daily ten.
+- **Half-typed words are no longer sent to Wikidata.** Five of them used up a member's lookups for the minute, so the
+  finished title was never looked up; and one slow answer stopped every lookup for a minute, now five seconds.
+- Adding films to the catalog no longer writes over stored ones (IMDb ids filled in by hand would have been lost).
+
+App (needs a new Play build) and web version:
+
+- **Explore never shows its own picks under "Results"** while a search is on its way, and all film search boxes say
+  "Looking for more films…" and show what was found without typing again (`mobile/lib/filmSearch.ts`).
+
 ## Unreleased — A tapped message opens its chat every time (25 Dec 2026)
 
 - **Tapping a notification could open Today instead of the chat** when the app wasn't running: the start page sends the

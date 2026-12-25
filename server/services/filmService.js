@@ -12,9 +12,12 @@ import { buildPeopleIndex, matchGenre, matchLanguage, matchPeople, mergeResults,
 import { filmFacts } from '../data/filmFacts.js'
 import { movieCatalog } from '../movieCatalog.js'
 import { env } from '../config/env.js'
-import { DEFAULT_USER_AGENT, fetchWikidataFilms, foldName } from '../lib/films/wikidataSearch.js'
+import { DEFAULT_USER_AGENT, fetchWikidataFilms } from '../lib/films/wikidataSearch.js'
+import { indexNames, matchTier, plainName, prepareQuery, TIER } from '../lib/films/titleMatch.js'
+import { createFilmIndex } from './filmIndexService.js'
 import { createFilmLookup } from './filmLookupService.js'
-import { FILM_COLUMNS, filmRowsById, getFilmCatalogue } from './filmCatalogueService.js'
+import { runInBackground } from '../lib/host.js'
+import { filmRowsById, getFilmCatalogue } from './filmCatalogueService.js'
 
 let chartCache = { catalogue: null, films: null }
 let orderCache = { source: null, lists: new Map() }
@@ -41,18 +44,48 @@ async function myRatings(userId, movieIds) {
 
 // Fewer stored matches than this and the search also asks Wikidata (once per search, see filmLookupService).
 export const REMOTE_LOOKUP_BELOW = 3
-const SEARCH_POOL = 60
+// How long an answer waits for Wikidata: not at all when a stored film matches, a moment when all we have is a
+// guess at a typo, longer when we have nothing. Wikidata goes on in the background either way.
+export const LOOKUP_WAIT_MS = { guess: 1500, nothing: 3500 }
+// A member has stopped typing once this long passes without another letter (the apps wait 300 ms themselves).
+const SETTLE_MS = 500
+
+/**
+ * Every film with all its names. The rows come from the list everything else shares (filmCatalogueService), so
+ * they aren't read twice. Only films linked to Wikidata have more names than their title; those are read here, and
+ * a film imported since the shared list was read is looked up on its own.
+ */
+async function filmsWithNames() {
+  const [named, catalogue] = await Promise.all([
+    selectAll(() => supabase.from('movies').select('id, search_terms, source').not('wikidata_id', 'is', null).order('id')),
+    getFilmCatalogue()
+  ])
+  const newer = await filmRowsById(named.map((row) => row.id).filter((id) => !catalogue.byId.has(id)))
+  const names = new Map(named.map((row) => [row.id, row]))
+  return [...catalogue.films, ...newer.values()].map((film) => {
+    const more = names.get(film.id)
+    return more ? { ...film, search_terms: more.search_terms, source: more.source } : film
+  })
+}
+
+export const filmIndex = createFilmIndex({ loadFilms: filmsWithNames })
 
 const filmLookup = createFilmLookup({
   enabled: env.WIKIDATA_LOOKUP !== 'off' && env.NODE_ENV !== 'test',
-  fetchFilms: (key) => fetchWikidataFilms(key, { userAgent: env.WIKIDATA_USER_AGENT || DEFAULT_USER_AGENT }),
-  importFilms: async (films) => {
+  settleMs: SETTLE_MS,
+  fetchFilms: (key, { film } = {}) =>
+    fetchWikidataFilms(key, { userAgent: env.WIKIDATA_USER_AGENT || DEFAULT_USER_AGENT, ...(film ? { wanted: film.title } : {}) }).then((found) =>
+      film ? sameFilm(found, film) : found
+    ),
+  importFilms: async (films, { film } = {}) => {
     const { data, error } = await supabase.rpc('import_wikidata_films', { films })
     if (error) throw error
+    // A film someone is looking for has to show now; an id for a film we have can wait for the next refresh.
+    if (!film) await filmIndex.refresh().catch(() => null)
     return (data || []).map((row) => row.movie_id)
   },
   getLookup: async (term) => {
-    const { data, error } = await supabase.from('movie_search_lookups').select('looked_up_at').eq('term', term).maybeSingle()
+    const { data, error } = await supabase.from('movie_search_lookups').select('looked_up_at, found').eq('term', term).maybeSingle()
     if (error) throw error
     return data
   },
@@ -64,51 +97,46 @@ const filmLookup = createFilmLookup({
   }
 })
 
-function escapeLike(term) {
-  return term.replace(/[\\%_]/g, (c) => `\\${c}`)
+const sameName = (a, b) => plainName(a) === plainName(b)
+const sameLanguage = (a, b) => !a || !b || a === b
+/** One film under two rows: the same name and language, released within a year (festival, then cinemas). */
+const isSameFilm = (a, b) => sameName(a.title, b.title) && sameLanguage(a.origin_language, b.origin_language) && Math.abs((a.year || 0) - (b.year || 0)) <= 1
+
+/**
+ * The one film among Wikidata's answers that is this catalog film, under the catalog's own title and year, so
+ * storing it links the two (import_wikidata_films) instead of adding a second row. Empty when it isn't there.
+ */
+export function sameFilm(found, film) {
+  const byYear = (f) => Math.abs((f.year || 0) - (film.year || 0))
+  const match = found
+    .filter((f) => sameLanguage(f.origin_language, film.origin_language) && byYear(f) <= 1)
+    .filter((f) => f.search_terms.split(' | ').some((name) => sameName(name, film.title)))
+    .sort((a, b) => byYear(a) - byYear(b) || b.popularity - a.popularity)[0]
+  return match ? [{ ...match, title: film.title, year: film.year }] : []
+}
+
+/**
+ * Films added to the catalog by hand have no IMDb id, so no poster. Asks Wikidata for one film; what it finds
+ * (id, every name in every script) is kept. Once per film and refresh period, like any lookup.
+ */
+export function linkFilm(film, { lookup = filmLookup } = {}) {
+  return lookup.lookup(`${film.title} ${film.year}`, 'catalog', { immediately: true, film })
 }
 
 // A film imported from Wikidata and later added to the catalog exists twice; show the catalog copy.
 function withoutImportedDuplicates(films) {
-  const catalogKeys = new Set(films.filter((f) => f.source !== 'wikidata').map((f) => `${String(f.title).toLowerCase()}|${f.year}`))
-  return films.filter((f) => f.source !== 'wikidata' || !catalogKeys.has(`${String(f.title).toLowerCase()}|${f.year}`))
+  const catalog = films.filter((f) => f.source !== 'wikidata')
+  return films.filter((f) => f.source !== 'wikidata' || !catalog.some((c) => isSameFilm(c, f)))
 }
 
-// Exact name first, then names starting with the search, then anything containing it; ties by popularity.
+// Exact name first, then names starting with the search, then anything containing it, then other spellings;
+// ties by popularity.
 export function rankSearchResults(films, query) {
-  const term = String(query || '').normalize('NFC').toLowerCase().trim()
-  const folded = foldName(term)
-  const closeness = (film) => {
-    const names = String(film.search_terms || film.title || '').toLowerCase().split(' | ')
-    if (names.some((n) => n === term || n === folded)) return 0
-    if (names.some((n) => n.startsWith(term) || n.startsWith(folded))) return 1
-    return 2
-  }
+  const q = prepareQuery(query)
   return withoutImportedDuplicates(films)
-    .map((film) => ({ film, rank: closeness(film) }))
+    .map((film) => ({ film, rank: matchTier(indexNames(film), q) ?? TIER.TYPO + 1 }))
     .sort((a, b) => a.rank - b.rank || (b.film.popularity || 0) - (a.film.popularity || 0) || (b.film.year || 0) - (a.film.year || 0))
     .map(({ film }) => film)
-}
-
-async function storedMatches(term) {
-  const folded = foldName(term)
-  const patterns = [...new Set([term, folded])].map((t) => `%${escapeLike(t)}%`)
-  const results = await Promise.all(
-    patterns.map((pattern) =>
-      supabase
-        .from('movies')
-        .select(`${FILM_COLUMNS}, search_terms, source`)
-        .ilike('search_terms', pattern)
-        .order('popularity', { ascending: false })
-        .limit(SEARCH_POOL)
-    )
-  )
-  const byId = new Map()
-  for (const { data, error } of results) {
-    if (error) throw error
-    for (const film of data || []) byId.set(film.id, film)
-  }
-  return [...byId.values()]
 }
 
 // Who made each film, and the catalog's languages and genres: built once, on the first search.
@@ -124,46 +152,72 @@ function getSearchIndex() {
   return searchIndex
 }
 
+const answersWithin = (promise, ms) => {
+  let timer
+  const late = new Promise((resolve) => {
+    timer = setTimeout(() => resolve(null), ms)
+  })
+  return Promise.race([promise, late]).finally(() => clearTimeout(timer))
+}
+
 // Search for rating any film, logging it or picking favourites. By every name a film has (Drishyam and
-// ദൃശ്യം find the same films), and also by director or actor ("Nolan", "Fahadh"), language ("Malayalam",
-// or just "mal") or genre ("horror"). A film found through a person says why ("Directed by Christopher
-// Nolan"). Stored films answer first; Wikidata only fills gaps in a title search.
-export async function searchFilms(userId, query, limit = 20, { lookup = filmLookup } = {}) {
+// ദൃശ്യം find the same films) in any common spelling (Hindustan, Hindostan), and also by director or actor
+// ("Nolan", "Fahadh"), language ("Malayalam", or just "mal") or genre ("horror"). A film found through a person
+// says why ("Directed by Christopher Nolan"). Stored films answer at once; Wikidata only fills gaps in a title
+// search, in the background unless nothing stored matches. `more` says it is still looking: ask again shortly.
+export async function searchFilmsNow(userId, query, limit = 20, { lookup = filmLookup, wait = LOOKUP_WAIT_MS } = {}) {
   const term = String(query || '').normalize('NFC').trim().slice(0, 60)
-  if ([...term].length < 2) return []
+  if ([...term].length < 2) return { films: [], more: false }
+  lookup?.typed?.(userId, term)
   const index = getSearchIndex()
   const people = peopleFilms(matchPeople(term, index.people))
   const language = matchLanguage(term, index.languages)
   const genre = matchGenre(term, index.genres)
-  const peopleTitles = [...new Set([...people.keys()].map((key) => key.slice(0, key.lastIndexOf('|'))))].slice(0, 80)
-  const films = () => supabase.from('movies').select(FILM_COLUMNS)
-  const none = Promise.resolve({ data: [], error: null })
-  let [byTitle, byPeople, byGenre, byLanguage] = await Promise.all([
-    storedMatches(term),
-    peopleTitles.length ? films().in('title', peopleTitles).limit(200) : none,
-    genre ? films().overlaps('genres', genreSpellings(genre)).order('popularity', { ascending: false }).limit(limit) : none,
-    language ? films().eq('origin_language', language).order('popularity', { ascending: false }).limit(limit) : none
-  ])
-  for (const result of [byPeople, byGenre, byLanguage]) if (result.error) throw result.error
-  // Only a search that names no person, language or genre asks Wikidata: "Nolan" or "horror" is already answered.
-  const answeredOtherwise = people.size > 0 || language || genre
-  if (byTitle.length < REMOTE_LOOKUP_BELOW && !answeredOtherwise && lookup) {
-    const result = await lookup.lookup(term, userId)
-    if (result.imported > 0) byTitle = await storedMatches(term)
+  let byTitle = await filmIndex.match(term)
+  let more = false
+  // A language or a genre is an answer in itself. A person's name can be a film too ("Guru", "Vikram"), so that
+  // one is asked, without making anyone wait.
+  const sure = byTitle.filter((hit) => hit.tier < TIER.TYPO).length
+  if (sure < REMOTE_LOOKUP_BELOW && !language && !genre && lookup && !lookup.knows?.(term)) {
+    const asked = Promise.resolve(lookup.lookup(term, userId))
+      .then(async (result) => {
+        // Another copy of the server got the films after this one read its list.
+        if (result.status === 'cached' && result.found > 0 && filmIndex.readAt() < result.lookedUpAt + 5000) await filmIndex.refresh()
+        return result
+      })
+      .catch(() => ({ status: 'unavailable', imported: 0 }))
+    // It goes on after the answer has gone out.
+    runInBackground(asked)
+    if (sure || people.size) {
+      more = true
+    } else {
+      const result = await answersWithin(asked, byTitle.length ? wait.guess : wait.nothing)
+      more = !result
+      if (result) byTitle = await filmIndex.match(term)
+    }
   }
+  const stored = await filmIndex.all()
   const byPopularity = (a, b) => (b.popularity ?? 0) - (a.popularity ?? 0)
-  const personRows = (byPeople.data || []).filter((m) => people.has(`${m.title}|${m.year}`)).sort(byPopularity)
+  const where = (test) => stored.map(({ film }) => film).filter(test).sort(byPopularity)
+  const spellings = genre ? genreSpellings(genre) : []
   const merged = mergeResults(
     [
-      rankSearchResults(byTitle, term).map((film) => ({ film, note: null })),
-      personRows.map((film) => ({ film, note: people.get(`${film.title}|${film.year}`) })),
-      (byGenre.data || []).map((film) => ({ film, note: null })),
-      (byLanguage.data || []).map((film) => ({ film, note: null }))
+      withoutImportedDuplicates(byTitle.map(({ film }) => film)).map((film) => ({ film, note: null })),
+      people.size ? where((m) => people.has(`${m.title}|${m.year}`)).map((film) => ({ film, note: people.get(`${film.title}|${film.year}`) })) : [],
+      genre ? where((m) => (m.genres || []).some((g) => spellings.includes(g))).map((film) => ({ film, note: null })) : [],
+      language ? where((m) => m.origin_language === language).map((film) => ({ film, note: null })) : []
     ],
     limit
   )
   const ratings = await myRatings(userId, merged.map(({ film }) => film.id))
-  return merged.map(({ film, note }) => ({ ...publicFilm(film), ...(note ? { matchNote: note } : {}), myRating: ratings.get(film.id) || null }))
+  return {
+    films: merged.map(({ film, note }) => ({ ...publicFilm(film), ...(note ? { matchNote: note } : {}), myRating: ratings.get(film.id) || null })),
+    more
+  }
+}
+
+export async function searchFilms(userId, query, limit, options) {
+  return (await searchFilmsNow(userId, query, limit, options)).films
 }
 
 // Older database rows may still spell a genre the old way ("Science Fiction"): look for both.

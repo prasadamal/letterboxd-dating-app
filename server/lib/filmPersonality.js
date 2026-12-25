@@ -12,7 +12,7 @@
 // scored the same way, against that cinema's, franchise's, director's or star's share of the catalog.
 // No cinema is the home one: Hindi, Korean and French films are all "a cinema".
 
-import { movieCatalog } from '../movieCatalog.js'
+import { coreCatalog } from '../movieCatalog.js'
 import { canonicalGenres } from './genres.js'
 import { enrichFilm } from './films/filmFeatures.js'
 
@@ -107,7 +107,7 @@ export function baselinesFrom(films) {
 }
 
 function defaultBaselines() {
-  catalogBaselines ??= baselinesFrom(movieCatalog)
+  catalogBaselines ??= baselinesFrom(coreCatalog)
   return catalogBaselines
 }
 
@@ -132,7 +132,7 @@ function focusCounts(films) {
 let catalogFocus = null
 function defaultFocusBaselines() {
   if (!catalogFocus) {
-    const films = movieCatalog.map(prepare)
+    const films = coreCatalog.map(prepare)
     const counts = focusCounts(films)
     catalogFocus = Object.fromEntries(Object.entries(counts).map(([kind, map]) => [kind, new Map([...map].map(([v, n]) => [v, n / films.length]))]))
   }

@@ -1,8 +1,14 @@
 // Film search on Wikidata (CC0: free to copy and use commercially, no credit required).
-// One SPARQL request both searches Wikidata (labels and aliases in every language and script)
-// and returns what TwoTickets stores for each film. Only films are returned: the search is
-// limited to film items, and the type is checked again in SPARQL.
+// Two ways to ask, both limited to film items:
+//  1. Wikidata's own search and item API: search, then read the items found (two or three small requests).
+//  2. The SPARQL query service, one big request. It was the only way until 24 Dec 2026, but it often took
+//     more than six seconds, so it is now the spare for when the first way gives an answer we can't use.
+import { foldName, indexNames, matchTier, prepareQuery } from './titleMatch.js'
+
+export { foldName }
+
 const ENDPOINT = 'https://query.wikidata.org/sparql'
+const API = 'https://www.wikidata.org/w/api.php'
 const FILM_TYPES = ['Q11424', 'Q24869', 'Q202866', 'Q93204', 'Q20650540', 'Q29168811', 'Q226730', 'Q1257444']
 // The names a film is stored under (so local search finds it in any of these scripts): English, the
 // shared label, and the world's big film languages, South Asian, East Asian, European and others alike.
@@ -30,12 +36,6 @@ export function lookupKey(query) {
     .trim()
     .slice(0, 60)
   return [...key].length >= 3 ? key : ''
-}
-
-// Accent-free form, so "amelie" finds "Amélie". Only Latin accents are removed: vowel signs in
-// Malayalam, Hindi and other scripts are part of the word.
-export function foldName(name) {
-  return String(name || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').normalize('NFC').toLowerCase()
 }
 
 // Every name of a film, lowercased, with accent-free variants: what the local search looks in.
@@ -157,26 +157,113 @@ function retryAfterMs(header) {
   return Number.isFinite(seconds) && seconds > 0 ? Math.min(seconds, 3600) * 1000 : 0
 }
 
-// Films on Wikidata matching the search key. Throws WikidataError on rate limits, outages and timeouts.
-export async function fetchWikidataFilms(key, { fetchImpl = fetch, userAgent = DEFAULT_USER_AGENT, timeoutMs = 6000 } = {}) {
+async function ask(url, { fetchImpl, userAgent, signal, accept }) {
   let res
   try {
-    res = await fetchImpl(`${ENDPOINT}?query=${encodeURIComponent(buildQuery(key))}`, {
-      headers: { Accept: 'application/sparql-results+json', 'User-Agent': userAgent },
-      signal: AbortSignal.timeout(timeoutMs)
-    })
+    res = await fetchImpl(url, { headers: { Accept: accept, 'User-Agent': userAgent }, signal })
   } catch (error) {
     throw new WikidataError(`Wikidata unreachable: ${error?.name || 'error'}`)
   }
   if (!res.ok) throw new WikidataError(`Wikidata ${res.status}`, { status: res.status, retryAfterMs: retryAfterMs(res.headers?.get?.('retry-after')) })
-  let body
   try {
-    body = await res.json()
+    return await res.json()
   } catch {
     throw new WikidataError('Wikidata sent an unreadable answer', { status: res.status })
   }
-  // Keep only films the local search will find with this key; Wikidata's search also matches
+}
+
+const apiUrl = (params) => `${API}?${new URLSearchParams({ format: 'json', ...params })}`
+const typeFilter = `haswbstatement:${FILM_TYPES.map((q) => `P31=${q}`).join('|')}`
+
+export function searchUrl(key) {
+  return apiUrl({ action: 'query', list: 'search', srsearch: `${key} ${typeFilter}`, srnamespace: '0', srlimit: String(MAX_RESULTS), srprop: '', srinfo: '' })
+}
+export function itemsUrl(ids, props, languages) {
+  return apiUrl({ action: 'wbgetentities', ids: ids.join('|'), props, languages: languages.join('|') })
+}
+
+const statements = (item, property) =>
+  (Array.isArray(item?.claims?.[property]) ? item.claims[property] : [])
+    .filter((c) => c?.rank !== 'deprecated')
+    .map((c) => c?.mainsnak?.datavalue?.value)
+    .filter(Boolean)
+const linkedIds = (item, property) => statements(item, property).map((v) => v.id).filter(Boolean)
+
+/** Wikidata items (wbgetentities) in the shape the catalog stores; `labelOf` names genres and languages. */
+export function parseItems(items, labelOf) {
+  const films = []
+  for (const item of items) {
+    const types = linkedIds(item, 'P31')
+    if (!/^Q\d{1,12}$/.test(item?.id || '') || !types.some((t) => FILM_TYPES.includes(t))) continue
+    const labels = item.labels || {}
+    const names = [
+      ...Object.values(labels).map((l) => l?.value),
+      ...Object.values(item.aliases || {}).flatMap((list) => (Array.isArray(list) ? list : []).map((a) => a?.value))
+    ].filter(Boolean)
+    const title = labels.en?.value || labels.mul?.value || names[0]
+    const years = statements(item, 'P577').map((v) => Number(/^\+?(\d{4})-/.exec(v.time || '')?.[1])).filter((y) => y >= 1870 && y <= 2100)
+    if (!title || !years.length) continue
+    const genreLabels = linkedIds(item, 'P136').map(labelOf).filter(Boolean)
+    if (isAdultFilm(genreLabels)) continue
+    const imdb = statements(item, 'P345').find((v) => /^tt\d{5,10}$/.test(v))
+    films.push({
+      wikidata_id: item.id,
+      title: title.slice(0, 200),
+      year: Math.min(...years),
+      origin_language: catalogLanguage(linkedIds(item, 'P364').map(labelOf).find(Boolean)),
+      genres: catalogGenres(genreLabels, types),
+      imdb_id: imdb || null,
+      popularity: popularityFromLinks(Object.keys(item.sitelinks || {}).length),
+      search_terms: searchTermsFor([title, ...names])
+    })
+  }
+  return films
+}
+
+// Names of genres and languages, kept while the server runs: a few hundred cover nearly every film.
+const labelCache = new Map()
+
+async function filmsFromApi(key, options) {
+  const found = await ask(searchUrl(key), { ...options, accept: 'application/json' })
+  const hits = found?.query?.search
+  if (!Array.isArray(hits)) throw new WikidataError(`Wikidata search refused: ${found?.error?.code || 'unknown answer'}`)
+  const ids = hits.map((h) => h?.title).filter((id) => /^Q\d{1,12}$/.test(id || ''))
+  if (!ids.length) return []
+  const answer = await ask(itemsUrl(ids, 'labels|aliases|claims|sitelinks', NAME_LANGUAGES), { ...options, accept: 'application/json' })
+  if (!answer?.entities) throw new WikidataError(`Wikidata items refused: ${answer?.error?.code || 'unknown answer'}`)
+  const items = ids.map((id) => answer.entities[id]).filter(Boolean)
+  const unknown = [...new Set(items.flatMap((item) => [...linkedIds(item, 'P136'), ...linkedIds(item, 'P364')]))].filter((id) => !labelCache.has(id)).slice(0, 50)
+  if (unknown.length) {
+    // Only nicer to have: without it the films are kept with no genre or language.
+    const named = await ask(itemsUrl(unknown, 'labels', ['en', 'mul']), { ...options, accept: 'application/json' })
+    if (labelCache.size > 2000) labelCache.clear()
+    for (const id of unknown) {
+      const labels = named?.entities?.[id]?.labels
+      labelCache.set(id, labels?.en?.value || labels?.mul?.value || '')
+    }
+  }
+  return parseItems(items, (id) => labelCache.get(id))
+}
+
+async function filmsFromSparql(key, options) {
+  const body = await ask(`${ENDPOINT}?query=${encodeURIComponent(buildQuery(key))}`, { ...options, accept: 'application/sparql-results+json' })
+  return parseBindings(body?.results?.bindings)
+}
+
+// Films on Wikidata matching the search key. Throws WikidataError on rate limits, outages and timeouts.
+// `wanted` is what the films must be called, when it isn't the search itself ("zero 2018" looks for "Zero").
+export async function fetchWikidataFilms(key, { fetchImpl = fetch, userAgent = DEFAULT_USER_AGENT, timeoutMs = 6000, wanted = key } = {}) {
+  const options = () => ({ fetchImpl, userAgent, signal: AbortSignal.timeout(timeoutMs) })
+  let films
+  try {
+    films = await filmsFromApi(key, options())
+  } catch (error) {
+    // Told to slow down: ask nothing more. Anything else (an answer we can't read, or none): try the other way.
+    if (error?.status === 429) throw error
+    films = await filmsFromSparql(key, options())
+  }
+  // Keep only films our own search will find with these words; Wikidata's search also matches
   // loosely related items, which would only clutter the table.
-  const folded = foldName(key)
-  return parseBindings(body?.results?.bindings).filter((film) => film.search_terms.includes(key) || film.search_terms.includes(folded))
+  const query = prepareQuery(wanted)
+  return films.filter((film) => matchTier(indexNames(film), query) !== null)
 }

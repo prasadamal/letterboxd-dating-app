@@ -41,6 +41,11 @@ export async function getFilmCatalogue() {
   return pending
 }
 
+/** For tests: the next call reads the list again. */
+export function forgetFilmCatalogue() {
+  cached = null
+}
+
 /**
  * Map<id, row> for these films, from the shared list; one added since it was read (from Wikidata, say) is looked
  * up on its own. `fromList: false` (a handful of films for one person) doesn't read the whole list for them.

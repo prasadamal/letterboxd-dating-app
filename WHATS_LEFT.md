@@ -110,16 +110,12 @@ in `main` since 25 December and with the new server. Every server test passes, a
 (below). The order matters:
 
 - **#75, one command for every check:** changes nothing in the product. Any time.
-- **#76, faster film search and 1,842 more Indian films.** It was written for a server that never stops. A search costs a
-  Supabase worker about 0.1 s of processor time with it, which is fine. Before merging:
-  - In `loadChart` (`server/services/filmService.js`) both sides changed: keep the one with `getFilmCatalogue`.
-  - What goes on looking after the answer (`asked` in `searchFilmsNow`) has to go through `runInBackground`
-    (`server/lib/host.js`), or a worker that stops takes it along.
-  - The films get into the database when **Render's** server starts, and the search for their posters runs only there too,
-    for about 200 films after each start. So merge it while Render still runs. Afterwards `npm run db:seed` can add the
-    films, but the posters would need a scheduled job.
-
-  The web version then has to be built and copied again; the app gets its part with a build.
+- **#76, faster film search and 1,842 more Indian films.** Brought together with the server on Supabase on 25 December: the
+  film list is shared with everything else that needs it, and a lookup that outlives its answer goes through
+  `runInBackground`. Merge it while Render still runs: the films get into the database when **Render's** server starts, and
+  the search for their posters runs only there too, for about 200 films after each start. Afterwards `npm run db:seed` can
+  add the films, but the posters would need a scheduled job. The web version then has to be built and copied again; the app
+  gets its part with a build.
 - **#74, quick updates without a new Play build:** before the next build (January), so that later fixes don't need one. It has
   to be brought together with `main` first: on its own, the app would lose a notification that is tapped when Android has
   closed it in the meantime, and still lose Google's answer then (`mobile/plugins/fresh-start.cjs` keeps both). Before merging:

@@ -1,4 +1,7 @@
-export const movieCatalog = [
+import { indianFilms } from './data/catalogIndian2026Dec.js'
+
+// The films the daily ten, the starter picks and the taste personalities were tuned on.
+export const coreCatalog = [
   {
     "id": 1,
     "title": "The Shawshank Redemption",
@@ -12054,3 +12057,6 @@ export const movieCatalog = [
     ]
   }
 ]
+
+// Everything stored. The Indian films are found by search and rated like any film, but never in the daily ten.
+export const movieCatalog = [...coreCatalog, ...indianFilms]
