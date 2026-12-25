@@ -48,9 +48,9 @@ async function timedFetch(url: string, options: RequestInit = {}, timeoutMs = RE
   finally { clearTimeout(timeout); options.signal?.removeEventListener('abort', abort) }
 }
 
-// The host turns some visitors away without waking the server, so the app knocks again after these pauses: for a bit
-// under two minutes altogether.
-const KNOCK_AGAIN_MS = [3_000, 6_000, 10_000, 15_000, 20_000, 25_000, 25_000]
+// The host turns some visitors away without waking the server, so the app knocks again after these pauses: for three
+// minutes altogether. Seen on 25 December 2026: every visit turned away for two minutes, then the server woke in 19 seconds.
+const KNOCK_AGAIN_MS = [3_000, 6_000, 10_000, 15_000, 20_000, 25_000, 25_000, 25_000, 25_000, 25_000]
 let knocking: Promise<boolean> | null = null
 
 async function knock(): Promise<boolean> {

@@ -1885,11 +1885,11 @@
           "text": "import { useEffect, useState } from 'react'"
         },
         {
-          "line": 8,
+          "line": 9,
           "text": "const [slow, setSlow] = useState(false)"
         },
         {
-          "line": 11,
+          "line": 12,
           "text": "const timer = setTimeout(() => setSlow(true), after)"
         }
       ]

@@ -276,7 +276,7 @@ export default function TodayScreen() {
             <ActivityIndicator color={colors.lime} size="large" accessibilityLabel="Loading" />
             <Text style={[type.h3, styles.centerText]}>Getting today’s ten films</Text>
             <Text style={[type.small, styles.centerText]}>
-              {slowFirstLoad ? 'Still working. The server can take up to a minute to wake up the first time today.' : 'This usually takes a few seconds.'}
+              {slowFirstLoad ? 'Still working. The server can take a minute or two to wake up the first time today.' : 'This usually takes a few seconds.'}
             </Text>
             {/* Starts the request again; the slower one is ignored if it answers later. */}
             {slowFirstLoad && <Button title="Retry" variant="secondary" icon="refresh" onPress={load} />}

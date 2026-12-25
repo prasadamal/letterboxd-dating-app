@@ -19,7 +19,7 @@
 
 - **Joining goes on while the server wakes up.** On the free plan the server sleeps when nobody uses it, and its host turns
   some visitors away meanwhile instead of waking it. The app gave up at once: "TwoTickets isn't answering right now". Now
-  it says "Waking the server up", knocks again for up to two minutes, and goes on with what was tapped. A message is only
+  it says "Waking the server up", knocks again for up to three minutes, and goes on with what was tapped. A message is only
   sent again if it can't have arrived the first time (`mobile/lib/api.ts`). The web version gets this with the merge, the
   Android app with a new Play build. A server that never sleeps is still better: step 1 in `WHATS_LEFT.md`.
 - **"Nobody sees you until Meet people opens" is only said when it is true.** The People tab waited for a second request to

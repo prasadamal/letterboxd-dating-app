@@ -126,7 +126,7 @@ test('a server that stays asleep gets a few more knocks, each after a longer pau
   assert.deepEqual(pauses, [...pauses].sort((a, b) => a - b))
   assert.equal(host.calls.filter(call => call === 'GET /health').length, pauses.length + 1, 'both wait for the same knocks')
   const total = pauses.reduce((sum, ms) => sum + ms, 0)
-  assert.ok(total > 60_000 && total < 120_000, `${total} ms altogether`)
+  assert.ok(total > 150_000 && total < 200_000, `${total} ms altogether`)
 })
 test('a message is never sent twice', async () => {
   const send = (api) => api.apiFetch('/messages', { method: 'POST', body: '{"text":"Hi"}' })

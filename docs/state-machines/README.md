@@ -83,7 +83,7 @@ build with `expo-updates` a new notification too: Expo passes nothing on until t
 **R01–R04, the host in the server's place (25 Dec 2026).** On the free plan the server sleeps when nobody uses it, and its
 host turns some visitors away meanwhile (429, 503; to a browser it looks like a lost connection). Every request
 (`send` in `mobile/lib/api.ts`): sent → our server answers, always in JSON → done. Turned away at the door → knocking
-(`GET /health`, shared by all who wait: eight times in just under two minutes) → awake → sent once more → done, or "isn't
+(`GET /health`, shared by all who wait: eleven times in three minutes) → awake → sent once more → done, or "isn't
 answering". Lost half-way (any other page, or no answer in a browser) → the same, but only for reading, signing in and
 swapping the sign-in; everything else might arrive twice. No connection on the phone, or no answer within 70 seconds → says
 so without knocking. Opening the app knocks the same way (`wakeServer`). Sign-up and log-in say "Waking the server up" after
