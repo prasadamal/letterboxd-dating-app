@@ -85,7 +85,7 @@
       "id": "R11",
       "flow": "Film swipe transaction / reveal",
       "sources": "`mobile/components/FilmSwipeDeck.tsx`, `mobile/app/(tabs)/home.tsx`, `mobile/lib/deckQueue.ts`, `server/routes/movies.js` (`POST`/`DELETE /movies/:id/rate`)",
-      "transitions": "idle → dragging (right love, left hate, up skip/not seen, down meh/so-so; the way counts from where the finger came down, `mobile/lib/cardDrag.ts`) → committing animation → local removal/reveal → persisted / rollback; persisted → undo offered (12 s) → undoing (server) → film back on top, answer removed or the older one restored / error (nothing changes, told)",
+      "transitions": "idle → dragging (right love, left hate, up skip/not seen, down meh/so-so) → committing animation → local removal/reveal → persisted / rollback; persisted → undo offered (12 s) → undoing (server) → film back on top, answer removed or the older one restored / error (nothing changes, told)",
       "decision": "Optimistic queue restores the film on failure. **Changed (23 Dec 2026):** the four answers are explained once, by the words under their buttons (`mobile/lib/reactions.ts`, the same words everywhere); the guide over the first poster and the line of arrows are gone, and one hint line shows until the first answer (`mobile/lib/swipeHint.ts`). **Changed:** Undo now takes the answer back on the server before the film returns: `POST /rate` answers `previous` (the answer it replaced, or null); `undoPlan` deletes a first answer (`DELETE /movies/:id/rate`), re-sends an older one, and puts the film back on the watchlist only if this answer took it off. If the server didn't say what was replaced, nothing is changed there and re-answering replaces the saved rating, as before. A ref blocks a double undo; a failed undo leaves the deck and saved answer as they were and says so; not retried. The streak day already earned is kept. Covered by `mobile/tests/deckQueue.test.cjs` and `server/tests/rateUndoHttp.test.js`. Follow-up: reconcile parent refresh with pending ratings; do not serialize gestures unnecessarily.",
       "inventory": "README.md"
     },
@@ -124,7 +124,7 @@
     {
       "id": "R16",
       "flow": "Dating swipe / mutual match",
-      "sources": "`server/datingService.js`, `mobile/components/SwipeDatingCard.tsx`, `mobile/lib/cardDrag.ts`, `mobile/components/MatchOverlay.tsx`",
+      "sources": "`server/datingService.js`, `mobile/components/SwipeDatingCard.tsx`, `mobile/lib/cardDrag.ts` (a drag's way counts from where the finger came down; the film cards, R11, use it too), `mobile/components/MatchOverlay.tsx`",
       "transitions": "candidate → like/pass → next candidate; reciprocal like → match → overlay dismissed/chat",
       "decision": "Preserve mutual-interest, block and region filters; no speculative matching in UI. Keep.",
       "inventory": "README.md"
