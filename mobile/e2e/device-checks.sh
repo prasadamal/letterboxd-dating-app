@@ -8,6 +8,7 @@
 #   bash e2e/device-checks.sh app.apk results-folder
 #   ONLY="2.0:dating 1.0:dating" bash e2e/device-checks.sh app.apk results-folder   (only these pages, at this text size)
 #   ONLY=swipes bash e2e/device-checks.sh app.apk results-folder   (only how the film's card takes a finger, many times)
+#   ONLY=reopens bash e2e/device-checks.sh app.apk results-folder   (only opening the app after Android closed it, many times)
 set -u
 APK="$1"; OUT="$2"; PKG=app.ariyoo.twotickets
 E2E="$(cd "$(dirname "$0")" && pwd)"
@@ -57,7 +58,9 @@ crashlog() {  # name: a crash or JavaScript error since the last look
   phone_here
   adb logcat -d > "$OUT/logcat-$1.txt" 2>/dev/null
   grep -A12 -E "FATAL EXCEPTION|ReactNativeJS.*(Error|Exception)" "$OUT/logcat-$1.txt" | head -30 | sed 's/^/    | /' >> "$SUM"
-  adb logcat -c
+  grep -A24 -E "Fatal signal" "$OUT/logcat-$1.txt" | grep -E "Fatal signal|>>> |#0[0-5] pc" | cut -c1-220 | head -8 | sed 's/^/    | /' >> "$SUM"
+  adb logcat -d -b events 2>/dev/null | grep -F "$PKG" | cut -c1-220 | tail -12 | sed 's/^/    | /' >> "$SUM"
+  adb logcat -b main,system,crash,events -c
 }
 flow() {  # what it shows, file
   local name="${2%.yaml}"
@@ -85,6 +88,21 @@ live() {  # Android's own log from now on, kept on the test machine: what it sai
   [ -n "$LIVE_PID" ] && kill "$LIVE_PID" 2>/dev/null
   adb logcat -v time > "$OUT/live.txt" 2>/dev/null &
   LIVE_PID=$!
+}
+shows() {  # pattern: waits up to about half a minute for it
+  for _ in $(seq 1 10); do texts | grep -qE "$1" && return 0; sleep 1; done
+  return 1
+}
+running() { [ -n "$(adb shell pidof $PKG | tr -d '\r')" ]; }
+closed_by_android() {  # with the app off the screen: no if Android would not close it
+  for _ in 1 2 3 4 5; do adb shell am kill $PKG; sleep 2; running || return 0; done
+  say "- Note: Android would not close the app, so this wasn't checked: $1"; return 1
+}
+notification() {  # its number: opens the app the way a tap on a message from Meera does
+  adb shell "am start -W -n $PKG/.MainActivity --es google.message_id device-check-$1 --es title Meera --es message Hello --es body '{\"event\":\"new_message\",\"fromUserId\":\"u-friend\"}'" > /dev/null 2>&1
+}
+icon() {  # opens the app the way its icon does, and says what Android answered
+  adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -f 0x10200000 -n $PKG/.MainActivity 2>&1 | tr -d '\r' | paste -sd' ' -
 }
 sent() { grep -c "\"call\":\"$1\"" "$OUT/requests.jsonl" 2>/dev/null; }
 exactly() {  # what, call, how many
@@ -177,6 +195,23 @@ if [ -n "${ONLY:-}" ]; then
         done
         say "    $how: $counted of 12 counted"
       done
+    elif [ "$step" = reopens ]; then
+      # Twenty times: a message's notification opens the chat, the app goes to the background, Android closes it, and its
+      # icon opens it again. Of a failed one, what Android says about it.
+      opened=0; tried=0; chats=0
+      for i in $(seq 1 20); do
+        adb shell am force-stop $PKG; sleep 1; adb logcat -b main,system,crash,events -c
+        notification "$n-$i"
+        if shows "7pm show"; then chats=$((chats + 1)); else say "    $i: the chat did not open (on screen: $(texts))"; crashlog "chat-$n-$i"; continue; fi
+        adb shell input keyevent KEYCODE_HOME; sleep 3
+        closed_by_android "opening it again, number $i" || continue
+        tried=$((tried + 1)); answer=$(icon)
+        if shows "Explore" && sleep 5 && texts | grep -q "Explore"; then opened=$((opened + 1)); else
+          say "    $i: not open (on screen: $(texts))"; say "    Android answered: $answer"; crashlog "reopen-$n-$i"
+        fi
+      done
+      say "    The notification opened its chat: $chats of 20; the icon opened the app again: $opened of $tried"
+      [ "$opened" = "$tried" ] && [ "$chats" = 20 ] || { say "- Step $n, $step: FAIL"; continue; }
     elif [ "$step" = swipe ]; then
       adb shell input swipe 540 1700 540 600 300; sleep 2
       adb exec-out screencap -p > "$OUT/screens/look-$n-swipe.png"
@@ -238,13 +273,8 @@ if echo "$now" | grep -q "Explore\|Today"; then say "- Still signed in after And
 
 # When Android reopens the app it also hands over the notification that opened it, all over again: that one must
 # not open its page a second time.
-shows() {  # pattern: waits up to about half a minute for it
-  for _ in $(seq 1 10); do texts | grep -qE "$1" && return 0; sleep 1; done
-  return 1
-}
-running() { [ -n "$(adb shell pidof $PKG | tr -d '\r')" ]; }
 adb shell am force-stop $PKG; sleep 1
-adb shell "am start -W -n $PKG/.MainActivity --es google.message_id device-check-1 --es title Meera --es message Hello --es body '{\"event\":\"new_message\",\"fromUserId\":\"u-friend\"}'" > /dev/null 2>&1
+notification 1
 if shows "7pm show"; then
   say "- A tapped notification opens its chat: PASS"
   adb shell input keyevent KEYCODE_HOME; sleep 3
@@ -252,22 +282,17 @@ if shows "7pm show"; then
   if running; then
     say "- Note: Android would not close the app, so an old notification wasn't checked"
   else
-    # The way its icon opens it.
-    adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -f 0x10200000 -n $PKG/.MainActivity > /dev/null 2>&1
+    answer=$(icon)
     shows "Explore"; sleep 5; now=$(texts)
-    if echo "$now" | grep -q "Explore" && ! echo "$now" | grep -q "7pm show"; then say "- An old notification doesn't open its chat again: PASS"; else say "- An old notification doesn't open its chat again: FAIL (on screen: $now)"; crashlog old-notification; fi
+    if echo "$now" | grep -q "Explore" && ! echo "$now" | grep -q "7pm show"; then say "- An old notification doesn't open its chat again: PASS"; else say "- An old notification doesn't open its chat again: FAIL (on screen: $now)"; say "    Android answered: $answer"; crashlog old-notification; fi
   fi
 else
   say "- A tapped notification opens its chat: FAIL (on screen: $(texts))"; crashlog notification
 fi
 # Most are tapped when Android has long closed the app: the tap must arrive all the same (plugins/fresh-start.cjs).
-closed_by_android() {  # with the app off the screen: no if Android would not close it
-  for _ in 1 2 3 4 5; do adb shell am kill $PKG; sleep 2; running || return 0; done
-  say "- Note: Android would not close the app, so this wasn't checked: $1"; return 1
-}
 adb shell input keyevent KEYCODE_HOME; sleep 3
 if closed_by_android "a notification tapped then"; then
-  adb shell "am start -W -n $PKG/.MainActivity --es google.message_id device-check-2 --es title Meera --es message Hello --es body '{\"event\":\"new_message\",\"fromUserId\":\"u-friend\"}'" > /dev/null 2>&1
+  notification 2
   if shows "7pm show"; then say "- A notification tapped after Android closed the app opens its chat: PASS"; else say "- A notification tapped after Android closed the app opens its chat: FAIL (on screen: $(texts))"; crashlog late-notification; fi
 fi
 

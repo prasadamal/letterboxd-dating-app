@@ -80,6 +80,11 @@ answer from the browser) → the old one is dropped → the new one opens its pa
 build with `expo-updates` a new notification too: Expo passes nothing on until the stored update is loaded. Checked in
 `tests/freshStart.test.cjs` and, on the phone, in `mobile/e2e/device-checks.sh`.
 
+**R25, a tapped notification that starts the app (25 Dec 2026).** start page (`app/index.tsx`) → Today → the notification's
+page. Not at the same time: the start page asks for Today each time it is drawn, and replaced a chat that was opened
+within the same few hundredths of a second. `NotificationRouting` (`app/_layout.tsx`) waits until the address is no longer
+`/`. On the phone: `only: reopens` in `mobile/e2e/device-checks.sh` opens twenty chats this way.
+
 **R01–R04, the host in the server's place (25 Dec 2026).** When the server can't answer, its host does: Supabase in JSON with
 a header that names its own failure (`sb-error-code`; a browser may hide it, then the answer itself does) or a status only
 it uses, Render with a page (in a browser both can also look like a lost connection). Every request (`send` in `mobile/lib/api.ts`): sent → our server answers (`ourAnswer`) → done.

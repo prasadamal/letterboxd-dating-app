@@ -4,7 +4,7 @@ import { SpaceGrotesk_500Medium, SpaceGrotesk_600SemiBold, SpaceGrotesk_700Bold 
 import { Fredoka_600SemiBold, Fredoka_700Bold } from '@expo-google-fonts/fredoka'
 import { useFonts } from 'expo-font'
 import * as Notifications from 'expo-notifications'
-import { ErrorBoundary as RouterErrorBoundary, Stack, useRouter, type ErrorBoundaryProps } from 'expo-router'
+import { ErrorBoundary as RouterErrorBoundary, Stack, usePathname, useRouter, type ErrorBoundaryProps } from 'expo-router'
 import * as SplashScreen from 'expo-splash-screen'
 import { StatusBar } from 'expo-status-bar'
 import { useEffect } from 'react'
@@ -41,6 +41,8 @@ rememberDestination()
 // Tapping a push notification opens the right place (the server sends { event, fromUserId | peerId }).
 // `ready` waits for the navigator and for a signed-in member: the app's screens are closed to signed-out
 // navigation (see the Stack below), so opening a chat before the session is restored would do nothing.
+// It also waits until the start page (app/index.tsx) has sent the member on to Today. That page asks for Today each time
+// it is drawn, so a chat opened at the same moment was replaced by Today now and then.
 function useNotificationRouting(ready: boolean) {
   const router = useRouter()
   useEffect(() => {
@@ -101,7 +103,8 @@ const pushed = (title: string, more: { presentation?: 'modal' } = {}) =>
 
 function NotificationRouting() {
   const { user, ready } = useAuth()
-  useNotificationRouting(ready && Boolean(user))
+  const started = usePathname() !== '/'
+  useNotificationRouting(ready && Boolean(user) && started)
   return null
 }
 

@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased — A tapped message opens its chat every time (25 Dec 2026)
+
+- **Tapping a notification could open Today instead of the chat** when the app wasn't running: the start page sends the
+  member on to Today, and replaced a chat that was opened within the same few hundredths of a second. Now the chat waits
+  until the start page is done (`app/_layout.tsx`). In a browser with both at once: 33 of 41 before, 82 of 82 after.
+  In builds up to 16; the next build has it.
+
+## Unreleased — The app no longer closes while it opens on virtual phones (25 Dec 2026)
+
+- **Android's memory checker is off** (`mobile/plugins/memory-checker.cjs`). Since Android 14 it runs in about 1 of 100
+  starts of every app. On Intel processors (virtual phones, some Chromebooks) it could read past the end of the
+  JavaScript engine's stack and close the app. ARM phones don't have this fault, so build 16, made before this change, is fine for them.
+- **The phone check says why an app closed**, also when the crash is below the app's own code, and `only: reopens` opens
+  the app again and again after Android closed it.
+
 ## Unreleased — The web version runs on Supabase (25 Dec 2026)
 
 - **ariyoo.app/twotickets uses the Supabase function** instead of Render's free server, so nobody waits up to a minute for
