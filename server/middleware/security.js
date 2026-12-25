@@ -2,6 +2,8 @@ import helmet from 'helmet'
 import jwt from 'jsonwebtoken'
 import rateLimit, { ipKeyGenerator } from 'express-rate-limit'
 import { env } from '../config/env.js'
+import { onSupabase } from '../lib/host.js'
+import { databaseRateLimitStore } from '../lib/rateLimitStore.js'
 
 // The health checks that Render's probe, the keep-alive job and uptime monitors use are never rate limited.
 // The ones for a person looking into a problem (/health/db, /health/storage) are.
@@ -75,8 +77,15 @@ function googleAccount(idToken) {
  *
  * google: the route takes Google's token instead of an email, so people are told apart by the Google
  * account in it. Joining takes two calls and nobody gets in by guessing, so an address has more room there.
+ *
+ * name: each route's limits are its own. As a Supabase function the counts are kept in the database, under this
+ * name, because a worker's memory doesn't last (lib/rateLimitStore.js); on Render they stay in memory.
  */
-export function authRateLimiter({ google = false } = {}) {
+export function authRateLimiter({ google = false, name = google ? 'google' : 'sign-in' } = {}) {
+  const store = (part) =>
+    onSupabase()
+      ? databaseRateLimitStore({ name: `${name}:${part}`, secret: env.JWT_SECRET, database: loadDatabase })
+      : undefined
   const perAccount = rateLimit({
     windowMs: env.RATE_LIMIT_WINDOW_MS,
     limit: env.AUTH_RATE_LIMIT_MAX,
@@ -85,6 +94,7 @@ export function authRateLimiter({ google = false } = {}) {
       const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase().slice(0, 254) : ''
       return email ? `ip:${ipKeyGenerator(req.ip || '')}|email:${email}` : rateLimitKey(req)
     },
+    store: store('account'),
     standardHeaders: true,
     legacyHeaders: false,
     message: authMessage
@@ -93,9 +103,15 @@ export function authRateLimiter({ google = false } = {}) {
     windowMs: env.RATE_LIMIT_WINDOW_MS,
     limit: env.AUTH_IP_RATE_LIMIT_MAX * (google ? 5 : 1),
     keyGenerator: (req) => `ip:${ipKeyGenerator(req.ip || '')}`,
+    store: store('address'),
     standardHeaders: false,
     legacyHeaders: false,
     message: authMessage
   })
   return [perAccount, perAddress]
+}
+
+// Loaded on first use, so code that only needs the limits in memory never opens a database client.
+async function loadDatabase() {
+  return (await import('../supabaseClient.js')).supabase
 }

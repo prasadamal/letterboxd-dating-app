@@ -6,3 +6,5 @@ node_modules/
 dist/
 *.log
 mobile/.expo/
+supabase/functions/api/server.js
+supabase/.temp/

@@ -1,0 +1,86 @@
+# The API on Supabase
+
+The API in `server/` can run in two places, on the same database:
+
+| | Address | |
+|---|---|---|
+| Render (today) | `https://reelmates-api-kshi.onrender.com/api/v1` | Free plan: sleeps after 15 idle minutes and takes up to a minute to wake. Every installed app uses it. |
+| Supabase Edge Function `api` | `https://kounpkxjjkuoabbofgay.supabase.co/functions/v1/api/v1` | Free: in Mumbai beside the database, starts in about a second. Nothing uses it until an app build points at it. |
+
+Both read and write the same database, so they can run side by side and either can be switched off without the other
+noticing. The function is the same code, bundled into one file (`npm run build:function`, `scripts/build-function.mjs`)
+and started by `server/edge.js`.
+
+## What is different on Supabase
+
+`server/lib/host.js` decides it; everything else is shared.
+
+- **Sign-in limits are kept in the database** (`rate_limit_hits`, migration `20261225120000_rate_limits.sql`), because
+  each Supabase worker lives a few minutes at most and a count in its memory would start again at zero. Only keyed
+  hashes are stored, never an email or an address. The other limits stay in each worker's memory. Render keeps all its
+  counts in memory, as before.
+- **No web pages.** `/admin`, password reset, email verification, challenge previews, `/privacy` and `/terms` stay on
+  Render: a function has no files to serve them from, and Supabase sends web pages from functions as plain text. Email
+  links still open Render's pages (`APP_PUBLIC_URL`).
+- **Work after the reply** (push notifications, chat signals, the last-seen time) is handed to `EdgeRuntime.waitUntil`, so
+  a worker finishes it before it stops.
+- **Poster links** point at the function (`API_PUBLIC_URL`).
+- **Visitor addresses** come from Supabase's gateway (`lib/visitorAddress.js`).
+
+On both hosts, chat signals now go to Realtime over HTTP instead of a new connection for each one.
+
+## Setting it up (once)
+
+1. **Database.** Apply `supabase/migrations/20261225120000_rate_limits.sql` to the project (SQL editor, or ask Claude).
+   It only adds a table and a function that nothing else reads; Render doesn't use it.
+2. **Secrets.** Supabase dashboard → Edge Functions → Secrets. Copy each of these from Render (service
+   reelmates-api-kshi → Environment) that is set there, with the same value:
+   - `JWT_SECRET` and `JWT_REFRESH_SECRET`: needed to start. The same values keep everyone signed in when the app
+     switches; other values would sign everyone out once.
+   - `GOOGLE_CLIENT_IDS` (Sign in with Google), `RESEND_API_KEY` and `EMAIL_FROM` (emails), `ADMIN_API_KEY`,
+     `CRON_SECRET`, `OMDB_API_KEY`, `POSTER_SIGNING_SECRET`, `WIKIDATA_USER_AGENT`, `CONTENT_BLOCKLIST`,
+     `DATING_COUNTRIES`, `REVENUECAT_WEBHOOK_AUTH`.
+   - Not these: Supabase provides `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` to every function, and the function sets
+     `NODE_ENV` and `TRUST_PROXY` itself.
+3. **Deploy.** Add the repository secret `SUPABASE_ACCESS_TOKEN` (supabase.com → Account → Access Tokens) and run the
+   workflow **API on Supabase** (Actions tab). After that it deploys by itself whenever `main` changes the server, as
+   Render does. By hand:
+
+   ```sh
+   npm ci
+   npm run build:function
+   npx supabase@3.8.0 functions deploy api --remote=kounpkxjjkuoabbofgay --use-api --no-verify-jwt
+   ```
+
+   `--no-verify-jwt` matters: the API checks its own tokens, and Supabase's check would turn the app away
+   (`supabase/config.toml` says the same for the CLI).
+4. **Check.** Open `https://kounpkxjjkuoabbofgay.supabase.co/functions/v1/api/v1/health`. It should say `"db":"up"`, and
+   `setup` should list nothing you meant to set.
+
+## Switching the app (when you decide)
+
+1. Put `https://kounpkxjjkuoabbofgay.supabase.co/functions/v1/api/v1` in place of the Render address in
+   `mobile/eas.json` (three profiles), `mobile/scripts/build-web.mjs`, `mobile/scripts/web-smoke.mjs` and the two app
+   build workflows (`twotickets-aab-play.yml`, `twotickets-apk-github.yml`). Build and release. Ship `expo-updates`
+   (pull request #74) in the same build, so later fixes reach phones without a store release.
+2. Point `TWOTICKETS_API_URL` (the scheduled jobs' secret) and `keep-alive.yml` at
+   `https://kounpkxjjkuoabbofgay.supabase.co/functions/v1`. The jobs add `/api/v1/…` themselves.
+3. If RevenueCat sends webhooks, give it the new address too.
+4. **Keep Render running** until nearly everyone has the new build: older builds keep using it, on the same database, and
+   it serves the web pages above.
+5. Then move those pages (for example to ariyoo.app), set `APP_PUBLIC_URL` to their new home, and retire Render.
+
+To go back at any point: release a build with the Render address again, or delete the function. Render is not changed by
+any of this.
+
+## Limits to watch (Supabase Free)
+
+- **500,000 function calls a month for the whole organisation**, shared with Wayfare, and 5 GB of data out. Every request
+  is a call, each poster image too, and an open app asks for the platform status once a minute.
+- **2 seconds of processor time per worker**, 256 MB of memory, 150 seconds per request. Measured locally under Deno: a
+  worker starts in about 0.25 s, most requests take under 10 ms of processor time, the daily ten about 40 ms, a password
+  check about 80 ms, and a 6,800-row Letterboxd import under 0.1 s.
+- The scheduled jobs are ordinary requests, so the same limits hold for them; with many more members they may need to
+  work in smaller batches.
+- A free project pauses after about a week without activity; the keep-alive workflow prevents that. Free projects have
+  no backups.

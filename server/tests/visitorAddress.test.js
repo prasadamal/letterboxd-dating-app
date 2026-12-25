@@ -49,3 +49,27 @@ test('only this machine, private networks and Cloudflare count as proxies', () =
     assert.equal(isProxy(address), false, address)
   }
 })
+
+test("as a Supabase function, the gateway's connection is a proxy whatever address it has", async () => {
+  const { default: express } = await import('express')
+  // What Express's req.ip says for a request with this header, arriving over a connection from this address.
+  const visitor = (trust, forwardedFor, connection) => {
+    const app = express()
+    app.set('trust proxy', trust)
+    const req = Object.create(express.request)
+    req.app = app
+    req.headers = forwardedFor ? { 'x-forwarded-for': forwardedFor } : {}
+    req.socket = req.connection = { remoteAddress: connection }
+    return req.ip
+  }
+  const gateway = trustedProxies(1, { isProduction: true, gatewayInFront: true })
+  // The runtime may name no address for the connection, or a public one of Supabase's.
+  for (const connection of [undefined, '34.120.5.6', '10.0.0.7']) {
+    assert.equal(visitor(gateway, '49.36.10.2', connection), '49.36.10.2', String(connection))
+    assert.equal(visitor(gateway, '49.36.10.2, 172.68.10.20', connection), '49.36.10.2', String(connection))
+    // An address the visitor writes in themselves is never reached.
+    assert.equal(visitor(gateway, '203.0.113.9, 49.36.10.2', connection), '49.36.10.2', String(connection))
+  }
+  // On Render the same connection would be a visitor: everyone behind Supabase's address would share one allowance.
+  assert.equal(visitor(trustedProxies(1, { isProduction: true }), '49.36.10.2', '34.120.5.6'), '34.120.5.6')
+})

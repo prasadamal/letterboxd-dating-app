@@ -9,6 +9,7 @@ import { env, missingProductionConfig } from './config/env.js'
 import { logger } from './lib/logger.js'
 import { storableBody } from './lib/storableText.js'
 import { trustedProxies } from './lib/visitorAddress.js'
+import { onSupabase } from './lib/host.js'
 import { requestIdMiddleware } from './middleware/requestId.js'
 import { applySecurityMiddleware } from './middleware/security.js'
 import { errorHandler, notFoundHandler, asyncHandler } from './middleware/errors.js'
@@ -61,7 +62,7 @@ export function createApp() {
   const isProduction = env.NODE_ENV === 'production'
 
   // Behind a hosting proxy every request would otherwise share the proxy's IP and one rate-limit bucket.
-  app.set('trust proxy', trustedProxies(env.TRUST_PROXY, { isProduction }))
+  app.set('trust proxy', trustedProxies(env.TRUST_PROXY, { isProduction, gatewayInFront: onSupabase() }))
 
   app.use(requestIdMiddleware)
   app.use((req, res, next) => {
@@ -116,7 +117,7 @@ export function createApp() {
   // OMDb posters are served from this API's own address (the key stays here); see lib/films/omdbPosters.js.
   configureOmdbPosters({
     apiKey: env.OMDB_API_KEY,
-    baseUrl: process.env.RENDER_EXTERNAL_URL || env.APP_PUBLIC_URL || `http://localhost:${env.PORT || 4000}`,
+    baseUrl: env.API_PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || env.APP_PUBLIC_URL || `http://localhost:${env.PORT || 4000}`,
     secret: env.POSTER_SIGNING_SECRET || env.JWT_SECRET,
     previousSecret: env.POSTER_SIGNING_SECRET ? env.JWT_SECRET : null,
     enabled: env.OMDB_POSTERS !== 'off',
@@ -147,7 +148,9 @@ export function createApp() {
   mount('/api/v1')
   mount('/api')
 
-  if (isProduction && fs.existsSync(distPath)) {
+  // The web build's pages (/admin, password reset, email verification, challenge previews) are served by the Render
+  // site. A Supabase function has no files to serve them from, and Supabase sends web pages from functions as plain text.
+  if (isProduction && !onSupabase() && fs.existsSync(distPath)) {
     // Challenge links get their own preview title and description in WhatsApp, Telegram, Instagram…
     const shell = fs.readFileSync(path.join(distPath, 'index.html'), 'utf8')
     app.get('/c/:code', async (req, res) => {

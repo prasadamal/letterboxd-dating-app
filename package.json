@@ -19,7 +19,8 @@
     "test:integration": "INTEGRATION_TEST=1 node scripts/run-tests.mjs --integration",
     "smoke": "node scripts/smoke-api.mjs",
     "db:prelaunch-cleanup": "node server/scripts/prelaunchCleanup.js",
-    "db:reviewer-account": "node server/scripts/createReviewerAccount.js"
+    "db:reviewer-account": "node server/scripts/createReviewerAccount.js",
+    "build:function": "node scripts/build-function.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.49.1",
@@ -41,6 +42,7 @@
     "@electric-sql/pglite": "^0.5.15",
     "@vitejs/plugin-react": "^4.3.2",
     "concurrently": "^9.0.1",
+    "esbuild": "0.21.5",
     "vite": "^5.4.10"
   }
 }

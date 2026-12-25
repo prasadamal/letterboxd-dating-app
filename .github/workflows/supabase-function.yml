@@ -1,0 +1,66 @@
+name: API on Supabase
+
+# The API also runs as a Supabase Edge Function, at https://kounpkxjjkuoabbofgay.supabase.co/functions/v1/api/v1
+# (docs/supabase-function.md). Render deploys main by itself; this deploys the same code to the function.
+#
+# It needs a Supabase access token in the repository secret SUPABASE_ACCESS_TOKEN (supabase.com → Account →
+# Access Tokens). Without one it builds and tests the function, and says that it didn't deploy.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'server/**'
+      - 'supabase/functions/**'
+      - 'supabase/config.toml'
+      - 'scripts/build-function.mjs'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/supabase-function.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: supabase-function
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      PROJECT_REF: kounpkxjjkuoabbofgay
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Test the function
+        run: |
+          node server/tests/functionBundle.test.js
+          node server/tests/supabaseFunction.test.js
+      - run: npm run build:function
+      - uses: supabase/setup-cli@v1
+        if: env.SUPABASE_ACCESS_TOKEN != ''
+        with:
+          version: 3.8.0
+      - name: Deploy
+        if: env.SUPABASE_ACCESS_TOKEN != ''
+        run: supabase functions deploy api --remote="$PROJECT_REF" --use-api --no-verify-jwt --yes
+      - name: Check that it answers
+        if: env.SUPABASE_ACCESS_TOKEN != ''
+        run: |
+          for wait in 5 10 20 30 0; do
+            status=$(curl -sS -o body.txt -w '%{http_code}' --max-time 30 "https://$PROJECT_REF.supabase.co/functions/v1/api/v1/health" || true)
+            echo "HTTP ${status:-000} $(head -c 300 body.txt 2>/dev/null)"
+            [ "$status" = 200 ] && exit 0
+            sleep "$wait"
+          done
+          exit 1
+      - name: Not deployed
+        if: env.SUPABASE_ACCESS_TOKEN == ''
+        run: echo "::notice::Built and tested, not deployed. Add the repository secret SUPABASE_ACCESS_TOKEN to deploy the API function from here."

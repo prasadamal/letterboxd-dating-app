@@ -35,9 +35,12 @@ const isWorker = addressList(WORKERS)
  * takes the first address that is not a proxy: the number of proxies doesn't matter, and an address that
  * a visitor writes into the header themselves is never reached.
  *
+ * As a Supabase function, nothing reaches the worker except through Supabase's gateway, so the connection
+ * itself (hop 0) is always a proxy, whatever address the runtime reports for it (it may report none).
+ *
  * @param {number | undefined} proxies TRUST_PROXY: 0 means nothing stands in front of the server.
  */
-export function trustedProxies(proxies, { isProduction = false } = {}) {
+export function trustedProxies(proxies, { isProduction = false, gatewayInFront = false } = {}) {
   const behindProxy = (proxies ?? (isProduction ? 1 : 0)) > 0
-  return behindProxy && ((address) => inProxyRange(address) && !isWorker(address))
+  return behindProxy && ((address, hop) => (gatewayInFront && hop === 0) || (inProxyRange(address) && !isWorker(address)))
 }

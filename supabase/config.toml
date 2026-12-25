@@ -1,0 +1,7 @@
+# Read by the Supabase CLI when it deploys the API function (see docs/supabase-function.md).
+# The database migrations in supabase/migrations are applied by hand, as before.
+project_id = "twotickets"
+
+[functions.api]
+# The API checks its own sign-in tokens. Supabase's check would turn away every request from the app.
+verify_jwt = false

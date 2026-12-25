@@ -11,6 +11,7 @@ import { sharedWatchlistIds } from './watchlistService.js'
 import { getCommunityOdds } from './filmOddsService.js'
 import { compareHighlights, lovedBy, newTo } from '../lib/compareHighlights.js'
 import { notifyUser } from './notificationService.js'
+import { runInBackground } from '../lib/host.js'
 
 // Film friends: compare taste with anyone, not just dating matches. Works before dating opens.
 // Your friend code is your referral code, and a public taste card's address carries it, so a code only
@@ -56,7 +57,7 @@ async function say(userId, friendId) {
     .select('friend_id')
   if (error) throw error
   const friends = await wants(friendId, userId)
-  if (data?.length && (friends || mayRing(userId, friendId))) notifyUser(friendId, friends ? 'friend_accepted' : 'friend_request')
+  if (data?.length && (friends || mayRing(userId, friendId))) runInBackground(notifyUser(friendId, friends ? 'friend_accepted' : 'friend_request'))
   return { friendId, status: friends ? 'friends' : 'requested' }
 }
 

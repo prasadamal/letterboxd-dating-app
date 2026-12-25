@@ -2,6 +2,7 @@ import jwt from 'jsonwebtoken'
 import { findUserById } from '../db.js'
 import { supabase } from '../supabaseClient.js'
 import { env } from '../config/env.js'
+import { runInBackground } from '../lib/host.js'
 
 export function signToken(payload) {
   // authVersion invalidates already-issued access tokens immediately after a password reset.
@@ -48,10 +49,7 @@ function touchLastActive(account, now = Date.now()) {
   if (!lastActiveIsStale(account.last_active_at, now)) return
   const at = new Date(now).toISOString()
   try {
-    Promise.resolve(supabase.from('users').update({ last_active_at: at }).eq('id', account.id)).then(
-      () => null,
-      () => null
-    )
+    runInBackground(supabase.from('users').update({ last_active_at: at }).eq('id', account.id))
   } catch {
     // Never fails or slows the request.
   }

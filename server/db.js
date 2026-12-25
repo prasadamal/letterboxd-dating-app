@@ -1,6 +1,7 @@
 import { supabase } from './supabaseClient.js'
 import { notifyUser } from './services/notificationService.js'
 import { broadcastChatEvent, chatChannelName } from './services/realtimeService.js'
+import { runInBackground } from './lib/host.js'
 import { movieCatalog } from './movieCatalog.js'
 import { pendingDailyMovies } from './lib/dailyMovies.js'
 import { getDailySet, slotInfo } from './services/dailySetService.js'
@@ -511,7 +512,7 @@ export async function markMessagesRead(userId, peerId) {
   if (error) throw error
   const count = (data || []).length
   if (count) {
-    broadcastChatEvent(conversation.id, 'read')
+    runInBackground(broadcastChatEvent(conversation.id, 'read'))
   }
   return count
 }
@@ -593,7 +594,7 @@ export async function sendMessage(userId, peerId, text) {
 
   // Push and realtime are best-effort and must not slow down or fail the send itself.
   // No message text in the push payload: it passes through Expo, Apple and Google servers.
-  notifyUser(peerId, 'new_message', { fromUserId: userId })
+  runInBackground(notifyUser(peerId, 'new_message', { fromUserId: userId }))
 
   const message = {
     id: data.id,
@@ -604,7 +605,7 @@ export async function sendMessage(userId, peerId, text) {
     read_at: null
   }
 
-  broadcastChatEvent(conversation.id, 'message')
+  runInBackground(broadcastChatEvent(conversation.id, 'message'))
 
   return message
 }

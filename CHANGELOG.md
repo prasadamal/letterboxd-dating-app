@@ -1,5 +1,21 @@
 # Changelog
 
+## Unreleased — The API can also run on Supabase (25 Dec 2026)
+
+- **The same API can run as a Supabase Edge Function** (`api`), in Mumbai beside the database, and start in about a second
+  instead of waking Render's free server for up to a minute. Nothing changes for anyone until an app build points at it:
+  Render keeps running on the same database. Setting it up, switching the app and going back: `docs/supabase-function.md`.
+  The function is the same code, bundled into one file (`npm run build:function`) and deployed by the workflow
+  **API on Supabase** once the repository has a `SUPABASE_ACCESS_TOKEN`.
+- **Sign-in limits that every copy of the API shares.** On Supabase, where workers are short-lived, the sign-in,
+  friend-code and referral limits are counted in the database (migration `20261225120000_rate_limits.sql`; only keyed
+  hashes, never an email or an address). On Render they stay in memory, as before.
+- **Chat signals go to Realtime over HTTP**, one request each, instead of a connection opened, joined and closed for every
+  message (Render too). Push notifications, chat signals and the last-seen time are finished before a Supabase worker stops.
+- **Film data is imported instead of read from disk**, so the function, which has no files, has it too.
+- Server only, no app change. Tested with `npm test`, the new tests under Deno as well, and the bundled function run
+  locally under Deno with Supabase's limits against a stand-in database.
+
 ## Unreleased — People opens with Meet people (24 Dec 2026)
 
 - **Meet people is the first card on the People tab**, and the only coral one. It was the last card, a small "coming soon".
