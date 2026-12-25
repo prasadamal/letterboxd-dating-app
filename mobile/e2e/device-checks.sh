@@ -198,19 +198,20 @@ if [ -n "${ONLY:-}" ]; then
     elif [ "$step" = reopens ]; then
       # Twenty times: a message's notification opens the chat, the app goes to the background, Android closes it, and its
       # icon opens it again. Of a failed one, what Android says about it.
-      opened=0; tried=0
+      opened=0; tried=0; chats=0
       for i in $(seq 1 20); do
         adb shell am force-stop $PKG; sleep 1; adb logcat -b main,system,crash,events -c
-        notification "$i"; shows "7pm show" || { say "    $i: the chat did not open (on screen: $(texts))"; crashlog "chat-$i"; continue; }
+        notification "$n-$i"
+        if shows "7pm show"; then chats=$((chats + 1)); else say "    $i: the chat did not open (on screen: $(texts))"; crashlog "chat-$n-$i"; continue; fi
         adb shell input keyevent KEYCODE_HOME; sleep 3
         closed_by_android "opening it again, number $i" || continue
         tried=$((tried + 1)); answer=$(icon)
         if shows "Explore" && sleep 5 && texts | grep -q "Explore"; then opened=$((opened + 1)); else
-          say "    $i: not open (on screen: $(texts))"; say "    Android answered: $answer"; crashlog "reopen-$i"
+          say "    $i: not open (on screen: $(texts))"; say "    Android answered: $answer"; crashlog "reopen-$n-$i"
         fi
       done
-      say "    Opened again after Android closed it: $opened of $tried"
-      [ "$opened" = "$tried" ] || { say "- Step $n, $step: FAIL"; continue; }
+      say "    The notification opened its chat: $chats of 20; the icon opened the app again: $opened of $tried"
+      [ "$opened" = "$tried" ] && [ "$chats" = 20 ] || { say "- Step $n, $step: FAIL"; continue; }
     elif [ "$step" = swipe ]; then
       adb shell input swipe 540 1700 540 600 300; sleep 2
       adb exec-out screencap -p > "$OUT/screens/look-$n-swipe.png"

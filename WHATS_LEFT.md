@@ -9,7 +9,7 @@ Where things stand on 25 December 2026, and what is still to do before the publi
 | Code | `main` has the launch audit, friend requests, the Top 10 game, the new People tab, the server's move to Supabase and the corrections of 23 to 25 December (`CHANGELOG.md`). The server and the web version run it. All tests pass, and the screens are checked on Android 14 and 16 emulators (`twotickets-device-check.yml`). |
 | Server (Supabase function `api`) | Updates itself from `main` after each merge (`docs/supabase-function.md`). The web version and the admin page use it since 25 December. Installed Android versions still use the copy on Render until they get build 16; then Render's `reelmates-api-kshi` can go. |
 | Database (Supabase) | Every migration is applied. Free plan. |
-| Android app | Closed test on Google Play with build 15 (1.6.8, 23 December). Build 16 (1.6.9) was started on 25 December and has to be uploaded once it is finished (step 1). There are no over-the-air updates yet: app fixes reach people only with a new Play build. |
+| Android app | Closed test on Google Play with build 15 (1.6.8, 23 December). Build 16 (1.6.9) is finished and waits to be uploaded (step 1). There are no over-the-air updates yet: app fixes reach people only with a new Play build. |
 | Web version | https://ariyoo.app/twotickets/, copied by hand into the `ariyoo-clone` repository. |
 | iPhone | No App Store app. iPhone users have the web version. |
 
@@ -17,8 +17,8 @@ Where things stand on 25 December 2026, and what is still to do before the publi
 
 These need the owner's accounts. Best done in this order.
 
-1. **Upload Play build 16** (1.6.9, started from `main` on 25 December). On expo.dev, open the project, Builds, and
-   download the `.aab`. In Play Console: TwoTickets, Test and release, Testing, Closed testing, Create new release, Upload, then send it
+1. **Upload Play build 16** (1.6.9, finished from `main` on 25 December). On expo.dev, open the project, Builds, and
+   download the `.aab` (Expo keeps it until 24 January 2027). In Play Console: TwoTickets, Test and release, Testing, Closed testing, Create new release, Upload, then send it
    for review. (Expo can only do this itself once its account has a Google service account key for Play.)
    - **It takes the app off Render's free server.** Installed versions still call it, and it sleeps after 15 minutes
      without visitors: whoever opens the app next waits for it, or is turned away by Render meanwhile and reads
@@ -29,6 +29,10 @@ These need the owner's accounts. Best done in this order.
      other fixes in the first entries of `CHANGELOG.md`.
    - It was the last of the 15 Android builds that Expo's free plan has each month for all apps together. They renew in
      January.
+   - **The next build brings two more repairs,** which wait on the branch `claude/zealous-brahmagupta-8dxz1z` (merge it
+     first): a tapped message always opens its chat, where now and then Today opened instead, and the app no longer closes
+     while it opens on some virtual phones. If Google's pre-launch report shows a crash in `android_unsafe_frame_pointer_chase`,
+     it is this one. It doesn't happen on ARM phones, and nearly all phones are.
 2. **Decide whether the server gets an address of ours**, before the next build. The app has the server's address inside it, and
    that is Supabase's now: `kounpkxjjkuoabbofgay.supabase.co`. If Supabase has to be left one day, or its address is
    blocked somewhere (Indian providers did that to `supabase.co` for about a week from 24 February 2026), every installed
