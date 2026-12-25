@@ -18,6 +18,11 @@ test('the function bundle builds, carries its data, and answers on its own', asy
   // The film data is inside, not read from files the function doesn't have; no .env loader, no Swagger files.
   assert.ok(!/readFileSync\(new URL\(/.test(code))
   assert.ok(!code.includes('DOTENV_KEY') && !code.includes('swagger-ui-dist'))
+  // Supabase refuses to deploy a function that names one of Node's own modules without "node:".
+  const { builtinModules } = await import('node:module')
+  const bare = [...code.matchAll(/(?:from\s*|import\s*\(?\s*|require\s*\(\s*)"([^"]+)"/g)]
+    .map((match) => match[1]).filter((name) => builtinModules.includes(name.split('/')[0]))
+  assert.deepEqual(bare, [])
 
   const port = 20000 + Math.floor(Math.random() * 20000)
   const child = spawn(process.execPath, [file], {

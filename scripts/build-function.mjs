@@ -3,6 +3,7 @@
 // One file, built from node_modules, so the function runs the same package versions as Render (package-lock.json)
 // and Supabase has nothing to download. Run before `supabase functions deploy api`; see docs/supabase-function.md.
 import { build } from 'esbuild'
+import { builtinModules } from 'node:module'
 import { stat } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -29,6 +30,19 @@ const stubPlugin = {
   }
 }
 
+// Supabase's bundler only takes Node's own modules by their node: name ("node:url", not "url"); packages use both.
+const nodeBuiltins = new Set(builtinModules.filter((name) => !name.startsWith('_')))
+const nodePrefixPlugin = {
+  name: 'node-prefix',
+  setup(builder) {
+    // Both spellings: left to esbuild, even "node:net" comes out as "net".
+    builder.onResolve({ filter: /^(node:)?[a-z_][a-z0-9_/]*$/ }, (args) => {
+      const name = args.path.replace(/^node:/, '')
+      return nodeBuiltins.has(name) ? { path: `node:${name}`, external: true } : undefined
+    })
+  }
+}
+
 export async function buildFunction({ minify = true, write = true, to = outfile } = {}) {
   const result = await build({
     entryPoints: [path.join(root, 'server/edge.js')],
@@ -46,7 +60,7 @@ export async function buildFunction({ minify = true, write = true, to = outfile 
     define: { 'process.env.NODE_ENV': '"production"' },
     // Packages written for Node's require() load Node's own modules through it.
     banner: { js: "import { createRequire as __createRequire } from 'node:module'; const require = __createRequire(import.meta.url);" },
-    plugins: [stubPlugin],
+    plugins: [stubPlugin, nodePrefixPlugin],
     logLevel: 'warning'
   })
   if (write) {
