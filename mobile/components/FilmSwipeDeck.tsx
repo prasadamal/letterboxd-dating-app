@@ -235,6 +235,7 @@ export function FilmSwipeDeck({ movies, total, onRate, undoTitle, onUndo }: Prop
           <AnswerButton key={key} reaction={key} onPress={() => commit(key)} />
         ))}
       </View>
+      {/* Undo and the hint are equally tall: the card takes the room that is left, so it would change its size with them. */}
       {undoTitle && onUndo ? (
         <Pressable onPress={onUndo} style={styles.undo} hitSlop={8} accessibilityRole="button" accessibilityLabel={`Undo your answer for ${undoTitle}`}>
           <Ionicons name="arrow-undo" size={14} color={colors.text} />
@@ -336,8 +337,8 @@ const styles = StyleSheet.create({
   answerCircle: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.cardHigh, borderWidth: 1, borderColor: colors.borderStrong },
   answerLove: { backgroundColor: colors.pink, borderColor: colors.pink },
   answerText: { fontFamily: fonts.semi, color: colors.text, fontSize: 13 },
-  hint: { color: colors.muted, fontSize: 13, lineHeight: 18, textAlign: 'center', paddingHorizontal: 24 },
+  hint: { color: colors.muted, fontSize: 13, lineHeight: 18, textAlign: 'center', paddingHorizontal: 24, paddingVertical: 8 },
   undo: { flexDirection: 'row', alignItems: 'center', gap: 6, maxWidth: '80%', paddingHorizontal: 14, paddingVertical: 7, borderRadius: radii.pill, borderWidth: 1, borderColor: colors.borderStrong, backgroundColor: colors.card },
-  undoText: { fontFamily: fonts.semi, color: colors.text, fontSize: 13, flexShrink: 1 },
+  undoText: { fontFamily: fonts.semi, color: colors.text, fontSize: 13, lineHeight: 18, flexShrink: 1 },
   error: { color: colors.red, textAlign: 'center' }
 })

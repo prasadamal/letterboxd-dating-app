@@ -115,6 +115,9 @@
   the finger's way only from the moment it took over: the flick came to nothing and the card jumped back. Today's films and
   Meet people count from where the finger came down now (`mobile/lib/cardDrag.ts`). Found by the phone check on Android 14,
   with a swipe right after Undo.
+- **The poster keeps its size when Undo comes and goes.** On a short screen it takes the room that is left, and Undo was
+  taller than the hint in its place: the poster shrank with an answer and grew again twelve seconds later. Found by the
+  browser check with Safari's engine.
 - **The terms say that India's law applies**, in the same words as Wayfare's (`docs/legal/TERMS_OF_SERVICE.md`, and its copy
   on ariyoo.app).
 - **A shared link shows TwoTickets' banner in chats**, large, not the small icon (`mobile/public/icons/link.png`, drawn by

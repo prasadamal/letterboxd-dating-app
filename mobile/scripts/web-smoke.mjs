@@ -362,11 +362,19 @@ async function run(name, browserType, device) {
       }
       await shot(`6-rate-${width}`)
     }
-    await page.setViewportSize(own)
     if (await page.getByText('Slide to answer').count()) throw new Error('something is drawn over the poster')
     await page.getByText('Tap an answer, or swipe the poster').waitFor()
+    // On a short screen the poster takes the room that is left: it must not change its size when Undo comes or goes.
+    await page.setViewportSize({ width: 360, height: 640 })
+    await page.waitForTimeout(400)
+    const posterSize = () => page.getByLabel(/Swipe right for liked it/).last().evaluate((el) => `${el.offsetWidth} x ${el.offsetHeight}`)
+    const alone = await posterSize()
     await page.getByRole('button', { name: 'So-so', exact: true }).click()
     await page.getByText('Undo · Drishyam').waitFor({ timeout: 10_000 })
+    await page.waitForTimeout(400)
+    const withUndo = await posterSize()
+    if (withUndo !== alone) throw new Error(`the poster went from ${alone} to ${withUndo} when Undo appeared`)
+    await page.setViewportSize(own)
     await shot('6-rate-undo')
     if (await page.getByText('Tap an answer, or swipe the poster').count()) throw new Error('the hint stays after the first answer')
     // Swiping still works, and says on the card which answer it will be.
