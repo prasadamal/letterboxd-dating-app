@@ -21,6 +21,7 @@ function fakeDatabase() {
       { id: 5, title: 'Hereditary', year: 2018, genres: ['Horror'], origin_language: 'English', tags: [], popularity: 70 },
       { id: 6, title: 'Old Space Film', year: 1970, genres: ['Science Fiction'], origin_language: 'English', tags: [], popularity: 10 }
     ],
+    movie_rating_stats: [],
     user_ratings: [{ user_id: 'u1', movie_id: 2, rating: 'love' }]
   }
   // The database fills search_terms from the title (migration 20261203120000_wikidata_film_lookup.sql).
@@ -39,6 +40,7 @@ function fakeDatabase() {
     const builder = {
       select() { return builder },
       eq(key, value) { tests.push((row) => row[key] === value); return builder },
+      not(key) { tests.push((row) => row[key] != null); return builder },
       in(key, values) { tests.push((row) => values.includes(row[key])); return builder },
       ilike(key, pattern) {
         const re = new RegExp(`^${pattern.replace(/\\([%_\\])/g, '$1').split('%').map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('.*')}$`, 'i')

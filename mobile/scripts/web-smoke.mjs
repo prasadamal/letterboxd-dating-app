@@ -1133,6 +1133,72 @@ async function runMeet(name, browserType, device) {
   await browser.close()
 }
 
+// Explore's film search on a slow server: the picks never pass for results, stored films show at once, and a film
+// the server finds a little later shows without typing again.
+async function runSearch(name, browserType, device) {
+  const browser = await browserType.launch()
+  const context = await browser.newContext({ ...devices[device], ...MOCKED })
+  await context.addInitScript(() => localStorage.setItem('twotickets_session', JSON.stringify({ accessToken: 'test-access', refreshToken: 'test-refresh' })))
+  const page = await context.newPage()
+  const errors = []
+  page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`))
+  await mockApi(context, { signedIn: true })
+  const thugs = { id: 1000, title: 'Thugs of Hindostan', year: 2018, genres: ['Action'], origin_language: 'Hindi' }
+  const munna = { id: 1001, title: 'Munna Bhai M.B.B.S.', year: 2003, genres: ['Comedy'], origin_language: 'Hindi' }
+  const asked = []
+  await page.route(`${API}/movies/search?**`, async (route) => {
+    const q = new URL(route.request().url()).searchParams.get('q')
+    asked.push(q)
+    await new Promise((r) => setTimeout(r, 1500))
+    const again = asked.filter((x) => x === q).length > 1
+    const body = q.startsWith('Thugs') ? { films: again ? [thugs] : [], more: !again } : { films: [munna], more: false }
+    await route.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': ORIGIN }, body: JSON.stringify(body) }).catch(() => undefined)
+  })
+  console.log(`${name} (${device})`)
+  const step = async (label, fn) => {
+    try {
+      await fn()
+      console.log(`  ✓ ${label}`)
+    } catch (e) {
+      await page.screenshot({ path: `${OUT}/${name}-FAILED-${label.replace(/\W+/g, '-')}.png` }).catch(() => undefined)
+      const text = await page.evaluate(() => document.body.innerText).catch(() => '')
+      throw new Error(`${name}: ${label}: ${e.message}\nAt ${page.url()}\nAsked for: ${asked.join(', ')}\nScreen text: ${text.replace(/\s+/g, ' ').slice(0, 1200)}\n${errors.join('\n')}`)
+    }
+  }
+  const box = page.getByLabel('Search films')
+  await step('Explore opens with its picks', async () => {
+    await page.goto(`${APP}taste/`)
+    await page.getByText('Editorial picks').waitFor({ timeout: 60_000 })
+    await page.getByText('Spirited Away').first().waitFor()
+  })
+  await step('while a search is on its way the picks are gone, and only the finished words were sent', async () => {
+    await box.pressSequentially('Thugs of Hindustan', { delay: 60 })
+    await page.getByText('Results', { exact: true }).waitFor()
+    if (await page.getByText('Spirited Away').count()) throw new Error('a pick stands under Results')
+    await page.screenshot({ path: `${OUT}/${name}-1-searching.png` })
+    await page.getByText('Looking for more films…').waitFor()
+    if (await page.getByText('Nothing found').count()) throw new Error('says nothing was found while still looking')
+    await page.screenshot({ path: `${OUT}/${name}-2-looking.png` })
+    if (asked.join() !== 'Thugs of Hindustan') throw new Error('sent half-typed words')
+  })
+  await step('the film found a little later shows without typing again', async () => {
+    await page.getByText('Thugs of Hindostan').waitFor({ timeout: 10_000 })
+    await page.getByText('Looking for more films…').waitFor({ state: 'detached' })
+    await page.screenshot({ path: `${OUT}/${name}-3-found.png` })
+  })
+  await step('another search replaces it, and clearing the box brings the picks back', async () => {
+    await box.fill('Munnabhai')
+    await page.getByText('Munna Bhai M.B.B.S.').waitFor()
+    if (await page.getByText('Thugs of Hindostan').count()) throw new Error('the last search is still there')
+    await page.screenshot({ path: `${OUT}/${name}-4-second.png` })
+    await box.fill('')
+    await page.getByText('Spirited Away').first().waitFor()
+    if (await page.getByText('Munna Bhai M.B.B.S.').count()) throw new Error('a result stands under the picks')
+  })
+  if (errors.length) throw new Error(`${name}: ${errors.join('\n')}`)
+  await browser.close()
+}
+
 // Today's ten, all answered.
 const TEN = ['love', 'hate', 'love', 'skip', 'love', 'meh', 'hate', 'love', 'skip', 'love']
 const dailyResults = {
@@ -1687,6 +1753,7 @@ if (only.includes('webkit')) {
   await runInsideApp('iphone-instagram', webkit, 'iPhone 15', 'iphone')
   await runGoogleWindow('safari-google-window', webkit, 'Desktop Safari')
   await runFiles('iphone-files', webkit, 'iPhone 15')
+  await runSearch('iphone-search', webkit, 'iPhone 15')
   await runShare('iphone-share', webkit, 'iPhone 15')
   await runMeet('iphone-meet', webkit, 'iPhone 15')
   await runTopTen('iphone-top10', webkit, 'iPhone 15')
@@ -1700,6 +1767,7 @@ if (only.includes('chromium')) {
   await runInsideApp('android-instagram', chromium, 'Pixel 7', 'android')
   await runGoogleWindow('chrome-google-window', chromium, 'Desktop Chrome')
   await runFiles('android-files', chromium, 'Pixel 7')
+  await runSearch('android-chrome-search', chromium, 'Pixel 7')
   await runShare('android-share', chromium, 'Pixel 7')
   await runMeet('android-meet', chromium, 'Pixel 7')
   await runTopTen('android-top10', chromium, 'Pixel 7')

@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
 import { apiFetch } from '../lib/api'
+import { mergeAnswers, MIN_SEARCH, searchFilms } from '../lib/filmSearch'
 import { isSaved, refreshWatchlist } from '../lib/watchlist'
 import { colors, radii, type } from '../lib/theme'
 import type { FilmItem, Reaction } from '../lib/types'
@@ -13,35 +14,64 @@ import { Button } from './ui'
 export function FilmExplorer() {
   const [query, setQuery] = useState('')
   const [films, setFilms] = useState<FilmItem[]>([])
+  // What the list is an answer to: a search, or null for the picks. Never shown under the other one's heading.
+  const [answers, setAnswers] = useState<string | null>(null)
   const [shuffle, setShuffle] = useState(0)
   const [loading, setLoading] = useState(false)
+  // The stored films are in; the server is still looking for more.
+  const [looking, setLooking] = useState(false)
   const [error, setError] = useState('')
   // Only the newest request may fill the list (typing, Shuffle and a slow answer can overlap).
   const request = useRef(0)
+  const q = query.trim()
+  const searching = q.length >= MIN_SEARCH
 
-  const load = useCallback(async () => {
+  const loadPicks = useCallback(async () => {
     const id = ++request.current
     setLoading(true)
     setError('')
     try {
-      const q = query.trim()
-      const data =
-        q.length >= 2
-          ? await apiFetch<{ films: FilmItem[] }>(`/movies/search?q=${encodeURIComponent(q)}`)
-          : await apiFetch<{ films: FilmItem[] }>(`/movies/editorial?shuffle=${shuffle}`)
+      const data = await apiFetch<{ films: FilmItem[] }>(`/movies/editorial?shuffle=${shuffle}`)
       if (id !== request.current) return
       setFilms(data.films || [])
+      setAnswers(null)
     } catch (err) {
       if (id === request.current) setError(err instanceof Error ? err.message : 'Could not load films')
     } finally {
       if (id === request.current) setLoading(false)
     }
-  }, [query, shuffle])
+  }, [shuffle])
 
   useEffect(() => {
-    const timer = setTimeout(() => load(), query ? 300 : 0)
-    return () => clearTimeout(timer)
-  }, [load, query])
+    if (!searching) loadPicks()
+  }, [searching, loadPicks])
+
+  useEffect(() => {
+    if (!searching) return
+    const id = ++request.current
+    setLoading(true)
+    setLooking(false)
+    setError('')
+    let first = true
+    const stop = searchFilms(
+      (path) => apiFetch(path),
+      q,
+      (answer) => {
+        if (id !== request.current) return
+        setFilms(first ? answer.films : (shown) => mergeAnswers(shown, answer.films))
+        first = false
+        setAnswers(q)
+        setLoading(false)
+        setLooking(answer.looking)
+      },
+      (err) => {
+        if (id !== request.current) return
+        setError(err instanceof Error ? err.message : 'Could not load films')
+        setLoading(false)
+      }
+    )
+    return stop
+  }, [q, searching])
 
   async function rate(film: FilmItem, reaction: Reaction) {
     const previous = film.myRating
@@ -56,8 +86,10 @@ export function FilmExplorer() {
     }
   }
 
-  const searching = query.trim().length >= 2
   const heading = searching ? 'Results' : 'Editorial picks'
+  // While someone types on, the last search's films stay (they are close); the picks never pass for results.
+  const shown = searching === (answers !== null) ? films : []
+  const settled = searching && answers === q && !loading
 
   return (
     <View style={styles.wrap}>
@@ -83,7 +115,7 @@ export function FilmExplorer() {
       <View style={styles.headRow}>
         <View style={{ flex: 1, gap: 2 }}>
           <Text style={type.h2}>{heading}</Text>
-          {!searching && <Text style={type.small}>{films.length || 15} picks · a global mix, modern and classic</Text>}
+          {!searching && <Text style={type.small}>{shown.length || 15} picks · a global mix, modern and classic</Text>}
         </View>
         {!searching && (
           <Pressable
@@ -99,23 +131,35 @@ export function FilmExplorer() {
         )}
       </View>
       {!!error && <Text style={styles.error}>{error}</Text>}
-      {loading && !films.length ? <ActivityIndicator color={colors.lime} style={{ marginTop: 24 }} /> : null}
-      {!loading && searching && !films.length ? <Text style={type.small}>Nothing found for “{query.trim()}”. Tell us in Settings → Send feedback.</Text> : null}
+      {loading && !shown.length ? <ActivityIndicator color={colors.lime} style={{ marginTop: 24 }} accessibilityLabel="Loading films" /> : null}
+      {settled && !shown.length && !looking ? <Text style={type.small}>Nothing found for “{q}”. Tell us in Settings → Send feedback.</Text> : null}
       <View style={{ gap: 10 }}>
-        {films.map((film) => (
+        {shown.map((film) => (
           <FilmRow key={film.id} film={film} onRate={rate} showSave editorial />
         ))}
       </View>
-      {!searching && films.length > 0 ? (
+      {settled && looking ? <LookingFurther /> : null}
+      {!searching && shown.length > 0 ? (
         <Button title="Shuffle for 15 more" icon="shuffle" variant="secondary" size="md" onPress={() => setShuffle((n) => n + 1)} loading={loading} />
       ) : null}
-      {!searching && !loading && !error && !films.length ? <Text style={type.small}>You&apos;ve rated every film in the catalog. Search for any other film.</Text> : null}
+      {!searching && !loading && !error && answers === null && !films.length ? <Text style={type.small}>You&apos;ve rated every film in the catalog. Search for any other film.</Text> : null}
+    </View>
+  )
+}
+
+/** Under the films found so far, while the server looks for more. */
+export function LookingFurther() {
+  return (
+    <View style={styles.looking} accessibilityLiveRegion="polite">
+      <ActivityIndicator color={colors.muted} size="small" />
+      <Text style={type.small}>Looking for more films…</Text>
     </View>
   )
 }
 
 const styles = StyleSheet.create({
   wrap: { gap: 14 },
+  looking: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6 },
   searchBox: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.card, borderRadius: radii.pill, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 16 },
   // minWidth: in a browser a text box is at least 20 letters wide otherwise, and ran out of its frame on small phones.
   search: { flex: 1, minWidth: 0, color: colors.text, fontSize: 16, paddingVertical: 13 },

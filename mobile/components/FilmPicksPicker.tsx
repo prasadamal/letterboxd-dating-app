@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Modal, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { apiFetch } from '../lib/api'
+import { mergeAnswers, MIN_SEARCH, searchFilms } from '../lib/filmSearch'
 import { colors, radii, type } from '../lib/theme'
 import type { FilmItem, TopFilm, User } from '../lib/types'
 import { FilmRow } from './FilmRow'
@@ -51,20 +52,20 @@ export function FilmPicksPicker({ user, onSaved }: Props) {
   const busy = useRef(false)
 
   useEffect(() => {
-    if (editing === null || query.trim().length < 2) {
+    if (editing === null || query.trim().length < MIN_SEARCH) {
       setResults([])
       return
     }
-    let live = true
-    const timer = setTimeout(() => {
-      apiFetch<{ films: FilmItem[] }>(`/movies/search?q=${encodeURIComponent(query.trim())}`)
-        .then((data) => live && setResults(data.films || []))
-        .catch(() => live && setResults([]))
-    }, 300)
-    return () => {
-      live = false
-      clearTimeout(timer)
-    }
+    let first = true
+    return searchFilms(
+      (path) => apiFetch(path),
+      query,
+      ({ films }) => {
+        setResults(first ? films : (shown) => mergeAnswers(shown, films))
+        first = false
+      },
+      () => setResults([])
+    )
   }, [editing, query])
 
   async function save(next: { loved: number[]; hated: number[] }) {
