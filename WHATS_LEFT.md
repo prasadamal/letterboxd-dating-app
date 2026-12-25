@@ -17,7 +17,9 @@ Where things stand on 25 December 2026, and what is still to do before the publi
 
 These need the owner's accounts. Best done in this order.
 
-1. **Upload Play build 16** (1.6.9, finished from `main` on 25 December). On expo.dev, open the project, Builds, and
+1. **Upload Play build 16** (1.6.9, finished from `main` on 25 December). **Test two things first,** because this build
+   uses only the server on Supabase: sign out and in again with Google on https://ariyoo.app/twotickets/, and open
+   https://ariyoo.app/twotickets-admin/ with the admin key. If one of them fails, don't upload yet. Then, on expo.dev, open the project, Builds, and
    download the `.aab` (Expo keeps it until 24 January 2027). In Play Console: TwoTickets, Test and release, Testing, Closed testing, Create new release, Upload, then send it
    for review. (Expo can only do this itself once its account has a Google service account key for Play.)
    - **It takes the app off Render's free server.** Installed versions still call it, and it sleeps after 15 minutes
