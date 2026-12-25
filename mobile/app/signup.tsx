@@ -53,7 +53,7 @@ export default function SignupScreen() {
   const slow = useSlowHint(sending)
   const [created, setCreated] = useState(false)
   const [picks, setPicks] = useState<TopFour>(EMPTY_TOP_FOUR)
-  const [showCode, setShowCode] = useState(false)
+  const [showCode, setShowCode] = useState(Boolean(resumed?.friendCode))
   // Stops a double tap from opening Google's chooser (and creating the account) twice.
   const creating = useRef(false)
   const ageInput = useRef<TextInput>(null)

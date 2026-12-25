@@ -811,7 +811,7 @@
         },
         {
           "line": 56,
-          "text": "const [showCode, setShowCode] = useState(false)"
+          "text": "const [showCode, setShowCode] = useState(Boolean(resumed?.friendCode))"
         },
         {
           "line": 60,

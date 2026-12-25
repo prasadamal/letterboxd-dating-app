@@ -669,6 +669,7 @@ async function runHomeScreen(name, browserType, device) {
     state.turnAway = 4
     await page.getByText('Continue with Google').click()
     await page.getByText('Waking the server up.').waitFor({ timeout: 30_000 })
+    if ((await page.getByPlaceholder("Friend's code").inputValue()).toUpperCase() !== 'ASHA42') throw new Error('the friend’s code is gone from the page')
     await page.screenshot({ path: `${OUT}/${name}-server-asleep.png` })
     // Back from Google's page: the account is made with the name, code and Terms box, then the top four.
     await page.getByText('Pick my four').waitFor({ timeout: 60_000 })
