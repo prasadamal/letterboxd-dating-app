@@ -22,8 +22,9 @@ and started by `server/edge.js`.
 - **No web pages.** The admin page is on ariyoo.app; password reset, email verification, `/privacy` and `/terms` stay on
   Render: a function has no files to serve them from, and Supabase sends web pages from functions as plain text. Email
   links still open Render's pages (`APP_PUBLIC_URL`).
-- **Work after the reply** (push notifications, chat signals, the last-seen time) is handed to `EdgeRuntime.waitUntil`, so
-  a worker finishes it before it stops.
+- **Work after the reply** (push notifications, chat signals, the last-seen time, the email about a report) is handed to
+  `EdgeRuntime.waitUntil`, so a worker finishes it before it stops. New work of that kind goes through `runInBackground`
+  (`server/lib/host.js`), or it may be lost without a trace.
 - **Poster links** point at the function (`API_PUBLIC_URL`).
 - **Visitor addresses** come from `cf-connecting-ip`, which Cloudflare writes in front of every Supabase project and a
   visitor can't fake (`lib/visitorAddress.js`). `X-Forwarded-For` ends with one of Supabase's own machines there.

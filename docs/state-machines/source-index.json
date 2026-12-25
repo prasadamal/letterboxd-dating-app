@@ -2265,15 +2265,15 @@
       "path": "server/safetyService.js",
       "evidence": [
         {
-          "line": 55,
+          "line": 56,
           "text": "status: 'open'"
         },
         {
-          "line": 66,
+          "line": 67,
           "text": "status: 'open'"
         },
         {
-          "line": 182,
+          "line": 183,
           "text": "is_active: false"
         }
       ]
