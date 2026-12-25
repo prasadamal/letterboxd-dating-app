@@ -1,6 +1,6 @@
 # What's left: TwoTickets
 
-Where things stand on 24 December 2026, and what is still to do before the public launch.
+Where things stand on 25 December 2026, and what is still to do before the public launch.
 
 ## Where we stand
 
@@ -81,10 +81,10 @@ These need the owner's accounts. Best done in this order.
    Google signs in with it before it lets the app out to everyone. Nobody had used it by 24 December, so try it once:
    log-in screen, **Tester login**, with the email and password that are in Play Console under App access.
 11. **Read reports and complaints, several times a day:** `/admin` (reports with the profile and chat, and people waiting
-    to be verified; `LAUNCH_GUIDE.md` 2.3), and support@ariyoo.app. First send that address a message from another one
-    and see that it arrives: every policy and the Play listing name it. The policies promise a review
-    of reports and an answer to complaints within 24 hours, and that intimate or impersonating content comes down within
-    2 hours. They name the Grievance Officer, as India's IT Rules ask of every app where people post or chat.
+    to be verified; `LAUNCH_GUIDE.md` 2.3), and support@ariyoo.app, which every policy and the Play listing name. The
+    policies promise a review of reports and an answer to complaints within 24 hours, and that intimate or
+    impersonating content comes down within 2 hours. They name the Grievance Officer, as India's IT Rules ask of every
+    app where people post or chat.
 12. **Film posters.** Posters fetched through OMDb come from IMDb. Check that the licence covers a commercial app, or
     set `OMDB_POSTERS=off` in Render: the app then draws its own posters. Review TMDB's terms before charging money.
 
@@ -95,7 +95,8 @@ These need the owner's accounts. Best done in this order.
   Merging updates the server. The web version with them is built already and waits in `ariyoo-clone`, on the branch of
   the same name.
 
-Then the finished work in open pull requests, checked by their own tests. The order matters:
+Then the finished work in open pull requests, checked by their own tests. #75 and #76 were tried together with these
+corrections on 25 December: they merge without a clash, and every test passes. The order matters:
 
 - **#75, one command for every check:** changes nothing in the product. Any time.
 - **#76, faster film search and 1,842 more Indian films:** merging updates the server, which adds the films to the live
