@@ -17,6 +17,11 @@
 
 ## Unreleased — Meet people, checked line by line (24 Dec 2026)
 
+- **Joining goes on while the server wakes up.** On the free plan the server sleeps when nobody uses it, and its host turns
+  some visitors away meanwhile instead of waking it. The app gave up at once: "TwoTickets isn't answering right now". Now
+  it says "Waking the server up", knocks again for up to two minutes, and goes on with what was tapped. A message is only
+  sent again if it can't have arrived the first time (`mobile/lib/api.ts`). The web version gets this with the merge, the
+  Android app with a new Play build. A server that never sleeps is still better: step 1 in `WHATS_LEFT.md`.
 - **"Nobody sees you until Meet people opens" is only said when it is true.** The People tab waited for a second request to
   learn whether it is open, and said "coming soon" and "nobody sees you" until then, or for up to a minute when that
   request failed. The answer already comes with the member at every start and sign-in, and that one is used now
@@ -53,10 +58,10 @@
   keeps the way of Android 14 now, for all its text, as React Native's coming versions do (`mobile/plugins/text-widths.cjs`).
   It is part of the Android app itself, so it needs a new Play build.
 - **What you tap opens, also when Android had closed the app.** Android closes apps in the background to free memory; a phone
-  with little of it does so even while Google's page is in front. Opened again, the app took what had opened it the last
-  time for new, so an old link's page came up again. And with quick updates (#74) it would have lost what was tapped just
-  now: the chat behind a notification, or Google's answer from the browser, and with it the sign-in. The first is dropped
-  now and the second arrives (`mobile/plugins/fresh-start.cjs`). Part of the Android app itself, so it needs a new Play build.
+  with little of it does so even while Google's page is in front. Opened again, the app only heard of what had opened it the
+  last time. So an old link's page came up once more, and Google's answer from the browser was lost, and with it the
+  sign-in (with quick updates, #74, a tapped notification too). The old one is dropped now and the new one arrives
+  (`mobile/plugins/fresh-start.cjs`). Part of the Android app itself, so it needs a new Play build.
 - **A quick swipe counts, also on a busy phone.** Such a phone tells the app of a short flick in one piece, and a card counted
   the finger's way only from the moment it took over: the flick came to nothing and the card jumped back. Today's films and
   Meet people count from where the finger came down now (`mobile/lib/cardDrag.ts`). Found by the phone check on Android 14,

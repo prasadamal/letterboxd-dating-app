@@ -16,6 +16,7 @@ import { markTopFourPending, clearTopFourPending } from '../lib/topFourPending'
 import { EMPTY_TOP_FOUR, type TopFour } from '../lib/topFour'
 import { ageProblem } from '../lib/signupAge'
 import { colors, fonts, radii, type } from '../lib/theme'
+import { SLOW_HINT, useSlowHint } from '../lib/useSlowHint'
 
 type Step = 'name' | 'account' | 'picks'
 const STEPS: Step[] = ['name', 'account', 'picks']
@@ -47,6 +48,9 @@ export default function SignupScreen() {
   const [index, setIndex] = useState(() => (resumed ? STEPS.indexOf('account') : 0))
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  // Waiting for our own server (not for Google), which may have to wake up first.
+  const [sending, setSending] = useState(false)
+  const slow = useSlowHint(sending)
   const [created, setCreated] = useState(false)
   const [picks, setPicks] = useState<TopFour>(EMPTY_TOP_FOUR)
   const [showCode, setShowCode] = useState(false)
@@ -84,6 +88,7 @@ export default function SignupScreen() {
       const idToken = await getGoogleIdToken({ purpose: 'signup', draft: form })
       if (!idToken) return setError(GOOGLE_CLOSED_MESSAGE)
       // The wizard's answers stay on screen if anything fails, so trying again needs no retyping.
+      setSending(true)
       const data = await googleSignIn(idToken, {
         name: form.name.trim(),
         age: Number(form.age),
@@ -101,12 +106,13 @@ export default function SignupScreen() {
       }
       // If the app closes before the four are saved, it comes back to them.
       await markTopFourPending(data.user.id).catch(() => null)
-      setIndex((i) => i + 1)
+      setIndex(STEPS.indexOf('picks'))
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not create your account')
     } finally {
       creating.current = false
       setBusy(false)
+      setSending(false)
     }
   }
 
@@ -231,6 +237,7 @@ export default function SignupScreen() {
           )}
 
           {!!error && <Text style={styles.error} accessibilityRole="alert">{error}</Text>}
+          {slow && <Text style={type.small} accessibilityLiveRegion="polite">{SLOW_HINT}</Text>}
         </ScrollView>
       )}
 

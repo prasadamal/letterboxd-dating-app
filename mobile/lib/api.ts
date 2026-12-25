@@ -21,21 +21,56 @@ export class ApiError extends Error {
   }
 }
 
-// The host answers with a page of its own while it wakes up or restarts, and some Wi-Fi sign-in pages answer in
-// its place. Neither is ours to read, so the app says this instead of "Request failed" or a parsing error.
+// Our server always answers in JSON. While it sleeps or restarts, the host answers in its place, with a page of its own or
+// a bare "Too many requests"; some Wi-Fi sign-in pages do too. None of that is ours to read, and its status says nothing
+// about the member, so the app says this instead of "Request failed" or a parsing error.
 const NO_ANSWER = 'TwoTickets isn’t answering right now. Try again in a minute.'
+const NO_CONNECTION = 'No connection. Check your internet and try again.'
+const fromOurServer = (res: Response) => /json/i.test(res.headers.get('content-type') ?? '')
+
+// On the phone a request fails only without a connection. A browser also hides the host's own answers from the app (they
+// don't name our website), so on the web only the browser itself can say that it is offline.
+const offline = () => typeof document === 'undefined' || !navigator.onLine
 
 // A sleeping free-tier host can need about a minute to wake, so ordinary requests wait longer than usual.
 const REQUEST_TIMEOUT_MS = 70_000
+class TooLate extends Error {}
 
 async function timedFetch(url: string, options: RequestInit = {}, timeoutMs = REQUEST_TIMEOUT_MS): Promise<Response> {
   const controller = new AbortController()
   const abort = () => controller.abort()
+  let late = false
   if (options.signal?.aborted) controller.abort()
   options.signal?.addEventListener('abort', abort)
-  const timeout = setTimeout(abort, timeoutMs)
+  const timeout = setTimeout(() => { late = true; abort() }, timeoutMs)
   try { return await fetch(url, { ...options, signal: controller.signal }) }
+  catch (err) { throw late ? new TooLate() : err }
   finally { clearTimeout(timeout); options.signal?.removeEventListener('abort', abort) }
+}
+
+// The host turns some visitors away without waking the server, so the app knocks again after these pauses: for a bit
+// under two minutes altogether.
+const KNOCK_AGAIN_MS = [3_000, 6_000, 10_000, 15_000, 20_000, 25_000, 25_000]
+let knocking: Promise<boolean> | null = null
+
+async function knock(): Promise<boolean> {
+  for (const pause of [0, ...KNOCK_AGAIN_MS]) {
+    if (pause) await new Promise((resolve) => setTimeout(resolve, pause))
+    try {
+      if (fromOurServer(await timedFetch(`${API_BASE}/health`, { method: 'GET' }, 90_000))) return true
+    } catch (err) {
+      if (err instanceof TooLate || offline()) return false
+    }
+  }
+  return false
+}
+
+/** True once our own server answers. Everything that waits for it shares the same knocks. */
+function serverAwake(): Promise<boolean> {
+  knocking ??= knock().finally(() => {
+    knocking = null
+  })
+  return knocking
 }
 
 /**
@@ -43,8 +78,28 @@ async function timedFetch(url: string, options: RequestInit = {}, timeoutMs = RE
  * starting while the person reads the first screen. Never throws and never blocks anything.
  */
 export function wakeServer(): void {
-  if (!API_CONFIGURED) return
-  timedFetch(`${API_BASE}/health`, { method: 'GET' }, 90_000).catch(() => undefined)
+  if (API_CONFIGURED) serverAwake().catch(() => undefined)
+}
+
+/**
+ * Our server's answer to a request. If the host answered in its place, the server is woken and the request sent once
+ * more: always if the host turned it away at the door (429, 503), and otherwise only if a second time does no harm.
+ */
+async function send(request: () => Promise<Response>, twiceIsFine: boolean): Promise<Response> {
+  let again = twiceIsFine
+  try {
+    const res = await request()
+    if (fromOurServer(res)) return res
+    if (res.status === 429 || res.status === 503) again = true
+  } catch (err) {
+    if (err instanceof TooLate) again = false
+    else if (offline()) throw new ApiError(NO_CONNECTION, 0, 'NETWORK')
+  }
+  if (again && (await serverAwake())) {
+    const res = await request().catch(() => null)
+    if (res && fromOurServer(res)) return res
+  }
+  throw new ApiError(NO_ANSWER, 0, 'NO_ANSWER')
 }
 
 let refreshInFlight: Promise<string | null> | null = null
@@ -63,16 +118,16 @@ async function refreshAccessToken(): Promise<string | null> {
     const refreshToken = await getRefreshToken()
     if (!refreshToken) return null
 
-    let res: Response
-    try {
-      res = await timedFetch(`${API_BASE}/auth/refresh`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ refreshToken })
-      })
-    } catch {
-      throw new ApiError('No connection. Try again when you are online.', 0, 'NETWORK')
-    }
+    // The server takes the same token a second time as long as the new one is unused.
+    const res = await send(
+      () =>
+        timedFetch(`${API_BASE}/auth/refresh`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ refreshToken })
+        }),
+      true
+    )
 
     if (!res.ok) {
       // Only a rejected refresh token ends the session; a server hiccup should not sign the user out.
@@ -126,19 +181,15 @@ export async function apiFetch<T>(
 
   // Prefer the stored token: it is the freshest after a background refresh, while callers may hold an old one.
   let accessToken = (await getAccessToken()) ?? token
-  let res: Response
-  try {
-    res = await request(accessToken)
-  } catch {
-    throw new ApiError('No connection. Check your internet and try again.', 0, 'NETWORK')
-  }
+  // Reading; and signing in, where a second time finds the account of the first.
+  const twiceIsFine = !options.method || options.method === 'GET' || path === '/auth/google' || path === '/auth/login'
+  let res = await send(() => request(accessToken), twiceIsFine)
 
   if (res.status === 401 && !skipRefresh) {
     const nextToken = await refreshAccessToken()
     if (nextToken) {
       accessToken = nextToken
-      try { res = await request(accessToken) }
-      catch { throw new ApiError('No connection. Check your internet and try again.', 0, 'NETWORK') }
+      res = await send(() => request(accessToken), twiceIsFine)
     }
   }
 

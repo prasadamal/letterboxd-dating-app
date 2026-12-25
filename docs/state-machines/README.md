@@ -72,9 +72,19 @@ with the noted answers whenever the trip to Google's page is under 15 minutes ol
 (`googleRedirectDraft`); only an answered trip creates the account by itself (`googleRedirectWaiting`).
 
 **R03/R25, opened again after Android closed the app (25 Dec 2026).** Android makes the start screen anew with what opened
-the app the last time, then hands over what was tapped just now, and only then does the app's own code start.
-`mobile/plugins/fresh-start.cjs` puts this into Expo's `MainActivity`: from the icon or the list of recent apps → the old
-link or notification is dropped → Today. By something new (a notification, a link, Google's answer from the browser) → the
-old one is dropped → the new one opens its page, or finishes the sign-in (`reopenFromGoogle`). While the app is loaded,
-Expo hands it on as before. Without the plugin, a build with `expo-updates` loses the new one: Expo passes nothing on until
-the stored update is loaded. Checked in `tests/freshStart.test.cjs` and, on the phone, in `mobile/e2e/device-checks.sh`.
+the app the last time, then hands over what was tapped just now, and only then does the app's own code start and ask the
+start screen what opened it. `mobile/plugins/fresh-start.cjs` puts this into Expo's `MainActivity`: from the icon or the
+list of recent apps → the old link or notification is dropped → Today. By something new (a notification, a link, Google's
+answer from the browser) → the old one is dropped → the new one opens its page, or finishes the sign-in
+(`reopenFromGoogle`). While the app is loaded, Expo hands it on as before. Without the plugin the new link is lost, and in a
+build with `expo-updates` a new notification too: Expo passes nothing on until the stored update is loaded. Checked in
+`tests/freshStart.test.cjs` and, on the phone, in `mobile/e2e/device-checks.sh`.
+
+**R01–R04, the host in the server's place (25 Dec 2026).** On the free plan the server sleeps when nobody uses it, and its
+host turns some visitors away meanwhile (429, 503; to a browser it looks like a lost connection). Every request
+(`send` in `mobile/lib/api.ts`): sent → our server answers, always in JSON → done. Turned away at the door → knocking
+(`GET /health`, shared by all who wait: eight times in just under two minutes) → awake → sent once more → done, or "isn't
+answering". Lost half-way (any other page, or no answer in a browser) → the same, but only for reading, signing in and
+swapping the sign-in; everything else might arrive twice. No connection on the phone, or no answer within 70 seconds → says
+so without knocking. Opening the app knocks the same way (`wakeServer`). Sign-up and log-in say "Waking the server up" after
+five seconds. Checked in `tests/api.test.cjs` and, on the phone, in `mobile/e2e/device-checks.sh`.

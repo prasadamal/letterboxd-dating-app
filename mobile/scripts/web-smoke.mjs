@@ -52,6 +52,12 @@ async function mockApi(context, state) {
     const url = new URL(route.request().url())
     const path = url.pathname.replace('/api/v1', '')
     const json = (status, body) => route.fulfill({ status, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': ORIGIN }, body: JSON.stringify(body) })
+    // The server is asleep and its host turns this many visitors away. It doesn't name our website, so the browser tells the
+    // app only that the request failed.
+    if (state.turnAway > 0) {
+      state.turnAway -= 1
+      return route.fulfill({ status: 429, contentType: 'text/html', body: '<!doctype html><title>Too Many Requests</title>' })
+    }
     if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: { 'Access-Control-Allow-Origin': ORIGIN, 'Access-Control-Allow-Headers': 'authorization,content-type', 'Access-Control-Allow-Methods': 'GET,POST,PATCH,PUT,DELETE' } })
     if (path.startsWith('/health')) return json(200, { ok: true })
     // The four films picked at sign-up come back with the account, as from the real server.
@@ -652,7 +658,7 @@ async function runHomeScreen(name, browserType, device) {
     await page.getByPlaceholder('Your first name').waitFor({ timeout: 30_000 })
     if (new URL(page.url()).pathname !== `${BASE}/signup`) throw new Error(`ended at ${page.url()}`)
   })
-  await step('sign-up answers come back from Google with the member, and the account is made with them', async () => {
+  await step('sign-up answers come back from Google with the member, and the account is made with them once the sleeping server is up', async () => {
     await page.getByPlaceholder('Your first name').fill('Meera')
     await page.getByLabel('Your age').fill('31')
     await page.getByText('Continue', { exact: true }).click()
@@ -660,10 +666,14 @@ async function runHomeScreen(name, browserType, device) {
     await page.getByRole('checkbox').click()
     await page.getByText('Have a friend').click()
     await page.getByPlaceholder("Friend's code").fill('asha42')
+    state.turnAway = 4
     await page.getByText('Continue with Google').click()
+    await page.getByText('Waking the server up.').waitFor({ timeout: 30_000 })
+    await page.screenshot({ path: `${OUT}/${name}-server-asleep.png` })
     // Back from Google's page: the account is made with the name, code and Terms box, then the top four.
-    await page.getByText('Pick my four').waitFor({ timeout: 30_000 })
-    const profile = state.profiles?.at(-1)
+    await page.getByText('Pick my four').waitFor({ timeout: 60_000 })
+    if (state.profiles?.length !== 1) throw new Error(`the account was made ${state.profiles?.length} times`)
+    const profile = state.profiles.at(-1)
     if (!profile || profile.name !== 'Meera' || profile.age !== 31 || profile.referralCode !== 'ASHA42') throw new Error(`account made with ${JSON.stringify(profile)}`)
     const left = await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('twotickets_google')))
     if (left.length) throw new Error(`left in storage: ${left.join(', ')}`)

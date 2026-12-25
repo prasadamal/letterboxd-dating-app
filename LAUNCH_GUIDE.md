@@ -248,7 +248,7 @@ Once the Expo project exists and the GitHub repo is linked to it (expo.dev → p
 
 ### 4.1 Production data and hosting (before any real user)
 1. **Supabase → Billing → upgrade to Pro** ($25/month). Free projects pause after a week without traffic and have no daily backups.
-2. **Render → add a payment method, then instance type Starter** ($7/month) so the API doesn't sleep, and isn't stopped when the account's free 750 server hours or 5 GB of traffic a month are used up (`WHATS_LEFT.md`, paid plans).
+2. **Render → add a payment method, then instance type Starter** ($7/month) so the API doesn't sleep, and isn't stopped when the account's free 750 server hours or 5 GB of traffic a month are used up (`WHATS_LEFT.md`, step 1).
 3. **Clean the database** (removes the demo accounts — their password used to be public — plus your test accounts, and closes the gate):
    ```bash
    npm run db:prelaunch-cleanup                                        # dry run: shows what it will delete

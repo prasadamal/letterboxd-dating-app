@@ -2,8 +2,8 @@
 # Runs on an Android emulator in CI (.github/workflows/twotickets-device-check.yml): installs the real app, built
 # to talk to the stand-in server (fake-api.mjs), goes through the screens people type on, and checks that the
 # keyboard never covers what they need next. Also: cold start, reopening after Android closed the app, dark and
-# large text, the People tab, the Top 10 game (top_ten.py), a stress test, crashes, and Google sign-in going on in
-# the browser when its own window can't. Writes summary.md; a line with FAIL fails the run.
+# large text, the People tab, the Top 10 game (top_ten.py), a stress test, crashes, Google sign-in going on in the
+# browser when its own window can't, and a server that sleeps. Writes summary.md; a line with FAIL fails the run.
 #
 #   bash e2e/device-checks.sh app.apk results-folder
 #   ONLY="2.0:dating 1.0:dating" bash e2e/device-checks.sh app.apk results-folder   (only these pages, at this text size)
@@ -289,6 +289,12 @@ if flow "Log-in asks Google, on a phone with little memory" 15-google.yaml; then
   if closed_by_android "signing in on a phone with little memory"; then
     if flow "Google's answer signs in after Android closed the app" 17-google-browser.yaml; then :; else say "    in front: $(front)"; fi
   fi
+fi
+
+# The server sleeps when nobody uses it, and its host turns the app away meanwhile: the app must not give up.
+if flow "Tester login, before the server falls asleep" 03-login.yaml; then
+  curl -s "http://localhost:4010/asleep?visits=4"
+  flow "Turned away while the server sleeps, the app says so and logs in when it's up" 18-login-asleep.yaml
 fi
 
 # People with the largest text size comes last of all: the emulator's older drawing engine ended there on Android 14, and

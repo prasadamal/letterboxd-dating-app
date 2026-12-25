@@ -7,7 +7,7 @@ Where things stand on 25 December 2026, and what is still to do before the publi
 | Area | State |
 |---|---|
 | Code | `main` has the launch audit, friend requests, the Top 10 game and the new People tab. The server and the web version run it since 24 December; the Android app gets it with Play build 16, which calls itself 1.6.9. All tests pass, and the screens are checked on Android 14 and 16 emulators (`twotickets-device-check.yml`). |
-| Server (Render) | Updates itself from `main` after each merge. Free plan: it sleeps after about 15 minutes without visitors, and the next one waits up to a minute. |
+| Server (Render) | Updates itself from `main` after each merge. Free plan: it sleeps after about 15 minutes without visitors (step 1). |
 | Database (Supabase) | Every migration is applied. Free plan. |
 | Android app | Closed test on Google Play. The newest build is 15 (1.6.8, 23 December). There are no over-the-air updates yet: app fixes reach people only with a new Play build. |
 | Web version | https://ariyoo.app/twotickets/, copied by hand into the `ariyoo-clone` repository. |
@@ -17,14 +17,25 @@ Where things stand on 25 December 2026, and what is still to do before the publi
 
 These need the owner's accounts. Best done in this order.
 
-1. **Make Play build 16**, after merging the corrections under "Waiting for a yes", so that the app has them too. Build
+1. **Keep the server awake, before inviting people.** Render, Billing: add a payment method. Then the service
+   `reelmates-api-kshi`, Settings, Instance Type: **Starter** (about $7 a month). On the free plan the server sleeps after
+   15 minutes without visitors. Whoever comes next waits for it, or is turned away by Render meanwhile and reads
+   "TwoTickets isn't answering right now". The corrections below make the app wait and try again: in the browser once they
+   are merged, on Android from build 16. The paid plan spares people the wait altogether.
+   The free plan also has only [750 server hours](https://render.com/docs/free) and
+   [5 GB of traffic](https://render.com/docs/outbound-bandwidth) a month for everything on the account together, other
+   servers and websites included. When they are used up, Render stops the services until the next month. Film posters
+   (about 60 KB each) alone can use 5 GB with roughly a thousand new people. With a payment method, more traffic costs
+   $0.15 per GB.
+2. **Make Play build 16**, after merging the corrections under "Waiting for a yes", so that the app has them too. Build
    it from `main`: `cd mobile && npx eas-cli build -p android --profile production`, and put it in the closed test.
    It brings everything finished since build 15 to the app: friend requests can be accepted in it (until then the web
-   version does it), the new People tab, and the fixes in the first entries of `CHANGELOG.md`.
+   version does it), the new People tab, signing in through the browser also when Android closed the app meanwhile, and
+   the other fixes in the first entries of `CHANGELOG.md`.
    Expo's free plan has 15 Android builds a month for all apps together. Up to 24 December, 14 were finished
    (6 TwoTickets, 8 Wayfare), so one may be left: expo.dev, Billing, Usage shows it. If not, they renew in January.
    Best together with #74 below, so that later fixes don't need a build.
-2. **Google sign-in for everyone.** Google is the only way to join. Seen on the live site on 24 December: sign-up on
+3. **Google sign-in for everyone.** Google is the only way to join. Seen on the live site on 24 December: sign-up on
    https://ariyoo.app/twotickets/ reaches Google's own page on phones and computers, and Google accepts the address it
    comes back to (`https://ariyoo.app/twotickets/google-callback.html`), which the app uses too when it signs in through
    the phone's browser. Two settings can't be seen from outside. In Google Cloud, in the project TwoTickets signs in with
@@ -40,14 +51,14 @@ These need the owner's accounts. Best done in this order.
    https://ariyoo.app/twotickets/. Last, send yourself that link in an Instagram message and tap it there: Google signs
    nobody in inside Instagram, so sign-up offers the phone's own browser, and its button must open it. If it doesn't,
    the link can still be copied; tell us which phone it was.
-3. **Google's two-week test.** For a personal Play account made after 13 November 2023, at least
+4. **Google's two-week test.** For a personal Play account made after 13 November 2023, at least
    [12 testers must be opted in to the closed test for 14 days in a row](https://support.google.com/googleplay/android-developer/answer/14151465)
    before Play Console offers **Apply for production**; the review then usually takes up to a week. Invite a few more
    than 12, because the number must not drop below it. Play Console shows how many there are.
-4. **Upload the new store pictures.** Play Console, Main store listing, Phone screenshots: replace what is there with the
+5. **Upload the new store pictures.** Play Console, Main store listing, Phone screenshots: replace what is there with the
    eight from `docs/store/google-play/screenshots/`. The ones made on 21 December show an older app: rating buttons
    without words, and the old People tab.
-5. **Decide about dating.** Left alone, dating opens by itself once enough men and women have turned dates on, in one
+6. **Decide about dating.** Left alone, dating opens by itself once enough men and women have turned dates on, in one
    country or everywhere. The Play listing says People is coming soon, so either
    - open `/admin`, and under Launch gate press **Keep it closed until I open it**, or
    - be ready for it: change the listing and its category (`docs/store/google-play/listing.md`) and complete Play's
@@ -55,37 +66,32 @@ These need the owner's accounts. Best done in this order.
 
    Members without a photo count towards the opening, but nobody is shown without one. So ask people to add a photo
    before you open it, or the first ones find hardly anyone there.
-6. **Try notifications on a real phone.** Install the newest build from Play, allow notifications, close the app, and
+7. **Try notifications on a real phone.** Install the newest build from Play, allow notifications, close the app, and
    send it a message or a friend request from a second account. If nothing arrives, do step 3 of
    `docs/production/PUSH_NOTIFICATIONS.md` (the FCM V1 key).
-7. **Switch on the reminders.** GitHub, this repository, Settings, Secrets and variables, Actions: add
+8. **Switch on the reminders.** GitHub, this repository, Settings, Secrets and variables, Actions: add
    `TWOTICKETS_API_URL` (`https://reelmates-api-kshi.onrender.com`) and `TWOTICKETS_CRON_SECRET` (the `CRON_SECRET`
    value from Render). Until then the daily reminder and the weekly pause of inactive accounts do nothing.
-8. **Set up emails.** Without them nobody is told when a report comes in. In Render, add `RESEND_API_KEY` and
+9. **Set up emails.** Without them nobody is told when a report comes in. In Render, add `RESEND_API_KEY` and
    `EMAIL_FROM` (`LAUNCH_GUIDE.md`). Each new report then emails support@ariyoo.app. Password resets use it too; new
    accounts use Google. `/api/v1/health` then says `"email":"configured"`.
-9. **Paid plans before many people come** (`LAUNCH_GUIDE.md`).
-   - **Render:** add a payment method and put this server on Starter (about $7 a month), so it never sleeps. The free
-     plan has [750 server hours](https://render.com/docs/free) and [5 GB of traffic](https://render.com/docs/outbound-bandwidth)
-     a month for everything on the account together, other servers and websites included. When they are used up,
-     Render stops the services until the next month. Film posters (about 60 KB each) alone can use 5 GB with roughly
-     a thousand new people. With a payment method, more traffic costs $0.15 per GB.
-   - **Supabase:** Pro ($25 a month, and about $10 for the second project). TwoTickets and Wayfare share one account, and
-     the free plan gives them together [1 GB of files and 5 GB of traffic a month](https://supabase.com/docs/guides/platform/billing-on-supabase).
-     Wayfare backs up photos, so it can use that up with a few thousand of them; after a warning Supabase can then
-     [restrict both apps](https://supabase.com/docs/guides/platform/billing-faq#fair-use-policy). Pro has 100 GB and
-     250 GB, never pauses a project, and makes [daily backups](https://supabase.com/docs/guides/platform/backups); the
-     free plan makes none.
-10. **Remove your own test accounts.** The demo accounts are already gone. `npm run db:prelaunch-cleanup -- --emails
+10. **Supabase Pro before many people come** ($25 a month, and about $10 for the second project). TwoTickets and Wayfare
+   share one account, and the free plan gives them together
+   [1 GB of files and 5 GB of traffic a month](https://supabase.com/docs/guides/platform/billing-on-supabase).
+   Wayfare backs up photos, so it can use that up with a few thousand of them; after a warning Supabase can then
+   [restrict both apps](https://supabase.com/docs/guides/platform/billing-faq#fair-use-policy). Pro has 100 GB and
+   250 GB, never pauses a project, and makes [daily backups](https://supabase.com/docs/guides/platform/backups); the
+   free plan makes none.
+11. **Remove your own test accounts.** The demo accounts are already gone. `npm run db:prelaunch-cleanup -- --emails
    a@example.com,b@example.com` shows what would go; adding `--yes` deletes them for good. Keep the reviewers' account:
    Google signs in with it before it lets the app out to everyone. Nobody had used it by 24 December, so try it once:
    log-in screen, **Tester login**, with the email and password that are in Play Console under App access.
-11. **Read reports and complaints, several times a day:** `/admin` (reports with the profile and chat, and people waiting
+12. **Read reports and complaints, several times a day:** `/admin` (reports with the profile and chat, and people waiting
     to be verified; `LAUNCH_GUIDE.md` 2.3), and support@ariyoo.app, which every policy and the Play listing name. The
     policies promise a review of reports and an answer to complaints within 24 hours, and that intimate or
     impersonating content comes down within 2 hours. They name the Grievance Officer, as India's IT Rules ask of every
     app where people post or chat.
-12. **Film posters.** Posters fetched through OMDb come from IMDb. Check that the licence covers a commercial app, or
+13. **Film posters.** Posters fetched through OMDb come from IMDb. Check that the licence covers a commercial app, or
     set `OMDB_POSTERS=off` in Render: the app then draws its own posters. Review TMDB's terms before charging money.
 
 ## Waiting for a yes
@@ -97,15 +103,16 @@ These need the owner's accounts. Best done in this order.
   later than that, set the day of the merge in both copies (`docs/legal/TERMS_OF_SERVICE.md`, and
   `apps/corporate-web/legal/twotickets/terms/index.html` in `ariyoo-clone`).
 
-Then the finished work in open pull requests, checked by their own tests. #75 and #76 were tried together with these
-corrections on 25 December: they merge without a clash, and every test passes. The order matters:
+Then the finished work in open pull requests, checked by their own tests. All three were tried together with these
+corrections on 25 December, and every test passes. #75 and #76 merge without a clash. #74 clashes in the phone check, its
+workflow and the two lists; both sides can stay, as they add different things. The order matters:
 
 - **#75, one command for every check:** changes nothing in the product. Any time.
 - **#76, faster film search and 1,842 more Indian films:** merging updates the server, which adds the films to the live
   database at its next start. The web version then has to be built and copied again; the app gets its part with a build.
 - **#74, quick updates without a new Play build:** before build 16, so that later fixes don't need one. After these
-  corrections, not without them: on its own, the app would lose Google's answer, or the notification that was tapped, when
-  Android had closed it in the meantime (`mobile/plugins/fresh-start.cjs` prevents that). Together with it,
+  corrections, not without them: on its own, the app would lose a notification that is tapped when Android has closed it in
+  the meantime, and still lose Google's answer then (`mobile/plugins/fresh-start.cjs` keeps both). Together with it,
   merge #106 in `ariyoo-clone` (the privacy policy) and change the Device IDs answer in Play's Data safety form
   (`docs/store/google-play/data-safety.md`).
 
