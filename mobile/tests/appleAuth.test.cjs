@@ -83,6 +83,14 @@ test('Android and the web have the same names as the iPhone, and none of Appleâ€
   assert.deepEqual(users.sort(), ['components/AppleButton.ios.tsx', 'lib/appleAuth.ios.ts'])
 })
 
+// Nor may the iPhone app name other phones or their stores (guideline 2.3.10). Notes in the code may.
+test('no screen names another kind of phone or its store', () => {
+  for (const file of [...files('app'), ...files('components')].filter((name) => name.endsWith('.tsx') && !name.endsWith('.web.tsx'))) {
+    const { outputText } = ts.transpileModule(read(file), { compilerOptions: { removeComments: true, jsx: ts.JsxEmit.React, target: ts.ScriptTarget.ES2022 } })
+    assert.doesNotMatch(outputText, /\bAndroid\b|Google Play|Play Store/, file)
+  }
+})
+
 // Apple refuses an upload that uses these without saying why (node_modules/**/PrivacyInfo.xcprivacy).
 test('the privacy manifest covers what the libraries declare', () => {
   const declared = new Map(JSON.parse(read('app.json')).expo.ios.privacyManifests.NSPrivacyAccessedAPITypes.map((t) => [t.NSPrivacyAccessedAPIType, t.NSPrivacyAccessedAPITypeReasons]))

@@ -267,7 +267,7 @@ function SettingsForm() {
             icon="logo-google"
             title="Google"
             // Apple's button is only in the iPhone app, so whoever joined with it needs Google to get in anywhere else.
-            subtitle={user.google_connected ? 'Sign in with Google' : user.apple_connected ? 'Connect to sign in on Android and the web too' : 'Connect to sign in with Google'}
+            subtitle={user.google_connected ? 'Sign in with Google' : user.apple_connected ? 'Connect to sign in on other phones and the web too' : 'Connect to sign in with Google'}
             right={
               user.google_connected ? (
                 <Tag label="Connected" tone="green" icon="checkmark" />
