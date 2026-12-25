@@ -35,7 +35,7 @@ jobs:
       # When only the checks changed, the app built before is used again.
       - name: The app, if this very code was built before
         id: app
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v4
         with:
           path: ios-app
           key: twotickets-ios-app-${{ hashFiles('mobile/**', '!mobile/e2e/**', '!mobile/tests/**', '!mobile/store/**', '!mobile/**/*.md', '.github/workflows/twotickets-ios-check.yml') }}
@@ -81,6 +81,12 @@ jobs:
           mkdir -p "$GITHUB_WORKSPACE/ios-app"
           cp -R build/Build/Products/Release-iphonesimulator/TwoTickets.app "$GITHUB_WORKSPACE/ios-app/"
           du -sh "$GITHUB_WORKSPACE/ios-app/TwoTickets.app"
+      # Kept at once, so that a check that finds something doesn't cost another build.
+      - uses: actions/cache/save@v4
+        if: steps.app.outputs.cache-hit != 'true'
+        with:
+          path: ios-app
+          key: ${{ steps.app.outputs.cache-primary-key }}
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
