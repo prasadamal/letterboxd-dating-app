@@ -75,7 +75,7 @@ jobs:
             exit 1
           fi
           later=""
-          for name in GOOGLE_CLIENT_IDS RESEND_API_KEY EMAIL_FROM ADMIN_API_KEY CRON_SECRET OMDB_API_KEY POSTER_SIGNING_SECRET \
+          for name in RESEND_API_KEY EMAIL_FROM ADMIN_API_KEY CRON_SECRET OMDB_API_KEY POSTER_SIGNING_SECRET \
             WIKIDATA_USER_AGENT CONTENT_BLOCKLIST DATING_COUNTRIES REVENUECAT_WEBHOOK_AUTH SENTRY_DSN; do
             echo "$names" | grep -qx "$name" || later="$later $name"
           done

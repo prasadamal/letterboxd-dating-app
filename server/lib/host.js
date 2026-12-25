@@ -6,6 +6,9 @@
 
 const host = { supabase: false, settings: {} }
 
+/** The app's Google OAuth "Web" client, as in mobile/eas.json. Public: every copy of the app carries it. */
+export const GOOGLE_CLIENT_ID = '637012456949-o0g6gcgmjh03aom7bjau323ob1e4omg9.apps.googleusercontent.com'
+
 /**
  * Settings the Supabase function needs that are not secrets. Secrets (JWT_SECRET and the rest) are the function's
  * secrets; Supabase itself provides SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY. A secret of the same name wins.
@@ -20,7 +23,9 @@ export function useSupabaseHost(environment = process.env) {
     // Links in the API's replies (posters) point at the function: <project>/functions/v1/api/v1/posters/…
     ...(projectUrl ? { API_PUBLIC_URL: `${projectUrl}/functions/v1` } : {}),
     // Password-reset and email-verification links open pages of the web build, which only the Render site serves.
-    APP_PUBLIC_URL: 'https://reelmates-api-kshi.onrender.com'
+    APP_PUBLIC_URL: 'https://reelmates-api-kshi.onrender.com',
+    // Whose Google sign-ins are accepted.
+    GOOGLE_CLIENT_IDS: GOOGLE_CLIENT_ID
   }
 }
 
