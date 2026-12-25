@@ -8,7 +8,8 @@ TwoTickets is an app from Ariyoo, made and run by **Amal Prasad**, India (â€œweâ
 ## Information we collect
 
 - **Account data:** email, display name, and your top four (two films you love and two you can't stand). Your age, asked at sign-up so we can keep TwoTickets 18+. Other members can see it on your profile. Gender, country and bio only if you add them. Accounts made earlier with a password keep it, stored only as a bcrypt hash.
-- **Google sign-in:** new accounts are created with Google. If you sign in with Google, Google tells us your Google account ID, email address and name. We use them only to sign you in; we get no access to your Google account, contacts or files.
+- **Google sign-in:** new accounts are created with Google or, on an iPhone, with Apple. If you sign in with Google, Google tells us your Google account ID, email address and name. We use them only to sign you in; we get no access to your Google account, contacts or files.
+- **Sign in with Apple (iPhone):** Apple tells us an account ID that only TwoTickets gets, your email address (or a private relay address, if you choose Hide My Email) and your first name if you share it. We use them only to sign you in. When you delete your account on the iPhone, we also ask Apple to end the sign-in.
 - **Profile photo:** the photo you choose to upload.
 - **Taste data:** movie like/dislike ratings and derived compatibility scores. If you import from Letterboxd, the app reads your export on your phone and sends us only film names, years, star ratings, likes and dates (your reviews and tags stay on your phone).
 - **Dating activity:** likes, passes, matches, blocks and reports.

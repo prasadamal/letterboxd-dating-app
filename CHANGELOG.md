@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased — TwoTickets on the iPhone: Sign in with Apple, and a check on a simulated iPhone (25 Dec 2026)
+
+- **Continue with Apple** on log-in and sign-up, above Google (the App Store requires it), and Connect in Settings. New
+  members keep their answers and are asked by Apple only once. Deleting the account ends the sign-in with Apple too.
+- **Needs, before the first iPhone build:** `supabase/migrations/20261225140000_apple_sign_in.sql` on the live database, and
+  `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY` as Supabase secrets. What the owner does, step by step:
+  `docs/store/app-store/IPHONE_LAUNCH.md`. Android and the web are unchanged.
+- Google on the iPhone opens in Apple's secure sign-in sheet; Google's library is no longer in that app.
+- The App Store text and the notes for Apple's reviewers tell today's film-first story (`docs/store/app-store/`).
+- **`TwoTickets iPhone check (simulator)`** builds the app on a Mac at GitHub and goes through it: sign-up, today's films,
+  every tab, chat, Settings, deleting the account, Google and Apple.
+
 ## Unreleased — A tapped message opens its chat every time (25 Dec 2026)
 
 - **Tapping a notification could open Today instead of the chat** when the app wasn't running: the start page sends the

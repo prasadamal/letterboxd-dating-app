@@ -57,6 +57,8 @@ Done on 25 Dec 2026, with the secrets `JWT_SECRET`, `JWT_REFRESH_SECRET`, `ADMIN
      `WIKIDATA_USER_AGENT`, `CONTENT_BLOCKLIST`, `DATING_COUNTRIES`, `REVENUECAT_WEBHOOK_AUTH`, `SENTRY_DSN`, and
      anything else set there by hand. The deploy workflow says which of all these the function doesn't have yet (names
      only).
+   - For the iPhone app: `APPLE_TEAM_ID`, `APPLE_KEY_ID` and `APPLE_PRIVATE_KEY` (Render never had them), so that deleting an
+     account also ends its Sign in with Apple. `docs/store/app-store/IPHONE_LAUNCH.md`, Part 4, says where they come from.
    - Not needed: `GOOGLE_CLIENT_IDS`. The app's Google client ID is public, so the function has it built in
      (`server/lib/host.js`). A secret of that name still wins.
    - Not these: Supabase provides `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` to every function, and the function sets
