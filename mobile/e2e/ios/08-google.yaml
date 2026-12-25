@@ -1,0 +1,32 @@
+appId: app.ariyoo.twotickets
+name: Google in the browser sheet, and back into the app
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+- extendedWaitUntil:
+    visible: "Log in"
+    timeout: 90000
+- tapOn: "Log in"
+- extendedWaitUntil:
+    visible: "Continue with Google"
+    timeout: 15000
+- tapOn: "Continue with Google"
+# iOS asks: "TwoTickets" wants to use "localhost" to sign in.
+- extendedWaitUntil:
+    visible: "Continue"
+    timeout: 30000
+- takeScreenshot: 08-google-asks
+- tapOn: "Continue"
+- extendedWaitUntil:
+    visible: "Asha from the device test"
+    timeout: 60000
+- takeScreenshot: 08-google-page
+- tapOn: "Asha from the device test"
+- tapOn:
+    text: "Allow"
+    optional: true
+- extendedWaitUntil:
+    visible: "Tap an answer, or swipe the poster|.*films left today|Undo.*|Finish later"
+    timeout: 45000
+- takeScreenshot: 08-google-signed-in

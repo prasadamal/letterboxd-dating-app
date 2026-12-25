@@ -1,0 +1,10 @@
+appId: app.ariyoo.twotickets
+name: The Top 10 game opens and closes
+---
+- openLink: "twotickets://top10"
+- extendedWaitUntil:
+    visible: "Start"
+    timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot: 06-top-ten
+- tapOn: "Close"

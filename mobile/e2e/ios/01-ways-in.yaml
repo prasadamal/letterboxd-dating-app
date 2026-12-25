@@ -1,0 +1,17 @@
+appId: app.ariyoo.twotickets
+name: Welcome, and the ways to log in
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+- extendedWaitUntil:
+    visible: "Let.s go!"
+    timeout: 90000
+- waitForAnimationToEnd
+- takeScreenshot: 01-welcome
+- tapOn: "Log in"
+- extendedWaitUntil:
+    visible: "Continue with Google"
+    timeout: 15000
+- waitForAnimationToEnd
+- takeScreenshot: 01-log-in

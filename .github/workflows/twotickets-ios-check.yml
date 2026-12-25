@@ -1,0 +1,112 @@
+name: TwoTickets iPhone check (simulator)
+
+# Builds the iPhone app and runs it on an iPhone simulator (mobile/e2e/ios-checks.sh). No Apple account is needed: an app
+# for the simulator isn't signed. Like the Android check it talks to a stand-in server on the test machine
+# (mobile/e2e/fake-api.mjs): no real accounts, no real server, nothing published. A simulator can't show everything: Apple's
+# own sign-in sheet, notifications and speed need a real iPhone (docs/store/app-store/IPHONE_LAUNCH.md).
+on:
+  push:
+    branches: [claude/inspiring-turing-7l5vk1]
+    paths: ['mobile/**', '.github/workflows/twotickets-ios-check.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: twotickets-ios-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  iphone:
+    # Expo SDK 57 needs Xcode 26.4 or newer; this machine has 26.6.
+    runs-on: macos-26
+    timeout-minutes: 90
+    env:
+      # The simulator shares the test machine's network, so "localhost" is the stand-in server.
+      EXPO_PUBLIC_API_URL: http://localhost:4010/api/v1
+      EXPO_PUBLIC_WEB_URL: https://ariyoo.app/twotickets
+      EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: 1-devicetest.apps.googleusercontent.com
+      EXPO_PUBLIC_GOOGLE_AUTH_URL: http://localhost:4010/fake-google
+      EXPO_PUBLIC_GOOGLE_CALLBACK_URL: http://localhost:4010/twotickets/google-callback.html
+      CI: '1'
+    steps:
+      - uses: actions/checkout@v4
+      # When only the checks changed, the app built before is used again.
+      - name: The app, if this very code was built before
+        id: app
+        uses: actions/cache@v4
+        with:
+          path: ios-app
+          key: twotickets-ios-app-${{ hashFiles('mobile/**', '!mobile/e2e/**', '!mobile/tests/**', '!mobile/store/**', '!mobile/**/*.md', '.github/workflows/twotickets-ios-check.yml') }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - if: steps.app.outputs.cache-hit != 'true'
+        run: npm ci
+        working-directory: mobile
+      - name: Generate the iPhone project
+        if: steps.app.outputs.cache-hit != 'true'
+        working-directory: mobile
+        run: npx expo prebuild --platform ios --no-install
+      - uses: actions/cache@v4
+        if: steps.app.outputs.cache-hit != 'true'
+        with:
+          path: ~/Library/Caches/CocoaPods
+          key: twotickets-pods-${{ hashFiles('mobile/package-lock.json') }}
+          restore-keys: twotickets-pods-
+      - name: Install the native libraries
+        if: steps.app.outputs.cache-hit != 'true'
+        working-directory: mobile/ios
+        run: |
+          pod install > "$RUNNER_TEMP/pods.log" 2>&1 || {
+            tail -60 "$RUNNER_TEMP/pods.log"
+            echo "::error title=Native libraries::$(grep -vE '^\s*$' "$RUNNER_TEMP/pods.log" | tail -12 | cut -c1-300 | awk '{ printf "%s%%0A", $0 }')"; exit 1; }
+          tail -3 "$RUNNER_TEMP/pods.log"
+      - name: Build the app for the simulator
+        if: steps.app.outputs.cache-hit != 'true'
+        working-directory: mobile/ios
+        run: |
+          set -o pipefail
+          if ! xcodebuild -workspace TwoTickets.xcworkspace -scheme TwoTickets -configuration Release -sdk iphonesimulator \
+              -destination 'generic/platform=iOS Simulator' -derivedDataPath build ARCHS=arm64 COMPILER_INDEX_STORE_ENABLE=NO \
+              > "$RUNNER_TEMP/xcodebuild.log" 2>&1; then
+            grep -nE "error:|fatal error|BUILD FAILED|failed with" "$RUNNER_TEMP/xcodebuild.log" | head -40
+            tail -60 "$RUNNER_TEMP/xcodebuild.log"
+            echo "::error title=The iPhone app does not build::$(grep -E 'error:|failed with' "$RUNNER_TEMP/xcodebuild.log" | sort -u | head -12 | cut -c1-400 | sed 's/%/%25/g' | awk '{ printf "%s%%0A", $0 }')"
+            exit 1
+          fi
+          mkdir -p "$GITHUB_WORKSPACE/ios-app"
+          cp -R build/Build/Products/Release-iphonesimulator/TwoTickets.app "$GITHUB_WORKSPACE/ios-app/"
+          du -sh "$GITHUB_WORKSPACE/ios-app/TwoTickets.app"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Install Maestro (scripted taps)
+        run: |
+          for try in 1 2 3; do
+            curl -fsSL --max-time 60 "https://get.maestro.mobile.dev" | bash || true
+            if [ -x "$HOME/.maestro/bin/maestro" ]; then exit 0; fi
+            sleep 15
+          done
+          echo "::error::The tool that taps (Maestro) could not be downloaded, so the app was not checked. Run this again."
+          exit 1
+      - name: Run on an iPhone simulator
+        run: bash mobile/e2e/ios-checks.sh ios-app/TwoTickets.app ios-results
+      - name: Report
+        if: always()
+        run: |
+          test -s ios-results/summary.md || { echo "::error title=iPhone check::The checks did not run"; exit 1; }
+          cat ios-results/summary.md | tee -a "$GITHUB_STEP_SUMMARY"
+          text=$(sed -e 's/%/%25/g' ios-results/summary.md | awk '{ printf "%s%%0A", $0 }' | cut -c1-6000)
+          if grep -q 'FAIL' ios-results/summary.md; then echo "::error title=iPhone check::$text"; exit 1; fi
+          echo "::notice title=iPhone check::$text"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ios-results
+          path: ios-results
+          retention-days: 14

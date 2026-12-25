@@ -1,0 +1,25 @@
+appId: app.ariyoo.twotickets
+name: Settings, and deleting the account
+---
+- openLink: "twotickets://settings"
+- extendedWaitUntil:
+    visible: "Public taste card"
+    timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot: 07-settings-top
+- scrollUntilVisible:
+    element: "Delete account"
+    direction: DOWN
+    timeout: 30000
+    centerElement: true
+- takeScreenshot: 07-settings-bottom
+- tapOn: "Delete account"
+- extendedWaitUntil:
+    visible: "Delete"
+    timeout: 10000
+- takeScreenshot: 07-delete-asks
+- tapOn: "^Delete$"
+- extendedWaitUntil:
+    visible: "Let.s go!"
+    timeout: 30000
+- takeScreenshot: 07-deleted

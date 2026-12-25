@@ -1,0 +1,96 @@
+#!/usr/bin/env bash
+# Runs on a Mac in CI (.github/workflows/twotickets-ios-check.yml): installs the real app on an iPhone simulator, built to
+# talk to the stand-in server (fake-api.mjs), goes through the screens the way a new member and a reviewer from Apple do,
+# and looks for crashes. Writes summary.md; a line with FAIL fails the run. The flows in e2e/maestro are shared with the
+# Android check; the ones in e2e/ios are the iPhone's own.
+#
+#   bash e2e/ios-checks.sh TwoTickets.app results-folder
+#   DEVICE="iPhone 17 Pro Max" bash e2e/ios-checks.sh TwoTickets.app results-folder
+set -u
+APP="$1"; OUT="$2"; PKG=app.ariyoo.twotickets; DEVICE="${DEVICE:-iPhone 17}"
+E2E="$(cd "$(dirname "$0")" && pwd)"
+mkdir -p "$OUT/screens"
+OUT="$(cd "$OUT" && pwd)"
+SUM="$OUT/summary.md"; : > "$SUM"
+say() { echo "$*" | tee -a "$SUM"; }
+export PATH="$PATH:$HOME/.maestro/bin"
+export MAESTRO_CLI_NO_ANALYTICS=1
+CRASHES="$HOME/Library/Logs/DiagnosticReports"; mkdir -p "$CRASHES"
+touch "$OUT/start"
+
+node "$E2E/fake-api.mjs" 4010 "$OUT" > "$OUT/fake-api.log" 2>&1 &
+API_PID=$!
+trap 'kill $API_PID 2>/dev/null' EXIT
+
+# The newest iOS that has this iPhone.
+UDID=$(xcrun simctl list devices available -j | python3 -c '
+import json, re, sys
+found = []
+for runtime, devices in json.load(sys.stdin)["devices"].items():
+    version = re.search(r"iOS-([\d-]+)$", runtime)
+    found += [([int(n) for n in version[1].split("-")], d["udid"]) for d in devices if version and d["name"] == sys.argv[1]]
+print(max(found)[1] if found else "")' "$DEVICE")
+[ -n "$UDID" ] || { say "- There is no $DEVICE on this machine: FAIL"; exit 0; }
+xcrun simctl boot "$UDID" 2>/dev/null; xcrun simctl bootstatus "$UDID" -b > /dev/null
+# Links into the app open without iOS asking first, and the clock always says 9:41.
+xcrun simctl spawn "$UDID" defaults write com.apple.launchservices.schemeapproval "com.apple.CoreSimulator.CoreSimulatorBridge-->twotickets" -string "$PKG"
+xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
+say "## TwoTickets on $DEVICE, iOS $(xcrun simctl getenv "$UDID" SIMULATOR_RUNTIME_VERSION)"
+if xcrun simctl install "$UDID" "$APP" 2> "$OUT/install.txt"; then say "- Installs: PASS"; else say "- Installs: FAIL ($(tail -1 "$OUT/install.txt"))"; exit 0; fi
+
+picture() { xcrun simctl io "$UDID" screenshot "$OUT/screens/$1.png" > /dev/null 2>&1; }
+crashed() {  # after what: says so when the app left a crash report since the last look
+  sleep 1
+  local new; new=$(find "$CRASHES" -name 'TwoTickets*.ips' -newer "$OUT/start" 2>/dev/null | head -1)
+  touch "$OUT/start"
+  [ -n "$new" ] || return 1
+  cp "$new" "$OUT/"
+  say "- The app closed by itself ($1): FAIL"
+  python3 - "$new" <<'PY' | tee -a "$SUM"
+import json, sys
+head, _, body = open(sys.argv[1]).read().partition('\n')
+report = json.loads(body)
+print('    |', report.get('exception', {}).get('type'), report.get('termination', {}).get('indicator', ''), str(report.get('asi', ''))[:400])
+images = report.get('usedImages', [])
+thread = next((t for t in report.get('threads', []) if t.get('triggered')), {})
+for frame in thread.get('frames', [])[:10]:
+    print('    |', images[frame['imageIndex']].get('name', '?') if images else '?', frame.get('symbol', frame.get('imageOffset')))
+PY
+}
+flow() {  # what it shows, file (in e2e/)
+  local name; name="$(basename "$2" .yaml)"
+  if maestro --device "$UDID" test --format junit --output "$OUT/$name.xml" --test-output-dir "$OUT/screens" "$E2E/$2" > "$OUT/$name.log" 2>&1; then
+    say "- $1: PASS"; crashed "$1"; return 0
+  fi
+  say "- $1: FAIL"
+  grep -E '\[Failed\]|FAILED|Assertion|not found|not visible' "$OUT/$name.log" | head -4 | cut -c1-240 | sed 's/^/    /' >> "$SUM"
+  picture "FAILED-$name"
+  maestro --device "$UDID" hierarchy 2>/dev/null | grep -oE '"(accessibilityText|text)" *: *"[^"]+"' | sed -E 's/.*: *"(.*)"/\1/' | awk '!seen[$0]++' | head -50 | paste -sd'|' - | cut -c1-900 | sed 's/^/    on screen: /' >> "$SUM"
+  crashed "$1"
+  return 1
+}
+sent() { grep -c "\"call\":\"$1\"" "$OUT/requests.jsonl" 2>/dev/null; }
+exactly() {  # what, call, how many
+  local n; n=$(sent "$2")
+  if [ "$n" = "$3" ]; then say "- $1: PASS"; else say "- $1: FAIL (the server got $n, wanted $3)"; fi
+}
+
+# A cold start, without anything that taps in between.
+xcrun simctl launch "$UDID" "$PKG" > "$OUT/launch.txt" 2>&1; sleep 12; picture 00-first-start
+if xcrun simctl spawn "$UDID" launchctl list | grep -q "$PKG"; then say "- Opens and stays open: PASS"; else say "- Opens and stays open: FAIL"; fi
+crashed "first start"
+
+flow "Welcome, and the ways to log in" ios/01-ways-in.yaml
+flow "Sign-up with the keyboard open" ios/02-sign-up.yaml
+flow "Tester login" ios/03-tester-login.yaml
+flow "Rating a film" maestro/04b-rate.yaml
+flow "Every tab opens" ios/04-tabs.yaml
+flow "Chat, typing" maestro/05-chat.yaml
+flow "Send, then report from the chat's menu" ios/05-chat-report.yaml
+exactly "One message arrived" "POST /messages" 1
+exactly "One report arrived" "POST /safety/report" 1
+flow "Film friends, typing a code" maestro/12-friends.yaml
+flow "Top 10 opens" ios/06-top-ten.yaml
+flow "Settings, and deleting the account" ios/07-delete-account.yaml
+exactly "The account was deleted once" "DELETE /safety/account" 1
+flow "Google in the browser, and back into the app" ios/08-google.yaml

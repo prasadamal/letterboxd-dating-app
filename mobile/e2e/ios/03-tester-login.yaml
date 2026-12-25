@@ -1,0 +1,33 @@
+appId: app.ariyoo.twotickets
+name: Tester login, the way Apple's reviewers get in
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+- extendedWaitUntil:
+    visible: "Log in"
+    timeout: 90000
+- tapOn: "Log in"
+- extendedWaitUntil:
+    visible: "Tester login"
+    timeout: 15000
+- tapOn: "Tester login"
+- tapOn: "Email"
+- inputText: "tester@example.com"
+- tapOn: "Password"
+- inputText: "right-password"
+- takeScreenshot: 03-tester-typing
+- pressKey: Enter
+# iOS may offer to keep the password, and asks about notifications.
+- tapOn:
+    text: "Not Now"
+    optional: true
+- takeScreenshot: 03-after-login
+- tapOn:
+    text: "Allow"
+    optional: true
+- extendedWaitUntil:
+    visible: "Tap an answer, or swipe the poster"
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: 03-today
