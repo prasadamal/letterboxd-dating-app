@@ -6,8 +6,8 @@ Where things stand on 25 December 2026, and what is still to do before the publi
 
 | Area | State |
 |---|---|
-| Code | `main` has the launch audit, friend requests, the Top 10 game and the new People tab. The server and the web version run it since 24 December; the Android app gets it with Play build 16, which calls itself 1.6.9. All tests pass, and the screens are checked on Android 14 and 16 emulators (`twotickets-device-check.yml`). |
-| Server (Render) | Updates itself from `main` after each merge. Free plan: it sleeps after about 15 minutes without visitors (step 1). |
+| Code | `main` has the launch audit, friend requests, the Top 10 game, the new People tab and the server's move to Supabase. The server and the web version run it; the Android app gets it with Play build 16, which calls itself 1.6.9. Newer corrections wait for a yes (below). All tests pass, and the screens are checked on Android 14 and 16 emulators (`twotickets-device-check.yml`). |
+| Server (Supabase function `api`) | Updates itself from `main` after each merge (`docs/supabase-function.md`). The web version and the admin page use it since 25 December. Installed Android versions still use the copy on Render until they get build 16; then Render's `reelmates-api-kshi` can go. |
 | Database (Supabase) | Every migration is applied. Free plan. |
 | Android app | Closed test on Google Play. The newest build is 15 (1.6.8, 23 December). There are no over-the-air updates yet: app fixes reach people only with a new Play build. |
 | Web version | https://ariyoo.app/twotickets/, copied by hand into the `ariyoo-clone` repository. |
@@ -17,24 +17,24 @@ Where things stand on 25 December 2026, and what is still to do before the publi
 
 These need the owner's accounts. Best done in this order.
 
-1. **Keep the server awake, before inviting people.** Render, Billing: add a payment method. Then the service
-   `reelmates-api-kshi`, Settings, Instance Type: **Starter** (about $7 a month). On the free plan the server sleeps after
-   15 minutes without visitors. Whoever comes next waits for it, or is turned away by Render meanwhile and reads
-   "TwoTickets isn't answering right now". The corrections below make the app wait and try again: in the browser once they
-   are merged, on Android from build 16. The paid plan spares people the wait altogether.
-   The free plan also has only [750 server hours](https://render.com/docs/free) and
-   [5 GB of traffic](https://render.com/docs/outbound-bandwidth) a month for everything on the account together, other
-   servers and websites included. When they are used up, Render stops the services until the next month. Film posters
-   (about 60 KB each) alone can use 5 GB with roughly a thousand new people. With a payment method, more traffic costs
-   $0.15 per GB.
-2. **Make Play build 16**, after merging the corrections under "Waiting for a yes", so that the app has them too. Build
+1. **Make Play build 16**, after merging the corrections under "Waiting for a yes", so that the app has them too. Build
    it from `main`: `cd mobile && npx eas-cli build -p android --profile production`, and put it in the closed test.
-   It brings everything finished since build 15 to the app: friend requests can be accepted in it (until then the web
-   version does it), the new People tab, signing in through the browser also when Android closed the app meanwhile, and
-   the other fixes in the first entries of `CHANGELOG.md`.
-   Expo's free plan has 15 Android builds a month for all apps together. Up to 24 December, 14 were finished
-   (6 TwoTickets, 8 Wayfare), so one may be left: expo.dev, Billing, Usage shows it. If not, they renew in January.
-   Best together with #74 below, so that later fixes don't need a build.
+   - **It takes the app off Render's free server.** Installed versions still call it, and it sleeps after 15 minutes
+     without visitors: whoever opens the app next waits for it, or is turned away by Render meanwhile and reads
+     "TwoTickets isn't answering right now". Until nearly everyone has build 16, Render has to keep running. (Render's
+     paid plan, about $7 a month, would spare them the wait, but it isn't needed once the build is out.)
+   - It brings everything finished since build 15: friend requests can be accepted in the app (until then the web version
+     does it), the new People tab, signing in through the browser also when Android closed the app meanwhile, and the
+     other fixes in the first entries of `CHANGELOG.md`.
+   - Expo's free plan has 15 Android builds a month for all apps together. Up to 24 December, 14 were finished
+     (6 TwoTickets, 8 Wayfare), so one may be left: expo.dev, Billing, Usage shows it. If not, they renew in January.
+   - Best together with #74 below, so that later fixes don't need a build.
+2. **Decide whether the server gets an address of ours**, before that build. The app has the server's address inside it, and
+   that is Supabase's now: `kounpkxjjkuoabbofgay.supabase.co`. If Supabase has to be left one day, or its address is
+   blocked somewhere (Indian providers did that to `supabase.co` for about a week from 24 February 2026), every installed
+   app stops until it is updated. With `api.ariyoo.app` in the app, the address can be pointed elsewhere the same day.
+   Supabase sells this as a [custom domain](https://supabase.com/docs/guides/platform/custom-domains): $10 a month, on the
+   paid plan only (step 10). With #74, the address can also be changed later without a new build.
 3. **Google sign-in for everyone.** Google is the only way to join. Seen on the live site on 24 December: sign-up on
    https://ariyoo.app/twotickets/ reaches Google's own page on phones and computers, and Google accepts the address it
    comes back to (`https://ariyoo.app/twotickets/google-callback.html`), which the app uses too when it signs in through
@@ -60,7 +60,7 @@ These need the owner's accounts. Best done in this order.
    without words, and the old People tab.
 6. **Decide about dating.** Left alone, dating opens by itself once enough men and women have turned dates on, in one
    country or everywhere. The Play listing says People is coming soon, so either
-   - open `/admin`, and under Launch gate press **Keep it closed until I open it**, or
+   - open https://ariyoo.app/twotickets-admin/, and under Launch gate press **Keep it closed until I open it**, or
    - be ready for it: change the listing and its category (`docs/store/google-play/listing.md`) and complete Play's
      child safety declaration with https://ariyoo.app/legal/twotickets/child-safety/.
 
@@ -69,30 +69,35 @@ These need the owner's accounts. Best done in this order.
 7. **Try notifications on a real phone.** Install the newest build from Play, allow notifications, close the app, and
    send it a message or a friend request from a second account. If nothing arrives, do step 3 of
    `docs/production/PUSH_NOTIFICATIONS.md` (the FCM V1 key).
-8. **Switch on the reminders.** GitHub, this repository, Settings, Secrets and variables, Actions: add
-   `TWOTICKETS_API_URL` (`https://reelmates-api-kshi.onrender.com`) and `TWOTICKETS_CRON_SECRET` (the `CRON_SECRET`
-   value from Render). Until then the daily reminder and the weekly pause of inactive accounts do nothing.
-9. **Set up emails.** Without them nobody is told when a report comes in. In Render, add `RESEND_API_KEY` and
-   `EMAIL_FROM` (`LAUNCH_GUIDE.md`). Each new report then emails support@ariyoo.app. Password resets use it too; new
-   accounts use Google. `/api/v1/health` then says `"email":"configured"`.
+8. **Switch on the reminders.** Make up a long random value and put the same one in two places: Supabase, Edge Functions,
+   Secrets, as `CRON_SECRET`; and GitHub, this repository, Settings, Secrets and variables, Actions, as
+   `TWOTICKETS_CRON_SECRET`. Until then the daily reminder and the weekly pause of inactive accounts do nothing.
+9. **Set up emails.** Without them nobody is told when a report comes in. In Supabase, Edge Functions, Secrets, add
+   `RESEND_API_KEY` and `EMAIL_FROM` (`LAUNCH_GUIDE.md`). Each new report then emails support@ariyoo.app. Password resets
+   use it too; new accounts use Google. `/api/v1/health` then says `"email":"configured"`. The pages that password-reset
+   links open are still on Render: move them before it goes.
 10. **Supabase Pro before many people come** ($25 a month, and about $10 for the second project). TwoTickets and Wayfare
-   share one account, and the free plan gives them together
-   [1 GB of files and 5 GB of traffic a month](https://supabase.com/docs/guides/platform/billing-on-supabase).
-   Wayfare backs up photos, so it can use that up with a few thousand of them; after a warning Supabase can then
-   [restrict both apps](https://supabase.com/docs/guides/platform/billing-faq#fair-use-policy). Pro has 100 GB and
-   250 GB, never pauses a project, and makes [daily backups](https://supabase.com/docs/guides/platform/backups); the
-   free plan makes none.
+   share one account, and the server runs there now, so the free plan's limits hold for everything together:
+   - **500,000 calls of the server and 5 GB of traffic a month.** Every request and every film poster is a call, and a
+     poster is about 60 KB. Posters alone can use 5 GB with roughly a thousand new people.
+   - **1 GB of files.** Wayfare backs up photos, so it can use that up with a few thousand of them.
+
+   After a warning Supabase can then [restrict both apps](https://supabase.com/docs/guides/platform/billing-faq#fair-use-policy).
+   Pro has 2 million calls, 250 GB of traffic and 100 GB of files, never pauses a project, and makes
+   [daily backups](https://supabase.com/docs/guides/platform/backups); the free plan makes none. ariyoo.app itself stays
+   on Render, which has [5 GB of traffic](https://render.com/docs/outbound-bandwidth) free.
 11. **Remove your own test accounts.** The demo accounts are already gone. `npm run db:prelaunch-cleanup -- --emails
    a@example.com,b@example.com` shows what would go; adding `--yes` deletes them for good. Keep the reviewers' account:
    Google signs in with it before it lets the app out to everyone. Nobody had used it by 24 December, so try it once:
    log-in screen, **Tester login**, with the email and password that are in Play Console under App access.
-12. **Read reports and complaints, several times a day:** `/admin` (reports with the profile and chat, and people waiting
-    to be verified; `LAUNCH_GUIDE.md` 2.3), and support@ariyoo.app, which every policy and the Play listing name. The
-    policies promise a review of reports and an answer to complaints within 24 hours, and that intimate or
-    impersonating content comes down within 2 hours. They name the Grievance Officer, as India's IT Rules ask of every
-    app where people post or chat.
+12. **Read reports and complaints, several times a day:** https://ariyoo.app/twotickets-admin/ (reports with the profile
+    and chat, and people waiting to be verified; `LAUNCH_GUIDE.md` 2.3), and support@ariyoo.app, which every policy and
+    the Play listing name. The policies promise a review of reports and an answer to complaints within 24 hours, and that
+    intimate or impersonating content comes down within 2 hours. They name the Grievance Officer, as India's IT Rules ask
+    of every app where people post or chat.
 13. **Film posters.** Posters fetched through OMDb come from IMDb. Check that the licence covers a commercial app, or
-    set `OMDB_POSTERS=off` in Render: the app then draws its own posters. Review TMDB's terms before charging money.
+    set `OMDB_POSTERS=off` in Supabase (and in Render while it runs): the app then draws its own posters. Review TMDB's
+    terms before charging money.
 
 ## Waiting for a yes
 

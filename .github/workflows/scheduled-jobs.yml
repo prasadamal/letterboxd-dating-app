@@ -1,10 +1,9 @@
 name: Scheduled jobs
 
-# Calls the API's cron endpoints. Needs two repository secrets (Settings → Secrets and variables → Actions):
-#   TWOTICKETS_API_URL      e.g. https://reelmates-api-kshi.onrender.com   (no trailing slash, no /api)
-#   TWOTICKETS_CRON_SECRET  the CRON_SECRET value from the API host
-# (The older names REELMATES_API_URL / REELMATES_CRON_SECRET still work.)
-# Without them the jobs skip quietly.
+# Calls the API's cron endpoints. Needs one long random value, saved in two places under these names:
+#   CRON_SECRET             Supabase, Edge Functions, Secrets
+#   TWOTICKETS_CRON_SECRET  this repository, Settings, Secrets and variables, Actions
+# Without the second the jobs skip quietly.
 on:
   schedule:
     # Daily game reminder push. GitHub starts scheduled runs late, often by hours, so it asks several times;
@@ -25,18 +24,18 @@ jobs:
     steps:
       - name: Call API
         env:
-          API_URL: ${{ secrets.TWOTICKETS_API_URL || secrets.REELMATES_API_URL }}
-          CRON_SECRET: ${{ secrets.TWOTICKETS_CRON_SECRET || secrets.REELMATES_CRON_SECRET }}
+          API_URL: https://kounpkxjjkuoabbofgay.supabase.co/functions/v1
+          CRON_SECRET: ${{ secrets.TWOTICKETS_CRON_SECRET }}
           SCHEDULE: ${{ github.event.schedule }}
           MANUAL_JOB: ${{ inputs.job }}
         run: |
-          if [ -z "$API_URL" ] || [ -z "$CRON_SECRET" ]; then
-            echo "TWOTICKETS_API_URL / TWOTICKETS_CRON_SECRET not set; skipping."
+          if [ -z "$CRON_SECRET" ]; then
+            echo "TWOTICKETS_CRON_SECRET not set; skipping."
             exit 0
           fi
           if [ -n "$MANUAL_JOB" ]; then job="$MANUAL_JOB"
           elif [ "$SCHEDULE" = "30 3 * * 1" ]; then job=inactivity-cleanup
           else job=daily-reminders; fi
-          # Retries cover a sleeping free-tier instance waking up.
+          # In Mumbai, beside the database: the jobs ask it a lot, and GitHub's machines are far away.
           curl -fsS --retry 4 --retry-delay 20 --retry-all-errors --max-time 120 \
-            -X POST "$API_URL/api/v1/internal/$job" -H "x-cron-secret: $CRON_SECRET"
+            -X POST "$API_URL/api/v1/internal/$job" -H "x-cron-secret: $CRON_SECRET" -H 'x-region: ap-south-1'

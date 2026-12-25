@@ -33,7 +33,7 @@ export default function LoginScreen() {
   // After a failed email log-in, help is offered more plainly.
   const [failedEmail, setFailedEmail] = useState(false)
   const [busy, setBusy] = useState<'email' | 'google' | null>(null)
-  // Waiting for our own server (not for Google), which may have to wake up first.
+  // Waiting for our own server (not for Google).
   const [sending, setSending] = useState(false)
   const slow = useSlowHint(sending)
   // React state lands a frame late: this stops a double tap from signing in twice.

@@ -1,0 +1,107 @@
+name: API on Supabase
+
+# The API runs as a Supabase Edge Function, at https://kounpkxjjkuoabbofgay.supabase.co/functions/v1/api/v1
+# (docs/supabase-function.md), and the app uses it there. Render deploys main by itself, for older Android versions;
+# this deploys the same code to the function.
+#
+# It needs a Supabase access token in the repository secret SUPABASE_ACCESS_TOKEN (supabase.com → Account →
+# Access Tokens). Without one it builds and tests the function, and says that it didn't deploy.
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'server/**'
+      - 'supabase/functions/**'
+      - 'supabase/config.toml'
+      - 'scripts/build-function.mjs'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/supabase-function.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: supabase-function
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      PROJECT_REF: kounpkxjjkuoabbofgay
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # The version Supabase's runtime follows: "served_by" in the function's logs says which one it is.
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: 2.1.4
+      - name: Test the function
+        env:
+          FUNCTION_DENO: deno
+        run: |
+          node server/tests/functionBundle.test.js
+          node server/tests/supabaseFunction.test.js
+      - run: npm run build:function
+      - name: Check the function's secrets
+        if: env.SUPABASE_ACCESS_TOKEN != ''
+        # Names only: the answer is never printed, and it is deleted straight away.
+        run: |
+          status=$(curl -sS -o secrets.json -w '%{http_code}' --max-time 30 \
+            -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" "https://api.supabase.com/v1/projects/$PROJECT_REF/secrets")
+          names=$(jq -r '.[]?.name // empty' secrets.json 2>/dev/null | sort)
+          rm -f secrets.json
+          if [ "$status" != 200 ]; then
+            echo "::error::Supabase answered HTTP $status when asked for the project's secrets. Check SUPABASE_ACCESS_TOKEN."
+            exit 1
+          fi
+          missing=""
+          for name in JWT_SECRET JWT_REFRESH_SECRET; do
+            echo "$names" | grep -qx "$name" || missing="$missing $name"
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::Add$missing under Edge Functions → Secrets, with the same values as before. The API doesn't start without them."
+            exit 1
+          fi
+          later=""
+          for name in RESEND_API_KEY EMAIL_FROM ADMIN_API_KEY CRON_SECRET OMDB_API_KEY POSTER_SIGNING_SECRET \
+            WIKIDATA_USER_AGENT CONTENT_BLOCKLIST DATING_COUNTRIES REVENUECAT_WEBHOOK_AUTH SENTRY_DSN; do
+            echo "$names" | grep -qx "$name" || later="$later $name"
+          done
+          [ -z "$later" ] || echo "::notice::Not set on the function (docs/supabase-function.md says what each is for):$later"
+      - uses: supabase/setup-cli@v1
+        if: env.SUPABASE_ACCESS_TOKEN != ''
+        with:
+          version: 3.8.0
+      - name: Deploy
+        if: env.SUPABASE_ACCESS_TOKEN != ''
+        run: supabase functions deploy api --remote="$PROJECT_REF" --use-api --no-verify-jwt --yes
+      - name: Check that it answers
+        if: env.SUPABASE_ACCESS_TOKEN != ''
+        run: |
+          for wait in 5 10 20 30 0; do
+            status=$(curl -sS -o body.txt -w '%{http_code}' --max-time 30 "https://$PROJECT_REF.supabase.co/functions/v1/api/v1/health" || true)
+            echo "HTTP ${status:-000} $(head -c 300 body.txt 2>/dev/null)"
+            [ "$status" = 200 ] && break
+            sleep "$wait"
+          done
+          [ "$status" = 200 ] || exit 1
+          # A photo over the size limit gets a refusal, not silence: only the live function shows the difference
+          # (server/middleware/answerAfterUpload.js).
+          head -c 5000000 /dev/zero | tr '\0' 'A' > photo.txt
+          status=$(curl -sS -o body.txt -w '%{http_code}' --max-time 30 -X POST -H 'content-type: application/json' \
+            --data-binary @photo.txt "https://$PROJECT_REF.supabase.co/functions/v1/api/v1/users/avatar" || true)
+          echo "Too large a photo: HTTP ${status:-000}"
+          [ "$status" = 413 ] || { echo "::error::The function didn't refuse a photo that is too large (HTTP ${status:-000}, 413 expected)."; exit 1; }
+      - name: Not deployed
+        if: env.SUPABASE_ACCESS_TOKEN == ''
+        run: echo "::notice::Built and tested, not deployed. Add the repository secret SUPABASE_ACCESS_TOKEN to deploy the API function from here."

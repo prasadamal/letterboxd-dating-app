@@ -6,10 +6,10 @@ The code, database schema and build configuration are already done; this guide i
 | Stage | Result | Time | Cost |
 |---|---|---|---|
 | 1. Run it on your phone | App working on your Android phone and iPhone via Expo Go | 30–45 min | Free |
-| 2. Put the API online | Public HTTPS API + admin page | 20 min | Free (Render) |
+| 2. Put the API online | Public HTTPS API + admin page | 20 min | Free (Supabase) |
 | 3. Installable builds | Real Android APK; iPhone build via TestFlight | 1–2 h + Apple approval | Apple $99/yr |
 | 4. Launch | Google Play + App Store listings | 1–3 weeks (store rules) | Google $25 once |
-| Running costs at launch | Render Starter + Supabase Pro | — | ~$7 + $25 / month |
+| Running costs at launch | Supabase Pro (server and database of TwoTickets and Wayfare) | — | ~$35 / month |
 
 Values you will collect along the way (keep them in a password manager, never in git):
 
@@ -109,6 +109,10 @@ Anything that fails here: note the screen and the message, and send it to me —
 ---
 
 ## Stage 2 — Put the API online (Render, free to start)
+
+> Since 25 December 2026 the API runs as a Supabase function (`docs/supabase-function.md`), with its keys under Supabase →
+> Edge Functions → Secrets and the admin page at https://ariyoo.app/twotickets-admin/. Where this guide says Render, use
+> those. The steps below are kept for a server on Render or another Node host.
 
 ### 2.0 Apply the newest database migration (do this first)
 The API now signs people in through database functions added in
@@ -248,7 +252,8 @@ Once the Expo project exists and the GitHub repo is linked to it (expo.dev → p
 
 ### 4.1 Production data and hosting (before any real user)
 1. **Supabase → Billing → upgrade to Pro** ($25/month). Free projects pause after a week without traffic and have no daily backups.
-2. **Render → add a payment method, then instance type Starter** ($7/month) so the API doesn't sleep, and isn't stopped when the account's free 750 server hours or 5 GB of traffic a month are used up (`WHATS_LEFT.md`, step 1).
+2. **The server runs on Supabase too**, so the same plan covers it (`WHATS_LEFT.md`, step 10). Render needs no paid plan: it
+   only serves ariyoo.app, and the copy of the API that older Android versions still call.
 3. **Clean the database** (removes the demo accounts — their password used to be public — plus your test accounts, and closes the gate):
    ```bash
    npm run db:prelaunch-cleanup                                        # dry run: shows what it will delete
@@ -302,7 +307,7 @@ one yet: add it before the first iPhone release.
 
 ### 4.4 After launch
 - Check `/admin` several times a day: reports first, then requests to be verified.
-- Watch Render logs and `/api/v1/health`. Optional: create a Sentry project and set `SENTRY_DSN` on Render for error alerts.
+- Watch the function's logs (Supabase → Edge Functions → `api` → Logs) and `/api/v1/health`. The app's crash reports are in the logs as `client_error`, and the free plan keeps logs for a day only (Pro: seven). Optional: create a Sentry project and add `SENTRY_DSN` to the function's secrets for error alerts.
 - New app versions: bump `version` in `mobile/app.json`, then build + submit again (build numbers increment automatically).
 - Have the Terms and Privacy Policy reviewed for the countries you launch in (GDPR if EU/UK users).
 
@@ -320,7 +325,7 @@ one yet: add it before the first iPhone release.
 | Build fails with `EXPO_PUBLIC_API_URL must be a public HTTPS URL` | Set the three EAS environment variables (Stage 3.2) and rebuild. |
 | Nobody can log in; health shows `migration_pending` | Run the newest migration (Stage 2.0). |
 | Reset email never arrives | `/api/v1/health` must show `"email":"configured"`; `EMAIL_FROM` must use the Resend-verified domain. |
-| Render first request very slow | Free instance waking up; switch to Starter. |
+| First request on Render very slow | Its free server is waking up. Only older Android versions still use it; the app from build 16 on uses Supabase. |
 | iPhone won't open the ad hoc build | Device registered with `eas device:create` before the build? Developer Mode on? |
 
 ## What's already done in code (for reference)

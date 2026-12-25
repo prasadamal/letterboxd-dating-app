@@ -1,11 +1,11 @@
 appId: app.ariyoo.twotickets
-name: Logging in waits for a sleeping server
+name: Logging in waits for the server
 ---
 - pressKey: Enter
 - extendedWaitUntil:
-    visible: "Waking the server up.*"
+    visible: "This is taking longer than usual.*"
     timeout: 15000
-- takeScreenshot: 19-server-asleep
+- takeScreenshot: 19-server-away
 - extendedWaitUntil:
     visible: "Today.*"
     timeout: 60000

@@ -1,9 +1,8 @@
 import { useEffect, useState } from 'react'
 
-// The API runs on a plan that sleeps when nobody has used it for a while; the first request then takes up to
-// a minute, or three when the host turns visitors away meanwhile (lib/api.ts). While `waiting` is true for
-// longer than `after` ms, this turns true so the screen can say so.
-export const SLOW_HINT = 'Waking the server up. The first open after a quiet spell can take a minute or two.'
+// An answer takes about a second. On a poor connection it takes longer, and while the server is away the app keeps trying
+// for a minute (lib/api.ts). While `waiting` is true for longer than `after` ms, this turns true so the screen can say so.
+export const SLOW_HINT = 'This is taking longer than usual. Still trying…'
 
 export function useSlowHint(waiting: boolean, after = 5000): boolean {
   const [slow, setSlow] = useState(false)

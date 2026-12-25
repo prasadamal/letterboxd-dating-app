@@ -13,7 +13,7 @@ import { chromium, devices, webkit } from 'playwright'
 const BASE = (process.env.TWOTICKETS_WEB_BASE_URL || '/twotickets').replace(/\/$/, '')
 const ORIGIN = process.env.TWOTICKETS_WEB_ORIGIN || 'http://localhost:4173'
 const APP = `${ORIGIN}${BASE}/`
-const API = 'https://reelmates-api-kshi.onrender.com/api/v1'
+const API = 'https://kounpkxjjkuoabbofgay.supabase.co/functions/v1/api/v1'
 const OUT = 'web-smoke'
 mkdirSync(OUT, { recursive: true })
 
@@ -50,15 +50,15 @@ async function mockApi(context, state) {
 
   await context.route(`${API}/**`, async (route) => {
     const url = new URL(route.request().url())
-    const path = url.pathname.replace('/api/v1', '')
+    const path = url.pathname.replace(new URL(API).pathname, '')
     const json = (status, body) => route.fulfill({ status, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': ORIGIN }, body: JSON.stringify(body) })
-    // The server is asleep and its host turns this many visitors away. It doesn't name our website, so the browser tells the
-    // app only that the request failed.
+    // The host answers in the server's place this many times. It doesn't name our website, so the browser tells the app only
+    // that the request failed.
     if (state.turnAway > 0) {
       state.turnAway -= 1
-      return route.fulfill({ status: 429, contentType: 'text/html', body: '<!doctype html><title>Too Many Requests</title>' })
+      return route.fulfill({ status: 503, contentType: 'application/json', headers: { 'sb-error-code': 'BOOT_ERROR' }, body: '{"code":"BOOT_ERROR","message":"Function failed to start (please check logs)"}' })
     }
-    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: { 'Access-Control-Allow-Origin': ORIGIN, 'Access-Control-Allow-Headers': 'authorization,content-type', 'Access-Control-Allow-Methods': 'GET,POST,PATCH,PUT,DELETE' } })
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: { 'Access-Control-Allow-Origin': ORIGIN, 'Access-Control-Allow-Headers': 'authorization,content-type,x-region', 'Access-Control-Allow-Methods': 'GET,POST,PATCH,PUT,DELETE' } })
     if (path.startsWith('/health')) return json(200, { ok: true })
     // The four films picked at sign-up come back with the account, as from the real server.
     const pickOf = (id) => starterFilms.find((f) => f.id === id)
@@ -172,8 +172,8 @@ async function mockApi(context, state) {
     const headers = state.google === 'cut off' ? { 'Cross-Origin-Opener-Policy': 'same-origin' } : {}
     return route.fulfill({ status: 200, contentType: 'text/html', headers, body: `<!doctype html><title>Choose an account</title><script>${state.google === 'waits' ? '' : go}</script>` })
   })
-  // Posters, fonts and other outside files aren't needed for the test.
-  await context.route(/^https:\/\/(image\.tmdb\.org|img\.omdbapi\.com|m\.media-amazon\.com|.*\.supabase\.co)\//, (route) => route.abort())
+  // Posters, fonts and other outside files aren't needed for the test. Supabase's /functions/ is the API, answered above.
+  await context.route(/^https:\/\/((image\.tmdb\.org|img\.omdbapi\.com|m\.media-amazon\.com)\/|.*\.supabase\.co\/(?!functions\/))/, (route) => route.abort())
 
   return unmocked
 }
@@ -658,7 +658,7 @@ async function runHomeScreen(name, browserType, device) {
     await page.getByPlaceholder('Your first name').waitFor({ timeout: 30_000 })
     if (new URL(page.url()).pathname !== `${BASE}/signup`) throw new Error(`ended at ${page.url()}`)
   })
-  await step('sign-up answers come back from Google with the member, and the account is made with them once the sleeping server is up', async () => {
+  await step('sign-up answers come back from Google with the member, and the account is made with them once the server answers', async () => {
     await page.getByPlaceholder('Your first name').fill('Meera')
     await page.getByLabel('Your age').fill('31')
     await page.getByText('Continue', { exact: true }).click()
@@ -668,9 +668,9 @@ async function runHomeScreen(name, browserType, device) {
     await page.getByPlaceholder("Friend's code").fill('asha42')
     state.turnAway = 4
     await page.getByText('Continue with Google').click()
-    await page.getByText('Waking the server up.').waitFor({ timeout: 30_000 })
+    await page.getByText('This is taking longer than usual').waitFor({ timeout: 30_000 })
     if ((await page.getByPlaceholder("Friend's code").inputValue()).toUpperCase() !== 'ASHA42') throw new Error('the friend’s code is gone from the page')
-    await page.screenshot({ path: `${OUT}/${name}-server-asleep.png` })
+    await page.screenshot({ path: `${OUT}/${name}-server-away.png` })
     // Back from Google's page: the account is made with the name, code and Terms box, then the top four.
     await page.getByText('Pick my four').waitFor({ timeout: 60_000 })
     if (state.profiles?.length !== 1) throw new Error(`the account was made ${state.profiles?.length} times`)

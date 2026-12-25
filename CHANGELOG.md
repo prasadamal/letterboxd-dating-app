@@ -1,5 +1,39 @@
 # Changelog
 
+## Unreleased — The web version runs on Supabase (25 Dec 2026)
+
+- **ariyoo.app/twotickets uses the Supabase function** instead of Render's free server, so nobody waits up to a minute for
+  it to wake. The next Android build does too; installed ones keep using Render, on the same database.
+- **The admin page is at https://ariyoo.app/twotickets-admin/** (`npm run build:admin`, copied into `ariyoo-clone`). It
+  no longer stores the admin key in the browser: type it, or let the phone's password manager fill it in.
+- **Every call asks for Mumbai** (`x-region`, `mobile/lib/api.ts`), where the database is, wherever the member is.
+- Browsers remember for two hours that ariyoo.app may call the server, instead of asking before nearly every call.
+- The keep-alive check and the scheduled jobs call Supabase. The jobs need `CRON_SECRET` there and the same value as
+  `TWOTICKETS_CRON_SECRET` on GitHub; `TWOTICKETS_API_URL` is no longer used.
+- Privacy policy: Supabase runs the server too, Render only for older versions of the app.
+
+## Unreleased — The API can also run on Supabase (25 Dec 2026)
+
+- **The same API can run as a Supabase Edge Function** (`api`), in Mumbai beside the database, and wake in about half a
+  second instead of up to a minute on Render's free server. A test copy is live. Nothing changes for anyone until an
+  app build points at it: Render keeps running on the same database. Setting it up, switching the app and going back:
+  `docs/supabase-function.md`.
+  The function is the same code, bundled into one file (`npm run build:function`) and deployed by the workflow
+  **API on Supabase** once the repository has a `SUPABASE_ACCESS_TOKEN`.
+- **Sign-in limits that every copy of the API shares.** On Supabase, where workers are short-lived, the sign-in,
+  friend-code and referral limits are counted in the database (migration `20261225120000_rate_limits.sql`; only keyed
+  hashes, never an email or an address). On Render they stay in memory, as before.
+- **Chat signals go to Realtime over HTTP**, one request each, instead of a connection opened, joined and closed for every
+  message (Render too). Push notifications, chat signals and the last-seen time are finished before a Supabase worker stops.
+- **Film data is imported instead of read from disk**, so the function, which has no files, has it too.
+- **Found by trying it on Supabase, and fixed:** requests hung because its runtime has no `Buffer` or `setImmediate`
+  (`server/lib/nodeGlobals.js`), people who came through the same Supabase machine shared one sign-in limit
+  (`visitorFromGateway` in `server/lib/visitorAddress.js`), and a photo over the size limit got no answer at all
+  (`server/middleware/answerAfterUpload.js`).
+- **Google sign-in needs no key on Supabase:** the app's Google client ID is public, so the function has it built in.
+- Server only, no app change. Tested with `npm test`, all of it bundled like the function on Supabase's version of Deno
+  (2.1.4), and on the live copy: health, sign-in limits (blocked after 40 tries, faked addresses don't help), and speed.
+
 ## Unreleased — People opens with Meet people (24 Dec 2026)
 
 - **Meet people is the first card on the People tab**, and the only coral one. It was the last card, a small "coming soon".
@@ -17,11 +51,26 @@
 
 ## Unreleased — Meet people, checked line by line (24 Dec 2026)
 
-- **Joining goes on while the server wakes up.** On the free plan the server sleeps when nobody uses it, and its host turns
-  some visitors away meanwhile instead of waking it. The app gave up at once: "TwoTickets isn't answering right now". Now
-  it says "Waking the server up", knocks again for up to three minutes, and goes on with what was tapped. A message is only
-  sent again if it can't have arrived the first time (`mobile/lib/api.ts`). The web version gets this with the merge, the
-  Android app with a new Play build. A server that never sleeps is still better: step 1 in `WHATS_LEFT.md`.
+- **Joining goes on when the server is away for a moment.** The app gave up at once: "TwoTickets isn't answering right
+  now". Render's free server sleeps when nobody uses it, and Render turns some visitors away meanwhile, so people met this
+  when they joined. The move to Supabase ends the sleeping; for every other pause the app now says "This is taking longer
+  than usual", asks after the server for up to a minute, and goes on with what was tapped. A message is only sent again
+  if it can't have arrived the first time (`mobile/lib/api.ts`). The web version gets this with the merge, the Android app
+  with a new Play build.
+- **What Supabase says in the server's place stays out of the app.** Its own failures come as JSON, like our server's
+  answers, so the phone app would have shown "Function failed to start (please check logs)" to members, and a 401 of
+  Supabase's own would have signed everyone out. The app knows them now by their header, their status and, where a browser
+  hides the header, by what they say (`ourAnswer` in `mobile/lib/api.ts`).
+- **An open app asks for the launch status every five minutes**, not every minute: every question counts towards Supabase's
+  monthly allowance. Coming back to the app asks at once, as before (`mobile/lib/platform.tsx`).
+- **A Meet people card needs a quarter of the data and half the work.** To choose one card the server read about 3 MB from the
+  database, because each of 12,000 answers brought its whole film along, and took 0.23 s of processor time, of which a
+  Supabase worker has 2 s in all. Films are read once now and shared (`server/services/filmCatalogueService.js`), also by
+  charts, collections, film friends and comparisons. The same people come up in the same order: compared for ten members
+  with 300 cards each.
+- **Every fifth card really is a surprise.** The rule was there, but it counted from the first card of each answer, and the
+  apps ask for one card at a time, so the fifth never came. It counts over all the cards someone has answered now, and an
+  undone answer brings the same card back (`server/lib/deckRanking.js`).
 - **"Nobody sees you until Meet people opens" is only said when it is true.** The People tab waited for a second request to
   learn whether it is open, and said "coming soon" and "nobody sees you" until then, or for up to a minute when that
   request failed. The answer already comes with the member at every start and sign-in, and that one is used now

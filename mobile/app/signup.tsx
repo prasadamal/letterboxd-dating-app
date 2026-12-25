@@ -48,7 +48,7 @@ export default function SignupScreen() {
   const [index, setIndex] = useState(() => (resumed ? STEPS.indexOf('account') : 0))
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
-  // Waiting for our own server (not for Google), which may have to wake up first.
+  // Waiting for our own server (not for Google).
   const [sending, setSending] = useState(false)
   const slow = useSlowHint(sending)
   const [created, setCreated] = useState(false)

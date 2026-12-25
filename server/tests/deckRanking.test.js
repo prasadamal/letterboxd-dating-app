@@ -81,3 +81,20 @@ test('wildcards: every fifth card is someone random from further down, the same 
   assert.deepEqual(a.slice(0, 4).map((c) => c.id), ['p0', 'p1', 'p2', 'p3'])
   assert.deepEqual(withWildcards(cards.slice(0, 4), 'x').map((c) => c.id), ['p0', 'p1', 'p2', 'p3'])
 })
+
+test('wildcards come up for a viewer who gets one card at a time, and an undone answer brings the same card back', () => {
+  let left = Array.from({ length: 40 }, (_, i) => card(`c${i}`, { score: 95 - i, alpha: 95 - i, beta: 5 + i }))
+  const next = (cards, answered) => rankDeck(cards, 'viewer:2026-12-25', answered)[0]
+  const shown = []
+  for (let answered = 0; answered < 30; answered += 1) {
+    const top = next(left, answered)
+    shown.push(top)
+    assert.equal(next(left, answered).id, top.id, 'the same card on every look')
+    const after = left.filter((c) => c.id !== top.id)
+    next(after, answered + 1)
+    assert.equal(next(left, answered).id, top.id, 'the same card after an undo')
+    left = after
+  }
+  assert.deepEqual(shown.flatMap((c, i) => (c.wildcard ? [i + 1] : [])), [5, 10, 15, 20, 25, 30])
+  assert.equal(new Set(shown.map((c) => c.id)).size, 30)
+})

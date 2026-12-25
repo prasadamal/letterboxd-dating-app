@@ -2,6 +2,7 @@
 // and very long `in.(...)` filters overflow URL limits. These helpers read everything in safe pieces.
 export const PAGE_SIZE = 500
 export const IN_CHUNK = 150
+export const IN_PARALLEL = 4
 
 export function chunk(items, size = IN_CHUNK) {
   const parts = []
@@ -20,12 +21,12 @@ export async function selectAll(buildQuery, pageSize = PAGE_SIZE) {
   }
 }
 
-// Like selectAll, for a filter on a (possibly long) list of ids: `buildQuery(idsChunk)`.
-export async function selectAllIn(ids, buildQuery, pageSize = PAGE_SIZE) {
+// Like selectAll, for a filter on a (possibly long) list of ids: `buildQuery(idsChunk)`. A few pieces are read
+// at a time; the rows come back in the order of the pieces.
+export async function selectAllIn(ids, buildQuery, { pageSize = PAGE_SIZE, chunkSize = IN_CHUNK } = {}) {
   const unique = [...new Set(ids)].filter(Boolean)
-  const rows = []
-  for (const part of chunk(unique)) rows.push(...(await selectAll(() => buildQuery(part), pageSize)))
-  return rows
+  const parts = await mapLimit(chunk(unique, chunkSize), IN_PARALLEL, (part) => selectAll(() => buildQuery(part), pageSize))
+  return parts.flat()
 }
 
 // Runs async work over items with limited concurrency (keeps request fan-out polite).

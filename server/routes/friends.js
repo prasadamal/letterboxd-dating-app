@@ -9,7 +9,7 @@ import { acceptFriend, addFriendByCode, compareWith, listFriendRequests, listFri
 
 const router = express.Router()
 // The answer says whether a code exists, and asking rings the other person's phone: neither may be quick to repeat.
-const codeLimiter = authRateLimiter()
+const codeLimiter = authRateLimiter({ name: 'friend-code' })
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 router.param('userId', (req, res, next, value) => {

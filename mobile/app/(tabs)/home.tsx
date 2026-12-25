@@ -19,7 +19,7 @@ import { isSaved, refreshWatchlist } from '../../lib/watchlist'
 import { freezeNote, streakExplainer } from '../../lib/streakFreeze'
 import { colors, fonts, radii, type } from '../../lib/theme'
 import { useScreenSize } from '../../lib/screenSize'
-import { useSlowHint } from '../../lib/useSlowHint'
+import { SLOW_HINT, useSlowHint } from '../../lib/useSlowHint'
 import { createSaveTracker, shortDay, utcDayKey } from '../../lib/todayRollover'
 import { scoreKnown } from '../../lib/matchScore'
 import type { DailyResults, Friend, FriendRequest, FriendsAnswer, Movie, Reaction, Streak } from '../../lib/types'
@@ -260,7 +260,7 @@ export default function TodayScreen() {
     </View>
   )
 
-  // The first open after a quiet spell can wait for the server to wake: say so after 5 s.
+  // On a poor connection this can take a while: say so after 5 s.
   const slowFirstLoad = useSlowHint(movies === null && !error)
   if (movies === null) {
     return (
@@ -276,7 +276,7 @@ export default function TodayScreen() {
             <ActivityIndicator color={colors.lime} size="large" accessibilityLabel="Loading" />
             <Text style={[type.h3, styles.centerText]}>Getting today’s ten films</Text>
             <Text style={[type.small, styles.centerText]}>
-              {slowFirstLoad ? 'Still working. The server can take a minute or two to wake up the first time today.' : 'This usually takes a few seconds.'}
+              {slowFirstLoad ? SLOW_HINT : 'This usually takes a few seconds.'}
             </Text>
             {/* Starts the request again; the slower one is ignored if it answers later. */}
             {slowFirstLoad && <Button title="Retry" variant="secondary" icon="refresh" onPress={load} />}

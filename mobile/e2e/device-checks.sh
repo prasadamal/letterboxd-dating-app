@@ -291,10 +291,10 @@ if flow "Log-in asks Google, on a phone with little memory" 15-google.yaml; then
   fi
 fi
 
-# The server sleeps when nobody uses it, and its host turns the app away meanwhile: the app must not give up.
-if flow "Tester login, before the server falls asleep" 03-login.yaml; then
-  curl -s "http://localhost:4010/asleep?visits=4"
-  flow "Turned away while the server sleeps, the app says so and logs in when it's up" 18-login-asleep.yaml
+# While the server is away its host answers in its place: the app must not give up, nor show the host's own words.
+if flow "Tester login, before the server goes away" 03-login.yaml; then
+  curl -s "http://localhost:4010/away?visits=4"
+  flow "Turned away while the server is away, the app says so and logs in when it's back" 18-login-away.yaml
 fi
 
 # People with the largest text size comes last of all: the emulator's older drawing engine ended there on Android 14, and

@@ -14,7 +14,7 @@ import { chromium } from 'playwright'
 
 const ORIGIN = 'http://localhost:4173'
 const APP = `${ORIGIN}${(process.env.TWOTICKETS_WEB_BASE_URL || '/twotickets').replace(/\/$/, '')}/`
-const API = 'https://reelmates-api-kshi.onrender.com/api/v1'
+const API = 'https://kounpkxjjkuoabbofgay.supabase.co/functions/v1/api/v1'
 const OUT = new URL('../docs/store/google-play/screenshots/', import.meta.url).pathname
 const sample = JSON.parse(readFileSync(new URL('./play-sample.json', import.meta.url), 'utf8'))
 

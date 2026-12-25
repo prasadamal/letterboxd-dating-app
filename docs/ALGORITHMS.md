@@ -107,7 +107,7 @@ Dating is two-sided, so a good card is someone you'd like **and** who would like
 - **Not flooded:** people already buried in unanswered likes are shown a bit less, which spreads attention across more profiles.
 - **New this week:** a small lift, so newcomers get a first match early.
 
-**Wildcards.** Every fifth card is someone picked at random from further down the deck, whatever their taste, cinema or country, and the card says so ("Wildcard: a different taste"). Taste leads, but anyone can meet anyone. With People open to anywhere by default (`DATING_COUNTRIES=*`), decks aren't limited to one country.
+**Wildcards.** Every fifth card is someone picked at random from further down the deck, whatever their taste, cinema or country, and the card says so ("Wildcard: a different taste"). The count runs over all the cards you have answered, because the app asks for one card at a time. Taste leads, but anyone can meet anyone. With People open to anywhere by default (`DATING_COUNTRIES=*`), decks aren't limited to one country.
 
 Code: `server/lib/deckRanking.js`.
 

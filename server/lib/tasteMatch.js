@@ -125,6 +125,15 @@ export function bottomOf(person) {
   return [...new Set(ids)].filter((id) => !loved.has(id)).slice(0, HATED_MAX)
 }
 
+// What a film says about taste, worked out once per film row: a deck compares hundreds of people over the
+// same films, and this was most of the work.
+const tokenCache = new WeakMap()
+function tokensOf(info) {
+  let tokens = tokenCache.get(info)
+  if (!tokens) tokenCache.set(info, (tokens = featureTokens(info)))
+  return tokens
+}
+
 // Per-person taste profile over film features; cached on the person object.
 const profileCache = new WeakMap()
 function profileOf(person, oddsOf) {
@@ -133,7 +142,7 @@ function profileOf(person, oddsOf) {
   const unseen = new Map()
   let films = 0
   const add = (info, weight) => {
-    for (const token of featureTokens(info.primaryGenre ? info : enrichFilm(info))) {
+    for (const token of tokensOf(info)) {
       vector.set(token, (vector.get(token) || 0) + weight)
     }
   }
@@ -159,7 +168,7 @@ function profileOf(person, oddsOf) {
     const info = person.films?.get(id)
     if (!info?.title) continue
     const weight = UNSEEN_WEIGHT * oddsOf(info).pSeen
-    for (const token of featureTokens(info.primaryGenre ? info : enrichFilm(info))) {
+    for (const token of tokensOf(info)) {
       if (UNSEEN_KINDS.some((kind) => token.startsWith(kind))) unseen.set(token, (unseen.get(token) || 0) - weight)
     }
   }

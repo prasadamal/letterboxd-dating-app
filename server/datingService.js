@@ -338,8 +338,8 @@ export async function getDatingDeckWithMeta(userId, limit = 1) {
 
   // Two-sided ranking: favourites in common first, taste (sampled, so promising-but-unproven people get
   // seen), likely to like you back, active lately, not already flooded with likes (lib/deckRanking.js).
-  // Same order all day.
-  const ranked = rankDeck(scored, `${userId}:${new Date().toISOString().slice(0, 10)}`)
+  // Same order all day; every fifth card, counted over all the viewer has answered, is a wildcard.
+  const ranked = rankDeck(scored, `${userId}:${new Date().toISOString().slice(0, 10)}`, swipes.size)
     .slice(0, limit)
     // A wildcard is a random card (any taste, any cinema); apps may label it.
     .map((entry) => (entry.wildcard ? { ...entry.card, wildcard: true } : entry.card))

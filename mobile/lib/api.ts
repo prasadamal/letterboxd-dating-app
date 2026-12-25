@@ -21,18 +21,46 @@ export class ApiError extends Error {
   }
 }
 
-// Our server always answers in JSON. While it sleeps or restarts, the host answers in its place, with a page of its own or
-// a bare "Too many requests"; some Wi-Fi sign-in pages do too. None of that is ours to read, and its status says nothing
-// about the member, so the app says this instead of "Request failed" or a parsing error.
+// When our server can't answer, someone else does in its place: its host, or a Wi-Fi sign-in page. None of that is ours to
+// read, and its status says nothing about the member, so the app says this instead of "Request failed", a parsing error or
+// the host's own words, and signs nobody out over it.
 const NO_ANSWER = 'TwoTickets isn’t answering right now. Try again in a minute.'
 const NO_CONNECTION = 'No connection. Check your internet and try again.'
-const fromOurServer = (res: Response) => /json/i.test(res.headers.get('content-type') ?? '')
+
+// Our server always answers in JSON. So does Supabase when it answers instead, but it names its own failures: in a header
+// (https://supabase.com/docs/guides/functions/error-codes; EDGE_FUNCTION_ERROR only means that our server's answer was an
+// error), in the answer itself, where a browser hides the header from the app, or with statuses our server never uses:
+// allowance used up, project paused, database too slow, out of resources.
+const HOSTS_OWN_STATUS = [402, 540, 544, 546]
+const HOSTS_OWN_CODE =
+  /^(BOOT|WORKER|IDLE|LOAD_FUNCTION|NOT_FOUND_FUNCTION|UNAUTHORIZED)_|^(RATE_LIMIT_EXCEEDED|INVALID_URL|INVALID_RESPONSE_STATUS_CODE)$/
+
+/** An answer of our own server, read. */
+type Answer = { status: number; ok: boolean; said: any }
+
+/** Reads an answer; null if it is not our server's, or broke off on the way. */
+async function ourAnswer(res: Response): Promise<Answer | null> {
+  const hostSays = res.headers.get('sb-error-code')
+  if (hostSays && hostSays !== 'EDGE_FUNCTION_ERROR') return null
+  if (HOSTS_OWN_STATUS.includes(res.status) || !/json/i.test(res.headers.get('content-type') ?? '')) return null
+  try {
+    const said = await res.json()
+    if (!res.ok && (HOSTS_OWN_CODE.test(said?.code) || said?.message === 'Requested function was not found')) return null
+    return { status: res.status, ok: res.ok, said }
+  } catch {
+    return null
+  }
+}
 
 // On the phone a request fails only without a connection. A browser also hides the host's own answers from the app (they
 // don't name our website), so on the web only the browser itself can say that it is offline.
 const offline = () => typeof document === 'undefined' || !navigator.onLine
 
-// A sleeping free-tier host can need about a minute to wake, so ordinary requests wait longer than usual.
+// The server is a Supabase function, which runs near the caller unless told otherwise. The database is in Mumbai and an
+// answer takes several questions to it, so the function has to run there too, wherever the member is.
+export const SERVER_REGION = { 'x-region': 'ap-south-1' }
+
+// An answer takes about a second. The limit leaves room for sending a photo over a slow connection.
 const REQUEST_TIMEOUT_MS = 70_000
 class TooLate extends Error {}
 
@@ -43,21 +71,21 @@ async function timedFetch(url: string, options: RequestInit = {}, timeoutMs = RE
   if (options.signal?.aborted) controller.abort()
   options.signal?.addEventListener('abort', abort)
   const timeout = setTimeout(() => { late = true; abort() }, timeoutMs)
-  try { return await fetch(url, { ...options, signal: controller.signal }) }
+  try { return await fetch(url, { ...options, headers: { ...SERVER_REGION, ...(options.headers as Record<string, string> | undefined) }, signal: controller.signal }) }
   catch (err) { throw late ? new TooLate() : err }
   finally { clearTimeout(timeout); options.signal?.removeEventListener('abort', abort) }
 }
 
-// The host turns some visitors away without waking the server, so the app knocks again after these pauses: for three
-// minutes altogether. Seen on 25 December 2026: every visit turned away for two minutes, then the server woke in 19 seconds.
-const KNOCK_AGAIN_MS = [3_000, 6_000, 10_000, 15_000, 20_000, 25_000, 25_000, 25_000, 25_000, 25_000]
+// While the host answers in the server's place, the app asks after the server again after these pauses, for a minute
+// altogether: a new copy of it starts within seconds, and an outage that lasts longer is better said than waited for.
+const KNOCK_AGAIN_MS = [2_000, 4_000, 8_000, 15_000, 30_000]
 let knocking: Promise<boolean> | null = null
 
 async function knock(): Promise<boolean> {
   for (const pause of [0, ...KNOCK_AGAIN_MS]) {
     if (pause) await new Promise((resolve) => setTimeout(resolve, pause))
     try {
-      if (fromOurServer(await timedFetch(`${API_BASE}/health`, { method: 'GET' }, 90_000))) return true
+      if (await ourAnswer(await timedFetch(`${API_BASE}/health`, { method: 'GET' }))) return true
     } catch (err) {
       if (err instanceof TooLate || offline()) return false
     }
@@ -74,30 +102,31 @@ function serverAwake(): Promise<boolean> {
 }
 
 /**
- * Wakes the server in the background when the app opens, so a host that sleeps when idle is already
- * starting while the person reads the first screen. Never throws and never blocks anything.
+ * Asks after the server in the background when the app opens, so a copy of it is already running when the person has read
+ * the first screen. Never throws and never blocks anything.
  */
 export function wakeServer(): void {
   if (API_CONFIGURED) serverAwake().catch(() => undefined)
 }
 
 /**
- * Our server's answer to a request. If the host answered in its place, the server is woken and the request sent once
- * more: always if the host turned it away at the door (429, 503), and otherwise only if a second time does no harm.
+ * Our server's answer to a request. If the host answered in its place, the app waits until the server is there and sends
+ * the request once more: always if it never reached the server (429, 503), and otherwise only if a second time does no harm.
  */
-async function send(request: () => Promise<Response>, twiceIsFine: boolean): Promise<Response> {
+async function send(request: () => Promise<Response>, twiceIsFine: boolean): Promise<Answer> {
   let again = twiceIsFine
   try {
     const res = await request()
-    if (fromOurServer(res)) return res
+    const answer = await ourAnswer(res)
+    if (answer) return answer
     if (res.status === 429 || res.status === 503) again = true
   } catch (err) {
     if (err instanceof TooLate) again = false
     else if (offline()) throw new ApiError(NO_CONNECTION, 0, 'NETWORK')
   }
   if (again && (await serverAwake())) {
-    const res = await request().catch(() => null)
-    if (res && fromOurServer(res)) return res
+    const answer = await request().then(ourAnswer, () => null)
+    if (answer) return answer
   }
   throw new ApiError(NO_ANSWER, 0, 'NO_ANSWER')
 }
@@ -139,7 +168,7 @@ async function refreshAccessToken(): Promise<string | null> {
       throw new ApiError('The server is temporarily unavailable. Please try again.', res.status, 'REFRESH_UNAVAILABLE')
     }
 
-    const data = (await res.json().catch(() => null)) as { token?: string; refreshToken?: string } | null
+    const data = res.said as { token?: string; refreshToken?: string } | null
     if (!data?.token) throw new ApiError(NO_ANSWER, 0, 'REFRESH_UNAVAILABLE')
     await saveTokens(data.token, data.refreshToken)
     return data.token
@@ -193,12 +222,6 @@ export async function apiFetch<T>(
     }
   }
 
-  if (!res.ok) {
-    const error = await res.json().catch(() => null)
-    throw new ApiError(error?.message || NO_ANSWER, res.status, error?.code)
-  }
-
-  return res.json().catch(() => {
-    throw new ApiError(NO_ANSWER, 0, 'NO_ANSWER')
-  })
+  if (!res.ok) throw new ApiError(res.said?.message || NO_ANSWER, res.status, res.said?.code)
+  return res.said as T
 }

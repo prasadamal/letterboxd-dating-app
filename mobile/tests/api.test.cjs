@@ -16,9 +16,11 @@ function client(fetch, world = {}) {
 // The pauses between two knocks pass at once; the time limits of a request (over a minute) never run out.
 const hurry = (fn, ms) => (ms > 60_000 ? undefined : setTimeout(fn, 0))
 const response = (status, body = {}) => ({ status, ok: status >= 200 && status < 300, headers: new Headers({ 'content-type': 'application/json; charset=utf-8' }), json: async () => body })
-// What the host answers in the server's place.
+// What a host answers in the server's place: Render, or a Wi-Fi sign-in page.
 const page = (status) => ({ status, ok: status >= 200 && status < 300, headers: new Headers({ 'content-type': 'text/html' }), json: async () => { throw new SyntaxError('JSON Parse error: Unexpected character: <') } })
-/** The host with our server asleep behind it: the first `refusals` visitors get its own answer, then the server is up. */
+// Supabase's own answer is JSON as well, but it names the failure in a header, or has a status that only Supabase uses.
+const supabase = (status, code) => ({ ...response(status, { code, message: 'Function failed to start (please check logs)' }), headers: new Headers({ 'content-type': 'application/json', ...(code ? { 'sb-error-code': code } : {}) }) })
+/** The host while our server is away: the first `refusals` visitors get its own answer, then the server is up. */
 function sleeping(refusals, hostSays) {
   const calls = []
   const fetch = async (url, options) => {
@@ -82,7 +84,7 @@ test('wakeServer pings the health endpoint once and swallows failures', async ()
   await new Promise(resolve => setTimeout(resolve, 20))
   assert.deepEqual(urls, ['https://api.test/api/health'])
 })
-test('a slow wake-up is not cut off after 20 seconds', async () => {
+test('a photo sent over a slow connection is not cut off after 20 seconds', async () => {
   const timers = []
   const exports = {}
   const code = ts.transpileModule(fs.readFileSync('lib/api.ts', 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText
@@ -106,7 +108,44 @@ test('a page in place of an answer gets plain words, never a parsing error', asy
   const worded = client(async () => response(409, { message: 'You already did that', code: 'TWICE' }))
   await assert.rejects(worded.apiFetch('/movies/daily'), error => error.message === 'You already did that' && error.code === 'TWICE')
 })
-test('the host turns the app away while the server sleeps: it knocks until the server is up, and signing in goes on', async () => {
+test('what Supabase says in the server’s place never reaches the member, and signs nobody out', async () => {
+  const own = [[401, 'UNAUTHORIZED_NO_AUTH_HEADER'], [404, 'NOT_FOUND'], [500, 'WORKER_ERROR'], [503, 'BOOT_ERROR'], [504, 'IDLE_TIMEOUT'], [546, 'WORKER_RESOURCE_LIMIT'], [402, ''], [540, ''], [544, ''], [546, '']]
+  for (const [status, code] of own) {
+    const api = client(async () => supabase(status, code))
+    await assert.rejects(api.apiFetch('/movies/daily'), error => {
+      assert.match(error.message, /isn’t answering right now/, `${status} ${code}`)
+      assert.equal(error.code, 'NO_ANSWER')
+      return true
+    })
+    assert.equal(api.clears(), 0, `${status} ${code} signs nobody out`)
+  }
+  // A browser may hide the header from the app: the answer itself says whose it is.
+  const hidden = (status, code, message = 'Function failed to start (please check logs)') => response(status, { code, message })
+  for (const [status, code] of own.filter(([, code]) => code)) {
+    const api = client(async () => hidden(status, code, code === 'NOT_FOUND' ? 'Requested function was not found' : undefined), { document: {}, navigator: { onLine: true } })
+    await assert.rejects(api.apiFetch('/movies/daily'), error => error.code === 'NO_ANSWER' && /isn’t answering right now/.test(error.message), `${status} ${code}, no header`)
+    assert.equal(api.clears(), 0, `${status} ${code} signs nobody out`)
+  }
+  const starting = sleeping(3, () => hidden(503, 'BOOT_ERROR'))
+  assert.deepEqual(await client(starting.fetch).apiFetch('/auth/google', { method: 'POST', body: '{}' }), { ok: true })
+  assert.deepEqual(starting.calls, ['POST /auth/google', 'GET /health', 'GET /health', 'GET /health', 'POST /auth/google'])
+  // Our own server uses some of the same words, for a film or a session.
+  for (const [status, code, message] of [[404, 'NOT_FOUND', 'Film not found'], [401, 'UNAUTHORIZED', 'Session ended']]) {
+    const api = client(async url => (url.endsWith('/refresh') ? response(503) : hidden(status, code, message)))
+    await assert.rejects(api.apiFetch('/movies/9'), error => error.status === (status === 401 ? 503 : 404))
+  }
+  // A copy of the server that ran out of time: reading is asked again and answered by the next copy; a message isn't sent twice.
+  const reading = sleeping(1, () => supabase(546, 'WORKER_RESOURCE_LIMIT'))
+  assert.deepEqual(await client(reading.fetch).apiFetch('/movies/daily'), { ok: true })
+  assert.deepEqual(reading.calls, ['GET /movies/daily', 'GET /health', 'GET /movies/daily'])
+  const message = sleeping(1, () => supabase(546, 'WORKER_RESOURCE_LIMIT'))
+  await assert.rejects(client(message.fetch).apiFetch('/messages', { method: 'POST', body: '{}' }), /isn’t answering right now/)
+  assert.deepEqual(message.calls, ['POST /messages'])
+  // The server's own error keeps its words, although Supabase marks it too.
+  const ours = client(async () => ({ ...response(503, { message: 'Google sign-in isn’t set up yet', code: 'NOT_SET_UP' }), headers: new Headers({ 'content-type': 'application/json; charset=utf-8', 'sb-error-code': 'EDGE_FUNCTION_ERROR' }) }))
+  await assert.rejects(ours.apiFetch('/auth/google', { method: 'POST', body: '{}' }), error => error.status === 503 && error.code === 'NOT_SET_UP')
+})
+test('the host turns the app away while the server is away: it knocks until the server is up, and signing in goes on', async () => {
   const host = sleeping(4, () => page(429))
   const api = client(host.fetch)
   assert.deepEqual(await api.apiFetch('/auth/google', { method: 'POST', body: '{}' }), { ok: true })
@@ -117,7 +156,7 @@ test('the host turns the app away while the server sleeps: it knocks until the s
   await new Promise(resolve => setTimeout(resolve, 50))
   assert.deepEqual(early.calls, ['GET /health', 'GET /health', 'GET /health'])
 })
-test('a server that stays asleep gets a few more knocks, each after a longer pause, and then the app says so', async () => {
+test('a server that stays away gets a few more knocks, each after a longer pause, and after a minute the app says so', async () => {
   const pauses = []
   const host = sleeping(Infinity, () => page(429))
   const api = client(host.fetch, { setTimeout: (fn, ms) => { if (ms <= 60_000) pauses.push(ms); return hurry(fn, ms) } })
@@ -126,7 +165,7 @@ test('a server that stays asleep gets a few more knocks, each after a longer pau
   assert.deepEqual(pauses, [...pauses].sort((a, b) => a - b))
   assert.equal(host.calls.filter(call => call === 'GET /health').length, pauses.length + 1, 'both wait for the same knocks')
   const total = pauses.reduce((sum, ms) => sum + ms, 0)
-  assert.ok(total > 150_000 && total < 200_000, `${total} ms altogether`)
+  assert.ok(total > 45_000 && total < 75_000, `${total} ms altogether`)
 })
 test('a message is never sent twice', async () => {
   const send = (api) => api.apiFetch('/messages', { method: 'POST', body: '{"text":"Hi"}' })
@@ -170,7 +209,28 @@ test('an answer that takes too long is not blamed on the connection', async () =
 test('a page in place of a new token keeps the member signed in', async () => {
   for (const body of [async () => { throw new SyntaxError('<') }, async () => ({})]) {
     const api = client(async url => (url.endsWith('/refresh') ? { ...response(200), json: body } : response(401)))
-    await assert.rejects(api.apiFetch('/auth/me'), error => error.status === 0 && error.code === 'REFRESH_UNAVAILABLE')
+    await assert.rejects(api.apiFetch('/auth/me'), error => error.status === 0 && /isn’t answering right now/.test(error.message))
     assert.equal(api.clears(), 0)
   }
+})
+test('an answer that breaks off on the way is asked for again when it was only reading', async () => {
+  const half = () => ({ ...response(200), json: async () => { throw new SyntaxError('Unexpected end of JSON input') } })
+  const reading = sleeping(1, half)
+  assert.deepEqual(await client(reading.fetch).apiFetch('/movies/daily'), { ok: true })
+  assert.deepEqual(reading.calls, ['GET /movies/daily', 'GET /health', 'GET /movies/daily'])
+  const message = sleeping(1, half)
+  await assert.rejects(client(message.fetch).apiFetch('/messages', { method: 'POST', body: '{}' }), /isn’t answering right now/)
+  assert.deepEqual(message.calls, ['POST /messages'])
+})
+test('every call asks for the server beside the database', async () => {
+  const regions = []
+  const api = client(async (url, options) => {
+    regions.push([url.replace('https://api.test/api', ''), options.headers['x-region']])
+    if (url.endsWith('/refresh')) return response(200, { token: 'new', refreshToken: 'next' })
+    return options.headers.Authorization === 'Bearer new' ? response(200, {}) : response(401)
+  })
+  api.wakeServer()
+  await api.apiFetch('/auth/me', { headers: { 'X-Extra': '1' } })
+  assert.deepEqual(regions.map(([path]) => path), ['/health', '/auth/me', '/auth/refresh', '/auth/me'])
+  assert.ok(regions.every(([, region]) => region === 'ap-south-1'))
 })

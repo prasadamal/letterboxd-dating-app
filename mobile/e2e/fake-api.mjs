@@ -156,20 +156,19 @@ const pages = {
   '/twotickets/google-callback.js': () => site('google-callback.js')
 }
 
-// The real server sleeps when nobody uses it, and its host turns visitors away meanwhile. "/asleep?visits=4" does the same
-// here for the next four.
+// When the real server can't answer, its host answers in its place. "/away?visits=4" does the same here for the next four.
 let turnAway = 0
 
 createServer((req, res) => {
   const address = new URL(req.url, 'http://x')
-  if (address.pathname === '/asleep') {
+  if (address.pathname === '/away') {
     turnAway = Number(address.searchParams.get('visits'))
     return res.end()
   }
   if (turnAway > 0) {
     turnAway -= 1
-    res.writeHead(429, { 'content-type': 'text/html; charset=utf-8' })
-    return res.end('<!doctype html><title>Too Many Requests</title>')
+    res.writeHead(503, { 'content-type': 'application/json', 'sb-error-code': 'BOOT_ERROR' })
+    return res.end('{"code":"BOOT_ERROR","message":"Function failed to start (please check logs)"}')
   }
   if (req.method === 'GET' && pages[address.pathname]) {
     res.writeHead(200, { 'content-type': address.pathname.endsWith('.js') ? 'text/javascript' : 'text/html; charset=utf-8' })
