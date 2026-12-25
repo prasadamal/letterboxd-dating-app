@@ -1,4 +1,4 @@
-import { BlockList, isIPv4, isIPv6 } from 'node:net'
+import { BlockList, isIP, isIPv4, isIPv6 } from 'node:net'
 
 // The host's own network: this machine and private addresses (Render's are 10.x.x.x).
 const PRIVATE = ['127.0.0.0/8', '10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16', '169.254.0.0/16', '::1/128', 'fc00::/7', 'fe80::/10']
@@ -36,11 +36,26 @@ const isWorker = addressList(WORKERS)
  * a visitor writes into the header themselves is never reached.
  *
  * As a Supabase function, nothing reaches the worker except through Supabase's gateway, so the connection
- * itself (hop 0) is always a proxy, whatever address the runtime reports for it (it may report none).
+ * itself (hop 0) is always a proxy: the runtime reports it as 0.0.0.0. The header needs visitorFromGateway, below.
  *
  * @param {number | undefined} proxies TRUST_PROXY: 0 means nothing stands in front of the server.
  */
 export function trustedProxies(proxies, { isProduction = false, gatewayInFront = false } = {}) {
   const behindProxy = (proxies ?? (isProduction ? 1 : 0)) > 0
   return behindProxy && ((address, hop) => (gatewayInFront && hop === 0) || (inProxyRange(address) && !isWorker(address)))
+}
+
+/**
+ * Middleware for the Supabase function: takes the visitor's address from the header that Cloudflare writes.
+ *
+ * Supabase passes on "visitor, visitor, its own machine", and that machine is an Amazon address when the function
+ * runs near the visitor, so reading from the right would count everyone who comes through it as one person.
+ * Cloudflare, in front of every Supabase project, puts the visitor in cf-connecting-ip and refuses a request that
+ * brings its own (error 1000). Both seen on the live project on 25 Dec 2026; X-Real-IP, True-Client-IP and the
+ * like come through as the visitor wrote them. Not for Render, where nothing says who wrote the header.
+ */
+export function visitorFromGateway(req, _res, next) {
+  const visitor = req.headers['cf-connecting-ip']
+  if (isIP(visitor)) req.headers['x-forwarded-for'] = visitor
+  next()
 }

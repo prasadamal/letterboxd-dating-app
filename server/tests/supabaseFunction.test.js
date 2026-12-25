@@ -92,6 +92,31 @@ test('sign-in attempts are counted in the database, where every worker sees them
   }
 })
 
+test('people who reach the function through the same Supabase machine have their own sign-in limits', async () => {
+  const { server, base } = await listen(createApp())
+  // The headers as Supabase sends them when the function runs near the visitor (seen on 25 Dec 2026).
+  const attempt = async (visitor, extra = {}) => {
+    const from = calls.length
+    const headers = { 'Content-Type': 'application/json', 'cf-connecting-ip': visitor, 'x-forwarded-for': `${visitor},${visitor}, 3.2.51.21`, ...extra }
+    const body = JSON.stringify({ email: 'nobody@example.com', password: 'not-the-password' })
+    const { status } = await fetch(`${base}/api/v1/auth/login`, { method: 'POST', headers, body })
+    return { status, keys: calls.slice(from).filter((call) => call.path === '/rest/v1/rpc/rate_limit_hit').map((call) => JSON.parse(call.body).p_key) }
+  }
+  try {
+    const first = await attempt('49.36.10.2')
+    const second = await attempt('49.36.10.3')
+    assert.deepEqual([first.status, second.status], [401, 401])
+    assert.equal(new Set([...first.keys, ...second.keys]).size, 4)
+    // The same person again, now with made-up addresses in the headers a visitor can write.
+    const again = await attempt('49.36.10.2', { 'x-real-ip': '203.0.113.8', 'true-client-ip': '203.0.113.9', 'x-client-ip': '203.0.113.10' })
+    assert.deepEqual(again.keys, first.keys)
+    assert.equal((await attempt('49.36.10.2')).status, 429)
+    assert.equal((await attempt('49.36.10.4')).status, 401)
+  } finally {
+    await new Promise((resolve) => server.close(resolve))
+  }
+})
+
 test('a chat signal is one HTTP request, with no connection left open', async () => {
   calls.length = 0
   await broadcastChatEvent('conversation-1', 'message')
