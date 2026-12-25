@@ -2,7 +2,7 @@ import express from 'express'
 import { deleteUserRating, getMovieById, getUserRating, rateMovie, ensureUserProfile } from '../db.js'
 import { authMiddleware } from '../middleware/auth.js'
 import { AppError, asyncHandler } from '../middleware/errors.js'
-import { filmsAlreadySeenBy, getCollections, getTopFilmsPage, searchFilms } from '../services/filmService.js'
+import { filmsAlreadySeenBy, getCollections, getTopFilmsPage, searchFilmsNow } from '../services/filmService.js'
 import { importLetterboxd } from '../services/letterboxdImportService.js'
 import { COLLECTIONS, LEGACY_COLLECTIONS } from '../data/curatedFilmsMeta.js'
 import { editorialPicks, starterPicks } from '../lib/films/starterPicks.js'
@@ -68,8 +68,8 @@ router.get(
   '/search',
   authMiddleware,
   asyncHandler(async (req, res) => {
-    const films = await searchFilms(req.user.id, typeof req.query.q === 'string' ? req.query.q : '')
-    return res.json({ films })
+    const { films, more } = await searchFilmsNow(req.user.id, typeof req.query.q === 'string' ? req.query.q : '')
+    return res.json({ films, more })
   })
 )
 

@@ -329,52 +329,56 @@
           "text": "import { useEffect, useRef, useState } from 'react'"
         },
         {
-          "line": 25,
+          "line": 26,
           "text": "const [film, setFilm] = useState<DiaryFilm | null>("
         },
         {
-          "line": 28,
+          "line": 29,
           "text": "const [watchedOn, setWatchedOn] = useState(existing?.watchedOn ?? localDay(today))"
         },
         {
-          "line": 29,
+          "line": 30,
           "text": "const [stars, setStars] = useState<number | null>(existing?.stars ?? null)"
         },
         {
-          "line": 30,
+          "line": 31,
           "text": "const [note, setNote] = useState(existing?.note ?? '')"
         },
         {
-          "line": 31,
+          "line": 32,
           "text": "const [rewatch, setRewatch] = useState(existing?.rewatch ?? false)"
         },
         {
-          "line": 32,
+          "line": 33,
           "text": "const [busy, setBusy] = useState(false)"
         },
         {
-          "line": 33,
+          "line": 34,
           "text": "const [error, setError] = useState('')"
-        },
-        {
-          "line": 173,
-          "text": "const [query, setQuery] = useState('')"
         },
         {
           "line": 174,
-          "text": "const [films, setFilms] = useState<FilmItem[]>([])"
+          "text": "const [query, setQuery] = useState('')"
         },
         {
           "line": 175,
-          "text": "const [loading, setLoading] = useState(false)"
+          "text": "const [films, setFilms] = useState<FilmItem[]>([])"
         },
         {
           "line": 176,
+          "text": "const [loading, setLoading] = useState(false)"
+        },
+        {
+          "line": 177,
+          "text": "const [looking, setLooking] = useState(false)"
+        },
+        {
+          "line": 178,
           "text": "const [error, setError] = useState('')"
         },
         {
-          "line": 182,
-          "text": "const timer = setTimeout(async () => {"
+          "line": 184,
+          "text": "const failed = () => {"
         }
       ]
     },
@@ -1054,28 +1058,32 @@
           "text": "import { useCallback, useEffect, useRef, useState } from 'react'"
         },
         {
-          "line": 14,
+          "line": 15,
           "text": "const [query, setQuery] = useState('')"
         },
         {
-          "line": 15,
+          "line": 16,
           "text": "const [films, setFilms] = useState<FilmItem[]>([])"
         },
         {
-          "line": 16,
+          "line": 18,
+          "text": "const [answers, setAnswers] = useState<string | null>(null)"
+        },
+        {
+          "line": 19,
           "text": "const [shuffle, setShuffle] = useState(0)"
         },
         {
-          "line": 17,
+          "line": 20,
           "text": "const [loading, setLoading] = useState(false)"
         },
         {
-          "line": 18,
-          "text": "const [error, setError] = useState('')"
+          "line": 22,
+          "text": "const [looking, setLooking] = useState(false)"
         },
         {
-          "line": 42,
-          "text": "const timer = setTimeout(() => load(), query ? 300 : 0)"
+          "line": 23,
+          "text": "const [error, setError] = useState('')"
         }
       ]
     },
@@ -1087,28 +1095,24 @@
           "text": "import { useEffect, useRef, useState } from 'react'"
         },
         {
-          "line": 45,
+          "line": 46,
           "text": "const [editing, setEditing] = useState<{ kind: PickKind; index: number } | null>(null)"
         },
         {
-          "line": 46,
+          "line": 47,
           "text": "const [query, setQuery] = useState('')"
         },
         {
-          "line": 47,
+          "line": 48,
           "text": "const [results, setResults] = useState<FilmItem[]>([])"
         },
         {
-          "line": 48,
+          "line": 49,
           "text": "const [error, setError] = useState('')"
         },
         {
-          "line": 49,
+          "line": 50,
           "text": "const [saving, setSaving] = useState(false)"
-        },
-        {
-          "line": 59,
-          "text": "const timer = setTimeout(() => {"
         }
       ]
     },
@@ -1404,40 +1408,36 @@
           "text": "import { useEffect, useRef, useState } from 'react'"
         },
         {
-          "line": 44,
+          "line": 45,
           "text": "const [intro, setIntro] = useState(() => picks.loved.length + picks.hated.length === 0)"
         },
         {
-          "line": 45,
+          "line": 46,
           "text": "const [shuffle, setShuffle] = useState(0)"
         },
         {
-          "line": 46,
+          "line": 47,
           "text": "const [rowsBox, setRowsBox] = useState({ w: 0, h: 0 })"
         },
         {
-          "line": 49,
+          "line": 50,
           "text": "const [starter, setStarter] = useState<{ shuffle: number; films: TopFilm[] } | null>(null)"
         },
         {
-          "line": 50,
+          "line": 51,
           "text": "const [query, setQuery] = useState('')"
         },
         {
-          "line": 51,
-          "text": "const [found, setFound] = useState<{ q: string; films: FilmItem[] } | null>(null)"
-        },
-        {
-          "line": 57,
-          "text": "const [error, setError] = useState('')"
+          "line": 52,
+          "text": "const [found, setFound] = useState<{ q: string; films: FilmItem[]; looking: boolean } | null>(null)"
         },
         {
           "line": 58,
-          "text": "const [saving, setSaving] = useState(false)"
+          "text": "const [error, setError] = useState('')"
         },
         {
-          "line": 79,
-          "text": "const timer = setTimeout(() => {"
+          "line": 59,
+          "text": "const [saving, setSaving] = useState(false)"
         }
       ]
     },
@@ -1619,6 +1619,19 @@
         {
           "line": 56,
           "text": "if (err instanceof ApiError && (err.status === 401 || err.status === 404)) await clearTokens()"
+        }
+      ]
+    },
+    {
+      "path": "mobile/lib/filmSearch.ts",
+      "evidence": [
+        {
+          "line": 40,
+          "text": "if (wait !== undefined) timer = setTimeout(() => ask(again + 1), wait)"
+        },
+        {
+          "line": 49,
+          "text": "if (live) timer = setTimeout(() => ask(0), TYPING_PAUSE_MS)"
         }
       ]
     },
@@ -2033,7 +2046,11 @@
       "path": "server/index.js",
       "evidence": [
         {
-          "line": 31,
+          "line": 26,
+          "text": "setTimeout(() => {"
+        },
+        {
+          "line": 45,
           "text": "setTimeout(() => process.exit(1), 10_000).unref()"
         }
       ]
@@ -2044,6 +2061,35 @@
         {
           "line": 74,
           "text": "if (user.deleted_at || user.is_active === false || user.streak_last_day === day) {"
+        }
+      ]
+    },
+    {
+      "path": "server/jobs/linkFilmsJob.js",
+      "evidence": [
+        {
+          "line": 9,
+          "text": "const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms).unref?.())"
+        },
+        {
+          "line": 15,
+          "text": "let failed = 0"
+        },
+        {
+          "line": 19,
+          "text": "if (status === 'skipped') break"
+        },
+        {
+          "line": 20,
+          "text": "if (status === 'cached') continue"
+        },
+        {
+          "line": 21,
+          "text": "if (status === 'unavailable' || status === 'paused' || status === 'limited') {"
+        },
+        {
+          "line": 28,
+          "text": "failed = 0"
         }
       ]
     },
@@ -2060,20 +2106,24 @@
       "path": "server/lib/films/wikidataSearch.js",
       "evidence": [
         {
-          "line": 14,
+          "line": 20,
           "text": "constructor(message, { status = 0, retryAfterMs = 0 } = {}) {"
         },
         {
-          "line": 17,
+          "line": 23,
           "text": "this.status = status"
         },
         {
-          "line": 171,
+          "line": 167,
           "text": "if (!res.ok) throw new WikidataError(`Wikidata ${res.status}`, { status: res.status, retryAfterMs: retryAfterMs(res.headers?.get?.('retry-after')) })"
         },
         {
-          "line": 176,
+          "line": 171,
           "text": "throw new WikidataError('Wikidata sent an unreadable answer', { status: res.status })"
+        },
+        {
+          "line": 262,
+          "text": "if (error?.status === 429) throw error"
         }
       ]
     },
@@ -2410,48 +2460,77 @@
       "path": "server/services/filmLookupService.js",
       "evidence": [
         {
-          "line": 53,
+          "line": 85,
+          "text": "const timer = setTimeout(() => entry.settle(true), settleMs)"
+        },
+        {
+          "line": 101,
           "text": "return { status: 'unavailable', imported: 0 }"
         },
         {
-          "line": 56,
-          "text": "if (Number.isFinite(lookedUpAt) && now() - lookedUpAt < refreshDays * DAY) return { status: 'cached', imported: 0 }"
+          "line": 108,
+          "text": "return { status: 'cached', imported: 0, found: prior.found, lookedUpAt }"
         },
         {
-          "line": 57,
+          "line": 110,
           "text": "if (!withinLimits(userId)) return { status: 'limited', imported: 0 }"
         },
         {
-          "line": 63,
+          "line": 117,
           "text": "if (error?.status === 429 || error?.status >= 500 || !error?.status) {"
         },
         {
-          "line": 67,
+          "line": 119,
+          "text": "const pause = error?.status === 429 ? cooldownMs : Math.min(cooldownMs, 5000 * 2 ** (failures - 1))"
+        },
+        {
+          "line": 123,
           "text": "return { status: 'unavailable', imported: 0 }"
         },
         {
-          "line": 75,
+          "line": 131,
           "text": "return { status: 'unavailable', imported: 0 }"
         },
         {
-          "line": 81,
+          "line": 138,
           "text": "return { status: 'imported', imported: ids.length }"
         },
         {
-          "line": 84,
-          "text": "// Returns { status: 'skipped' | 'paused' | 'cached' | 'limited' | 'unavailable' | 'imported', imported }."
-        },
-        {
-          "line": 87,
-          "text": "if (!enabled || !key) return Promise.resolve({ status: 'skipped', imported: 0 })"
-        },
-        {
-          "line": 88,
+          "line": 142,
           "text": "const pending = inFlight.get(key)"
         },
         {
-          "line": 90,
+          "line": 144,
           "text": "if (now() < pausedUntil) return Promise.resolve({ status: 'paused', imported: 0 })"
+        },
+        {
+          "line": 150,
+          "text": "// Returns { status: 'skipped' | 'superseded' | 'paused' | 'cached' | 'limited' | 'unavailable' | 'imported', imported },"
+        },
+        {
+          "line": 155,
+          "text": "if (!enabled || !key) return Promise.resolve({ status: 'skipped', imported: 0 })"
+        },
+        {
+          "line": 157,
+          "text": "return settled(userId, key).then((still) => (still ? start(key, userId, options) : { status: 'superseded', imported: 0 }))"
+        }
+      ]
+    },
+    {
+      "path": "server/services/filmService.js",
+      "evidence": [
+        {
+          "line": 158,
+          "text": "timer = setTimeout(() => resolve(null), ms)"
+        },
+        {
+          "line": 185,
+          "text": "if (result.status === 'cached' && result.found > 0 && filmIndex.readAt() < result.lookedUpAt + 5000) await filmIndex.refresh()"
+        },
+        {
+          "line": 188,
+          "text": ".catch(() => ({ status: 'unavailable', imported: 0 }))"
         }
       ]
     },
