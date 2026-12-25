@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased — Two website repairs found by Amal (26 Dec 2026)
+
+- **"Who you'd like to meet" no longer starts with choices already made.** Someone who signed up with Google has no
+  gender yet, and the server filled "Show me" with all three groups as a stand-in, which the screen showed as chosen.
+  Until a member has said who they are, the screen now starts with nothing chosen (`components/MeetPreferences.tsx`),
+  and new accounts store only what the member picked (`server/routes/auth.js`); the deck still uses the default for
+  their gender when nothing was picked.
+- **No more "Tap to reload" button on the website** (`public/register-sw.js`). It popped up over Explore while people
+  were rating films, as soon as a new version took over. The new version is still used the next time the app opens,
+  and an app left open reloads by itself when someone comes back after half an hour away.
+
 ## Unreleased — A tapped message opens its chat every time (25 Dec 2026)
 
 - **Tapping a notification could open Today instead of the chat** when the app wasn't running: the start page sends the
