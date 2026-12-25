@@ -100,7 +100,7 @@ router.get('/referral', authMiddleware, async (req, res) => {
 })
 
 // The answer says whether a code exists, so guessing is limited like friend codes (routes/friends.js).
-router.post('/referral/apply', authRateLimiter(), authMiddleware, async (req, res) => {
+router.post('/referral/apply', authRateLimiter({ name: 'referral' }), authMiddleware, async (req, res) => {
   try {
     const result = await applyReferralCode(req.user.id, req.body.code)
     return res.json(result)

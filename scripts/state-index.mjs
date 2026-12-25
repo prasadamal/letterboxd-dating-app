@@ -6,13 +6,16 @@ const monorepo = fs.existsSync(path.join(root, 'apps/wayfare-mobile'));
 const roots = monorepo ? ['apps/mobile/app', 'apps/mobile/src', 'apps/wayfare-mobile/app', 'apps/wayfare-mobile/src', 'apps/web/src', 'services/api/src', 'services/api/prisma', 'supabase', 'docs/wayfare-live', 'docs/wayfare-share'] : ['mobile/app', 'mobile/lib', 'mobile/components', 'src', 'server', 'supabase'];
 const pattern = /useState\b|useReducer\b|BehaviorSubject\b|setInterval\(|setTimeout\(|onAuthStateChange\(|defineTask\(|let\s+(?:inFlight|active|cached\w*)\b|\b(?:CHECK|check)\s*\(|(?:status|state|phase|active|pending|failed|visibility|consumed_at|revoked_at|expires_at)\s*[:=]/;
 const files = [];
+// Built, not written: the Supabase function's bundle of server/ (scripts/build-function.mjs; not committed).
+const generated = new Set(['supabase/functions/api/server.js']);
 function scan(dir) {
   if (!fs.existsSync(dir)) return;
   for (const name of fs.readdirSync(dir).sort()) {
     const full = path.join(dir, name);
     if (fs.statSync(full).isDirectory()) {
       if (!['node_modules', 'dist', '__tests__', 'tests'].includes(name)) scan(full);
-    } else if (/\.(?:[cm]?js|jsx|tsx?|sql|prisma|html)$/.test(name) && !/\.(?:test|spec)\./.test(name)) {
+    } else if (/\.(?:[cm]?js|jsx|tsx?|sql|prisma|html)$/.test(name) && !/\.(?:test|spec)\./.test(name)
+      && !generated.has(path.relative(root, full).split(path.sep).join('/'))) {
       const evidence = fs.readFileSync(full, 'utf8').split('\n').flatMap((text, i) =>
         pattern.test(text) ? [{ line: i + 1, text: text.trim().slice(0, 240) }] : []);
       if (evidence.length) files.push({ path: path.relative(root, full).split(path.sep).join('/'), evidence });

@@ -1,6 +1,6 @@
 import Constants from 'expo-constants'
 import { Platform } from 'react-native'
-import { API_BASE, API_CONFIGURED } from './api'
+import { API_BASE, API_CONFIGURED, SERVER_REGION } from './api'
 
 // Crash and error reports to our own API (POST /feedback/client-errors), which logs them as client_error
 // lines, so problems testers hit are visible without a store console or a third-party service. Only the
@@ -26,7 +26,7 @@ export function reportClientError(kind: string, message: string, extra: { stack?
     appVersion: appVersion.slice(0, 32) || undefined,
     platform: Platform.OS === 'ios' || Platform.OS === 'android' || Platform.OS === 'web' ? Platform.OS : undefined
   }
-  fetch(`${API_BASE}/feedback/client-errors`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).catch(() => null)
+  fetch(`${API_BASE}/feedback/client-errors`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...SERVER_REGION }, body: JSON.stringify(body) }).catch(() => null)
 }
 
 let installed = false

@@ -1,7 +1,7 @@
 import { supabase } from '../supabaseClient.js'
 import { selectAll, selectAllIn } from '../lib/paging.js'
 import { CINEMA_COLLECTIONS, COLLECTIONS } from '../data/curatedFilmsMeta.js'
-import fs from 'node:fs'
+import wikidataFile from '../data/wikidataFacts.json' with { type: 'json' }
 import { canonicalGenres, GENRE_ALIASES } from '../lib/genres.js'
 import { filmPersonality } from '../lib/filmPersonality.js'
 import { languageGroup, posterUrl } from '../lib/films/filmFeatures.js'
@@ -116,12 +116,7 @@ async function storedMatches(term) {
 let searchIndex = null
 function getSearchIndex() {
   if (searchIndex) return searchIndex
-  let wikidataFilms = {}
-  try {
-    wikidataFilms = JSON.parse(fs.readFileSync(new URL('../data/wikidataFacts.json', import.meta.url), 'utf8')).films || {}
-  } catch {
-    wikidataFilms = {}
-  }
+  const wikidataFilms = wikidataFile.films || {}
   searchIndex = {
     people: buildPeopleIndex(wikidataFilms, filmFacts),
     languages: new Set(movieCatalog.map((film) => film.origin_language).filter(Boolean)),

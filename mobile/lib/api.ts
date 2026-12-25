@@ -25,6 +25,10 @@ export class ApiError extends Error {
 // its place. Neither is ours to read, so the app says this instead of "Request failed" or a parsing error.
 const NO_ANSWER = 'TwoTickets isn’t answering right now. Try again in a minute.'
 
+// The server is a Supabase function, which runs near the caller unless told otherwise. The database is in Mumbai and an
+// answer takes several questions to it, so the function has to run there too, wherever the member is.
+export const SERVER_REGION = { 'x-region': 'ap-south-1' }
+
 // A sleeping free-tier host can need about a minute to wake, so ordinary requests wait longer than usual.
 const REQUEST_TIMEOUT_MS = 70_000
 
@@ -34,7 +38,7 @@ async function timedFetch(url: string, options: RequestInit = {}, timeoutMs = RE
   if (options.signal?.aborted) controller.abort()
   options.signal?.addEventListener('abort', abort)
   const timeout = setTimeout(abort, timeoutMs)
-  try { return await fetch(url, { ...options, signal: controller.signal }) }
+  try { return await fetch(url, { ...options, headers: { ...SERVER_REGION, ...(options.headers as Record<string, string> | undefined) }, signal: controller.signal }) }
   finally { clearTimeout(timeout); options.signal?.removeEventListener('abort', abort) }
 }
 

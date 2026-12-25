@@ -98,3 +98,15 @@ test('a page in place of a new token keeps the member signed in', async () => {
     assert.equal(api.clears(), 0)
   }
 })
+test('every call asks for the server beside the database', async () => {
+  const regions = []
+  const api = client(async (url, options) => {
+    regions.push([url.replace('https://api.test/api', ''), options.headers['x-region']])
+    if (url.endsWith('/refresh')) return response(200, { token: 'new', refreshToken: 'next' })
+    return options.headers.Authorization === 'Bearer new' ? response(200, {}) : response(401)
+  })
+  api.wakeServer()
+  await api.apiFetch('/auth/me', { headers: { 'X-Extra': '1' } })
+  assert.deepEqual(regions.map(([path]) => path), ['/health', '/auth/me', '/auth/refresh', '/auth/me'])
+  assert.ok(regions.every(([, region]) => region === 'ap-south-1'))
+})

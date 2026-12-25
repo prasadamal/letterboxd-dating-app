@@ -11,7 +11,7 @@ process.env.SUPABASE_URL = 'https://example.supabase.co'
 process.env.SUPABASE_SERVICE_ROLE_KEY = 'test-only-service-key-not-real'
 
 const { createApp } = await import('../createApp.js')
-const { trustedProxies } = await import('../lib/visitorAddress.js')
+const { trustedProxies, visitorFromGateway } = await import('../lib/visitorAddress.js')
 
 test('behind Render and Cloudflare every visitor has their own allowance', async () => {
   const server = createApp().listen(0, '127.0.0.1')
@@ -48,4 +48,38 @@ test('only this machine, private networks and Cloudflare count as proxies', () =
   for (const address of ['49.36.10.1', '::ffff:49.36.10.1', '104.28.0.1', '172.32.0.1', '2401:4900:1c5a:7a::9', '2a06:98c0:3600::103', 'unknown', '']) {
     assert.equal(isProxy(address), false, address)
   }
+})
+
+test('as a Supabase function, the visitor is the one Cloudflare names, never a machine in between', async () => {
+  const { default: express } = await import('express')
+  // What Express's req.ip says for a request with these headers, over a connection from this address.
+  const visitor = (headers, { connection = '0.0.0.0', supabase = true } = {}) => {
+    const app = express()
+    app.set('trust proxy', trustedProxies(1, { isProduction: true, gatewayInFront: supabase }))
+    const req = Object.create(express.request)
+    req.app = app
+    req.headers = { ...headers }
+    req.socket = req.connection = { remoteAddress: connection }
+    if (supabase) visitorFromGateway(req, {}, () => {})
+    return req.ip
+  }
+  // As Supabase sent them on 25 Dec 2026: through Amazon near the visitor, through Cloudflare to another region.
+  for (const machine of ['3.2.51.21', '162.158.79.179', '104.22.104.238']) {
+    for (const person of ['49.36.10.2', '2405:201:e000:1::7']) {
+      const headers = { 'cf-connecting-ip': person, 'x-forwarded-for': `${person},${person}, ${machine}` }
+      assert.equal(visitor(headers), person, machine)
+      assert.equal(visitor(headers, { connection: undefined }), person, machine)
+      // Headers that pass through as the visitor wrote them change nothing.
+      const made = '203.0.113.9'
+      assert.equal(visitor({ ...headers, 'x-real-ip': made, 'true-client-ip': made, 'x-client-ip': made, forwarded: `for=${made}` }), person)
+    }
+  }
+  // Two people through the same machine are two people. Without the middleware they would be one.
+  const chain = (person) => ({ 'x-forwarded-for': `${person},${person}, 3.2.51.21` })
+  assert.notEqual(visitor({ ...chain('49.36.10.2'), 'cf-connecting-ip': '49.36.10.2' }), visitor({ ...chain('49.36.10.3'), 'cf-connecting-ip': '49.36.10.3' }))
+  assert.equal(visitor(chain('49.36.10.2')), '3.2.51.21')
+  // A header that holds no address is ignored.
+  assert.equal(visitor({ 'cf-connecting-ip': 'nobody', 'x-forwarded-for': '49.36.10.2' }), '49.36.10.2')
+  // On Render the header is not used: X-Forwarded-For says who it is, and anyone could have written the other.
+  assert.equal(visitor({ 'cf-connecting-ip': '203.0.113.9', 'x-forwarded-for': '49.36.10.2, 172.68.10.20' }, { connection: '10.0.0.7', supabase: false }), '49.36.10.2')
 })

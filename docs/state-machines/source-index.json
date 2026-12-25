@@ -1544,15 +1544,15 @@
           "text": "this.status = status"
         },
         {
-          "line": 36,
+          "line": 40,
           "text": "const timeout = setTimeout(abort, timeoutMs)"
         },
         {
-          "line": 79,
+          "line": 83,
           "text": "if (res.status === 400 || res.status === 401) {"
         },
         {
-          "line": 136,
+          "line": 140,
           "text": "if (res.status === 401 && !skipRefresh) {"
         }
       ]
@@ -1963,15 +1963,15 @@
       "path": "server/db.js",
       "evidence": [
         {
-          "line": 138,
+          "line": 139,
           "text": "verification_status: row.verification_status === 'verified' ? 'verified' : 'unverified',"
         },
         {
-          "line": 170,
+          "line": 171,
           "text": "verification_status: row.verification_status || 'unverified',"
         },
         {
-          "line": 428,
+          "line": 429,
           "text": "if (!peer || peer.deleted_at || peer.is_active === false) return true"
         }
       ]
@@ -2068,7 +2068,7 @@
       "path": "server/middleware/auth.js",
       "evidence": [
         {
-          "line": 26,
+          "line": 27,
           "text": "if (!account || account.deleted_at || account.is_active === false ||"
         }
       ]
@@ -2344,7 +2344,7 @@
       "path": "server/services/challengeService.js",
       "evidence": [
         {
-          "line": 69,
+          "line": 70,
           "text": "if (!data || data.owner?.deleted_at || data.owner?.is_active === false) throw new AppError('Challenge not found', 404, 'NOT_FOUND')"
         },
         {
@@ -2427,19 +2427,19 @@
       "path": "server/services/friendsService.js",
       "evidence": [
         {
-          "line": 60,
+          "line": 61,
           "text": "return { friendId, status: friends ? 'friends' : 'requested' }"
         },
         {
-          "line": 74,
+          "line": 75,
           "text": "if (!friend || friend.deleted_at || friend.is_active === false) throw new AppError('No one has that code', 404, 'NOT_FOUND')"
         },
         {
-          "line": 85,
+          "line": 86,
           "text": "if (!other || other.deleted_at || other.is_active === false || blocked.has(otherId) || !(await wants(otherId, userId))) {"
         },
         {
-          "line": 163,
+          "line": 164,
           "text": "if (!other || other.deleted_at || other.is_active === false) return false"
         }
       ]
@@ -2558,23 +2558,6 @@
         {
           "line": 36,
           "text": "error.status = 403"
-        }
-      ]
-    },
-    {
-      "path": "server/services/realtimeService.js",
-      "evidence": [
-        {
-          "line": 22,
-          "text": "timer = setTimeout(() => reject(new Error('Realtime subscribe timed out')), SUBSCRIBE_TIMEOUT_MS)"
-        },
-        {
-          "line": 24,
-          "text": "if (status === 'SUBSCRIBED') resolve(null)"
-        },
-        {
-          "line": 25,
-          "text": "if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') reject(new Error(`Realtime channel ${status}`))"
         }
       ]
     },
@@ -2736,75 +2719,75 @@
           "text": "import { useEffect, useState } from 'react'"
         },
         {
-          "line": 8,
-          "text": "const [adminKey, setAdminKey] = useState(localStorage.getItem(ADMIN_KEY_STORAGE) || '')"
-        },
-        {
-          "line": 9,
-          "text": "const [items, setItems] = useState([])"
-        },
-        {
-          "line": 10,
-          "text": "const [verifications, setVerifications] = useState([])"
-        },
-        {
-          "line": 11,
-          "text": "const [error, setError] = useState('')"
-        },
-        {
           "line": 12,
-          "text": "const [notice, setNotice] = useState('')"
+          "text": "const [adminKey, setAdminKey] = useState('')"
         },
         {
           "line": 13,
-          "text": "const [platform, setPlatform] = useState(null)"
+          "text": "const [items, setItems] = useState([])"
         },
         {
           "line": 14,
-          "text": "const [targets, setTargets] = useState({ male: '', female: '' })"
+          "text": "const [verifications, setVerifications] = useState([])"
         },
         {
           "line": 15,
-          "text": "const [region, setRegion] = useState({ target: '', open: '', lookup: '', result: null })"
+          "text": "const [error, setError] = useState('')"
         },
         {
           "line": 16,
-          "text": "const [plusGrant, setPlusGrant] = useState({ userId: '', days: '30' })"
+          "text": "const [notice, setNotice] = useState('')"
         },
         {
           "line": 17,
-          "text": "const [feedback, setFeedback] = useState([])"
+          "text": "const [platform, setPlatform] = useState(null)"
         },
         {
           "line": 18,
-          "text": "const [feedbackStatus, setFeedbackStatus] = useState('new')"
+          "text": "const [targets, setTargets] = useState({ male: '', female: '' })"
+        },
+        {
+          "line": 19,
+          "text": "const [region, setRegion] = useState({ target: '', open: '', lookup: '', result: null })"
         },
         {
           "line": 20,
+          "text": "const [plusGrant, setPlusGrant] = useState({ userId: '', days: '30' })"
+        },
+        {
+          "line": 21,
+          "text": "const [feedback, setFeedback] = useState([])"
+        },
+        {
+          "line": 22,
+          "text": "const [feedbackStatus, setFeedbackStatus] = useState('new')"
+        },
+        {
+          "line": 24,
           "text": "const [workingKey, setWorkingKey] = useState('')"
         },
         {
-          "line": 28,
-          "text": "if (res.status === 401) throw new Error('This key isn’t right. Copy ADMIN_API_KEY from Render, Environment, once more.')"
+          "line": 32,
+          "text": "if (res.status === 401) throw new Error('This key isn’t right. It is the ADMIN_API_KEY you saved in Supabase, Edge Functions, Secrets.')"
         },
         {
-          "line": 61,
+          "line": 65,
           "text": "async function loadFeedback(key = adminKey, status = feedbackStatus) {"
         },
         {
-          "line": 62,
+          "line": 66,
           "text": "const data = await adminRequest(`/feedback?status=${status}`, {}, key)"
         },
         {
-          "line": 99,
+          "line": 103,
           "text": "const [queue, waiting] = await Promise.all([adminRequest('/moderation/queue?status=open', {}, key), adminRequest('/verifications', {}, key)])"
         },
         {
-          "line": 308,
+          "line": 322,
           "text": "className={status === feedbackStatus ? 'primary-button' : 'ghost-button'}"
         },
         {
-          "line": 312,
+          "line": 326,
           "text": "{status === 'new' ? 'New' : status === 'read' ? 'Read' : 'Done'}"
         }
       ]

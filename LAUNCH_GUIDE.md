@@ -110,6 +110,10 @@ Anything that fails here: note the screen and the message, and send it to me —
 
 ## Stage 2 — Put the API online (Render, free to start)
 
+> Since 25 December 2026 the API runs as a Supabase function (`docs/supabase-function.md`), with its keys under Supabase →
+> Edge Functions → Secrets and the admin page at https://ariyoo.app/twotickets-admin/. Where this guide says Render, use
+> those. The steps below are kept for a server on Render or another Node host.
+
 ### 2.0 Apply the newest database migration (do this first)
 The API now signs people in through database functions added in
 `supabase/migrations/20261108120000_atomic_auth_sessions.sql`. Until that file has been run on the `moviematch`

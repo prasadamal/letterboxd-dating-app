@@ -1,26 +1,16 @@
 // What the algorithms know about a film beyond its catalog row: primary genre, language group, decade,
 // director and family (franchise or studio), and whether it is art-house or a blockbuster.
-import fs from 'node:fs'
 import { filmFacts } from '../../data/filmFacts.js'
+import wikidataFile from '../../data/wikidataFacts.json' with { type: 'json' }
+import postersFile from '../../data/posters.json' with { type: 'json' }
 import { isImdbId, omdbPosterUrl } from './omdbPosters.js'
 
 // Director, cast, runtime, countries and IMDb id imported from Wikidata (CC0); see scripts/importWikidata.js.
-const wikidata = (() => {
-  try {
-    return JSON.parse(fs.readFileSync(new URL('../../data/wikidataFacts.json', import.meta.url), 'utf8')).films || {}
-  } catch {
-    return {}
-  }
-})()
+// Imported rather than read from disk, so the Supabase function, which has no files of its own, has them too.
+const wikidata = wikidataFile.films || {}
 
 // Free-to-use posters from Wikimedia Commons (public domain only so far); see scripts/importPosters.js.
-const posters = (() => {
-  try {
-    return JSON.parse(fs.readFileSync(new URL('../../data/posters.json', import.meta.url), 'utf8')).films || {}
-  } catch {
-    return {}
-  }
-})()
+const posters = postersFile.films || {}
 
 /** The Wikidata facts imported for a catalog film (qid, imdb, directors, cast...), or null. */
 export function wikidataFacts(film) {
