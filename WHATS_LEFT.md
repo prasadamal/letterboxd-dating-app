@@ -11,7 +11,7 @@ Where things stand on 25 December 2026, and what is still to do before the publi
 | Database (Supabase) | Every migration is applied. Free plan. |
 | Android app | Closed test on Google Play with build 15 (1.6.8, 23 December). Build 16 (1.6.9) is finished and waits to be uploaded (step 1). There are no over-the-air updates yet: app fixes reach people only with a new Play build. |
 | Web version | https://ariyoo.app/twotickets/, copied by hand into the `ariyoo-clone` repository. |
-| iPhone | No App Store app. iPhone users have the web version. |
+| iPhone | Prepared on the branch `claude/inspiring-turing-7l5vk1`, not merged and not in the App Store ("The iPhone app" below). iPhone users have the web version until then. |
 
 ## Before the public launch
 
@@ -102,6 +102,26 @@ These need the owner's accounts. Best done in this order.
 13. **Film posters.** Posters fetched through OMDb come from IMDb. Check that the licence covers a commercial app, or
     set `OMDB_POSTERS=off` in Supabase (and in Render while it runs): the app then draws its own posters. Review TMDB's
     terms before charging money.
+
+## The iPhone app
+
+Finished on the branch `claude/inspiring-turing-7l5vk1`, with tests: Sign in with Apple (app, server and deleting an
+account), iPhone words, Apple's privacy file, and the App Store texts and review notes. Nothing of it is live. In order:
+
+1. **Join the Apple Developer Program** ($99 a year, once for TwoTickets and Wayfare).
+2. **A yes to the new column in the database** (`supabase/migrations/20261225140000_apple_sign_in.sql`), **then to the
+   merge.** In this order: until the column exists, the server answers that Apple sign-in isn't set up yet.
+3. **The owner's steps in `docs/store/app-store/IPHONE_LAUNCH.md`:** certificates, the App Store entry, Apple's key,
+   pictures. A build for the iPhone costs credits at Expo, so it is made only after a yes.
+
+Not seen yet:
+
+- The app's screens on an iPhone. `twotickets-ios-check.yml` builds it for a simulator and goes through them. On
+  25 December it built there for the first time, but the check wasn't finished. Start it again from the Actions page.
+- Apple's own sign-in sheet to the end, which needs a real iPhone and the finished Apple account.
+
+Good to know: Apple's button is only in the iPhone app. Whoever joins with it has to connect Google in Settings to get in
+on another phone or the web. And "Meet people: coming soon" could make Apple's reviewer ask for a finished app.
 
 ## Waiting for a yes
 
