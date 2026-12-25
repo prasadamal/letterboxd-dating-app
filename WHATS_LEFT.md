@@ -29,10 +29,10 @@ These need the owner's accounts. Best done in this order.
      other fixes in the first entries of `CHANGELOG.md`.
    - It was the last of the 15 Android builds that Expo's free plan has each month for all apps together. They renew in
      January.
-   - **The next build brings two more repairs,** which wait on the branch `claude/zealous-brahmagupta-8dxz1z` (merge it
-     first): a tapped message always opens its chat, where now and then Today opened instead, and the app no longer closes
-     while it opens on some virtual phones. If Google's pre-launch report shows a crash in `android_unsafe_frame_pointer_chase`,
-     it is this one. It doesn't happen on ARM phones, and nearly all phones are.
+   - **The next build brings two more repairs,** in `main` since 25 December: a tapped message always opens its chat, where
+     now and then Today opened instead, and the app no longer closes while it opens on some virtual phones. If Google's
+     pre-launch report shows a crash in `android_unsafe_frame_pointer_chase`, it is this one. From the engine's code it
+     can't happen on ARM phones, and nearly all phones are.
 2. **Decide whether the server gets an address of ours**, before the next build. The app has the server's address inside it, and
    that is Supabase's now: `kounpkxjjkuoabbofgay.supabase.co`. If Supabase has to be left one day, or its address is
    blocked somewhere (Indian providers did that to `supabase.co` for about a week from 24 February 2026), every installed
