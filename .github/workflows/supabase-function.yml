@@ -7,7 +7,11 @@ name: API on Supabase
 # Access Tokens). Without one it builds and tests the function, and says that it didn't deploy.
 on:
   push:
-    branches: [main]
+    branches:
+      - main
+      # Only while the test copy is being set up: this branch's commits go to the function, which nothing uses yet.
+      # Take this line out before the branch is merged, so that only main deploys once the app uses the function.
+      - claude/charming-keller-fzvniv
     paths:
       - 'server/**'
       - 'supabase/functions/**'
@@ -44,6 +48,32 @@ jobs:
           node server/tests/functionBundle.test.js
           node server/tests/supabaseFunction.test.js
       - run: npm run build:function
+      - name: Check the function's secrets
+        if: env.SUPABASE_ACCESS_TOKEN != ''
+        # Names only: the answer is never printed, and it is deleted straight away.
+        run: |
+          status=$(curl -sS -o secrets.json -w '%{http_code}' --max-time 30 \
+            -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" "https://api.supabase.com/v1/projects/$PROJECT_REF/secrets")
+          names=$(jq -r '.[]?.name // empty' secrets.json 2>/dev/null | sort)
+          rm -f secrets.json
+          if [ "$status" != 200 ]; then
+            echo "::error::Supabase answered HTTP $status when asked for the project's secrets. Check SUPABASE_ACCESS_TOKEN."
+            exit 1
+          fi
+          missing=""
+          for name in JWT_SECRET JWT_REFRESH_SECRET; do
+            echo "$names" | grep -qx "$name" || missing="$missing $name"
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::Add$missing under Edge Functions → Secrets, with the same values as on Render. The API doesn't start without them."
+            exit 1
+          fi
+          later=""
+          for name in GOOGLE_CLIENT_IDS RESEND_API_KEY EMAIL_FROM ADMIN_API_KEY CRON_SECRET OMDB_API_KEY POSTER_SIGNING_SECRET \
+            WIKIDATA_USER_AGENT CONTENT_BLOCKLIST DATING_COUNTRIES REVENUECAT_WEBHOOK_AUTH SENTRY_DSN; do
+            echo "$names" | grep -qx "$name" || later="$later $name"
+          done
+          [ -z "$later" ] || echo "::notice::Not set on the function yet (copy them from Render before the app switches):$later"
       - uses: supabase/setup-cli@v1
         if: env.SUPABASE_ACCESS_TOKEN != ''
         with:

@@ -33,18 +33,21 @@ On both hosts, chat signals now go to Realtime over HTTP instead of a new connec
 
 1. **Database.** Apply `supabase/migrations/20261225120000_rate_limits.sql` to the project (SQL editor, or ask Claude).
    It only adds a table and a function that nothing else reads; Render doesn't use it.
-2. **Secrets.** Supabase dashboard → Edge Functions → Secrets. Copy each of these from Render (service
-   reelmates-api-kshi → Environment) that is set there, with the same value:
+2. **Secrets.** Supabase dashboard → Edge Functions → Secrets → Add new secret. Copy each of these from Render
+   (service reelmates-api-kshi → Environment) that is set there, with the same value:
    - `JWT_SECRET` and `JWT_REFRESH_SECRET`: needed to start. The same values keep everyone signed in when the app
      switches; other values would sign everyone out once.
    - `GOOGLE_CLIENT_IDS` (Sign in with Google), `RESEND_API_KEY` and `EMAIL_FROM` (emails), `ADMIN_API_KEY`,
      `CRON_SECRET`, `OMDB_API_KEY`, `POSTER_SIGNING_SECRET`, `WIKIDATA_USER_AGENT`, `CONTENT_BLOCKLIST`,
-     `DATING_COUNTRIES`, `REVENUECAT_WEBHOOK_AUTH`.
+     `DATING_COUNTRIES`, `REVENUECAT_WEBHOOK_AUTH`, `SENTRY_DSN`, and anything else set there by hand.
+     The deploy workflow says which of these the function doesn't have yet (names only).
    - Not these: Supabase provides `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` to every function, and the function sets
      `NODE_ENV` and `TRUST_PROXY` itself.
-3. **Deploy.** Add the repository secret `SUPABASE_ACCESS_TOKEN` (supabase.com → Account → Access Tokens) and run the
-   workflow **API on Supabase** (Actions tab). After that it deploys by itself whenever `main` changes the server, as
-   Render does. By hand:
+3. **Deploy.** Add the repository secret `SUPABASE_ACCESS_TOKEN` (supabase.com → Account → Access Tokens; GitHub →
+   Settings → Secrets and variables → Actions) and run the workflow **API on Supabase** (Actions tab). It checks
+   that the two sign-in secrets are there, deploys, and waits until the function answers. After that it deploys by
+   itself whenever `main` changes the server, as Render does. While the test copy is set up, it also deploys the
+   branch `claude/charming-keller-fzvniv`; that line comes out of the workflow before the branch is merged. By hand:
 
    ```sh
    npm ci
