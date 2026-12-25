@@ -6,10 +6,10 @@ Where things stand on 25 December 2026, and what is still to do before the publi
 
 | Area | State |
 |---|---|
-| Code | `main` has the launch audit, friend requests, the Top 10 game, the new People tab and the server's move to Supabase. The server and the web version run it; the Android app gets it with Play build 16, which calls itself 1.6.9. Newer corrections wait for a yes (below). All tests pass, and the screens are checked on Android 14 and 16 emulators (`twotickets-device-check.yml`). |
+| Code | `main` has the launch audit, friend requests, the Top 10 game, the new People tab, the server's move to Supabase and the corrections of 23 to 25 December (`CHANGELOG.md`). The server and the web version run it. All tests pass, and the screens are checked on Android 14 and 16 emulators (`twotickets-device-check.yml`). |
 | Server (Supabase function `api`) | Updates itself from `main` after each merge (`docs/supabase-function.md`). The web version and the admin page use it since 25 December. Installed Android versions still use the copy on Render until they get build 16; then Render's `reelmates-api-kshi` can go. |
 | Database (Supabase) | Every migration is applied. Free plan. |
-| Android app | Closed test on Google Play. The newest build is 15 (1.6.8, 23 December). There are no over-the-air updates yet: app fixes reach people only with a new Play build. |
+| Android app | Closed test on Google Play with build 15 (1.6.8, 23 December). Build 16 (1.6.9) was started on 25 December and has to be uploaded once it is finished (step 1). There are no over-the-air updates yet: app fixes reach people only with a new Play build. |
 | Web version | https://ariyoo.app/twotickets/, copied by hand into the `ariyoo-clone` repository. |
 | iPhone | No App Store app. iPhone users have the web version. |
 
@@ -17,8 +17,9 @@ Where things stand on 25 December 2026, and what is still to do before the publi
 
 These need the owner's accounts. Best done in this order.
 
-1. **Make Play build 16**, after merging the corrections under "Waiting for a yes", so that the app has them too. Build
-   it from `main`: `cd mobile && npx eas-cli build -p android --profile production`, and put it in the closed test.
+1. **Upload Play build 16** (1.6.9, started from `main` on 25 December). On expo.dev, open the project, Builds, and
+   download the `.aab`. In Play Console: TwoTickets, Test and release, Testing, Closed testing, Create new release, Upload, then send it
+   for review. (Expo can only do this itself once its account has a Google service account key for Play.)
    - **It takes the app off Render's free server.** Installed versions still call it, and it sleeps after 15 minutes
      without visitors: whoever opens the app next waits for it, or is turned away by Render meanwhile and reads
      "TwoTickets isn't answering right now". Until nearly everyone has build 16, Render has to keep running. (Render's
@@ -26,10 +27,9 @@ These need the owner's accounts. Best done in this order.
    - It brings everything finished since build 15: friend requests can be accepted in the app (until then the web version
      does it), the new People tab, signing in through the browser also when Android closed the app meanwhile, and the
      other fixes in the first entries of `CHANGELOG.md`.
-   - Expo's free plan has 15 Android builds a month for all apps together. Up to 24 December, 14 were finished
-     (6 TwoTickets, 8 Wayfare), so one may be left: expo.dev, Billing, Usage shows it. If not, they renew in January.
-   - Best together with #74 below, so that later fixes don't need a build.
-2. **Decide whether the server gets an address of ours**, before that build. The app has the server's address inside it, and
+   - It was the last of the 15 Android builds that Expo's free plan has each month for all apps together. They renew in
+     January.
+2. **Decide whether the server gets an address of ours**, before the next build. The app has the server's address inside it, and
    that is Supabase's now: `kounpkxjjkuoabbofgay.supabase.co`. If Supabase has to be left one day, or its address is
    blocked somewhere (Indian providers did that to `supabase.co` for about a week from 24 February 2026), every installed
    app stops until it is updated. With `api.ariyoo.app` in the app, the address can be pointed elsewhere the same day.
@@ -58,17 +58,17 @@ These need the owner's accounts. Best done in this order.
 5. **Upload the new store pictures.** Play Console, Main store listing, Phone screenshots: replace what is there with the
    eight from `docs/store/google-play/screenshots/`. The ones made on 21 December show an older app: rating buttons
    without words, and the old People tab.
-6. **Decide about dating.** Left alone, dating opens by itself once enough men and women have turned dates on, in one
-   country or everywhere. The Play listing says People is coming soon, so either
-   - open https://ariyoo.app/twotickets-admin/, and under Launch gate press **Keep it closed until I open it**, or
-   - be ready for it: change the listing and its category (`docs/store/google-play/listing.md`) and complete Play's
-     child safety declaration with https://ariyoo.app/legal/twotickets/child-safety/.
+6. **Open dating when you are ready.** Since 25 December it stays closed until someone opens it by hand, however many people
+   have turned dates on, because the Play listing says People is coming soon. Before opening it:
+   - change the listing and its category (`docs/store/google-play/listing.md`) and complete Play's child safety
+     declaration with https://ariyoo.app/legal/twotickets/child-safety/, then
+   - open https://ariyoo.app/twotickets-admin/, and under Launch gate press **Open dating now**.
 
    Members without a photo count towards the opening, but nobody is shown without one. So ask people to add a photo
    before you open it, or the first ones find hardly anyone there.
 7. **Try notifications on a real phone.** Install the newest build from Play, allow notifications, close the app, and
    send it a message or a friend request from a second account. If nothing arrives, do step 3 of
-   `docs/production/PUSH_NOTIFICATIONS.md` (the FCM V1 key).
+   `docs/production/PUSH_NOTIFICATIONS.md` (the FCM V1 key): on 25 December Expo's tools found no Google key in the account.
 8. **Switch on the reminders.** Make up a long random value and put the same one in two places: Supabase, Edge Functions,
    Secrets, as `CRON_SECRET`; and GitHub, this repository, Settings, Secrets and variables, Actions, as
    `TWOTICKETS_CRON_SECRET`. Until then the daily reminder and the weekly pause of inactive accounts do nothing.
@@ -101,16 +101,9 @@ These need the owner's accounts. Best done in this order.
 
 ## Waiting for a yes
 
-- **The corrections to Meet people, to large text and for the new server** ("Meet people, checked line by line" in
-  `CHANGELOG.md`), on `claude/zealous-brahmagupta-8dxz1z`: first.
-  Merging updates the server, on Supabase and on Render. The web version with them is built already and waits in
-  `ariyoo-clone`, on the branch of the same name. The terms have a new last paragraph (India's law applies) and the date
-  27 December 2026: when it is merged later than that, set the day of the merge in both copies
-  (`docs/legal/TERMS_OF_SERVICE.md`, and `apps/corporate-web/legal/twotickets/terms/index.html` in `ariyoo-clone`).
-
-Then the finished work in open pull requests, checked by their own tests. All three were tried together with these
-corrections and the new server on 25 December. Every server test passes, and every app test but one of #74's own (below).
-The order matters:
+Finished work in open pull requests, checked by their own tests. All three were tried together with the corrections that are
+in `main` since 25 December and with the new server. Every server test passes, and every app test but one of #74's own
+(below). The order matters:
 
 - **#75, one command for every check:** changes nothing in the product. Any time.
 - **#76, faster film search and 1,842 more Indian films.** It was written for a server that never stops. A search costs a
@@ -123,9 +116,9 @@ The order matters:
     films, but the posters would need a scheduled job.
 
   The web version then has to be built and copied again; the app gets its part with a build.
-- **#74, quick updates without a new Play build:** before build 16, so that later fixes don't need one. After these
-  corrections, not without them: on its own, the app would lose a notification that is tapped when Android has closed it in
-  the meantime, and still lose Google's answer then (`mobile/plugins/fresh-start.cjs` keeps both). Before merging:
+- **#74, quick updates without a new Play build:** before the next build (January), so that later fixes don't need one. It has
+  to be brought together with `main` first: on its own, the app would lose a notification that is tapped when Android has
+  closed it in the meantime, and still lose Google's answer then (`mobile/plugins/fresh-start.cjs` keeps both). Before merging:
   - The phone check, its workflow, `fake-api.mjs`, `errorReports.ts`, the privacy policy and the two lists changed on both
     sides; they add different things, and both can stay.
   - Its check that an update still has live chat in it looks for the database's address. The server's address begins with

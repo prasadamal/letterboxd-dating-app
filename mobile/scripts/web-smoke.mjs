@@ -183,6 +183,13 @@ async function mockApi(context, state) {
 // real server. The helper is checked in a session of its own below, and in full by the offline run.
 const MOCKED = { serviceWorkers: 'block' }
 
+// Safari's engine writes a red console line for every call that is still open when its page is left, and Playwright reports
+// that line as an error of the page. The app asks after the server each time it opens (wakeServer in lib/api.ts), so a run
+// that goes straight on to the next page cuts that one call off now and then. The app expects it, and only that call is
+// let through: the same line about any other address still fails the run.
+const CUT_OFF = /\/api\/v1\/health due to access control checks\.$/
+const crashed = (errors) => (e) => { if (!CUT_OFF.test(e.message)) errors.push(`pageerror: ${e.message}`) }
+
 // For questions with an async answer (what the offline helper has stored): Playwright's waitForFunction takes
 // the unanswered promise for a yes and doesn't wait at all.
 async function until(page, ask, arg) {
@@ -198,7 +205,7 @@ async function run(name, browserType, device) {
   const context = await browser.newContext({ ...devices[device], ...MOCKED })
   const page = await context.newPage()
   const errors = []
-  page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`))
+  page.on('pageerror', crashed(errors))
   page.on('console', (m) => { if (m.type() === 'error') errors.push(`console: ${m.text().slice(0, 300)}`) })
   // On a tester's phone the pop-up showed Google's page at computer size, a tiny box. Phones get no pop-up.
   page.on('popup', () => errors.push('pageerror: Google opened in a pop-up on a phone'))
@@ -537,7 +544,7 @@ async function runLinks(name, browserType, device) {
   const context = await browser.newContext({ ...devices[device], ...MOCKED, serviceWorkers: 'block' })
   const page = await context.newPage()
   const errors = []
-  page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`))
+  page.on('pageerror', crashed(errors))
   const state = { signedIn: false }
   await mockApi(context, state)
   const step = async (label, fn) => {
@@ -639,7 +646,7 @@ async function runHomeScreen(name, browserType, device) {
   })
   const page = await context.newPage()
   const errors = []
-  page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`))
+  page.on('pageerror', crashed(errors))
   page.on('popup', () => errors.push('pageerror: a pop-up opened in the Home Screen app'))
   const state = { signedIn: false }
   await mockApi(context, state)
@@ -720,7 +727,7 @@ async function runInsideApp(name, browserType, device, phone) {
   })
   const page = await context.newPage()
   const errors = []
-  page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`))
+  page.on('pageerror', crashed(errors))
   await mockApi(context, { signedIn: false })
   const step = async (label, fn) => {
     try {
@@ -793,7 +800,7 @@ async function runGoogleWindow(name, browserType, device) {
   })
   const page = await context.newPage()
   const errors = []
-  page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`))
+  page.on('pageerror', crashed(errors))
   const state = { signedIn: false }
   await mockApi(context, state)
   console.log(`${name} (${device})`)
@@ -893,7 +900,7 @@ async function runFiles(name, browserType, device) {
   await context.addInitScript(() => localStorage.setItem('twotickets_session', JSON.stringify({ accessToken: 'test-access', refreshToken: 'test-refresh' })))
   const page = await context.newPage()
   const errors = []
-  page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`))
+  page.on('pageerror', crashed(errors))
   page.on('dialog', (d) => { errors.push(`message: ${d.message()}`); d.dismiss().catch(() => undefined) })
   const state = { signedIn: true }
   await mockApi(context, state)
@@ -972,7 +979,7 @@ async function runMeet(name, browserType, device) {
   const page = await context.newPage()
   const errors = []
   let dialog = ''
-  page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`))
+  page.on('pageerror', crashed(errors))
   page.on('dialog', (d) => { dialog = d.message(); d.dismiss().catch(() => undefined) })
   const state = { signedIn: true }
   await mockApi(context, state)
@@ -1153,7 +1160,7 @@ async function runShare(name, browserType, device) {
   })
   const page = await context.newPage()
   const errors = []
-  page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`))
+  page.on('pageerror', crashed(errors))
   page.on('dialog', (d) => { errors.push(`message: ${d.message()}`); d.dismiss().catch(() => undefined) })
   await mockApi(context, { signedIn: true, results: dailyResults })
   console.log(`${name} (${device})`)
@@ -1231,7 +1238,7 @@ async function runTopTen(name, browserType, device) {
   })
   const page = await context.newPage()
   const errors = []
-  page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`))
+  page.on('pageerror', crashed(errors))
   await context.route(`${API}/**`, (route) => route.abort())
   console.log(`${name} (${device})`)
   const step = async (label, fn) => {
@@ -1440,7 +1447,7 @@ async function runComputer(name, browserType, viewport) {
   const context = await browser.newContext({ viewport, ...MOCKED })
   const page = await context.newPage()
   const errors = []
-  page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`))
+  page.on('pageerror', crashed(errors))
   const state = { signedIn: false }
   await mockApi(context, state)
   const step = async (label, fn) => {
@@ -1513,7 +1520,7 @@ async function runOffline(name, browserType, device) {
   await context.addInitScript(() => localStorage.setItem('twotickets_session', JSON.stringify({ accessToken: 'test-access', refreshToken: 'test-refresh' })))
   const page = await context.newPage()
   const errors = []
-  page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`))
+  page.on('pageerror', crashed(errors))
   const state = { signedIn: true }
   await mockApi(context, state)
   const step = async (label, fn) => {
