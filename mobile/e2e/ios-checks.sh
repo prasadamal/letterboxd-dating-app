@@ -29,7 +29,7 @@ inside() {  # what it shows, command that must succeed
 }
 lacks() { ! "$@"; }
 say "## Inside the app"
-inside "The privacy manifest is there and names what the libraries use" grep -aq NSPrivacyAccessedAPICategoryUserDefaults <(plutil -convert xml1 -o - "$APP/PrivacyInfo.xcprivacy")
+inside "The privacy manifest is there and names what the libraries use" sh -c 'plutil -convert xml1 -o - "$0" | grep -q NSPrivacyAccessedAPICategoryUserDefaults' "$APP/PrivacyInfo.xcprivacy"
 inside "No developer-only network permission is left" lacks /usr/libexec/PlistBuddy -c "Print :NSBonjourServices" "$APP/Info.plist"
 inside "Google's own library is not in it" lacks grep -rqa GIDSignIn "$APP/TwoTickets"
 
