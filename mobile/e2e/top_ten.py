@@ -96,7 +96,9 @@ picture('large-text-top10-done')
 
 tap(find(r'^Share the picture$'))
 for _ in range(15):
-    front = re.search(r'mCurrentFocus=.*', adb('shell', 'dumpsys', 'window'))
+    # "displays" is what's on now. All of "dumpsys window" starts with how things were when an app last froze, if one
+    # did: the phone's own home app does at times, and this check then read "home screen" with the share sheet open.
+    front = re.search(r'mCurrentFocus=.*', adb('shell', 'dumpsys', 'window', 'displays'))
     if front and re.search(r'chooser|resolver|sharesheet', front[0], re.I):
         break
     time.sleep(1)

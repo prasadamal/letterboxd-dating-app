@@ -246,7 +246,8 @@ grep '"POST /feedback/client-errors"' "$OUT/requests.jsonl" | head -3 | cut -c1-
 # isn't registered with Google, like a store build whose signing key is missing in Google Cloud): the app must go on to
 # Google in the browser by itself, or on the next tap when the window was closed, and come back signed in. (Last, as
 # Google's refusal is an error that the app reports.)
-front() { adb shell dumpsys window 2>/dev/null | grep -m1 mCurrentFocus | tr -d '\r'; }
+# ("displays" is what's on now. All of "dumpsys window" starts with how things were when an app last froze, if one did.)
+front() { adb shell dumpsys window displays 2>/dev/null | grep -m1 mCurrentFocus | tr -d '\r'; }
 # Chrome's first-run and notification questions would cover the page.
 adb shell "echo '_ --disable-fre --no-first-run --no-default-browser-check' > /data/local/tmp/chrome-command-line"
 adb shell am set-debug-app --persistent com.android.chrome > /dev/null 2>&1

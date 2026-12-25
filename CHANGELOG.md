@@ -40,7 +40,7 @@
   don't grow with it, but their words did: from 1.3 times on, the "My top 10" picture lost the ends of titles, its "10" and
   the address at the bottom. They keep their size now (`mobile/components/ui/DrawnText.tsx`). A button's words get a second
   line instead of being cut off ("Continue with Go…"). Tab names, dates in the diary and numbers in narrow columns stop
-  growing before they break ("22" stood there as "2" over "2"), and hints in one-line boxes are short enough to be read.
+  growing before they break ("22" stood there as "2" over "2"), and hints in one-line boxes can be read to their end.
 - **The clock stays readable.** On phones, pages without a title bar (People, You, Explore, Chats, the Top 10 game, shared
   links) scrolled up behind the clock and battery, and the words ran into each other. That strip keeps the page's own colour
   now (`mobile/components/ui/ClockStrip.tsx`).
@@ -56,6 +56,8 @@
   the finger's way only from the moment it took over: the flick came to nothing and the card jumped back. Today's films and
   Meet people count from where the finger came down now (`mobile/lib/cardDrag.ts`). Found by the phone check on Android 14,
   with a swipe right after Undo.
+- **The terms say that India's law applies**, in the same words as Wayfare's (`docs/legal/TERMS_OF_SERVICE.md`, and its copy
+  on ariyoo.app).
 - **A shared link shows TwoTickets' banner in chats**, large, not the small icon (`mobile/public/icons/link.png`, drawn by
   `scripts/generate-brand-assets.mjs` from the Google Play banner). The Top 10 game keeps its own picture.
 - Comparing with a friend: "2 picks in common" stands in the middle like the rest around it, and one film on both watchlists

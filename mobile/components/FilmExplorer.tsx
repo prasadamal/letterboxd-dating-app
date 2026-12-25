@@ -65,6 +65,7 @@ export function FilmExplorer() {
         <Ionicons name="search" size={18} color={colors.muted} />
         <TextInput
           style={styles.search}
+          maxFontSizeMultiplier={1.4}
           value={query}
           onChangeText={setQuery}
           placeholder="Film, person or language"

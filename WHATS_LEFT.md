@@ -93,7 +93,9 @@ These need the owner's accounts. Best done in this order.
 - **The corrections to Meet people and to large text** ("Meet people, checked line by line" in `CHANGELOG.md`), on
   `claude/zealous-brahmagupta-8dxz1z`: first.
   Merging updates the server. The web version with them is built already and waits in `ariyoo-clone`, on the branch of
-  the same name.
+  the same name. The terms have a new last paragraph (India's law applies) and the date 27 December 2026: when it is merged
+  later than that, set the day of the merge in both copies (`docs/legal/TERMS_OF_SERVICE.md`, and
+  `apps/corporate-web/legal/twotickets/terms/index.html` in `ariyoo-clone`).
 
 Then the finished work in open pull requests, checked by their own tests. #75 and #76 were tried together with these
 corrections on 25 December: they merge without a clash, and every test passes. The order matters:
