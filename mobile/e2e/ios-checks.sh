@@ -22,6 +22,17 @@ node "$E2E/fake-api.mjs" 4010 "$OUT" > "$OUT/fake-api.log" 2>&1 &
 API_PID=$!
 trap 'kill $API_PID 2>/dev/null' EXIT
 
+# What Apple looks at in the upload itself.
+inside() {  # what it shows, command that must succeed
+  local what="$1"; shift
+  if "$@" > /dev/null 2>&1; then say "- $what: PASS"; else say "- $what: FAIL"; fi
+}
+lacks() { ! "$@"; }
+say "## Inside the app"
+inside "The privacy manifest is there and names what the libraries use" grep -aq NSPrivacyAccessedAPICategoryUserDefaults <(plutil -convert xml1 -o - "$APP/PrivacyInfo.xcprivacy")
+inside "No developer-only network permission is left" lacks /usr/libexec/PlistBuddy -c "Print :NSBonjourServices" "$APP/Info.plist"
+inside "Google's own library is not in it" lacks grep -rqa GIDSignIn "$APP/TwoTickets"
+
 # The newest iOS that has this iPhone.
 UDID=$(xcrun simctl list devices available -j | python3 -c '
 import json, re, sys
