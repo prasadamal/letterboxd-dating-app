@@ -77,7 +77,10 @@ export function createApp() {
   app.use(
     cors({
       origin: corsOrigin({ isProduction }),
-      credentials: true
+      credentials: true,
+      // A browser asks before nearly every call whether it may make it. It remembers the answer for two hours (Chrome's
+      // limit) instead of five seconds: each question is a function call on Supabase.
+      maxAge: 7200
     })
   )
   // Avatar uploads arrive base64-encoded (~4/3 of the 2.5MB image cap); everything else stays small.
@@ -150,7 +153,7 @@ export function createApp() {
   mount('/api/v1')
   mount('/api')
 
-  // The web build's pages (/admin, password reset, email verification, challenge previews) are served by the Render
+  // The web build's pages (/admin, which is on ariyoo.app too, password reset, email verification, challenge previews) are served by the Render
   // site. A Supabase function has no files to serve them from, and Supabase sends web pages from functions as plain text.
   if (isProduction && !onSupabase() && fs.existsSync(distPath)) {
     // Challenge links get their own preview title and description in WhatsApp, Telegram, Instagram…

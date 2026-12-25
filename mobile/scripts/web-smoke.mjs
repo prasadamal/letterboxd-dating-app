@@ -13,7 +13,7 @@ import { chromium, devices, webkit } from 'playwright'
 const BASE = (process.env.TWOTICKETS_WEB_BASE_URL || '/twotickets').replace(/\/$/, '')
 const ORIGIN = process.env.TWOTICKETS_WEB_ORIGIN || 'http://localhost:4173'
 const APP = `${ORIGIN}${BASE}/`
-const API = 'https://reelmates-api-kshi.onrender.com/api/v1'
+const API = 'https://kounpkxjjkuoabbofgay.supabase.co/functions/v1/api/v1'
 const OUT = 'web-smoke'
 mkdirSync(OUT, { recursive: true })
 
@@ -52,7 +52,7 @@ async function mockApi(context, state) {
     const url = new URL(route.request().url())
     const path = url.pathname.replace('/api/v1', '')
     const json = (status, body) => route.fulfill({ status, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': ORIGIN }, body: JSON.stringify(body) })
-    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: { 'Access-Control-Allow-Origin': ORIGIN, 'Access-Control-Allow-Headers': 'authorization,content-type', 'Access-Control-Allow-Methods': 'GET,POST,PATCH,PUT,DELETE' } })
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: { 'Access-Control-Allow-Origin': ORIGIN, 'Access-Control-Allow-Headers': 'authorization,content-type,x-region', 'Access-Control-Allow-Methods': 'GET,POST,PATCH,PUT,DELETE' } })
     if (path.startsWith('/health')) return json(200, { ok: true })
     // The four films picked at sign-up come back with the account, as from the real server.
     const pickOf = (id) => starterFilms.find((f) => f.id === id)

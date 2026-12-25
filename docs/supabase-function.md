@@ -4,8 +4,8 @@ The API in `server/` can run in two places, on the same database:
 
 | | Address | |
 |---|---|---|
-| Render (today) | `https://reelmates-api-kshi.onrender.com/api/v1` | Free plan: sleeps after 15 idle minutes and takes up to a minute to wake. Every installed app uses it. |
-| Supabase Edge Function `api` (test copy, live since 25 Dec 2026) | `https://kounpkxjjkuoabbofgay.supabase.co/functions/v1/api/v1` | Free: sleeps after about a minute without calls and wakes in about half a second. Nothing uses it until an app build points at it. |
+| Render (older Android versions) | `https://reelmates-api-kshi.onrender.com/api/v1` | Free plan: sleeps after 15 idle minutes and takes up to a minute to wake. |
+| Supabase Edge Function `api` (the web version, and Android builds from now on) | `https://kounpkxjjkuoabbofgay.supabase.co/functions/v1/api/v1` | Free: sleeps after about a minute without calls and wakes in about half a second. |
 
 Both read and write the same database, so they can run side by side and either can be switched off without the other
 noticing. The function is the same code, bundled into one file (`npm run build:function`, `scripts/build-function.mjs`)
@@ -19,7 +19,7 @@ and started by `server/edge.js`.
   each Supabase worker lives a few minutes at most and a count in its memory would start again at zero. Only keyed
   hashes are stored, never an email or an address. The other limits stay in each worker's memory. Render keeps all its
   counts in memory, as before.
-- **No web pages.** `/admin`, password reset, email verification, challenge previews, `/privacy` and `/terms` stay on
+- **No web pages.** The admin page is on ariyoo.app; password reset, email verification, `/privacy` and `/terms` stay on
   Render: a function has no files to serve them from, and Supabase sends web pages from functions as plain text. Email
   links still open Render's pages (`APP_PUBLIC_URL`).
 - **Work after the reply** (push notifications, chat signals, the last-seen time) is handed to `EdgeRuntime.waitUntil`, so
@@ -41,8 +41,7 @@ On both hosts, chat signals now go to Realtime over HTTP instead of a new connec
 
 ## Setting it up (once)
 
-On 25 Dec 2026 steps 1, 3 and 4 were done, and of the secrets `JWT_SECRET` and `JWT_REFRESH_SECRET` were set. The rest of
-step 2 is still to do before the app switches.
+Done on 25 Dec 2026, with the secrets `JWT_SECRET`, `JWT_REFRESH_SECRET`, `ADMIN_API_KEY` and `OMDB_API_KEY`.
 
 1. **Database.** Apply `supabase/migrations/20261225120000_rate_limits.sql` to the project (SQL editor, or ask Claude).
    It only adds a table and a function that nothing else reads; Render doesn't use it.
@@ -64,8 +63,7 @@ step 2 is still to do before the app switches.
 3. **Deploy.** Add the repository secret `SUPABASE_ACCESS_TOKEN` (supabase.com → Account → Access Tokens; GitHub →
    Settings → Secrets and variables → Actions) and run the workflow **API on Supabase** (Actions tab). It checks
    that the two sign-in secrets are there, deploys, and waits until the function answers. After that it deploys by
-   itself whenever `main` changes the server, as Render does. While the test copy is set up, it also deploys the
-   branch `claude/charming-keller-fzvniv`; that line comes out of the workflow before the branch is merged. By hand:
+   itself whenever `main` changes the server, as Render does. By hand:
 
    ```sh
    npm ci
@@ -78,30 +76,27 @@ step 2 is still to do before the app switches.
 4. **Check.** Open `https://kounpkxjjkuoabbofgay.supabase.co/functions/v1/api/v1/health`. It should say `"db":"up"`, and
    `setup` should list nothing you meant to set.
 
-## Switching the app (when you decide)
+## Who uses which
 
-0. Copy the remaining secrets (step 2 above) and look at `setup` in the health check again.
-1. Send `x-region: ap-south-1` with every API call (`mobile/lib/api.ts`, where `Authorization` is set), so the function
-   runs beside the database wherever the member is. Put `https://kounpkxjjkuoabbofgay.supabase.co/functions/v1/api/v1` in place of the Render address in
-   `mobile/eas.json` (three profiles), `mobile/scripts/build-web.mjs`, `mobile/scripts/web-smoke.mjs` and the two app
-   build workflows (`twotickets-aab-play.yml`, `twotickets-apk-github.yml`). Build and release. Ship `expo-updates`
-   (pull request #74) in the same build, so later fixes reach phones without a store release.
-2. Point `TWOTICKETS_API_URL` (the scheduled jobs' secret) and `keep-alive.yml` at
-   `https://kounpkxjjkuoabbofgay.supabase.co/functions/v1`. The jobs add `/api/v1/…` themselves. Give their `curl` the
-   same `x-region: ap-south-1`: GitHub's machines are far from Mumbai, and the jobs ask the database a lot.
-3. If RevenueCat sends webhooks, give it the new address too.
-4. **Keep Render running** until nearly everyone has the new build: older builds keep using it, on the same database, and
-   it serves the web pages above.
-   Supabase's log shows whether anyone still uses it: Render's calls to the database come from the network "Render"
+Since 25 Dec 2026 the web version (ariyoo.app/twotickets), the admin page (ariyoo.app/twotickets-admin), the scheduled jobs
+and the keep-alive check use the function. The next Android build will too (`mobile/eas.json`). Installed Android versions
+have the Render address inside them, so **Render keeps running** until nearly everyone has the new build.
+
+Every call says `x-region: ap-south-1` (`mobile/lib/api.ts`, `AdminPage.jsx`), so the function runs beside the database.
+
+**Retiring Render:**
+
+1. Supabase's log shows whether anyone still uses it: Render's calls to the database come from the network "Render"
    (`request.cf.asOrganization` in `edge_logs`), the function's from Amazon.
-5. Then move those pages (for example to ariyoo.app), set `APP_PUBLIC_URL` to their new home, and retire the Render
-   service `reelmates-api-kshi`. The static site `ariyoo-website` is a separate service and stays: it is ariyoo.app, with
-   the web version of TwoTickets in it. Static sites on Render are free and don't sleep, and Supabase can't host web
-   pages. The privacy policy names Render as the host of the server, so change that line (and its copy in
-   `ariyoo-clone`) then.
+2. Password-reset and email-verification links open pages that only Render serves (`APP_PUBLIC_URL` in
+   `server/lib/host.js`). No emails are sent today. Before they are set up, give those two pages a new home, as the admin
+   page has one (`vite.admin.config.js`).
+3. Suspend the service `reelmates-api-kshi`, and delete it after a quiet week. The static site `ariyoo-website` is a
+   separate service and stays: it is ariyoo.app. Static sites on Render are free and don't sleep, and Supabase can't host
+   web pages. Then take Render out of the "our server" line of the privacy policy, here and in `ariyoo-clone`.
 
-To go back at any point: release a build with the Render address again, or delete the function. Render is not changed by
-any of this.
+**Going back:** put the Render address back in `mobile/eas.json`, `mobile/scripts/build-web.mjs`, `web-smoke.mjs` and the two
+app build workflows, or revert the web version's commit in `ariyoo-clone`. No data is involved: both use one database.
 
 ## Limits to watch (Supabase Free)
 

@@ -90,9 +90,10 @@ Hindi, Telugu cinema are an edge) with:
 
 5. TECHNICAL MAP
 ----------------
-- Server: Express + supabase-js (server/), deployed on Render free tier as reelmates-api-kshi
-  (https://reelmates-api-kshi.onrender.com; sleeps after 15 min idle, ~15-60 s wake).
-  Admin page: /admin on that host (unlock with ADMIN_API_KEY from Render's Environment tab).
+- Server: Express + supabase-js (server/), runs as the Supabase Edge Function "api"
+  (https://kounpkxjjkuoabbofgay.supabase.co/functions/v1/api/v1; docs/supabase-function.md). Older Android versions still
+  use the copy on Render (reelmates-api-kshi) until it is retired; both use the same database.
+  Admin page: https://ariyoo.app/twotickets-admin/ (unlock with ADMIN_API_KEY).
 - Database: Supabase project "moviematch" (free tier; keep-alive workflow). Migrations in
   supabase/migrations (e.g. 20261121120000_daily_sets_and_challenges — applied live).
 - Mobile app: Expo SDK 57 (mobile/), web app (src/, Vite).
@@ -114,8 +115,8 @@ Hindi, Telugu cinema are an edge) with:
 - Deliberately kept with the old name: saved-login keys on the phone (renaming signs everyone
   out), the daily-film seeds (renaming changes every daily ten), database migrations, the Render
   service reelmates-api-kshi and its URL, the Supabase project "moviematch", the Expo slug
-  "reelmates" (tied to the Expo project), the repo name. GitHub cron secrets may be named
-  TWOTICKETS_API_URL / TWOTICKETS_CRON_SECRET (the old REELMATES_* names also work).
+  "reelmates" (tied to the Expo project), the repo name. The GitHub cron
+  secret is TWOTICKETS_CRON_SECRET.
 - Ariyoo is NOT a registered company: TwoTickets is run by Amal Prasad alone; legal texts name him.
 - Friend codes made from 3 Dec start with TT (TTK7Q2XM9P); codes made before keep REEL… and keep working.
 - "from Ariyoo" company badge: welcome screen, Settings, web landing/taste card/challenge pages,
@@ -134,13 +135,13 @@ Hindi, Telugu cinema are an edge) with:
 - Check and register the name: twotickets.app domain (also fixes email below), the @twotickets.app
   handles, and a trademark search (India: IP India, classes 9 and 45). None of this is done yet.
 - Decide when dating opens: People is open anywhere by default (DATING_COUNTRIES *) but dates stay closed until the admin switch.
-- Add GitHub secrets TWOTICKETS_CRON_SECRET (copy CRON_SECRET from Render) and TWOTICKETS_API_URL
-  so daily reminders and weekly cleanup run.
+- Save one long random value as CRON_SECRET (Supabase, Edge Functions, Secrets) and as TWOTICKETS_CRON_SECRET
+  (GitHub Actions secrets) so daily reminders and weekly cleanup run.
 - Email is not configured (RESEND_API_KEY, EMAIL_FROM): password reset and verification don't
   send until a domain is bought.
 - Demo-account cleanup from the challenge test (challenge CVDG6GVB, 10 test ratings, streak)
   needs a Supabase approval; also old test reports/feedback/scrubbed accounts.
-- Google Play account; Apple later. Render Starter ($7/mo) when the server is busy all day.
+- Google Play account; Apple later. Supabase Pro ($25/mo) before many people come.
 
 
 8. MARKETING

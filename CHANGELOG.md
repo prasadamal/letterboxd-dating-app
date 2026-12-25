@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased — The web version runs on Supabase (25 Dec 2026)
+
+- **ariyoo.app/twotickets uses the Supabase function** instead of Render's free server, so nobody waits up to a minute for
+  it to wake. The next Android build does too; installed ones keep using Render, on the same database.
+- **The admin page is at https://ariyoo.app/twotickets-admin/** (`npm run build:admin`, copied into `ariyoo-clone`). It
+  no longer stores the admin key in the browser: type it, or let the phone's password manager fill it in.
+- **Every call asks for Mumbai** (`x-region`, `mobile/lib/api.ts`), where the database is, wherever the member is.
+- Browsers remember for two hours that ariyoo.app may call the server, instead of asking before nearly every call.
+- The keep-alive check and the scheduled jobs call Supabase. The jobs need `CRON_SECRET` there and the same value as
+  `TWOTICKETS_CRON_SECRET` on GitHub; `TWOTICKETS_API_URL` is no longer used.
+- Privacy policy: Supabase runs the server too, Render only for older versions of the app.
+
 ## Unreleased — The API can also run on Supabase (25 Dec 2026)
 
 - **The same API can run as a Supabase Edge Function** (`api`), in Mumbai beside the database, and wake in about half a

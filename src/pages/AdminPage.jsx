@@ -2,10 +2,14 @@ import { useEffect, useState } from 'react'
 import InsightsPanel from '../components/InsightsPanel.jsx'
 import ReviewPanel from '../components/ReviewPanel.jsx'
 
-const ADMIN_KEY_STORAGE = 'twotickets_admin_key'
+// Set when the page is built for ariyoo.app (vite.admin.config.js); on the server's own site the API is next to it.
+const API = import.meta.env.VITE_ADMIN_API || '/api/v1'
+// Earlier versions kept the key in the browser. It opens every report and chat, so it now lasts only until the page is
+// closed; the browser's password manager can remember it.
+const OLD_KEY_STORAGE = 'twotickets_admin_key'
 
 export default function AdminPage() {
-  const [adminKey, setAdminKey] = useState(localStorage.getItem(ADMIN_KEY_STORAGE) || '')
+  const [adminKey, setAdminKey] = useState('')
   const [items, setItems] = useState([])
   const [verifications, setVerifications] = useState([])
   const [error, setError] = useState('')
@@ -20,12 +24,12 @@ export default function AdminPage() {
   const [workingKey, setWorkingKey] = useState('')
 
   async function adminRequest(path, options = {}, key = adminKey) {
-    const res = await fetch(`/api/v1/admin${path}`, {
+    const res = await fetch(`${API}/admin${path}`, {
       ...options,
-      headers: { 'Content-Type': 'application/json', 'x-admin-key': key, ...(options.headers || {}) }
+      headers: { 'Content-Type': 'application/json', 'x-admin-key': key, 'x-region': 'ap-south-1', ...(options.headers || {}) }
     })
     const data = await res.json().catch(() => ({}))
-    if (res.status === 401) throw new Error('This key isn’t right. Copy ADMIN_API_KEY from Render, Environment, once more.')
+    if (res.status === 401) throw new Error('This key isn’t right. It is the ADMIN_API_KEY you saved in Supabase, Edge Functions, Secrets.')
     if (!res.ok) throw new Error(data.message || 'Request failed')
     return data
   }
@@ -123,7 +127,6 @@ export default function AdminPage() {
     setError('')
     try {
       await loadReview(key)
-      localStorage.setItem(ADMIN_KEY_STORAGE, key)
       setWorkingKey(key)
       await loadPlatform(key)
       await loadFeedback(key)
@@ -133,7 +136,7 @@ export default function AdminPage() {
   }
 
   useEffect(() => {
-    if (adminKey) loadQueue(adminKey)
+    localStorage.removeItem(OLD_KEY_STORAGE)
   }, [])
 
   return (
@@ -143,17 +146,28 @@ export default function AdminPage() {
         <p className="hero-text">Reports, the launch gate, numbers and feedback. Look at the reports several times a day.</p>
       </header>
 
-      <div className="admin-key-row card-panel">
+      <form
+        className="admin-key-row card-panel"
+        onSubmit={(e) => {
+          e.preventDefault()
+          loadQueue()
+        }}
+      >
+        {/* A name beside the key, so a password manager offers to keep it. */}
+        <input type="text" name="username" autoComplete="username" value="TwoTickets admin" readOnly hidden />
         <input
           value={adminKey}
           onChange={(e) => setAdminKey(e.target.value)}
-          placeholder="Admin API key (x-admin-key)"
+          placeholder="Admin key"
+          aria-label="Admin key"
           type="password"
+          name="password"
+          autoComplete="current-password"
         />
-        <button className="primary-button" type="button" onClick={() => loadQueue()}>
-          Load queue
+        <button className="primary-button" type="submit">
+          Open
         </button>
-      </div>
+      </form>
 
       {/* Stays in sight: the buttons are further down the page. */}
       {(error || notice) && (

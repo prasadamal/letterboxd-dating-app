@@ -7,7 +7,7 @@ Where things stand on 24 December 2026, and what is still to do before the publi
 | Area | State |
 |---|---|
 | Code | `main` is app 1.6.8 with the launch audit, friend requests and the Top 10 game, and it is live. Newer fixes (first entry in `CHANGELOG.md`) are on the branch `claude/zealous-brahmagupta-8dxz1z` and aren't live until it is merged. All tests pass, and the screens are checked on Android 14 and 16 emulators (`twotickets-device-check.yml`). |
-| Server (Render) | Updates itself from `main` after each merge. Free plan: it sleeps after about 15 minutes without visitors, and the next one waits up to a minute. |
+| Server (Supabase function `api`) | Updates itself from `main` after each merge (`docs/supabase-function.md`). The web version and the admin page use it since 25 December. Installed Android versions still use the copy on Render until they get build 16; then Render's `reelmates-api-kshi` can go. |
 | Database (Supabase) | Every migration is applied. Free plan. |
 | Android app | Closed test on Google Play. The newest build is 15 (1.6.8, 23 December). There are no over-the-air updates yet: app fixes reach people only with a new Play build. |
 | Web version | https://ariyoo.app/twotickets/, copied by hand into the `ariyoo-clone` repository. |
@@ -47,7 +47,7 @@ These need the owner's accounts. Best done in this order.
    than 12, because the number must not drop below it. Play Console shows how many there are.
 4. **Decide about dating.** Left alone, dating opens by itself once enough men and women have turned dates on, in one
    country or everywhere. The Play listing says People is coming soon, so either
-   - open `/admin`, and under Launch gate press **Keep it closed until I open it**, or
+   - open https://ariyoo.app/twotickets-admin/, and under Launch gate press **Keep it closed until I open it**, or
    - be ready for it: change the listing and its category (`docs/store/google-play/listing.md`) and complete Play's
      child safety declaration with https://ariyoo.app/legal/twotickets/child-safety/.
 
@@ -57,16 +57,13 @@ These need the owner's accounts. Best done in this order.
    send it a message or a friend request from a second account. If nothing arrives, do step 3 of
    `docs/production/PUSH_NOTIFICATIONS.md` (the FCM V1 key).
 6. **Switch on the reminders.** GitHub, this repository, Settings, Secrets and variables, Actions: add
-   `TWOTICKETS_API_URL` (`https://reelmates-api-kshi.onrender.com`) and `TWOTICKETS_CRON_SECRET` (the `CRON_SECRET`
-   value from Render). Until then the daily reminder and the weekly pause of inactive accounts do nothing.
-7. **Set up emails.** Without them nobody is told when a report comes in. In Render, add `RESEND_API_KEY` and `EMAIL_FROM` (`LAUNCH_GUIDE.md`). Each new
+   `TWOTICKETS_CRON_SECRET`, a long random value, and the same value as `CRON_SECRET` in Supabase, Edge Functions, Secrets. Until then the daily reminder and the weekly pause of inactive accounts do nothing.
+7. **Set up emails.** Without them nobody is told when a report comes in. In Supabase, Edge Functions, Secrets, add `RESEND_API_KEY` and `EMAIL_FROM` (`LAUNCH_GUIDE.md`). The pages that password-reset links open are still on Render: move them before it goes. Each new
    report then emails support@ariyoo.app. Password resets use it too; new accounts use Google. `/api/v1/health` then says `"email":"configured"`.
 8. **Paid plans before many people come** (`LAUNCH_GUIDE.md`).
-   - **Render:** add a payment method and put this server on Starter (about $7 a month), so it never sleeps. The free
-     plan has [750 server hours](https://render.com/docs/free) and [5 GB of traffic](https://render.com/docs/outbound-bandwidth)
-     a month for everything on the account together, other servers and websites included. When they are used up,
-     Render stops the services until the next month. Film posters (about 60 KB each) alone can use 5 GB with roughly
-     a thousand new people. With a payment method, more traffic costs $0.15 per GB.
+   - **Server:** the function's free limits are 500,000 calls and 5 GB of traffic a month, shared with Wayfare
+     (`docs/supabase-function.md`). Film posters (about 60 KB each) alone can use 5 GB with roughly a thousand new
+     people. ariyoo.app stays on Render, which has [5 GB of traffic](https://render.com/docs/outbound-bandwidth) free.
    - **Supabase:** Pro ($25 a month, and about $10 for the second project). TwoTickets and Wayfare share one account, and
      the free plan gives them together [1 GB of files and 5 GB of traffic a month](https://supabase.com/docs/guides/platform/billing-on-supabase).
      Wayfare backs up photos, so it can use that up with a few thousand of them; after a warning Supabase can then
@@ -75,12 +72,12 @@ These need the owner's accounts. Best done in this order.
      free plan makes none.
 9. **Remove your own test accounts.** The demo accounts are already gone. `npm run db:prelaunch-cleanup -- --emails
    a@example.com,b@example.com` shows what would go; adding `--yes` deletes them for good.
-10. **Read reports and complaints, several times a day:** `/admin` (reports with the profile and chat, and people waiting
+10. **Read reports and complaints, several times a day:** https://ariyoo.app/twotickets-admin/ (reports with the profile and chat, and people waiting
     to be verified; `LAUNCH_GUIDE.md` 2.3), and support@ariyoo.app. The policies promise a review
     of reports and an answer to complaints within 24 hours, and that intimate or impersonating content comes down within
     2 hours. They name the Grievance Officer, as India's IT Rules ask of every app where people post or chat.
 11. **Film posters.** Posters fetched through OMDb come from IMDb. Check that the licence covers a commercial app, or
-    set `OMDB_POSTERS=off` in Render: the app then draws its own posters. Review TMDB's terms before charging money.
+    set `OMDB_POSTERS=off` in Supabase (and Render while it runs): the app then draws its own posters. Review TMDB's terms before charging money.
 
 ## Waiting for a yes
 

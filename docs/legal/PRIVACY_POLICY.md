@@ -1,6 +1,6 @@
 # Privacy Policy — TwoTickets
 
-**Effective date:** December 24, 2026  
+**Effective date:** December 25, 2026  
 **Contact and Grievance Officer:** Amal Prasad, support@ariyoo.app
 
 TwoTickets is an app from Ariyoo, made and run by **Amal Prasad**, India (“we”, “us”). Amal Prasad operates the TwoTickets mobile app and related services (formerly called ReelMates) and is responsible for your data. (Ariyoo is the name the apps are published under, not a registered company.) This policy explains what we collect, why, and your choices.
@@ -41,10 +41,10 @@ We do **not** sell personal data.
 
 We use these service providers to run TwoTickets:
 
-- **Supabase** — database and photo storage
+- **Supabase** — our server, database and photo storage
 - **Expo** — delivering push notifications
 - **Resend** — sending account emails (password reset, verification)
-- **Render** — hosting for our server and the ariyoo.app website
+- **Render** — hosting for the ariyoo.app website, and for our server when you use an older version of the app
 - **Cloudflare** — delivers the ariyoo.app website, where the web version and these pages are
 - **OMDb API** — film poster images. Our server fetches posters by film ID; nothing about you is sent to OMDb.
 - **Wikidata** (Wikimedia Foundation) — film details. When a search finds no stored film, our server asks Wikidata with the words you searched for; nothing that identifies you is sent.

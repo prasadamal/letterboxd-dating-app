@@ -1544,15 +1544,15 @@
           "text": "this.status = status"
         },
         {
-          "line": 36,
+          "line": 40,
           "text": "const timeout = setTimeout(abort, timeoutMs)"
         },
         {
-          "line": 79,
+          "line": 83,
           "text": "if (res.status === 400 || res.status === 401) {"
         },
         {
-          "line": 136,
+          "line": 140,
           "text": "if (res.status === 401 && !skipRefresh) {"
         }
       ]
@@ -2719,75 +2719,75 @@
           "text": "import { useEffect, useState } from 'react'"
         },
         {
-          "line": 8,
-          "text": "const [adminKey, setAdminKey] = useState(localStorage.getItem(ADMIN_KEY_STORAGE) || '')"
-        },
-        {
-          "line": 9,
-          "text": "const [items, setItems] = useState([])"
-        },
-        {
-          "line": 10,
-          "text": "const [verifications, setVerifications] = useState([])"
-        },
-        {
-          "line": 11,
-          "text": "const [error, setError] = useState('')"
-        },
-        {
           "line": 12,
-          "text": "const [notice, setNotice] = useState('')"
+          "text": "const [adminKey, setAdminKey] = useState('')"
         },
         {
           "line": 13,
-          "text": "const [platform, setPlatform] = useState(null)"
+          "text": "const [items, setItems] = useState([])"
         },
         {
           "line": 14,
-          "text": "const [targets, setTargets] = useState({ male: '', female: '' })"
+          "text": "const [verifications, setVerifications] = useState([])"
         },
         {
           "line": 15,
-          "text": "const [region, setRegion] = useState({ target: '', open: '', lookup: '', result: null })"
+          "text": "const [error, setError] = useState('')"
         },
         {
           "line": 16,
-          "text": "const [plusGrant, setPlusGrant] = useState({ userId: '', days: '30' })"
+          "text": "const [notice, setNotice] = useState('')"
         },
         {
           "line": 17,
-          "text": "const [feedback, setFeedback] = useState([])"
+          "text": "const [platform, setPlatform] = useState(null)"
         },
         {
           "line": 18,
-          "text": "const [feedbackStatus, setFeedbackStatus] = useState('new')"
+          "text": "const [targets, setTargets] = useState({ male: '', female: '' })"
+        },
+        {
+          "line": 19,
+          "text": "const [region, setRegion] = useState({ target: '', open: '', lookup: '', result: null })"
         },
         {
           "line": 20,
+          "text": "const [plusGrant, setPlusGrant] = useState({ userId: '', days: '30' })"
+        },
+        {
+          "line": 21,
+          "text": "const [feedback, setFeedback] = useState([])"
+        },
+        {
+          "line": 22,
+          "text": "const [feedbackStatus, setFeedbackStatus] = useState('new')"
+        },
+        {
+          "line": 24,
           "text": "const [workingKey, setWorkingKey] = useState('')"
         },
         {
-          "line": 28,
-          "text": "if (res.status === 401) throw new Error('This key isn’t right. Copy ADMIN_API_KEY from Render, Environment, once more.')"
+          "line": 32,
+          "text": "if (res.status === 401) throw new Error('This key isn’t right. It is the ADMIN_API_KEY you saved in Supabase, Edge Functions, Secrets.')"
         },
         {
-          "line": 61,
+          "line": 65,
           "text": "async function loadFeedback(key = adminKey, status = feedbackStatus) {"
         },
         {
-          "line": 62,
+          "line": 66,
           "text": "const data = await adminRequest(`/feedback?status=${status}`, {}, key)"
         },
         {
-          "line": 99,
+          "line": 103,
           "text": "const [queue, waiting] = await Promise.all([adminRequest('/moderation/queue?status=open', {}, key), adminRequest('/verifications', {}, key)])"
         },
         {
-          "line": 308,
+          "line": 322,
           "text": "className={status === feedbackStatus ? 'primary-button' : 'ghost-button'}"
         },
         {
-          "line": 312,
+          "line": 326,
           "text": "{status === 'new' ? 'New' : status === 'read' ? 'Read' : 'Done'}"
         }
       ]
