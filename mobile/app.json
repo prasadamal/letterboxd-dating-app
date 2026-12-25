@@ -93,7 +93,8 @@
           "image": "./assets/splash-icon.png",
           "imageWidth": 220
         }
-      ]
+      ],
+      "./plugins/text-widths.cjs"
     ],
     "experiments": {
       "typedRoutes": true

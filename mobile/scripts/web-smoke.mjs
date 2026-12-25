@@ -145,6 +145,11 @@ async function mockApi(context, state) {
       state.photo = photo
       return json(200, { user })
     }
+    // An answer about a film. Taking it back can be made to wait (state.undoWaits), as on a slow connection.
+    if (/^\/movies\/\d+\/rate$/.test(path)) {
+      if (route.request().method() === 'DELETE' && state.undoWaits) await new Promise((resolve) => setTimeout(resolve, state.undoWaits))
+      return json(200, { previous: null })
+    }
     if (path === '/movies/import/letterboxd') {
       state.imported = route.request().postDataJSON()
       return json(200, { result: { rated: 1, liked: 1, disliked: 0, logged: 0, watchlisted: 0, notFound: [], notFoundCount: 0 } })
@@ -368,6 +373,34 @@ async function run(name, browserType, device) {
     await page.mouse.move(card.x + 220, card.y - 60, { steps: 6 })
     await page.mouse.up()
     await page.getByText('Undo · Kumbalangi Nights').waitFor({ timeout: 10_000 })
+  })
+  await step('a quick swipe counts, also when a busy phone reports it in one piece', async () => {
+    await page.getByText('Undo · Kumbalangi Nights').click()
+    await page.getByText('Undo · Kumbalangi Nights').waitFor({ state: 'detached' })
+    const card = await page.getByText('Kumbalangi Nights', { exact: true }).last().boundingBox()
+    await page.mouse.move(card.x + 20, card.y - 60)
+    await page.mouse.down()
+    await page.mouse.move(card.x + 220, card.y - 60)
+    await page.mouse.up()
+    await page.getByText('Undo · Kumbalangi Nights').waitFor({ timeout: 10_000 })
+  })
+  await step('a poster held aside while Undo comes back stands in the middle when its turn comes', async () => {
+    const name = page.getByText('Spirited Away', { exact: true }).last()
+    const middle = (await name.boundingBox()).x
+    state.undoWaits = 800
+    await page.getByText('Undo · Kumbalangi Nights').click()
+    const card = await name.boundingBox()
+    await page.mouse.move(card.x + 20, card.y - 60)
+    await page.mouse.down()
+    await page.mouse.move(card.x + 100, card.y - 60, { steps: 6 })
+    await page.getByText('Undo · Kumbalangi Nights').waitFor({ state: 'detached' })
+    await page.mouse.up()
+    state.undoWaits = 0
+    await page.getByRole('button', { name: 'So-so', exact: true }).click()
+    await page.getByText('Undo · Kumbalangi Nights').waitFor({ timeout: 10_000 })
+    await page.waitForTimeout(500)
+    const now = (await name.boundingBox()).x
+    if (Math.abs(now - middle) > 2) throw new Error(`its name stands at ${now}, not ${middle}`)
   })
   await step('tabs open without a crash', async () => {
     for (const tab of ['Explore', 'You']) {
@@ -1003,8 +1036,12 @@ async function runMeet(name, browserType, device) {
     await page.waitForTimeout(500)
     await shot('7-deck')
   })
-  await step('pass, then like into a match, then nobody is left', async () => {
-    await button('Pass on Meera').click()
+  await step('a quick swipe to pass, then like into a match, then nobody is left', async () => {
+    const pass = await button('Pass on Meera').boundingBox()
+    await page.mouse.move(330, pass.y - 60)
+    await page.mouse.down()
+    await page.mouse.move(80, pass.y - 60) // in one piece, the way a busy phone reports it
+    await page.mouse.up()
     await button('Like Arjun').click({ timeout: 15_000 })
     await page.getByText('MATCH', { exact: true }).waitFor({ timeout: 15_000 })
     await page.waitForTimeout(600)

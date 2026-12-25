@@ -1129,27 +1129,27 @@
           "text": "import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'"
         },
         {
-          "line": 41,
+          "line": 42,
           "text": "const [room, setRoom] = useState(0)"
         },
         {
-          "line": 47,
+          "line": 48,
           "text": "const [queue, setQueue] = useState<Movie[]>(movies)"
         },
         {
-          "line": 48,
+          "line": 49,
           "text": "const [error, setError] = useState('')"
         },
         {
-          "line": 51,
+          "line": 52,
           "text": "const [positions] = useState(() => createPositionStore(() => new Animated.ValueXY()))"
         },
         {
-          "line": 52,
+          "line": 53,
           "text": "const [idle] = useState(() => new Animated.ValueXY())"
         },
         {
-          "line": 72,
+          "line": 73,
           "text": "const [showHint, setShowHint] = useState(false)"
         }
       ]
@@ -1366,7 +1366,7 @@
           "text": "import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'"
         },
         {
-          "line": 23,
+          "line": 24,
           "text": "const [position] = useState(() => new Animated.ValueXY())"
         }
       ]

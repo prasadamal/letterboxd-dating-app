@@ -180,8 +180,8 @@ export default function RootLayout() {
     Inter_500Medium,
     Inter_600SemiBold,
     Inter_700Bold,
-    // The Top 10 game's letters too, on phones: they keep the space measured for the letters they had, so a line whose
-    // own letters came later lost its last word. A browser measures again, and there each font is a download.
+    // The Top 10 game's letters too, on phones, where they are part of the app: its card never shows in other letters
+    // first. In a browser each font is a download, so there the game loads them.
     ...(Platform.OS === 'web' ? {} : topTenFonts)
   })
   useEffect(() => {

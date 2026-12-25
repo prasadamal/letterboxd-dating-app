@@ -47,9 +47,15 @@
 - **A Top 10 list survives Android closing the app.** In the phone app it lasted only while the app was open, so a finished
   list, or one with a few taps to go, was gone a while later. It is kept in a small file of the app's own now, until
   logging out (`mobile/lib/topTen/box.ts`).
-- **The game's card on People keeps its last word.** Its letters were loaded when the card first showed, and an Android phone
-  keeps the space it measured for the letters it had: "the year in films, yours" lost "yours". Phones load them at the
-  start, with the others (`mobile/app/_layout.tsx`).
+- **Lines keep their last word on Android 15 and newer.** React Native makes a line's box as wide as its letters' official
+  widths; since Android 15 a text view also counts ink that leans over the edge, as handwriting does. "the year in films,
+  yours" on the People tab needed 9 pixels more than it got, and "yours" moved to a second line that nobody sees. The app
+  keeps the way of Android 14 now, for all its text, as React Native's coming versions do (`mobile/plugins/text-widths.cjs`).
+  It is part of the Android app itself, so it needs a new Play build.
+- **A quick swipe counts, also on a busy phone.** Such a phone tells the app of a short flick in one piece, and a card counted
+  the finger's way only from the moment it took over: the flick came to nothing and the card jumped back. Today's films and
+  Meet people count from where the finger came down now (`mobile/lib/cardDrag.ts`). Found by the phone check on Android 14,
+  with a swipe right after Undo.
 - Comparing with a friend: "2 picks in common" stands in the middle like the rest around it, and one film on both watchlists
   reads "Turn it into a movie night" (`mobile/app/compare/[userId].tsx`).
 - Tested in the browser with stand-in answers (`runMeet` in `mobile/scripts/web-smoke.mjs`) and against the real server code
