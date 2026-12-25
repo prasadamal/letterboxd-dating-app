@@ -103,7 +103,9 @@ corrections on 25 December: they merge without a clash, and every test passes. T
 - **#75, one command for every check:** changes nothing in the product. Any time.
 - **#76, faster film search and 1,842 more Indian films:** merging updates the server, which adds the films to the live
   database at its next start. The web version then has to be built and copied again; the app gets its part with a build.
-- **#74, quick updates without a new Play build:** before build 16, so that later fixes don't need one. Together with it,
+- **#74, quick updates without a new Play build:** before build 16, so that later fixes don't need one. After these
+  corrections, not without them: on its own, the app would lose Google's answer, or the notification that was tapped, when
+  Android had closed it in the meantime (`mobile/plugins/fresh-start.cjs` prevents that). Together with it,
   merge #106 in `ariyoo-clone` (the privacy policy) and change the Device IDs answer in Play's Data safety form
   (`docs/store/google-play/data-safety.md`).
 

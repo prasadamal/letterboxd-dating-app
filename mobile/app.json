@@ -94,7 +94,8 @@
           "imageWidth": 220
         }
       ],
-      "./plugins/text-widths.cjs"
+      "./plugins/text-widths.cjs",
+      "./plugins/fresh-start.cjs"
     ],
     "experiments": {
       "typedRoutes": true

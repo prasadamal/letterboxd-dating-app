@@ -204,6 +204,16 @@ if shows "7pm show"; then
 else
   say "- A tapped notification opens its chat: FAIL (on screen: $(texts))"; crashlog notification
 fi
+# Most are tapped when Android has long closed the app: the tap must arrive all the same (plugins/fresh-start.cjs).
+closed_by_android() {  # with the app off the screen: no if Android would not close it
+  for _ in 1 2 3 4 5; do adb shell am kill $PKG; sleep 2; running || return 0; done
+  say "- Note: Android would not close the app, so this wasn't checked: $1"; return 1
+}
+adb shell input keyevent KEYCODE_HOME; sleep 3
+if closed_by_android "a notification tapped then"; then
+  adb shell "am start -W -n $PKG/.MainActivity --es google.message_id device-check-2 --es title Meera --es message Hello --es body '{\"event\":\"new_message\",\"fromUserId\":\"u-friend\"}'" > /dev/null 2>&1
+  if shows "7pm show"; then say "- A notification tapped after Android closed the app opens its chat: PASS"; else say "- A notification tapped after Android closed the app opens its chat: FAIL (on screen: $(texts))"; crashlog late-notification; fi
+fi
 
 # The largest text size Android offers.
 adb shell settings put system font_scale 2.0; adb shell am force-stop $PKG
@@ -253,7 +263,7 @@ adb shell "echo '_ --disable-fre --no-first-run --no-default-browser-check' > /d
 adb shell am set-debug-app --persistent com.android.chrome > /dev/null 2>&1
 adb shell pm grant com.android.chrome android.permission.POST_NOTIFICATIONS > /dev/null 2>&1
 adb logcat -c
-if flow "Log-in asks Google" 15-google.yaml; then
+to_google() {  # from the log-in button to Google's page in the browser
   for _ in $(seq 1 20); do front | grep -q "$PKG" || break; sleep 1; done
   sleep 4; adb exec-out screencap -p > "$OUT/screens/15-google-window.png"
   how="by itself"
@@ -266,9 +276,19 @@ if flow "Log-in asks Google" 15-google.yaml; then
     elif front | grep -q chrome; then sleep 4
     else adb shell input keyevent KEYCODE_BACK; sleep 3; fi
   done
+}
+if flow "Log-in asks Google" 15-google.yaml; then
+  to_google
   adb exec-out screencap -p > "$OUT/screens/17-google-browser.png"
   if flow "Google opens in the browser $how, and comes back signed in" 17-google-browser.yaml; then :; else say "    in front: $(front)"; fi
   if texts | grep -q "web version"; then say "- Nothing sends people to the web version: FAIL"; else say "- Nothing sends people to the web version: PASS"; fi
+fi
+# A phone with little memory closes the app while the browser is in front: Google's answer opens it again, signed in.
+if flow "Log-in asks Google, on a phone with little memory" 15-google.yaml; then
+  to_google
+  if closed_by_android "signing in on a phone with little memory"; then
+    if flow "Google's answer signs in after Android closed the app" 17-google-browser.yaml; then :; else say "    in front: $(front)"; fi
+  fi
 fi
 
 # People with the largest text size comes last of all: the emulator's older drawing engine ended there on Android 14, and

@@ -70,3 +70,11 @@ address with the script's fingerprint, so page and script are of one version eve
 version behind: an answer with an `app.` state always goes on to the app. On the web, `/signup` opens on the Google step
 with the noted answers whenever the trip to Google's page is under 15 minutes old, answered or not
 (`googleRedirectDraft`); only an answered trip creates the account by itself (`googleRedirectWaiting`).
+
+**R03/R25, opened again after Android closed the app (25 Dec 2026).** Android makes the start screen anew with what opened
+the app the last time, then hands over what was tapped just now, and only then does the app's own code start.
+`mobile/plugins/fresh-start.cjs` puts this into Expo's `MainActivity`: from the icon or the list of recent apps → the old
+link or notification is dropped → Today. By something new (a notification, a link, Google's answer from the browser) → the
+old one is dropped → the new one opens its page, or finishes the sign-in (`reopenFromGoogle`). While the app is loaded,
+Expo hands it on as before. Without the plugin, a build with `expo-updates` loses the new one: Expo passes nothing on until
+the stored update is loaded. Checked in `tests/freshStart.test.cjs` and, on the phone, in `mobile/e2e/device-checks.sh`.

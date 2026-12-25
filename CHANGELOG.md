@@ -52,6 +52,11 @@
   yours" on the People tab needed 9 pixels more than it got, and "yours" moved to a second line that nobody sees. The app
   keeps the way of Android 14 now, for all its text, as React Native's coming versions do (`mobile/plugins/text-widths.cjs`).
   It is part of the Android app itself, so it needs a new Play build.
+- **What you tap opens, also when Android had closed the app.** Android closes apps in the background to free memory; a phone
+  with little of it does so even while Google's page is in front. Opened again, the app took what had opened it the last
+  time for new, so an old link's page came up again. And with quick updates (#74) it would have lost what was tapped just
+  now: the chat behind a notification, or Google's answer from the browser, and with it the sign-in. The first is dropped
+  now and the second arrives (`mobile/plugins/fresh-start.cjs`). Part of the Android app itself, so it needs a new Play build.
 - **A quick swipe counts, also on a busy phone.** Such a phone tells the app of a short flick in one piece, and a card counted
   the finger's way only from the moment it took over: the flick came to nothing and the card jumped back. Today's films and
   Meet people count from where the finger came down now (`mobile/lib/cardDrag.ts`). Found by the phone check on Android 14,
