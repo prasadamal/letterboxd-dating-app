@@ -74,4 +74,11 @@ async function answers(t, dir, runtime, args) {
   assert.deepEqual(await live.json(), { ok: true })
   const page = await ask('/admin')
   assert.equal(page.status, 404, said())
+  // Uploads: one that is read, one refused for its size, and one that nobody reads.
+  const send = async (url, type, body) => (await fetch(`http://127.0.0.1:${port}${url}`, {
+    method: 'POST', headers: { 'content-type': type }, body, signal: AbortSignal.timeout(5000)
+  })).status
+  assert.equal(await send('/api/v1/auth/refresh', 'application/json', '{}'), 400, said())
+  assert.equal(await send('/api/v1/users/avatar', 'application/json', JSON.stringify({ imageBase64: 'A'.repeat(4.6 * 1024 * 1024) })), 413, said())
+  assert.equal(await send('/api/v1/auth/refresh', 'text/plain', 'A'.repeat(300 * 1024)), 400, said())
 }

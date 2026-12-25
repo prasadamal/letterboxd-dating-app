@@ -10,6 +10,7 @@ import { logger } from './lib/logger.js'
 import { storableBody } from './lib/storableText.js'
 import { trustedProxies, visitorFromGateway } from './lib/visitorAddress.js'
 import { onSupabase } from './lib/host.js'
+import { answerAfterUpload } from './middleware/answerAfterUpload.js'
 import { requestIdMiddleware } from './middleware/requestId.js'
 import { applySecurityMiddleware } from './middleware/security.js'
 import { errorHandler, notFoundHandler, asyncHandler } from './middleware/errors.js'
@@ -63,7 +64,7 @@ export function createApp() {
 
   // Behind a hosting proxy every request would otherwise share the proxy's IP and one rate-limit bucket.
   app.set('trust proxy', trustedProxies(env.TRUST_PROXY, { isProduction, gatewayInFront: onSupabase() }))
-  if (onSupabase()) app.use(visitorFromGateway)
+  if (onSupabase()) app.use(visitorFromGateway, answerAfterUpload)
 
   app.use(requestIdMiddleware)
   app.use((req, res, next) => {

@@ -129,3 +129,37 @@ test('a chat signal is one HTTP request, with no connection left open', async ()
   await broadcastChatEvent('', 'message')
   assert.equal(calls.length, 2)
 })
+
+test('an answer waits until the upload has been read, because Supabase delivers none before that', async (t) => {
+  const { server, base } = await listen(createApp())
+  t.after(() => new Promise((resolve) => server.close(resolve)))
+  // Sends part of an upload, sees whether an answer comes, then sends the rest.
+  const upload = (path, type, size, { first = size / 2, finish = true } = {}) => new Promise((resolve, reject) => {
+    let sentAll = false
+    const req = http.request(`${base}${path}`, { method: 'POST', headers: { 'content-type': type, 'content-length': size } })
+    req.on('error', reject).on('response', (res) => {
+      res.resume()
+      res.on('end', () => resolve({ status: res.statusCode, waited: sentAll })).on('error', reject)
+    })
+    req.write('A'.repeat(first))
+    if (finish) setTimeout(() => { sentAll = true; req.end('A'.repeat(size - first)) }, 150)
+  })
+  // Nobody reads a body of this type; the second is refused for its size before it is read.
+  assert.deepEqual(await upload('/api/v1/auth/refresh', 'text/plain', 300 * 1024), { status: 400, waited: true })
+  assert.deepEqual(await upload('/api/v1/users/avatar', 'application/json', 5 * 1024 * 1024), { status: 413, waited: true })
+  // An upload far beyond anything the app sends isn't read to its end.
+  assert.deepEqual(await upload('/api/v1/auth/refresh', 'text/plain', 40 * 1024 * 1024, { first: 18 * 1024 * 1024, finish: false }), { status: 400, waited: false })
+  // Nothing to wait for: no body, or one that was read.
+  const started = Date.now()
+  assert.equal((await fetch(`${base}/api/v1/health/live`)).status, 200)
+  assert.equal((await fetch(`${base}/api/v1/auth/refresh`, { method: 'POST' })).status, 400)
+  assert.equal((await fetch(`${base}/api/v1/auth/refresh`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' })).status, 400)
+  assert.ok(Date.now() - started < 1000)
+  // Someone who goes away halfway doesn't take the server down.
+  await new Promise((resolve) => {
+    const gone = http.request(`${base}/api/v1/auth/refresh`, { method: 'POST', headers: { 'content-type': 'text/plain', 'content-length': 300 * 1024 } })
+    gone.on('error', resolve).on('close', resolve)
+    gone.write('A'.repeat(100 * 1024), () => setTimeout(() => gone.destroy(), 30))
+  })
+  assert.equal((await fetch(`${base}/api/v1/health/live`)).status, 200)
+})

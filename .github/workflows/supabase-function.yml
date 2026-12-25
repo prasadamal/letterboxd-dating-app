@@ -93,10 +93,17 @@ jobs:
           for wait in 5 10 20 30 0; do
             status=$(curl -sS -o body.txt -w '%{http_code}' --max-time 30 "https://$PROJECT_REF.supabase.co/functions/v1/api/v1/health" || true)
             echo "HTTP ${status:-000} $(head -c 300 body.txt 2>/dev/null)"
-            [ "$status" = 200 ] && exit 0
+            [ "$status" = 200 ] && break
             sleep "$wait"
           done
-          exit 1
+          [ "$status" = 200 ] || exit 1
+          # A photo over the size limit gets a refusal, not silence: only the live function shows the difference
+          # (server/middleware/answerAfterUpload.js).
+          head -c 5000000 /dev/zero | tr '\0' 'A' > photo.txt
+          status=$(curl -sS -o body.txt -w '%{http_code}' --max-time 30 -X POST -H 'content-type: application/json' \
+            --data-binary @photo.txt "https://$PROJECT_REF.supabase.co/functions/v1/api/v1/users/avatar" || true)
+          echo "Too large a photo: HTTP ${status:-000}"
+          [ "$status" = 413 ] || { echo "::error::The function didn't refuse a photo that is too large (HTTP ${status:-000}, 413 expected)."; exit 1; }
       - name: Not deployed
         if: env.SUPABASE_ACCESS_TOKEN == ''
         run: echo "::notice::Built and tested, not deployed. Add the repository secret SUPABASE_ACCESS_TOKEN to deploy the API function from here."

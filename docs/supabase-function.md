@@ -33,6 +33,9 @@ and started by `server/edge.js`.
 - **The runtime is not Node** but Supabase's own, which follows Deno 2.1.4. It gives a bundle no `Buffer` or
   `setImmediate`, so `lib/nodeGlobals.js` brings them, and it wants Node's modules by their `node:` names, which the
   build takes care of. The deploy workflow runs the function on Deno 2.1.4 before it deploys.
+- **An answer goes out only when the upload has been read to its end** (`middleware/answerAfterUpload.js`). Supabase
+  never delivers one while more than about 64 KB is unread, so a photo over the size limit left the app waiting instead
+  of being refused. Only the live function shows this, so the deploy workflow checks it there.
 
 On both hosts, chat signals now go to Realtime over HTTP instead of a new connection for each one.
 
@@ -47,10 +50,15 @@ step 2 is still to do before the app switches.
    (service reelmates-api-kshi → Environment) that is set there, with the same value:
    - `JWT_SECRET` and `JWT_REFRESH_SECRET`: needed to start. The same values keep everyone signed in when the app
      switches; other values would sign everyone out once.
-   - `GOOGLE_CLIENT_IDS` (Sign in with Google), `RESEND_API_KEY` and `EMAIL_FROM` (emails), `ADMIN_API_KEY`,
-     `CRON_SECRET`, `OMDB_API_KEY`, `POSTER_SIGNING_SECRET`, `WIKIDATA_USER_AGENT`, `CONTENT_BLOCKLIST`,
-     `DATING_COUNTRIES`, `REVENUECAT_WEBHOOK_AUTH`, `SENTRY_DSN`, and anything else set there by hand.
-     The deploy workflow says which of these the function doesn't have yet (names only).
+   - `ADMIN_API_KEY` (the admin page) and `OMDB_API_KEY` (film posters): Render has both, so the app needs them here
+     before it switches.
+   - `CRON_SECRET` (daily reminders; they also need `TWOTICKETS_CRON_SECRET` on GitHub, which isn't set yet).
+   - Only if Render has them: `RESEND_API_KEY` and `EMAIL_FROM` (emails), `POSTER_SIGNING_SECRET`,
+     `WIKIDATA_USER_AGENT`, `CONTENT_BLOCKLIST`, `DATING_COUNTRIES`, `REVENUECAT_WEBHOOK_AUTH`, `SENTRY_DSN`, and
+     anything else set there by hand. The deploy workflow says which of all these the function doesn't have yet (names
+     only).
+   - Not needed: `GOOGLE_CLIENT_IDS`. The app's Google client ID is public, so the function has it built in
+     (`server/lib/host.js`). A secret of that name still wins.
    - Not these: Supabase provides `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` to every function, and the function sets
      `NODE_ENV` and `TRUST_PROXY` itself.
 3. **Deploy.** Add the repository secret `SUPABASE_ACCESS_TOKEN` (supabase.com → Account → Access Tokens; GitHub →
@@ -72,8 +80,7 @@ step 2 is still to do before the app switches.
 
 ## Switching the app (when you decide)
 
-0. Copy the remaining secrets (step 2 above) and look at `setup` in the health check again. Without `GOOGLE_CLIENT_IDS`
-   nobody can sign in with Google.
+0. Copy the remaining secrets (step 2 above) and look at `setup` in the health check again.
 1. Send `x-region: ap-south-1` with every API call (`mobile/lib/api.ts`, where `Authorization` is set), so the function
    runs beside the database wherever the member is. Put `https://kounpkxjjkuoabbofgay.supabase.co/functions/v1/api/v1` in place of the Render address in
    `mobile/eas.json` (three profiles), `mobile/scripts/build-web.mjs`, `mobile/scripts/web-smoke.mjs` and the two app
@@ -85,7 +92,13 @@ step 2 is still to do before the app switches.
 3. If RevenueCat sends webhooks, give it the new address too.
 4. **Keep Render running** until nearly everyone has the new build: older builds keep using it, on the same database, and
    it serves the web pages above.
-5. Then move those pages (for example to ariyoo.app), set `APP_PUBLIC_URL` to their new home, and retire Render.
+   Supabase's log shows whether anyone still uses it: Render's calls to the database come from the network "Render"
+   (`request.cf.asOrganization` in `edge_logs`), the function's from Amazon.
+5. Then move those pages (for example to ariyoo.app), set `APP_PUBLIC_URL` to their new home, and retire the Render
+   service `reelmates-api-kshi`. The static site `ariyoo-website` is a separate service and stays: it is ariyoo.app, with
+   the web version of TwoTickets in it. Static sites on Render are free and don't sleep, and Supabase can't host web
+   pages. The privacy policy names Render as the host of the server, so change that line (and its copy in
+   `ariyoo-clone`) then.
 
 To go back at any point: release a build with the Render address again, or delete the function. Render is not changed by
 any of this.
