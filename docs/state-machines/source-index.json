@@ -293,6 +293,10 @@
         {
           "line": 125,
           "text": "const timer = setInterval(() => {"
+        },
+        {
+          "line": 143,
+          "text": "if (state === 'active') loadMessages(pollSince(lastSyncRef.current)).catch(() => null)"
         }
       ]
     },

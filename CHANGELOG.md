@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased — A chat opened twice stays live (25 Dec 2026)
+
+- **Tapping a message notification while that chat was open put a second copy of the chat on top.** Closing one copy
+  switched off live messages in the other, where new ones then took up to 20 seconds. The tap now stays on the open chat
+  (`app/_layout.tsx`), and copies of a chat share one live connection until the last of them closes (`lib/realtime.ts`).
+- **Coming back to the app loads new messages in the open chat at once** (`app/chat/[userId].tsx`), not at the next check.
+  In builds up to 16; the next build has both.
+
 ## Unreleased — A tapped message opens its chat every time (25 Dec 2026)
 
 - **Tapping a notification could open Today instead of the chat** when the app wasn't running: the start page sends the

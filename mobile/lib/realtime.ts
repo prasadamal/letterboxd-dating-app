@@ -17,24 +17,41 @@ function getClient() {
   return client
 }
 
+type ChatHandlers = {
+  onMessage?: () => void
+  onRead?: () => void
+}
+
+// Supabase gives everyone who asks for the same channel name the same channel, so removing it for one screen
+// cut off the others: with a chat open twice, closing the top one left the one underneath without live messages.
+// Each chat's channel is therefore shared here, and left only when its last screen closes.
+const chats = new Map<string, { channel: RealtimeChannel; screens: Set<ChatHandlers> }>()
+
 // The server only broadcasts "something changed" signals (no message content) on these channels.
-export function subscribeChatChannel(
-  channelName: string,
-  handlers: {
-    onMessage?: () => void
-    onRead?: () => void
-  }
-) {
+export function subscribeChatChannel(channelName: string, handlers: ChatHandlers) {
   const sb = getClient()
   if (!sb) return () => {}
 
-  const channel: RealtimeChannel = sb
-    .channel(channelName, { config: { broadcast: { self: false } } })
-    .on('broadcast', { event: 'message' }, () => handlers.onMessage?.())
-    .on('broadcast', { event: 'read' }, () => handlers.onRead?.())
-    .subscribe()
+  // A copy, so the same handlers given twice still count as two screens.
+  const screen = { ...handlers }
+  let chat = chats.get(channelName)
+  if (chat) {
+    chat.screens.add(screen)
+  } else {
+    const screens = new Set([screen])
+    const channel = sb
+      .channel(channelName, { config: { broadcast: { self: false } } })
+      .on('broadcast', { event: 'message' }, () => screens.forEach((each) => each.onMessage?.()))
+      .on('broadcast', { event: 'read' }, () => screens.forEach((each) => each.onRead?.()))
+      .subscribe()
+    chat = { channel, screens }
+    chats.set(channelName, chat)
+  }
 
+  const { channel, screens } = chat
   return () => {
+    if (!screens.delete(screen) || screens.size) return
+    chats.delete(channelName)
     sb.removeChannel(channel)
   }
 }
