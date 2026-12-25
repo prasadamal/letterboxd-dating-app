@@ -5,7 +5,7 @@ The API in `server/` can run in two places, on the same database:
 | | Address | |
 |---|---|---|
 | Render (today) | `https://reelmates-api-kshi.onrender.com/api/v1` | Free plan: sleeps after 15 idle minutes and takes up to a minute to wake. Every installed app uses it. |
-| Supabase Edge Function `api` | `https://kounpkxjjkuoabbofgay.supabase.co/functions/v1/api/v1` | Free: in Mumbai beside the database, starts in about a second. Nothing uses it until an app build points at it. |
+| Supabase Edge Function `api` (test copy, live since 25 Dec 2026) | `https://kounpkxjjkuoabbofgay.supabase.co/functions/v1/api/v1` | Free: sleeps after about a minute without calls and wakes in about half a second. Nothing uses it until an app build points at it. |
 
 Both read and write the same database, so they can run side by side and either can be switched off without the other
 noticing. The function is the same code, bundled into one file (`npm run build:function`, `scripts/build-function.mjs`)
@@ -25,11 +25,21 @@ and started by `server/edge.js`.
 - **Work after the reply** (push notifications, chat signals, the last-seen time) is handed to `EdgeRuntime.waitUntil`, so
   a worker finishes it before it stops.
 - **Poster links** point at the function (`API_PUBLIC_URL`).
-- **Visitor addresses** come from Supabase's gateway (`lib/visitorAddress.js`).
+- **Visitor addresses** come from `cf-connecting-ip`, which Cloudflare writes in front of every Supabase project and a
+  visitor can't fake (`lib/visitorAddress.js`). `X-Forwarded-For` ends with one of Supabase's own machines there.
+- **It runs near the caller, not near the database**, unless the call says `x-region: ap-south-1` (Mumbai). From India
+  that is Mumbai anyway. From elsewhere every database query crosses the world: a sign-in took 1.6 s from the
+  eastern US, and 0.33 s from the same place when it asked for Mumbai.
+- **The runtime is not Node** but Supabase's own, which follows Deno 2.1.4. It gives a bundle no `Buffer` or
+  `setImmediate`, so `lib/nodeGlobals.js` brings them, and it wants Node's modules by their `node:` names, which the
+  build takes care of. The deploy workflow runs the function on Deno 2.1.4 before it deploys.
 
 On both hosts, chat signals now go to Realtime over HTTP instead of a new connection for each one.
 
 ## Setting it up (once)
+
+On 25 Dec 2026 steps 1, 3 and 4 were done, and of the secrets `JWT_SECRET` and `JWT_REFRESH_SECRET` were set. The rest of
+step 2 is still to do before the app switches.
 
 1. **Database.** Apply `supabase/migrations/20261225120000_rate_limits.sql` to the project (SQL editor, or ask Claude).
    It only adds a table and a function that nothing else reads; Render doesn't use it.
@@ -62,12 +72,16 @@ On both hosts, chat signals now go to Realtime over HTTP instead of a new connec
 
 ## Switching the app (when you decide)
 
-1. Put `https://kounpkxjjkuoabbofgay.supabase.co/functions/v1/api/v1` in place of the Render address in
+0. Copy the remaining secrets (step 2 above) and look at `setup` in the health check again. Without `GOOGLE_CLIENT_IDS`
+   nobody can sign in with Google.
+1. Send `x-region: ap-south-1` with every API call (`mobile/lib/api.ts`, where `Authorization` is set), so the function
+   runs beside the database wherever the member is. Put `https://kounpkxjjkuoabbofgay.supabase.co/functions/v1/api/v1` in place of the Render address in
    `mobile/eas.json` (three profiles), `mobile/scripts/build-web.mjs`, `mobile/scripts/web-smoke.mjs` and the two app
    build workflows (`twotickets-aab-play.yml`, `twotickets-apk-github.yml`). Build and release. Ship `expo-updates`
    (pull request #74) in the same build, so later fixes reach phones without a store release.
 2. Point `TWOTICKETS_API_URL` (the scheduled jobs' secret) and `keep-alive.yml` at
-   `https://kounpkxjjkuoabbofgay.supabase.co/functions/v1`. The jobs add `/api/v1/…` themselves.
+   `https://kounpkxjjkuoabbofgay.supabase.co/functions/v1`. The jobs add `/api/v1/…` themselves. Give their `curl` the
+   same `x-region: ap-south-1`: GitHub's machines are far from Mumbai, and the jobs ask the database a lot.
 3. If RevenueCat sends webhooks, give it the new address too.
 4. **Keep Render running** until nearly everyone has the new build: older builds keep using it, on the same database, and
    it serves the web pages above.
@@ -80,9 +94,10 @@ any of this.
 
 - **500,000 function calls a month for the whole organisation**, shared with Wayfare, and 5 GB of data out. Every request
   is a call, each poster image too, and an open app asks for the platform status once a minute.
-- **2 seconds of processor time per worker**, 256 MB of memory, 150 seconds per request. Measured locally under Deno: a
-  worker starts in about 0.25 s, most requests take under 10 ms of processor time, the daily ten about 40 ms, a password
-  check about 80 ms, and a 6,800-row Letterboxd import under 0.1 s.
+- **2 seconds of processor time per worker**, 256 MB of memory, 150 seconds per request. Measured on the live function:
+  a worker used 0.2 to 0.3 s of processor time in its whole life, including 46 refused sign-ins in a row, and 26 MB.
+  The heavier work was only measured on a test machine: the daily ten about 40 ms, a password check about 80 ms, a
+  6,800-row Letterboxd import under 0.1 s.
 - The scheduled jobs are ordinary requests, so the same limits hold for them; with many more members they may need to
   work in smaller batches.
 - A free project pauses after about a week without activity; the keep-alive workflow prevents that. Free projects have

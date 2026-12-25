@@ -36,8 +36,8 @@ const nodePrefixPlugin = {
   name: 'node-prefix',
   setup(builder) {
     // Both spellings: left to esbuild, even "node:net" comes out as "net".
-    builder.onResolve({ filter: /^(node:)?[a-z_][a-z0-9_/]*$/ }, (args) => {
-      const name = args.path.replace(/^node:/, '')
+    builder.onResolve({ filter: /^(node:)?[a-z_][a-z0-9_/]*$/ }, ({ path: name }) => {
+      if (name.startsWith('node:')) return { path: name, external: true }
       return nodeBuiltins.has(name) ? { path: `node:${name}`, external: true } : undefined
     })
   }

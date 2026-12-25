@@ -2,8 +2,8 @@
 
 ## Unreleased — The API can also run on Supabase (25 Dec 2026)
 
-- **The same API can run as a Supabase Edge Function** (`api`), in Mumbai beside the database, and start in about a second
-  instead of waking Render's free server for up to a minute. Nothing changes for anyone until an app build points at it:
+- **The same API can run as a Supabase Edge Function** (`api`), in Mumbai beside the database, and wake in about half a
+  second instead of up to a minute on Render's free server. A test copy is live. Nothing changes for anyone until an app build points at it:
   Render keeps running on the same database. Setting it up, switching the app and going back: `docs/supabase-function.md`.
   The function is the same code, bundled into one file (`npm run build:function`) and deployed by the workflow
   **API on Supabase** once the repository has a `SUPABASE_ACCESS_TOKEN`.
@@ -13,8 +13,11 @@
 - **Chat signals go to Realtime over HTTP**, one request each, instead of a connection opened, joined and closed for every
   message (Render too). Push notifications, chat signals and the last-seen time are finished before a Supabase worker stops.
 - **Film data is imported instead of read from disk**, so the function, which has no files, has it too.
-- Server only, no app change. Tested with `npm test`, the new tests under Deno as well, and the bundled function run
-  locally under Deno with Supabase's limits against a stand-in database.
+- **Found by trying it on Supabase, and fixed:** requests hung because its runtime has no `Buffer` or `setImmediate`
+  (`server/lib/nodeGlobals.js`), and people who came through the same Supabase machine shared one sign-in limit
+  (`visitorFromGateway` in `server/lib/visitorAddress.js`).
+- Server only, no app change. Tested with `npm test`, all of it bundled like the function on Supabase's version of Deno
+  (2.1.4), and on the live copy: health, sign-in limits (blocked after 40 tries, faked addresses don't help), and speed.
 
 ## Unreleased — People opens with Meet people (24 Dec 2026)
 
