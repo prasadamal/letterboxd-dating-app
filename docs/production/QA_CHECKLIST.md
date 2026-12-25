@@ -13,7 +13,7 @@ Run in **staging** before merging to production and before EAS store builds.
 
 - [ ] `GET /api/v1/health` → `ok: true`
 - [ ] `GET /api/v1/docs` loads Swagger UI
-- [ ] `GET /api/v1/platform/status` returns launch counters
+- [ ] `GET /api/v1/platform/status` says whether meeting people is open (the numbers are only in `/admin`)
 - [ ] Signup → login → refresh token → logout
 
 ## Product flows (manual)

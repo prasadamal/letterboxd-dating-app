@@ -72,7 +72,7 @@ function TopTen({ code }: { code: string }) {
         <IconButton icon="close" size={42} onPress={leave} accessibilityLabel="Close" style={{ alignSelf: 'flex-end' }} />
         <View style={styles.introText}>
           <Text style={styles.scribble}>{friend ? `${called(friend)} went first` : 'the year in films, yours'}</Text>
-          <Text style={styles.headline} accessibilityRole="header">MY TOP 10{'\n'}OF 2026</Text>
+          <Text style={styles.headline} maxFontSizeMultiplier={1.15} accessibilityRole="header">MY TOP 10{'\n'}OF 2026</Text>
           <Text style={styles.lead}>Choose your films. Then two at a time: tap the one you liked more, until your ten are in order.</Text>
           {friend && <Text style={styles.lead}>Then see how close you are to {called(friend)}. No peeking at their list yet.</Text>}
           {!!code && !friend && <Text style={styles.lead}>That link was cut short, so there’s no list to compare with. You can still make yours.</Text>}
@@ -179,7 +179,7 @@ function Playing({ game, filmOf, onMove, onUndo, onLeave }: { game: Game; filmOf
         })}
       </ScrollView>
 
-      <Text style={styles.note}>{places.size === 0 ? 'sorting out your ten…' : `${places.size} of ${size} in their seats`}</Text>
+      <Text style={styles.note} maxFontSizeMultiplier={1.25}>{places.size === 0 ? 'sorting out your ten…' : `${places.size} of ${size} in their seats`}</Text>
 
       {/* The ten seats: each is taken once its film's place is certain. */}
       <View style={styles.seats} accessible accessibilityLabel={`${places.size} of ${size} places settled`}>
@@ -187,7 +187,7 @@ function Playing({ game, filmOf, onMove, onUndo, onLeave }: { game: Game; filmOf
           const taken = places.has(i + 1)
           return (
             <View key={i} style={[styles.seat, taken && styles.seatTaken, i >= size && { opacity: 0.25 }]}>
-              <Text style={[styles.seatText, taken && { color: colors.onLime }]}>{i + 1}</Text>
+              <Text style={[styles.seatText, taken && { color: colors.onLime }]} maxFontSizeMultiplier={1.3}>{i + 1}</Text>
             </View>
           )
         })}
@@ -248,7 +248,7 @@ function Finished({ game, filmOf, friend, name, signedIn, onName, onMove, onAdd,
         value={name}
         onChangeText={onName}
         maxLength={NAME_LENGTH}
-        placeholder="First name for the card (if you like)"
+        placeholder="First name (optional)"
         placeholderTextColor={colors.faint}
         accessibilityLabel="First name for the card"
         autoCorrect={false}
@@ -290,7 +290,7 @@ function Against({ friend, game, filmOf }: { friend: FriendList; game: Game; fil
   return (
     <View style={styles.panel}>
       <Text style={styles.scribble}>you and {them}</Text>
-      <Text style={styles.percent}>{result.percent}%</Text>
+      <Text style={styles.percent} maxFontSizeMultiplier={1.3}>{result.percent}%</Text>
       <Text style={styles.lead}>{closeness(result.percent)}</Text>
       <View style={styles.sideRow}>
         <Text style={[styles.side, styles.sideHead]}>YOU</Text>
@@ -322,7 +322,7 @@ const styles = StyleSheet.create({
   barText: { flex: 1, textAlign: 'center', fontFamily: print, fontSize: 16, lineHeight: 21, letterSpacing: 0.6, color: colors.text },
   table: { flexGrow: 1, justifyContent: 'center', paddingVertical: 12 },
   or: { fontFamily: hand, fontSize: 38, lineHeight: 38, color: colors.text, textAlign: 'center', transform: [{ rotate: '-5deg' }], marginBottom: 6 },
-  note: { fontFamily: hand, fontSize: 28, lineHeight: 50, height: 50, marginBottom: 12, color: colors.soft, textAlign: 'center' },
+  note: { fontFamily: hand, fontSize: 28, lineHeight: 50, marginBottom: 12, color: colors.soft, textAlign: 'center' },
   seats: { flexDirection: 'row', gap: 5 },
   seat: { flex: 1, height: 30, borderTopLeftRadius: 9, borderTopRightRadius: 8, borderBottomLeftRadius: 3, borderBottomRightRadius: 4, borderWidth: 1.5, borderColor: colors.borderStrong, alignItems: 'center', justifyContent: 'center' },
   seatTaken: { backgroundColor: colors.lime, borderColor: colors.lime },
@@ -333,7 +333,7 @@ const styles = StyleSheet.create({
   panel: { backgroundColor: colors.card, borderRadius: radii.sm, padding: 18, gap: 12, borderWidth: 1, borderColor: colors.border },
   panelTitle: { fontFamily: print, fontSize: 16, letterSpacing: 0.8, color: colors.text },
   moveRow: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 42 },
-  moveNumber: { width: 22, fontFamily: print, fontSize: 16, color: colors.muted },
+  moveNumber: { minWidth: 22, fontFamily: print, fontSize: 16, color: colors.muted },
   moveTitle: { flex: 1, fontFamily: print, fontSize: 16, color: colors.text },
   percent: { fontFamily: board, fontSize: 76, lineHeight: 90, color: colors.lime },
   sideRow: { flexDirection: 'row', gap: 12 },

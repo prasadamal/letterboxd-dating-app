@@ -17,7 +17,7 @@ export const openApiDocument = {
     '/health/db': { get: { summary: 'Database health', security: [] } },
     '/health/storage': { get: { summary: 'Storage health', security: [] } },
     '/platform/version': { get: { summary: 'API + mobile version policy', security: [] } },
-    '/platform/status': { get: { summary: 'Launch counters', security: [] } },
+    '/platform/status': { get: { summary: 'Whether meeting people is open', security: [] } },
     '/auth/signup': { post: { summary: 'Register with email + password (403 SIGNUP_CLOSED unless PASSWORD_SIGNUP=on)', security: [] } },
     '/auth/options': { get: { summary: 'Which sign-up methods are open', security: [] } },
     '/auth/login': { post: { summary: 'Login', security: [] } },

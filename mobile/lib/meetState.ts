@@ -25,6 +25,9 @@ export function meetState(user: Member, platform: Status): MeetState {
   return on && hasMeetIdentity(user) ? 'waiting' : 'join'
 }
 
+/** Said wherever "Count me in" can be pressed once it is open: before that, nobody sees anyone. */
+export const SEEN_ONCE_IN = 'Once you’re in, people you could match with can see you.'
+
 /** The line about the next person on the card: who, and the best reason. */
 export function nextLine(profile: Pick<DatingProfile, 'name' | 'reasons'>) {
   const reason = profile.reasons?.[0]?.replace(/[.!]$/, '')

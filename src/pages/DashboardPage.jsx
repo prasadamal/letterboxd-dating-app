@@ -240,11 +240,6 @@ export default function DashboardPage({ user, setUser }) {
                 ? 'Dating is live'
                 : `Dating opens${platform.country?.name ? ` in ${platform.country.name}` : ''} once enough people join`}
             </h3>
-            {!platform.datingLaunched && (
-              <div className="meter" aria-label={`${platform.country?.progressPercent ?? platform.progressPercent}% there`}>
-                <span style={{ width: `${platform.country?.progressPercent ?? platform.progressPercent}%` }} />
-              </div>
-            )}
             {profile && !profile.matchmaking_enabled && (
               <p className="hero-text">Add a profile photo (Profile tab) before the dating deck will include you. Daily ratings still count.</p>
             )}

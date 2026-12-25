@@ -14,10 +14,9 @@ import { movieCatalog } from '../movieCatalog.js'
 import { env } from '../config/env.js'
 import { DEFAULT_USER_AGENT, fetchWikidataFilms, foldName } from '../lib/films/wikidataSearch.js'
 import { createFilmLookup } from './filmLookupService.js'
+import { FILM_COLUMNS, filmRowsById, getFilmCatalogue } from './filmCatalogueService.js'
 
-const FILM_COLUMNS = 'id, title, year, genres, origin_language, tags, popularity, imdb_id'
-const CHART_TTL_MS = 5 * 60_000
-let chartCache = null
+let chartCache = { catalogue: null, films: null }
 let orderCache = { source: null, lists: new Map() }
 
 function publicFilm(movie) {
@@ -179,33 +178,25 @@ export function peopleScore(likes, dislikes) {
 }
 
 async function loadChart() {
-  if (chartCache && chartCache.expires > Date.now()) return chartCache.value
-  const [films, stats] = await Promise.all([
-    selectAll(() => supabase.from('movies').select(FILM_COLUMNS).order('id')),
-    selectAll(() => supabase.from('movie_rating_stats').select('movie_id, likes, dislikes, not_seen, so_so').order('movie_id'))
-  ])
-  const byMovie = new Map(stats.map((row) => [row.movie_id, row]))
-  const value = films.map((film) => {
-    const s = byMovie.get(film.id) || { likes: 0, dislikes: 0, not_seen: 0, so_so: 0 }
-    const votes = s.likes + s.dislikes
+  const catalogue = await getFilmCatalogue()
+  if (chartCache.catalogue === catalogue) return chartCache.films
+  const films = catalogue.films.map((film) => {
+    const { likes, dislikes, notSeen, soSo } = catalogue.counts.get(film.id) || { likes: 0, dislikes: 0, notSeen: 0, soSo: 0 }
+    const votes = likes + dislikes
     return {
       ...publicFilm(film),
       popularity: film.popularity,
-      likes: s.likes,
-      dislikes: s.dislikes,
-      notSeen: s.not_seen,
-      soSo: s.so_so || 0,
+      likes,
+      dislikes,
+      notSeen,
+      soSo,
       votes,
-      likedPercent: votes ? Math.round((s.likes / votes) * 100) : null,
-      score: peopleScore(s.likes, s.dislikes)
+      likedPercent: votes ? Math.round((likes / votes) * 100) : null,
+      score: peopleScore(likes, dislikes)
     }
   })
-  chartCache = { value, expires: Date.now() + CHART_TTL_MS }
-  return value
-}
-
-export function invalidateChart() {
-  chartCache = null
+  chartCache = { catalogue, films }
+  return films
 }
 
 // Community "best films": films people have voted on, ranked by peopleScore; films nobody has rated yet follow
@@ -331,13 +322,9 @@ export async function chartFilmsById() {
 
 export async function getTasteStats(userId) {
   const filmsById = chartFilmsById().catch(() => new Map())
-  const rows = await selectAll(() =>
-    supabase
-      .from('user_ratings')
-      .select('movie_id, rating, movies(title, genres, origin_language, year, popularity, tags)')
-      .eq('user_id', userId)
-      .order('movie_id')
-  )
+  const answers = await selectAll(() => supabase.from('user_ratings').select('movie_id, rating').eq('user_id', userId).order('movie_id'))
+  const films = await filmRowsById(answers.map((row) => row.movie_id))
+  const rows = answers.map((row) => ({ ...row, movies: films.get(row.movie_id) || null }))
   return {
     ...tasteNumbers(rows),
     personality: filmPersonality(rows.filter((r) => r.movies).map((r) => ({ rating: r.rating, ...r.movies }))),

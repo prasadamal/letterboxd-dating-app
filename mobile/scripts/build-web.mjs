@@ -191,7 +191,6 @@ for (const screen of new Set(screens)) {
     }
     page = filled
   }
-  page = page.replace('<meta property="og:title"', '<meta name="twitter:card" content="summary_large_image" />\n    <meta property="og:title"')
   writeFileSync(join(out, 'top10', 'index.html'), page)
 }
 
@@ -209,7 +208,7 @@ for (const screen of new Set(screens)) {
         f.startsWith('assets/assets/') ||
         f.startsWith('assets/pkg/expo-router/assets/react-navigation/') ||
         ['manifest.json', 'open-link.js', 'register-sw.js', 'favicon.ico', 'google-callback.html', 'google-callback.js'].includes(f) ||
-        (f.startsWith('icons/') && f !== 'icons/icon-512.png' && f !== 'icons/icon-maskable-512.png' && f !== 'icons/top10-link.png')
+        (f.startsWith('icons/') && !['icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/link.png', 'icons/top10-link.png'].includes(f))
     )
     .sort()
   if (!offline.some((f) => f.startsWith('_expo/static/js/web/')) || !offline.some((f) => f.includes('Ionicons'))) {

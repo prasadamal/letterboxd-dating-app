@@ -4,6 +4,7 @@ import { ageRange } from '../lib/ageRange'
 import { apiFetch } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { haptic } from '../lib/haptics'
+import { SEEN_ONCE_IN } from '../lib/meetState'
 import { usePlatform } from '../lib/platform'
 import { GENDER_OPTIONS, toggleInList } from '../lib/profileOptions'
 import { colors, radii, type } from '../lib/theme'
@@ -68,8 +69,10 @@ export function MeetPreferences({ joining, action, onSaved }: { joining: boolean
 
   return (
     <Card>
-      {!platform?.datingLaunched && (
+      {!platform?.datingLaunched ? (
         <Text style={type.small}>Meet people hasn&apos;t opened yet. Nothing here is shown to anyone until it does.</Text>
+      ) : (
+        joining && <Text style={type.small}>{SEEN_ONCE_IN}</Text>
       )}
       {!user.age && (
         <>

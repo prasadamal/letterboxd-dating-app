@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons'
 import { LinearGradient } from 'expo-linear-gradient'
 import { StyleSheet, Text, View } from 'react-native'
 import { scoreKnown } from '../lib/matchScore'
-import { nextLine, type MeetState } from '../lib/meetState'
+import { nextLine, SEEN_ONCE_IN, type MeetState } from '../lib/meetState'
 import { colors, fonts, radii, type } from '../lib/theme'
 import type { DatingProfile } from '../lib/types'
 import { Avatar, Button, Card } from './ui'
@@ -74,6 +74,7 @@ export function MeetPeopleCard({ state, me, where, next, loading, needsPhoto, me
             <Button title="Start meeting people" icon="heart" onPress={onOpen} />
           ))}
         {(state === 'join' || state === 'off') && <Button title="Count me in" icon="heart" loading={joining} onPress={onJoin} />}
+        {state === 'off' && <Text style={styles.note}>{SEEN_ONCE_IN}</Text>}
         {state === 'waiting' && (
           <>
             <View style={styles.in}>

@@ -107,8 +107,7 @@ const TITLE_FAMILIES = [
 // Franchises made in one language: a Tamil film called "Joker" is not DC.
 const FAMILY_LANGUAGE = { Baahubali: 'Telugu', KGF: 'Kannada', Pushpa: 'Telugu', Dhoom: 'Hindi', 'Cop Universe': 'Hindi', Drishyam: null, Lucifer: 'Malayalam', 'Ip Man': 'Cantonese', 'Train to Busan': 'Korean' }
 
-/** The franchise a title belongs to (Marvel, DC, James Bond, KGF...), or null. */
-export function familyFromTitle(title, language) {
+function findFamily(title, language) {
   const name = String(title || '')
   for (const [pattern, family] of TITLE_FAMILIES) {
     if (!pattern.test(name)) continue
@@ -117,6 +116,20 @@ export function familyFromTitle(title, language) {
     return family
   }
   return null
+}
+
+// Remembered per title: this tries dozens of patterns, for the same films again and again.
+const families = new Map()
+const FAMILIES_MAX = 20_000
+
+/** The franchise a title belongs to (Marvel, DC, James Bond, KGF...), or null. */
+export function familyFromTitle(title, language) {
+  const key = `${language || ''}|${title}`
+  if (!families.has(key)) {
+    if (families.size >= FAMILIES_MAX) families.clear()
+    families.set(key, findFamily(title, language))
+  }
+  return families.get(key)
 }
 
 /** The film's lead actors (top-billed two), from Wikidata. A star-led taste ("anything with Vijay") shows up here. */

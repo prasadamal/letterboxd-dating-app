@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { Button, FormScroll, IconButton } from '../ui'
+import { Button, DrawnText, FormScroll, IconButton } from '../ui'
 import { haptic } from '../../lib/haptics'
 import { useScreenSize } from '../../lib/screenSize'
 import { colors, radii, type } from '../../lib/theme'
@@ -28,7 +28,7 @@ export function ChooseFilms({ game, filmOf, friend, onMove, onAdd, onLeave }: { 
           <Text style={styles.scribble}>{game.shown.length} films, in no order</Text>
           <IconButton icon="close" size={42} onPress={onLeave} accessibilityLabel="Close" />
         </View>
-        <Text style={styles.headline} accessibilityRole="header">WHICH ONES COULD MAKE YOUR TOP 10?</Text>
+        <Text style={styles.headline} maxFontSizeMultiplier={1.3} accessibilityRole="header">WHICH ONES COULD MAKE YOUR TOP 10?</Text>
         <Text style={type.body}>
           Tap ten or so. You’ll put them in order next.{friend ? ` The films ${friend} chose are somewhere in here.` : ''}
         </Text>
@@ -73,14 +73,14 @@ function SmallTicket({ film, width, chosen, onPress }: { film: TicketFilm; width
       accessibilityLabel={`${film.title}${film.by ? `, ${film.by}` : ''}`}
       style={({ pressed }) => [styles.ticket, { backgroundColor: stock(film.id), transform: [{ rotate: `${tilt(film.id, 1.1)}deg` }, { scale: pressed ? 0.97 : 1 }] }]}
     >
-      <Text selectable={false} style={styles.small} numberOfLines={1}>{(film.language || 'Your pick').toUpperCase()}</Text>
-      <Text selectable={false} style={[styles.title, { fontSize: size, lineHeight: Math.round(size * 1.14) }]} numberOfLines={3}>{film.title.toUpperCase()}</Text>
-      <Text selectable={false} style={styles.by} numberOfLines={1}>{film.by || ' '}</Text>
+      <DrawnText selectable={false} style={styles.small} numberOfLines={1}>{(film.language || 'Your pick').toUpperCase()}</DrawnText>
+      <DrawnText selectable={false} style={[styles.title, { fontSize: size, lineHeight: Math.round(size * 1.14) }]} numberOfLines={3}>{film.title.toUpperCase()}</DrawnText>
+      <DrawnText selectable={false} style={styles.by} numberOfLines={1}>{film.by || ' '}</DrawnText>
       <View style={[styles.hole, { left: -7 }]} />
       <View style={[styles.hole, { right: -7 }]} />
       {chosen && (
         <View style={styles.stamp}>
-          <Text selectable={false} style={styles.stampText}>I’M IN</Text>
+          <DrawnText selectable={false} style={styles.stampText}>I’M IN</DrawnText>
         </View>
       )}
     </Pressable>
@@ -96,7 +96,7 @@ const styles = StyleSheet.create({
   // Shares of the page, not points: a computer's scrollbar would push the second ticket to the next row.
   grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 12, paddingVertical: 6 },
   ticket: { width: '48%', height: HEIGHT, paddingHorizontal: 13, paddingVertical: 8, justifyContent: 'space-between', borderTopLeftRadius: 4, borderTopRightRadius: 3, borderBottomRightRadius: 5, borderBottomLeftRadius: 2, overflow: 'hidden' },
-  small: { fontFamily: print, fontSize: 10.5, lineHeight: 15, letterSpacing: 1.2, color: ink, opacity: 0.72 },
+  small: { fontFamily: print, fontSize: 10.5, lineHeight: 15, letterSpacing: 1.2, color: ink, opacity: 0.8 },
   title: { fontFamily: board, color: ink, letterSpacing: 0.3 },
   by: { fontFamily: hand, fontSize: 20, lineHeight: 21, color: '#23346E' },
   hole: { position: 'absolute', top: HEIGHT / 2 - 7, width: 14, height: 14, borderRadius: 7, backgroundColor: colors.bg },

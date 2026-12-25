@@ -29,6 +29,14 @@ test('readiness fails with a clear reason while the auth migration is not applie
   assert.equal(result.body.db, 'migration_pending')
   assert.ok(!JSON.stringify(result.body).includes('does not exist'))
 })
+test('a database that answers too slowly is down, not behind on its migrations', async () => {
+  const slow = (signal) => new Promise((resolve) => signal.addEventListener('abort', () => resolve({ error: { message: 'AbortError' } })))
+  const database = { from: (table) => ({ select: () => ({ limit: () => ({ abortSignal: (signal) => (table === 'platform_settings' ? Promise.resolve({ error: null }) : slow(signal)) }) }) }) }
+  let answer
+  const response = { status(value) { answer = { status: value }; return this }, json(body) { answer.db = body.db } }
+  await createHealthHandler({ database, configuration: { NODE_ENV: 'production' }, missingConfig: () => [], timeoutMs: 20 })({}, response)
+  assert.deepEqual(answer, { status: 503, db: 'down' })
+})
 test('one server: the migrations are looked at until they are there, then a check is one read, and a failed database still shows', async () => {
   let migrated = false
   let down = false

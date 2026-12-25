@@ -8,6 +8,7 @@ process.env.RESEND_API_KEY = 'test-only'
 process.env.EMAIL_FROM = 'TwoTickets <noreply@example.com>'
 process.env.APP_PUBLIC_URL = 'https://api.example.com'
 delete process.env.REPORTS_EMAIL
+delete process.env.ADMIN_PAGE_URL
 const { supabase } = await import('../supabaseClient.js')
 const { reportUser } = await import('../safetyService.js')
 
@@ -46,9 +47,28 @@ test('a report joins the queue and support hears about it, without saying who or
     assert.equal(emails.length, 1)
     assert.equal(emails[0].to, 'support@ariyoo.app')
     assert.equal(emails[0].subject, 'TwoTickets report 7 (fake profile)')
-    assert.match(emails[0].html, /within 24 hours[\s\S]*https:\/\/api\.example\.com\/admin/)
+    // The admin page left Render: the link has to open the one on ariyoo.app.
+    assert.match(emails[0].html, /within 24 hours[\s\S]*href="https:\/\/ariyoo\.app\/twotickets-admin\/"/)
     assert.doesNotMatch(JSON.stringify(emails[0]), new RegExp(`${reporter}|${reported}|private`))
   }))
+
+test('on Supabase the worker is told to wait for the email, which goes out after the reply', async () => {
+  let deliver
+  const waited = []
+  globalThis.EdgeRuntime = { waitUntil: (work) => waited.push(work) }
+  try {
+    await withStubs({ mail: () => new Promise((resolve) => { deliver = () => resolve(new Response('{}', { status: 200 })) }) }, async ({ emails }) => {
+      assert.equal((await reportUser(reporter, reported, 'spam')).id, 7)
+      assert.equal(waited.length, 1)
+      assert.equal(await Promise.race([waited[0].then(() => 'finished'), new Promise((resolve) => setImmediate(() => resolve('waiting')))]), 'waiting')
+      deliver()
+      await waited[0]
+      assert.equal(emails.length, 1)
+    })
+  } finally {
+    delete globalThis.EdgeRuntime
+  }
+})
 
 test('a report about someone under 18 is marked urgent', () =>
   withStubs({}, async ({ emails, settle }) => {

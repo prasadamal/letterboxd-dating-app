@@ -14,6 +14,7 @@ import { publicPrompts } from './lib/profilePrompts.js'
 import { displayStreak } from './lib/streaks.js'
 import { plusSummary } from './lib/plus.js'
 import { canonicalGenres } from './lib/genres.js'
+import { filmRowsById } from './services/filmCatalogueService.js'
 
 function formatMovieLabel(movie) {
   return `${movie.title} (${movie.year})`
@@ -25,16 +26,20 @@ export async function getRatingsForUsers(userIds) {
   if (!userIds.length) return new Map()
 
   // Paged and chunked: a few hundred active users already exceed the 1000-row response cap.
-  // "Haven't seen" answers and the film's details feed matching too (lib/tasteMatch.js).
-  const data = await selectAllIn(userIds, (ids) =>
+  // "Haven't seen" answers and the film's details feed matching too (lib/tasteMatch.js). For one person the
+  // films come along with the answers. For several they'd come along again with every person who answered them
+  // (3 MB for one deck of 300 people), so only the answers are read and the films come from the shared list.
+  const several = new Set(userIds).size > 1
+  const answers = await selectAllIn(userIds, (ids) =>
     supabase
       .from('user_ratings')
-      .select('user_id, rating, movie_id, movies(id, title, year, popularity, genres, origin_language, tags)')
+      .select(several ? 'user_id, rating, movie_id' : 'user_id, rating, movie_id, movies(id, title, year, popularity, genres, origin_language, tags)')
       .in('user_id', ids)
       .in('rating', ['love', 'hate', 'meh', 'skip'])
       .order('user_id')
       .order('movie_id')
   )
+  const films = several ? await filmRowsById(answers.map((row) => row.movie_id)) : null
 
   const byUser = new Map()
   const bucketFor = (userId) => {
@@ -53,12 +58,14 @@ export async function getRatingsForUsers(userIds) {
     }
     return byUser.get(userId)
   }
-  for (const row of data || []) {
+  for (const row of answers) {
     const bucket = bucketFor(row.user_id)
-    const label = row.movies ? formatMovieLabel(row.movies) : String(row.movie_id)
+    const film = films ? films.get(row.movie_id) : row.movies
+    const label = film ? formatMovieLabel(film) : String(row.movie_id)
     bucket.titles.set(row.movie_id, label)
-    if (row.movies) bucket.films.set(row.movie_id, { ...row.movies, id: row.movie_id })
-    if (row.movies?.popularity != null) bucket.popularity.set(row.movie_id, row.movies.popularity)
+    // The same object for everyone who answered this film (never change it): its features are worked out once.
+    if (film) bucket.films.set(row.movie_id, film)
+    if (film?.popularity != null) bucket.popularity.set(row.movie_id, film.popularity)
     if (row.rating === 'love') {
       bucket.love.add(row.movie_id)
       bucket.labels.love.push(label)
@@ -99,16 +106,13 @@ export async function getRatingsForUsers(userIds) {
     for (const id of [...top, ...bottom]) pickIds.add(id)
   }
   if (pickIds.size) {
-    const films = await selectAllIn([...pickIds], (ids) =>
-      supabase.from('movies').select('id, title, year, popularity, genres, origin_language, tags').in('id', ids).order('id')
-    )
-    const byId = new Map(films.map((film) => [film.id, film]))
+    const byId = await filmRowsById(pickIds, { fromList: several })
     for (const bucket of byUser.values()) {
       for (const id of [...(bucket.top || []), ...(bucket.bottom || [])]) {
         const film = byId.get(id)
         if (!film) continue
         bucket.titles.set(id, formatMovieLabel(film))
-        if (!bucket.films.has(id)) bucket.films.set(id, { ...film })
+        if (!bucket.films.has(id)) bucket.films.set(id, film)
         if (film.popularity != null) bucket.popularity.set(id, film.popularity)
       }
       // Films removed from the catalog drop out of the picks.

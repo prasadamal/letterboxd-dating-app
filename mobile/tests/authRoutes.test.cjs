@@ -55,3 +55,9 @@ test('every screen file is declared exactly once', () => {
   assert.equal(new Set(declared).size, declared.length, 'no screen is declared twice')
   assert.deepEqual([...declared].sort(), routeFiles().sort(), 'a screen left undeclared would be open to everyone')
 })
+
+// Such a page scrolls up behind the phone's clock and battery; its words ran into them.
+test('a page without a title bar keeps the clock’s strip clear', () => {
+  assert.match(layout, /screenLayout=[\s\S]{0,160}!options\.headerShown && <ClockStrip \/>/)
+  assert.match(fs.readFileSync('components/ui/ClockStrip.tsx', 'utf8'), /pointerEvents="none"[\s\S]*height: top/, 'and taps go through it')
+})

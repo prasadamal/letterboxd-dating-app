@@ -138,7 +138,8 @@ export default function FriendsScreen() {
           style={styles.input}
           value={code}
           onChangeText={setCode}
-          placeholder="Their code, e.g. TTK7Q2XM9P"
+          placeholder="Their code"
+          maxFontSizeMultiplier={1.5}
           placeholderTextColor={colors.faint}
           autoCapitalize="characters"
           autoCorrect={false}

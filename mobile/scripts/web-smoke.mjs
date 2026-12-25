@@ -52,6 +52,12 @@ async function mockApi(context, state) {
     const url = new URL(route.request().url())
     const path = url.pathname.replace(new URL(API).pathname, '')
     const json = (status, body) => route.fulfill({ status, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': ORIGIN }, body: JSON.stringify(body) })
+    // The host answers in the server's place this many times. It doesn't name our website, so the browser tells the app only
+    // that the request failed.
+    if (state.turnAway > 0) {
+      state.turnAway -= 1
+      return route.fulfill({ status: 503, contentType: 'application/json', headers: { 'sb-error-code': 'BOOT_ERROR' }, body: '{"code":"BOOT_ERROR","message":"Function failed to start (please check logs)"}' })
+    }
     if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: { 'Access-Control-Allow-Origin': ORIGIN, 'Access-Control-Allow-Headers': 'authorization,content-type,x-region', 'Access-Control-Allow-Methods': 'GET,POST,PATCH,PUT,DELETE' } })
     if (path.startsWith('/health')) return json(200, { ok: true })
     // The four films picked at sign-up come back with the account, as from the real server.
@@ -71,7 +77,7 @@ async function mockApi(context, state) {
       state.signedIn = true
       return json(200, { token: 'test-access', refreshToken: 'test-refresh', user, platform })
     }
-    if (path.startsWith('/platform')) return json(200, { ...platform, ...state.platform })
+    if (path.startsWith('/platform')) return state.noStatus ? json(500, { message: 'Could not load platform status' }) : json(200, { ...platform, ...state.platform })
     // Meet people: who the member says they are, and the deck once it is open (runMeet).
     if (path === '/users/profile' && route.request().method() === 'PUT') {
       const body = route.request().postDataJSON()
@@ -89,6 +95,11 @@ async function mockApi(context, state) {
     }
     if (path === '/dating/swipe') {
       const { targetId, action } = route.request().postDataJSON()
+      // Someone who left after their card had loaded: the server's own words for it.
+      if (state.gone === targetId) {
+        state.deck = state.deck.filter((p) => p.id !== targetId)
+        return json(400, { message: 'This person is not dating right now.' })
+      }
       state.swipes = [...(state.swipes || []), `${action} ${targetId}`]
       state.deck = state.deck.filter((p) => p.id !== targetId)
       return json(200, { ok: true, matched: action === 'like' })
@@ -139,6 +150,11 @@ async function mockApi(context, state) {
       if (photo.length > 2_500_000) return json(400, { message: 'Image too large (max 2.5MB)', code: 'FILE_TOO_LARGE' })
       state.photo = photo
       return json(200, { user })
+    }
+    // An answer about a film. Taking it back can be made to wait (state.undoWaits), as on a slow connection.
+    if (/^\/movies\/\d+\/rate$/.test(path)) {
+      if (route.request().method() === 'DELETE' && state.undoWaits) await new Promise((resolve) => setTimeout(resolve, state.undoWaits))
+      return json(200, { previous: null })
     }
     if (path === '/movies/import/letterboxd') {
       state.imported = route.request().postDataJSON()
@@ -346,11 +362,19 @@ async function run(name, browserType, device) {
       }
       await shot(`6-rate-${width}`)
     }
-    await page.setViewportSize(own)
     if (await page.getByText('Slide to answer').count()) throw new Error('something is drawn over the poster')
     await page.getByText('Tap an answer, or swipe the poster').waitFor()
+    // On a short screen the poster takes the room that is left: it must not change its size when Undo comes or goes.
+    await page.setViewportSize({ width: 360, height: 640 })
+    await page.waitForTimeout(400)
+    const posterSize = () => page.getByLabel(/Swipe right for liked it/).last().evaluate((el) => `${el.offsetWidth} x ${el.offsetHeight}`)
+    const alone = await posterSize()
     await page.getByRole('button', { name: 'So-so', exact: true }).click()
     await page.getByText('Undo · Drishyam').waitFor({ timeout: 10_000 })
+    await page.waitForTimeout(400)
+    const withUndo = await posterSize()
+    if (withUndo !== alone) throw new Error(`the poster went from ${alone} to ${withUndo} when Undo appeared`)
+    await page.setViewportSize(own)
     await shot('6-rate-undo')
     if (await page.getByText('Tap an answer, or swipe the poster').count()) throw new Error('the hint stays after the first answer')
     // Swiping still works, and says on the card which answer it will be.
@@ -363,6 +387,35 @@ async function run(name, browserType, device) {
     await page.mouse.move(card.x + 220, card.y - 60, { steps: 6 })
     await page.mouse.up()
     await page.getByText('Undo · Kumbalangi Nights').waitFor({ timeout: 10_000 })
+  })
+  await step('a quick swipe counts, also when a busy phone reports it in one piece', async () => {
+    await page.getByText('Undo · Kumbalangi Nights').click()
+    await page.getByText('Undo · Kumbalangi Nights').waitFor({ state: 'detached' })
+    const card = await page.getByText('Kumbalangi Nights', { exact: true }).last().boundingBox()
+    // It ends on the card: a mouse that jumps off in one go never reaches it, unlike a finger, which stays with the card.
+    await page.mouse.move(card.x, card.y - 60)
+    await page.mouse.down()
+    await page.mouse.move(card.x + 165, card.y - 60)
+    await page.mouse.up()
+    await page.getByText('Undo · Kumbalangi Nights').waitFor({ timeout: 10_000 })
+  })
+  await step('a poster held aside while Undo comes back stands in the middle when its turn comes', async () => {
+    const name = page.getByText('Spirited Away', { exact: true }).last()
+    const middle = (await name.boundingBox()).x
+    state.undoWaits = 800
+    await page.getByText('Undo · Kumbalangi Nights').click()
+    const card = await name.boundingBox()
+    await page.mouse.move(card.x + 20, card.y - 60)
+    await page.mouse.down()
+    await page.mouse.move(card.x + 100, card.y - 60, { steps: 6 })
+    await page.getByText('Undo · Kumbalangi Nights').waitFor({ state: 'detached' })
+    await page.mouse.up()
+    state.undoWaits = 0
+    await page.getByRole('button', { name: 'So-so', exact: true }).click()
+    await page.getByText('Undo · Kumbalangi Nights').waitFor({ timeout: 10_000 })
+    await page.waitForTimeout(500)
+    const now = (await name.boundingBox()).x
+    if (Math.abs(now - middle) > 2) throw new Error(`its name stands at ${now}, not ${middle}`)
   })
   await step('tabs open without a crash', async () => {
     for (const tab of ['Explore', 'You']) {
@@ -407,7 +460,7 @@ async function run(name, browserType, device) {
     await page.getByRole('button', { name: 'Accept Ben' }).click()
     await page.getByRole('button', { name: 'Ben, 82% match. Long press to remove.' }).waitFor({ timeout: 15_000 })
     if (await page.getByRole('button', { name: 'Accept Ben' }).count()) throw new Error('the request is still there')
-    await page.getByPlaceholder('Their code, e.g. TTK7Q2XM9P').fill('TTCARA2222')
+    await page.getByPlaceholder('Their code').fill('TTCARA2222')
     await page.getByRole('button', { name: 'Add', exact: true }).last().click()
     await page.getByText('Request sent.').waitFor({ timeout: 15_000 })
     await shot('7d-friend-accepted')
@@ -430,7 +483,7 @@ async function run(name, browserType, device) {
     }
     await page.getByRole('button', { name: 'Cancel' }).click()
     await page.goBack()
-    await page.getByPlaceholder('Their code, e.g. TTK7Q2XM9P').waitFor()
+    await page.getByPlaceholder('Their code').waitFor()
     await page.goBack()
   })
   await step('a reload keeps the screen and the sign-in', async () => {
@@ -613,7 +666,7 @@ async function runHomeScreen(name, browserType, device) {
     await page.getByPlaceholder('Your first name').waitFor({ timeout: 30_000 })
     if (new URL(page.url()).pathname !== `${BASE}/signup`) throw new Error(`ended at ${page.url()}`)
   })
-  await step('sign-up answers come back from Google with the member, and the account is made with them', async () => {
+  await step('sign-up answers come back from Google with the member, and the account is made with them once the server answers', async () => {
     await page.getByPlaceholder('Your first name').fill('Meera')
     await page.getByLabel('Your age').fill('31')
     await page.getByText('Continue', { exact: true }).click()
@@ -621,10 +674,15 @@ async function runHomeScreen(name, browserType, device) {
     await page.getByRole('checkbox').click()
     await page.getByText('Have a friend').click()
     await page.getByPlaceholder("Friend's code").fill('asha42')
+    state.turnAway = 4
     await page.getByText('Continue with Google').click()
+    await page.getByText('This is taking longer than usual').waitFor({ timeout: 30_000 })
+    if ((await page.getByPlaceholder("Friend's code").inputValue()).toUpperCase() !== 'ASHA42') throw new Error('the friend’s code is gone from the page')
+    await page.screenshot({ path: `${OUT}/${name}-server-away.png` })
     // Back from Google's page: the account is made with the name, code and Terms box, then the top four.
-    await page.getByText('Pick my four').waitFor({ timeout: 30_000 })
-    const profile = state.profiles?.at(-1)
+    await page.getByText('Pick my four').waitFor({ timeout: 60_000 })
+    if (state.profiles?.length !== 1) throw new Error(`the account was made ${state.profiles?.length} times`)
+    const profile = state.profiles.at(-1)
     if (!profile || profile.name !== 'Meera' || profile.age !== 31 || profile.referralCode !== 'ASHA42') throw new Error(`account made with ${JSON.stringify(profile)}`)
     const left = await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('twotickets_google')))
     if (left.length) throw new Error(`left in storage: ${left.join(', ')}`)
@@ -998,8 +1056,12 @@ async function runMeet(name, browserType, device) {
     await page.waitForTimeout(500)
     await shot('7-deck')
   })
-  await step('pass, then like into a match, then nobody is left', async () => {
-    await button('Pass on Meera').click()
+  await step('a quick swipe to pass, then like into a match, then nobody is left', async () => {
+    const pass = await button('Pass on Meera').boundingBox()
+    await page.mouse.move(330, pass.y - 60)
+    await page.mouse.down()
+    await page.mouse.move(80, pass.y - 60) // in one piece, the way a busy phone reports it
+    await page.mouse.up()
     await button('Like Arjun').click({ timeout: 15_000 })
     await page.getByText('MATCH', { exact: true }).waitFor({ timeout: 15_000 })
     await page.waitForTimeout(600)
@@ -1010,17 +1072,55 @@ async function runMeet(name, browserType, device) {
     await page.goBack()
     await button('Look again').waitFor({ timeout: 15_000 })
   })
+  await step('someone who has just left makes way for the next person', async () => {
+    state.deck = [deckPerson('u-noor', 'Noor', 66, 'You both loved Parasite'), deckPerson('u-dev', 'Dev', 58, 'You both loved Roma')]
+    state.gone = 'u-noor'
+    await button('Look again').click()
+    await button('Start meeting people').click({ timeout: 15_000 })
+    await button('Like Noor').click({ timeout: 15_000 })
+    await page.getByText('Noor isn’t available any more.').waitFor({ timeout: 15_000 })
+    await button('Pass on Dev').waitFor({ timeout: 15_000 })
+    await page.waitForTimeout(500)
+    await shot('9-left')
+    await button('Pass on Dev').click()
+    await page.getByText("That's everyone for now").waitFor({ timeout: 15_000 })
+    if (await page.getByText('Noor isn’t available any more.').count()) throw new Error('the note about Noor stayed after the next answer')
+    if (state.swipes.at(-1) !== 'pass u-dev') throw new Error(state.swipes.join())
+    await page.goBack()
+    await button('Look again').waitFor({ timeout: 15_000 })
+  })
   await step('without a photo the card asks for one', async () => {
     state.deck = 'no photo'
     await button('Look again').click()
     await button('Add a photo').waitFor({ timeout: 15_000 })
   })
-  await step('switched off, it offers the way back in with one tap', async () => {
+  await step('switched off, it offers the way back in with one tap, and says that people can see you then', async () => {
     state.member = { ...state.member, dating_enabled: false }
     state.deck = [deckPerson('u-lena', 'Lena', 41, 'You both loved Spirited Away')]
     await page.goto(`${APP}dating/`)
-    await button('Count me in').click({ timeout: 60_000 })
+    await button('Count me in').waitFor({ timeout: 60_000 })
+    await page.getByText('Once you’re in, people you could match with can see you.').waitFor({ timeout: 15_000 })
+    await page.waitForTimeout(500)
+    await shot('10-off')
+    await button('Count me in').click()
     await page.getByText('Lena is next. You both loved Spirited Away.').waitFor({ timeout: 15_000 })
+  })
+  await step('whether it is open is known from the first moment, also when asking again fails', async () => {
+    state.noStatus = true
+    await page.goto(`${APP}dating/`)
+    await page.getByText('Lena is next. You both loved Spirited Away.').waitFor({ timeout: 60_000 })
+    if (await page.getByText('COMING SOON').count()) throw new Error('it says coming soon while it is open')
+    await page.goto(`${APP}meet/`)
+    await button('Like Lena').waitFor({ timeout: 60_000 })
+    state.noStatus = false
+  })
+  await step('logging out takes the Top 10 list off this device', async () => {
+    const list = () => page.evaluate(() => localStorage.getItem('twotickets_top10_2026'))
+    if (!(await list())) throw new Error('there was no list to begin with')
+    await page.goto(`${APP}settings/`)
+    await button('Log out').click({ timeout: 60_000 })
+    await page.getByText('Find your people.').waitFor({ timeout: 30_000 })
+    if (await list()) throw new Error('the next person on this device would see it')
   })
   if (errors.length) throw new Error(`${name}: ${errors.join('\n')}`)
   await browser.close()
@@ -1239,7 +1339,7 @@ async function runTopTen(name, browserType, device) {
     const taps = await playOut(false)
     console.log(`    ${taps + 1} taps`)
     if (taps + 1 > 26) throw new Error(`${taps + 1} taps for ten films`)
-    await page.getByPlaceholder('First name for the card (if you like)').fill('Asha')
+    await page.getByPlaceholder('First name (optional)').fill('Asha')
     await page.getByText('ASHA’S TOP 10').waitFor()
     await page.waitForTimeout(400)
     await page.screenshot({ path: `${OUT}/${name}-3-done.png` })

@@ -40,6 +40,24 @@ test('selectAllIn keeps each id filter short and returns every row', async () =>
   assert.ok(table.calls.every((call) => call.ids <= 150))
 })
 
+test('selectAllIn reads a few pieces at a time and keeps their order', async () => {
+  let open = 0
+  let peak = 0
+  const ids = Array.from({ length: 1000 }, (_, i) => `u${i}`)
+  const result = await selectAllIn(ids, (part) => ({
+    async range(from, to) {
+      open += 1
+      peak = Math.max(peak, open)
+      // The first pieces answer last.
+      await new Promise((resolve) => setTimeout(resolve, part[0] === 'u0' ? 15 : 1))
+      open -= 1
+      return { data: part.slice(from, to + 1), error: null }
+    }
+  }))
+  assert.deepEqual(result, ids)
+  assert.ok(peak > 1 && peak <= 4, `${peak} at once`)
+})
+
 test('chunk and mapLimit', async () => {
   assert.deepEqual(chunk([1, 2, 3, 4, 5], 2), [[1, 2], [3, 4], [5]])
   let active = 0

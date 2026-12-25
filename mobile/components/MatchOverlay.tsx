@@ -46,7 +46,7 @@ export function MatchOverlay({ match, me, onChat, onClose }: Props) {
         {match && (
           <Animated.View style={[styles.content, { opacity, transform: [{ scale }] }]}>
             <Text style={styles.kicker}>🎬 IT&apos;S A</Text>
-            <Text style={styles.title}>MATCH</Text>
+            <Text style={styles.title} maxFontSizeMultiplier={1.1}>MATCH</Text>
             <View style={styles.faces}>
               <View style={[styles.face, { transform: [{ rotate: '-8deg' }] }]}>
                 <Avatar uri={me?.photo_url} name={me?.name} size={128} />
@@ -93,7 +93,7 @@ const styles = StyleSheet.create({
   faces: { flexDirection: 'row', marginVertical: 18 },
   face: { borderRadius: 70, borderWidth: 4, borderColor: colors.text, backgroundColor: colors.text },
   faceRight: { marginLeft: -26 },
-  score: { fontFamily: fonts.display, color: colors.onLime, backgroundColor: colors.lime, fontSize: 22, paddingHorizontal: 18, paddingVertical: 8, borderRadius: 999, overflow: 'hidden' },
+  score: { textAlign: 'center', fontFamily: fonts.display, color: colors.onLime, backgroundColor: colors.lime, fontSize: 22, paddingHorizontal: 18, paddingVertical: 8, borderRadius: 999, overflow: 'hidden' },
   sub: { color: colors.text, textAlign: 'center', marginTop: 6 },
   actions: { gap: 4 }
 })

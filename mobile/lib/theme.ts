@@ -26,7 +26,7 @@ export const colors = {
   lime: brand.coral, // primary actions; always with dark text (onLime)
   onLime: brand.midnight,
   pink: brand.coral, // like / love
-  violet: '#9483E6',
+  violet: '#A08FEC', // 4.8:1 on its own tint, where the chips with film names stand
   cyan: brand.lilac, // "haven't seen"
   orange: '#FF9F5B', // streaks
   red: '#FF6B81', // nope / danger

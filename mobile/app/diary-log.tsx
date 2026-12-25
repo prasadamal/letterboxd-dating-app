@@ -203,6 +203,7 @@ function FilmPicker({ onPick }: { onPick: (film: DiaryFilm) => void }) {
         <Ionicons name="search" size={18} color={colors.muted} />
         <TextInput
           style={styles.search}
+          maxFontSizeMultiplier={1.5}
           value={query}
           onChangeText={setQuery}
           placeholder="Film, director or actor"

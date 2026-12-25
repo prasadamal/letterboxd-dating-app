@@ -8,7 +8,7 @@ import { WEB_URL } from '../lib/profileOptions'
 import { shareViewAsImage } from '../lib/shareImage'
 import type { DailyStory } from '../lib/storyCards'
 import { colors, fonts, radii } from '../lib/theme'
-import { Button } from './ui'
+import { Button, DrawnText } from './ui'
 
 // Story-shaped (9:16) cards drawn at a fixed size, so the saved picture looks the same on every phone.
 const W = 300
@@ -26,7 +26,7 @@ function Frame({ children }: { children: ReactNode }) {
   return (
     <LinearGradient colors={['#2B2342', colors.bg, '#3B1F2A']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.frame}>
       {children}
-      <Text style={styles.footer}>🎟️ TwoTickets · {site}</Text>
+      <DrawnText style={styles.footer}>🎟️ TwoTickets · {site}</DrawnText>
     </LinearGradient>
   )
 }
@@ -35,8 +35,8 @@ export const DailyStoryCard = forwardRef<View, { story: DailyStory }>(function D
   return (
     <View ref={ref} collapsable={false}>
       <Frame>
-        <Text style={styles.kicker}>DAILY #{story.number}</Text>
-        <Text style={styles.big}>My ten</Text>
+        <DrawnText style={styles.kicker}>DAILY #{story.number}</DrawnText>
+        <DrawnText style={styles.big}>My ten</DrawnText>
         <View style={styles.grid}>
           {story.tiles.map((tile, i) => (
             <View key={i} style={[styles.tile, { backgroundColor: tile ? TILE[tile].bg : 'rgba(255,255,255,0.08)' }]}>
@@ -44,17 +44,17 @@ export const DailyStoryCard = forwardRef<View, { story: DailyStory }>(function D
             </View>
           ))}
         </View>
-        <Text style={styles.counts}>
+        <DrawnText style={styles.counts}>
           {story.liked} liked · {story.disliked} didn&apos;t · {story.unseen} not seen
-        </Text>
+        </DrawnText>
         {story.agreement != null && (
           <View style={styles.statRow}>
-            <Text style={styles.stat}>{story.agreement}%</Text>
-            <Text style={styles.statLabel}>in sync with the crowd{'\n'}{story.verdict}</Text>
+            <DrawnText style={styles.stat}>{story.agreement}%</DrawnText>
+            <DrawnText style={styles.statLabel}>in sync with the crowd{'\n'}{story.verdict}</DrawnText>
           </View>
         )}
-        {story.hotTake && <Text style={styles.hotTake}>🌶️ {story.hotTake}</Text>}
-        {story.streak >= 2 && <Text style={styles.streak}>🔥 {story.streak}-day streak</Text>}
+        {story.hotTake && <DrawnText style={styles.hotTake}>🌶️ {story.hotTake}</DrawnText>}
+        {story.streak >= 2 && <DrawnText style={styles.streak}>🔥 {story.streak}-day streak</DrawnText>}
       </Frame>
     </View>
   )
@@ -64,11 +64,11 @@ export const MatchStoryCard = forwardRef<View, { score: number; line: string }>(
   return (
     <View ref={ref} collapsable={false}>
       <Frame>
-        <Text style={styles.kicker}>🎬 IT&apos;S A</Text>
-        <Text style={[styles.big, { fontSize: 64, lineHeight: 66, color: colors.lime }]}>MATCH</Text>
-        <Text style={styles.score}>{Math.round(score)}% film-compatible</Text>
-        <Text style={styles.matchLine}>{line}</Text>
-        <Text style={styles.invite}>Find who shares your film taste</Text>
+        <DrawnText style={styles.kicker}>🎬 IT&apos;S A</DrawnText>
+        <DrawnText style={[styles.big, { fontSize: 64, lineHeight: 66, color: colors.lime }]}>MATCH</DrawnText>
+        <DrawnText style={styles.score}>{Math.round(score)}% film-compatible</DrawnText>
+        <DrawnText style={styles.matchLine}>{line}</DrawnText>
+        <DrawnText style={styles.invite}>Find who shares your film taste</DrawnText>
       </Frame>
     </View>
   )

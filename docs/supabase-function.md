@@ -22,8 +22,9 @@ and started by `server/edge.js`.
 - **No web pages.** The admin page is on ariyoo.app; password reset, email verification, `/privacy` and `/terms` stay on
   Render: a function has no files to serve them from, and Supabase sends web pages from functions as plain text. Email
   links still open Render's pages (`APP_PUBLIC_URL`).
-- **Work after the reply** (push notifications, chat signals, the last-seen time) is handed to `EdgeRuntime.waitUntil`, so
-  a worker finishes it before it stops.
+- **Work after the reply** (push notifications, chat signals, the last-seen time, the email about a report) is handed to
+  `EdgeRuntime.waitUntil`, so a worker finishes it before it stops. New work of that kind goes through `runInBackground`
+  (`server/lib/host.js`), or it may be lost without a trace.
 - **Poster links** point at the function (`API_PUBLIC_URL`).
 - **Visitor addresses** come from `cf-connecting-ip`, which Cloudflare writes in front of every Supabase project and a
   visitor can't fake (`lib/visitorAddress.js`). `X-Forwarded-For` ends with one of Supabase's own machines there.
@@ -101,12 +102,25 @@ app build workflows, or revert the web version's commit in `ariyoo-clone`. No da
 ## Limits to watch (Supabase Free)
 
 - **500,000 function calls a month for the whole organisation**, shared with Wayfare, and 5 GB of data out. Every request
-  is a call, each poster image too, and an open app asks for the platform status once a minute.
-- **2 seconds of processor time per worker**, 256 MB of memory, 150 seconds per request. Measured on the live function:
-  a worker used 0.2 to 0.3 s of processor time in its whole life, including 46 refused sign-ins in a row, and 26 MB.
-  The heavier work was only measured on a test machine: the daily ten about 40 ms, a password check about 80 ms, a
-  6,800-row Letterboxd import under 0.1 s.
-- The scheduled jobs are ordinary requests, so the same limits hold for them; with many more members they may need to
-  work in smaller batches.
+  is a call, each poster image too, and an open app asks for the platform status every five minutes. A browser's own
+  question before a call (OPTIONS) [isn't counted](https://supabase.com/docs/guides/platform/manage-your-usage/edge-function-invocations).
+- **2 seconds of processor time per worker**, 256 MB of memory, 150 seconds per request. A worker that comes near takes no
+  new requests; one that reaches the 2 seconds stops, and what it was still doing fails (status 546). Measured on the live
+  function: 0.1 to 0.4 s in a worker's whole life, and 27 MB. Measured on a test machine with 1,000 members and Supabase's
+  version of Deno:
+
+  | | Processor time |
+  |---|---|
+  | Starting a worker | 0.2 s |
+  | Most requests | 0.02 to 0.1 s the first time, about 0.01 s after that |
+  | 300 requests at once from 60 members | 1.1 s, none failed |
+  | One Meet people card, chosen from 300 people | 0.24 s the first time, 0.12 s after that |
+  | A 6,800-row Letterboxd import | 0.16 s |
+  | The daily reminder for 1,000 members | 0.07 s, without sending |
+
+- **What the function reads from the database** goes over the internet as well and may count towards the 5 GB. So films are
+  read once per worker (`server/services/filmCatalogueService.js`), and people's answers without their films.
+- **Logs are kept [for a day](https://supabase.com/docs/guides/observability/logs)** (seven on Pro). The app's own crash
+  reports are only there: lines that say `client_error`.
 - A free project pauses after about a week without activity; the keep-alive workflow prevents that. Free projects have
   no backups.

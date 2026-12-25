@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons'
 import { StyleSheet, Text, View } from 'react-native'
 import { colors, fonts, radii } from '../lib/theme'
-import type { IconName } from './ui'
+import { DrawnText, type IconName } from './ui'
 
 type Props = {
   reasons: string[]
@@ -46,7 +46,7 @@ export function WhyYouMatch({ reasons, max = 5, bare = false, surface = colors.c
     <View style={styles.ticket} accessibilityLabel={`Why you match: ${shown.join('. ')}`}>
       <View style={styles.head}>
         <Text style={styles.label}>WHY YOU MATCH</Text>
-        <Text style={styles.admit}>ADMIT TWO</Text>
+        <DrawnText style={styles.admit}>ADMIT TWO</DrawnText>
       </View>
       <View style={styles.perforation}>
         <View style={[styles.notch, styles.notchLeft, { backgroundColor: surface }]} />
@@ -62,8 +62,8 @@ const NOTCH = 18
 
 const styles = StyleSheet.create({
   ticket: { backgroundColor: colors.cardHigh, borderRadius: radii.md, paddingVertical: 14, paddingHorizontal: 16, gap: 10, overflow: 'hidden' },
-  head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  label: { fontFamily: fonts.semi, color: colors.lime, fontSize: 11, letterSpacing: 1.4 },
+  head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
+  label: { flexShrink: 1, fontFamily: fonts.semi, color: colors.lime, fontSize: 11, letterSpacing: 1.4 },
   admit: { fontFamily: fonts.semi, color: colors.faint, fontSize: 10, letterSpacing: 1.6 },
   perforation: { flexDirection: 'row', alignItems: 'center', marginHorizontal: -16, height: NOTCH },
   // Half-circle bites out of each edge, the colour of what the ticket sits on.

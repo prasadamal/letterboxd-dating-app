@@ -15,3 +15,11 @@ test('controls give their state in a way screen readers hear on the web too', ()
     for (const [tag] of code.matchAll(/<Pressable\b(?:[^>]|=>)*?accessibilityRole="(?:checkbox|radio)"(?:[^>]|=>)*/g)) assert.match(tag, /aria-checked/, `${file}: ${tag.slice(0, 120)}`)
   }
 })
+
+// "Today, tab, 1 of 4" needs the group: without it a tab is announced as a lone tab, or not at all.
+test('tabs stand in a tab list', () => {
+  for (const file of [...files('app'), ...files('components')]) {
+    const code = fs.readFileSync(file, 'utf8')
+    if (/<\w+\b(?:[^>]|=>)*?accessibilityRole="tab"/.test(code)) assert.match(code, /accessibilityRole="tablist"/, `${file}: put the tabs in a View with accessibilityRole="tablist"`)
+  }
+})
