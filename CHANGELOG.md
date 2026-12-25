@@ -64,6 +64,8 @@
 - **The health check no longer reports a missing database step when the database is only slow.** Right after a deployment it
   said `migration_pending`: the deploy workflow asked from the United States, where three reads took longer than the three
   seconds they get. It says `down` then, and the workflow asks from Mumbai, as the app does (`server/health.js`).
+- **The start page no longer blames a quiet server.** After 15 seconds it said that opening can take a minute "when TwoTickets
+  has been quiet for a while". Nothing sleeps any more: only a slow connection can take that long (`mobile/public/index.html`).
 - **An open app asks for the launch status every five minutes**, not every minute: every question counts towards Supabase's
   monthly allowance. Coming back to the app asks at once, as before (`mobile/lib/platform.tsx`).
 - **A Meet people card needs a quarter of the data and half the work.** To choose one card the server read about 3 MB from the
