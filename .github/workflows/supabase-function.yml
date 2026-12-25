@@ -43,7 +43,13 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # The version Supabase's runtime follows: "served_by" in the function's logs says which one it is.
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: 2.1.4
       - name: Test the function
+        env:
+          FUNCTION_DENO: deno
         run: |
           node server/tests/functionBundle.test.js
           node server/tests/supabaseFunction.test.js

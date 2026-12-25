@@ -1,5 +1,6 @@
 // The API as a Supabase Edge Function (supabase/functions/api, bundled by scripts/build-function.mjs). It is the
 // same app that Render runs from server/index.js; lib/host.js decides what differs between the two.
+import './lib/nodeGlobals.js'
 import { useSupabaseHost } from './lib/host.js'
 
 // Before anything reads the settings: config/env.js reads them once, when it loads.

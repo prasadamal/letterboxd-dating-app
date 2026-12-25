@@ -6,8 +6,8 @@ import os from 'node:os'
 import path from 'node:path'
 import { buildFunction } from '../../scripts/build-function.mjs'
 
-// The Supabase function is one bundled file (scripts/build-function.mjs). Supabase runs it under Deno; Node can run
-// the same file, which checks that it holds everything it needs and starts on its own.
+// The Supabase function is one bundled file (scripts/build-function.mjs): it must hold everything it needs, start on
+// its own, and answer in a runtime that gives it less than Node does.
 test('the function bundle builds, carries its data, and answers on its own', async (t) => {
   const dir = await mkdtemp(path.join(os.tmpdir(), 'twotickets-function-'))
   t.after(() => rm(dir, { recursive: true, force: true }))
@@ -24,36 +24,54 @@ test('the function bundle builds, carries its data, and answers on its own', asy
     .map((match) => match[1]).filter((name) => builtinModules.includes(name.split('/')[0]))
   assert.deepEqual(bare, [])
 
+  // Supabase's runtime follows an older Deno, which gives a bundle like this one no Buffer, setImmediate or global, and
+  // timers that are plain numbers (no .unref()). Node is made to look like that; with FUNCTION_DENO, the path of a deno
+  // binary, the file runs under the real thing as well (.github/workflows/supabase-function.yml).
+  const likeSupabase = `for (const name of ['Buffer', 'setImmediate', 'clearImmediate', 'global']) delete globalThis[name];
+    for (const name of ['setTimeout', 'setInterval']) { const timer = globalThis[name]; globalThis[name] = (...args) => Number(timer(...args)) }`
+  await answers(t, dir, process.execPath, ['--import', `data:text/javascript,${encodeURIComponent(likeSupabase)}`, file])
+  const deno = process.env.FUNCTION_DENO
+  if (deno) await answers(t, dir, deno, ['run', '--no-prompt', '--allow-net', '--allow-env', '--allow-sys', `--allow-read=${dir}`, file])
+})
+
+/** Starts the function with a runtime and checks that it answers. */
+async function answers(t, dir, runtime, args) {
   const port = 20000 + Math.floor(Math.random() * 20000)
-  const child = spawn(process.execPath, [file], {
+  const child = spawn(runtime, args, {
     cwd: dir,
     env: {
       PATH: process.env.PATH,
+      DENO_DIR: path.join(dir, 'deno'),
       PORT: String(port),
       SUPABASE_URL: 'http://127.0.0.1:9',
       SUPABASE_SERVICE_ROLE_KEY: 'test-only-service-key-not-real',
       JWT_SECRET: 'test-only-secret-for-isolated-tests-0123456789',
       JWT_REFRESH_SECRET: 'test-only-refresh-secret-for-tests-0123456789'
     },
-    stdio: ['ignore', 'ignore', 'pipe']
+    // Its log lines go to both; only what it says matters when it fails.
+    stdio: ['ignore', 'pipe', 'pipe']
   })
-  let errors = ''
-  child.stderr.on('data', (chunk) => (errors += chunk))
+  let output = ''
+  child.stdout.on('data', (chunk) => (output += chunk))
+  child.stderr.on('data', (chunk) => (output += chunk))
   t.after(() => child.kill())
+  const said = () => `${path.basename(runtime)}: ${output.slice(0, 800)}`
   const ask = async (url) => {
-    for (let i = 0; i < 100; i++) {
+    for (let i = 0; i < 200; i++) {
       try {
-        return await fetch(`http://127.0.0.1:${port}${url}`)
-      } catch {
-        if (child.exitCode !== null) throw new Error(`The function stopped: ${errors.slice(0, 500)}`)
+        // A function that fails halfway through a reply leaves the request hanging.
+        return await fetch(`http://127.0.0.1:${port}${url}`, { signal: AbortSignal.timeout(5000) })
+      } catch (error) {
+        if (child.exitCode !== null) throw new Error(`The function stopped. ${said()}`)
+        if (error.name === 'TimeoutError') throw new Error(`No reply to ${url}. ${said()}`)
         await new Promise((resolve) => setTimeout(resolve, 50))
       }
     }
-    throw new Error(`No answer: ${errors.slice(0, 500)}`)
+    throw new Error(`Never started. ${said()}`)
   }
   const live = await ask('/api/v1/health/live')
-  assert.equal(live.status, 200)
+  assert.equal(live.status, 200, said())
   assert.deepEqual(await live.json(), { ok: true })
   const page = await ask('/admin')
-  assert.equal(page.status, 404)
-})
+  assert.equal(page.status, 404, said())
+}
