@@ -8,6 +8,7 @@ import { InstallAppCard } from '../components/InstallAppCard'
 import { MeetPreferences } from '../components/MeetPreferences'
 import { Button, Card, FormScroll, FromAriyoo, SectionTitle, Tag, Toggle } from '../components/ui'
 import { apiFetch } from '../lib/api'
+import { appleEnabled, appleGoodbyeCode, askApple } from '../lib/appleAuth'
 import { useAuth } from '../lib/auth'
 import { getGoogleIdToken, googleCredentials, googleEnabled, googleRedirectWaiting } from '../lib/googleAuth'
 import { haptic } from '../lib/haptics'
@@ -53,7 +54,7 @@ function SettingsForm() {
   const [needIdentity, setNeedIdentity] = useState(false)
   const [feedbackOpen, setFeedbackOpen] = useState(false)
   const connecting = useRef(false)
-  const [connectingGoogle, setConnectingGoogle] = useState(false)
+  const [connectingTo, setConnectingTo] = useState<'google' | 'apple' | null>(null)
 
   // Back from Google's page with a fresh start (web version on a phone), finish connecting it (after this first render).
   useEffect(() => {
@@ -108,7 +109,7 @@ function SettingsForm() {
   async function connectGoogle() {
     if (connecting.current) return
     connecting.current = true
-    setConnectingGoogle(true)
+    setConnectingTo('google')
     try {
       const idToken = await getGoogleIdToken({ purpose: 'connect' })
       if (!idToken) return
@@ -120,7 +121,27 @@ function SettingsForm() {
       Alert.alert('Could not connect Google', err instanceof Error ? err.message : 'Try again')
     } finally {
       connecting.current = false
-      setConnectingGoogle(false)
+      setConnectingTo(null)
+    }
+  }
+
+  // The same with Apple, on the iPhone.
+  async function connectApple() {
+    if (connecting.current) return
+    connecting.current = true
+    setConnectingTo('apple')
+    try {
+      const signIn = await askApple()
+      if (!signIn) return
+      await apiFetch('/auth/apple/connect', { method: 'POST', body: JSON.stringify({ idToken: signIn.idToken, secret: signIn.secret }) })
+      await refreshUser()
+      haptic.success()
+      Alert.alert('Apple connected', 'You can now sign in with Apple.')
+    } catch (err) {
+      Alert.alert('Could not connect Apple', err instanceof Error ? err.message : 'Try again')
+    } finally {
+      connecting.current = false
+      setConnectingTo(null)
     }
   }
 
@@ -134,8 +155,18 @@ function SettingsForm() {
     }
   }
 
+  // Deleting the account also ends its Sign in with Apple, which only Apple's own sheet can confirm. False: the member
+  // closed that sheet. Anything else that goes wrong here doesn't stop the deletion.
+  async function sayGoodbyeToApple(): Promise<boolean> {
+    if (!appleEnabled || !user?.apple_connected) return true
+    const code = await appleGoodbyeCode()
+    if (code) await apiFetch('/auth/apple/revoke', { method: 'POST', body: JSON.stringify({ code }) }).catch(() => null)
+    return code !== null
+  }
+
   function deleteAccount() {
-    Alert.alert('Delete account', 'This permanently deletes your profile, photos, ratings, matches and messages. It cannot be undone.', [
+    const withApple = appleEnabled && user?.apple_connected ? ' Apple will ask you to confirm.' : ''
+    Alert.alert('Delete account', `This permanently deletes your profile, photos, ratings, matches and messages. It cannot be undone.${withApple}`, [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Delete',
@@ -146,6 +177,12 @@ function SettingsForm() {
           deletingRef.current = true
           setDeleting(true)
           try {
+            if (!(await sayGoodbyeToApple())) {
+              deletingRef.current = false
+              setDeleting(false)
+              Alert.alert('Account not deleted', 'Confirm with Apple to delete your account. Nothing was deleted.')
+              return
+            }
             await apiFetch('/safety/account', { method: 'DELETE' })
           } catch (err) {
             deletingRef.current = false
@@ -211,16 +248,31 @@ function SettingsForm() {
           }
         />
         <Row icon="mail-outline" title="Email" subtitle={user.email} right={user.email_verified ? <Tag label="Verified" tone="green" icon="checkmark" /> : undefined} />
+        {(appleEnabled || user.apple_connected) && (
+          <Row
+            icon="logo-apple"
+            title="Apple"
+            subtitle={user.apple_connected ? 'Sign in with Apple on an iPhone' : 'Connect to sign in with Apple'}
+            right={
+              user.apple_connected ? (
+                <Tag label="Connected" tone="green" icon="checkmark" />
+              ) : (
+                <Button title="Connect" accessibilityLabel="Connect Apple" size="sm" variant="secondary" loading={connectingTo === 'apple'} disabled={connectingTo !== null} onPress={connectApple} />
+              )
+            }
+          />
+        )}
         {(googleEnabled || user.google_connected) && (
           <Row
             icon="logo-google"
             title="Google"
-            subtitle={user.google_connected ? 'Sign in with Google' : 'Connect to sign in with Google'}
+            // Apple's button is only in the iPhone app, so whoever joined with it needs Google to get in anywhere else.
+            subtitle={user.google_connected ? 'Sign in with Google' : user.apple_connected ? 'Connect to sign in on Android and the web too' : 'Connect to sign in with Google'}
             right={
               user.google_connected ? (
                 <Tag label="Connected" tone="green" icon="checkmark" />
               ) : (
-                <Button title="Connect" size="sm" variant="secondary" loading={connectingGoogle} disabled={connectingGoogle} onPress={connectGoogle} />
+                <Button title="Connect" accessibilityLabel="Connect Google" size="sm" variant="secondary" loading={connectingTo === 'google'} disabled={connectingTo !== null} onPress={connectGoogle} />
               )
             }
           />

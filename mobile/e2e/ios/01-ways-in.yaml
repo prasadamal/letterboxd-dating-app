@@ -13,5 +13,7 @@ name: Welcome, and the ways to log in
 - extendedWaitUntil:
     visible: "Continue with Google"
     timeout: 15000
+# Apple's button stands above Google's (App Store guideline 4.8). iOS draws it and writes its words.
+- assertVisible: ".* with Apple"
 - waitForAnimationToEnd
 - takeScreenshot: 01-log-in

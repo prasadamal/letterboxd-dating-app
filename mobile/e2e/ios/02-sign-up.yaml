@@ -26,5 +26,6 @@ name: Sign-up with the keyboard open
 - extendedWaitUntil:
     visible: "Hi Asha, save your taste"
     timeout: 10000
+- assertVisible: ".* with Apple"
 - waitForAnimationToEnd
 - takeScreenshot: 02-sign-up-account

@@ -625,43 +625,43 @@
           "text": "import { useEffect, useRef, useState } from 'react'"
         },
         {
-          "line": 29,
+          "line": 31,
           "text": "const [email, setEmail] = useState('')"
         },
         {
-          "line": 30,
+          "line": 32,
           "text": "const [password, setPassword] = useState('')"
         },
         {
-          "line": 31,
+          "line": 33,
           "text": "const [showPassword, setShowPassword] = useState(false)"
         },
         {
-          "line": 32,
+          "line": 34,
           "text": "const [error, setError] = useState('')"
         },
         {
-          "line": 34,
+          "line": 36,
           "text": "const [failedEmail, setFailedEmail] = useState(false)"
         },
         {
-          "line": 35,
-          "text": "const [busy, setBusy] = useState<'email' | 'google' | null>(null)"
+          "line": 37,
+          "text": "const [busy, setBusy] = useState<'email' | 'google' | 'apple' | null>(null)"
         },
         {
-          "line": 37,
+          "line": 39,
           "text": "const [sending, setSending] = useState(false)"
         },
         {
-          "line": 42,
+          "line": 44,
           "text": "const [testerOpen, setTesterOpen] = useState(false)"
         },
         {
-          "line": 45,
+          "line": 47,
           "text": "const [otherApp, setOtherApp] = useState(currentInAppBrowser)"
         },
         {
-          "line": 110,
+          "line": 138,
           "text": "const timer = setTimeout(() => withGoogle(), 0)"
         }
       ]
@@ -741,35 +741,35 @@
           "text": "import { useEffect, useRef, useState, type ReactNode } from 'react'"
         },
         {
-          "line": 49,
+          "line": 50,
           "text": "const [loggingOut, setLoggingOut] = useState(false)"
         },
         {
-          "line": 51,
+          "line": 52,
           "text": "const [deleting, setDeleting] = useState(false)"
         },
         {
-          "line": 53,
+          "line": 54,
           "text": "const [needIdentity, setNeedIdentity] = useState(false)"
         },
         {
-          "line": 54,
+          "line": 55,
           "text": "const [feedbackOpen, setFeedbackOpen] = useState(false)"
         },
         {
-          "line": 56,
-          "text": "const [connectingGoogle, setConnectingGoogle] = useState(false)"
+          "line": 57,
+          "text": "const [connectingTo, setConnectingTo] = useState<'google' | 'apple' | null>(null)"
         },
         {
-          "line": 61,
+          "line": 62,
           "text": "const timer = setTimeout(() => connectGoogle(), 0)"
         },
         {
-          "line": 166,
+          "line": 203,
           "text": "user.verification_status === 'verified' ? 'Verified' : user.verification_status === 'pending' ? 'Under review' : 'Not verified'"
         },
         {
-          "line": 232,
+          "line": 284,
           "text": "right={user.verification_status === 'verified' || user.verification_status === 'pending' ? undefined : <Button title=\"Request\" size=\"sm\" variant=\"secondary\" onPress={requestVerification} />}"
         }
       ]
@@ -782,47 +782,51 @@
           "text": "import { useCallback, useEffect, useRef, useState } from 'react'"
         },
         {
-          "line": 44,
+          "line": 47,
           "text": "const [resumed] = useState(() => {"
         },
         {
-          "line": 48,
+          "line": 51,
           "text": "const [index, setIndex] = useState(() => (resumed ? STEPS.indexOf('account') : 0))"
         },
         {
-          "line": 49,
+          "line": 52,
           "text": "const [error, setError] = useState('')"
         },
         {
-          "line": 50,
-          "text": "const [busy, setBusy] = useState(false)"
-        },
-        {
-          "line": 52,
-          "text": "const [sending, setSending] = useState(false)"
-        },
-        {
-          "line": 54,
-          "text": "const [created, setCreated] = useState(false)"
+          "line": 53,
+          "text": "const [busy, setBusy] = useState<'google' | 'apple' | null>(null)"
         },
         {
           "line": 55,
+          "text": "const [sending, setSending] = useState(false)"
+        },
+        {
+          "line": 57,
+          "text": "const [created, setCreated] = useState(false)"
+        },
+        {
+          "line": 58,
           "text": "const [picks, setPicks] = useState<TopFour>(EMPTY_TOP_FOUR)"
         },
         {
-          "line": 56,
+          "line": 59,
           "text": "const [showCode, setShowCode] = useState(Boolean(resumed?.friendCode))"
         },
         {
-          "line": 60,
-          "text": "const [form, setForm] = useState<Form>(() => resumed ?? EMPTY_FORM)"
+          "line": 64,
+          "text": "const [fromLogin] = useState(takeForSignup)"
         },
         {
-          "line": 63,
+          "line": 66,
+          "text": "const [form, setForm] = useState<Form>(() => resumed ?? { ...EMPTY_FORM, name: fromLogin?.name ?? '' })"
+        },
+        {
+          "line": 69,
           "text": "const [inApp, setInApp] = useState(currentInAppBrowser)"
         },
         {
-          "line": 122,
+          "line": 150,
           "text": "const timer = setTimeout(() => createAccount(), 0)"
         }
       ]
@@ -1597,27 +1601,27 @@
           "text": "import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'"
         },
         {
-          "line": 38,
+          "line": 39,
           "text": "const [user, setUser] = useState<User | null>(null)"
         },
         {
-          "line": 39,
+          "line": 40,
           "text": "const [token, setToken] = useState<string | null>(null)"
         },
         {
-          "line": 40,
+          "line": 41,
           "text": "const [platform, setPlatform] = useState<PlatformStatus | null>(null)"
         },
         {
-          "line": 41,
+          "line": 42,
           "text": "const [ready, setReady] = useState(false)"
         },
         {
-          "line": 42,
+          "line": 43,
           "text": "const [offline, setOffline] = useState(false)"
         },
         {
-          "line": 56,
+          "line": 57,
           "text": "if (err instanceof ApiError && (err.status === 401 || err.status === 404)) await clearTokens()"
         }
       ]
@@ -1626,7 +1630,7 @@
       "path": "mobile/lib/googleAuth.ts",
       "evidence": [
         {
-          "line": 105,
+          "line": 107,
           "text": "console.warn(`[google] sign-in failed: ${code}`)"
         }
       ]
@@ -1851,7 +1855,7 @@
           "text": "freeze?: { ready: boolean; pending: boolean; usedOn: string | null }"
         },
         {
-          "line": 50,
+          "line": 51,
           "text": "plus?: { active: boolean; until: string | null }"
         }
       ]
@@ -2003,15 +2007,15 @@
       "path": "server/db.js",
       "evidence": [
         {
-          "line": 143,
+          "line": 144,
           "text": "verification_status: row.verification_status === 'verified' ? 'verified' : 'unverified',"
         },
         {
-          "line": 175,
+          "line": 177,
           "text": "verification_status: row.verification_status || 'unverified',"
         },
         {
-          "line": 433,
+          "line": 443,
           "text": "if (!peer || peer.deleted_at || peer.is_active === false) return true"
         }
       ]
@@ -2134,7 +2138,7 @@
       "path": "server/openapi/spec.js",
       "evidence": [
         {
-          "line": 70,
+          "line": 75,
           "text": "'/admin/feedback': { get: { summary: 'Feedback inbox (x-admin-key, ?status=new|read|done)' } },"
         }
       ]
@@ -2197,27 +2201,11 @@
       "path": "server/routes/auth.js",
       "evidence": [
         {
-          "line": 111,
-          "text": "ACCOUNT_DELETED: { status: 403, message: 'This account was deleted.' },"
-        },
-        {
-          "line": 112,
-          "text": "ACCOUNT_SUSPENDED: { status: 403, message: 'This account has been suspended. Contact support@ariyoo.app.' },"
-        },
-        {
-          "line": 113,
-          "text": "GOOGLE_ACCOUNT_MISMATCH: { status: 409, message: 'This email is connected to a different Google account.' },"
-        },
-        {
-          "line": 115,
-          "text": "status: 409,"
-        },
-        {
-          "line": 132,
+          "line": 140,
           "text": "if (user.is_active === false) {"
         },
         {
-          "line": 271,
+          "line": 290,
           "text": "if (!account || account.deleted_at || account.is_active === false) {"
         }
       ]
@@ -2273,7 +2261,7 @@
           "text": "status: 'open'"
         },
         {
-          "line": 183,
+          "line": 185,
           "text": "is_active: false"
         }
       ]
@@ -2310,6 +2298,15 @@
         {
           "line": 19,
           "text": "if (res.status === 429 || res.status >= 500) {"
+        }
+      ]
+    },
+    {
+      "path": "server/services/appleAuthService.js",
+      "evidence": [
+        {
+          "line": 91,
+          "text": "const failed = () => new AppError('Apple didn’t confirm. Try again.', 502, 'APPLE_REVOKE_FAILED')"
         }
       ]
     },
@@ -2477,15 +2474,6 @@
       ]
     },
     {
-      "path": "server/services/googleAuthService.js",
-      "evidence": [
-        {
-          "line": 98,
-          "text": "if (account?.is_active === false) return { error: 'ACCOUNT_SUSPENDED' }"
-        }
-      ]
-    },
-    {
       "path": "server/services/growthService.js",
       "evidence": [
         {
@@ -2590,6 +2578,15 @@
         {
           "line": 36,
           "text": "error.status = 403"
+        }
+      ]
+    },
+    {
+      "path": "server/services/signInPlan.js",
+      "evidence": [
+        {
+          "line": 9,
+          "text": "if (account?.is_active === false) return { error: 'ACCOUNT_SUSPENDED' }"
         }
       ]
     },

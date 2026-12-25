@@ -5,8 +5,10 @@ import { Linking, Pressable, StyleSheet, Text, TextInput, View } from 'react-nat
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Button, FormScroll } from '../components/ui'
 import { ApiError } from '../lib/api'
-import { googleSignIn, login, useAuth } from '../lib/auth'
+import { appleEnabled, askApple, keepForSignup } from '../lib/appleAuth'
+import { appleSignIn, googleSignIn, login, useAuth } from '../lib/auth'
 import { GOOGLE_CLOSED_MESSAGE, getGoogleIdToken, googleEnabled, googleRedirectWaiting } from '../lib/googleAuth'
+import { AppleButton } from '../components/AppleButton'
 import { OpenInBrowser } from '../components/OpenInBrowser'
 import { haptic } from '../lib/haptics'
 import { currentInAppBrowser } from '../lib/ownBrowser'
@@ -14,8 +16,8 @@ import { takeDestination } from '../lib/returnTo'
 import { colors, fonts, radii, type } from '../lib/theme'
 import { SLOW_HINT, useSlowHint } from '../lib/useSlowHint'
 
-// Everyone signs in with Google. Email and password log-in is only for testers and app-store reviewers
-// (who can't use someone's Google account), behind a small "Tester login" link on the phone and the web.
+// Everyone signs in with Google, or on the iPhone with Apple. Email and password log-in is only for testers and
+// app-store reviewers (who can't use someone's Google account), behind a small "Tester login" link on the phone and the web.
 // There's no email sign-up and no password reset, so anyone who can't log in is pointed to support by email.
 const SUPPORT_EMAIL = 'support@ariyoo.app'
 
@@ -32,8 +34,8 @@ export default function LoginScreen() {
   const [error, setError] = useState('')
   // After a failed email log-in, help is offered more plainly.
   const [failedEmail, setFailedEmail] = useState(false)
-  const [busy, setBusy] = useState<'email' | 'google' | null>(null)
-  // Waiting for our own server (not for Google).
+  const [busy, setBusy] = useState<'email' | 'google' | 'apple' | null>(null)
+  // Waiting for our own server (not for Google or Apple).
   const [sending, setSending] = useState(false)
   const slow = useSlowHint(sending)
   // React state lands a frame late: this stops a double tap from signing in twice.
@@ -88,19 +90,45 @@ export default function LoginScreen() {
         router.replace({ pathname: '/signup', params: { via: 'google' } })
         return
       }
-      haptic.warning()
-      if (err instanceof ApiError && err.code === 'EMAIL_NOT_VERIFIED') {
-        // A password account (a tester's): its log-in form opens.
-        setTesterOpen(true)
-        setError(err.message)
-        return
-      }
-      setError(err instanceof Error ? err.message : 'Could not sign in with Google')
+      notSignedIn(err, 'Could not sign in with Google')
     } finally {
       working.current = false
       setBusy(null)
       setSending(false)
     }
+  }
+
+  async function withApple() {
+    if (working.current) return
+    working.current = true
+    setError('')
+    setBusy('apple')
+    try {
+      const signIn = await askApple()
+      if (!signIn) return
+      setSending(true)
+      try {
+        await finish(await appleSignIn(signIn))
+      } catch (err) {
+        if (!(err instanceof ApiError && err.code === 'NEEDS_SIGNUP')) throw err
+        // New to TwoTickets: the questions come first, and Apple's answer waits for them.
+        keepForSignup(signIn)
+        router.replace({ pathname: '/signup', params: { via: 'apple' } })
+      }
+    } catch (err) {
+      notSignedIn(err, 'Could not sign in with Apple')
+    } finally {
+      working.current = false
+      setBusy(null)
+      setSending(false)
+    }
+  }
+
+  function notSignedIn(err: unknown, otherwise: string) {
+    haptic.warning()
+    // A password account (a tester's): its log-in form opens.
+    if (err instanceof ApiError && err.code === 'EMAIL_NOT_VERIFIED') setTesterOpen(true)
+    setError(err instanceof Error ? err.message : otherwise)
   }
 
   // Web version on a phone: back from Google's page, finish signing in as if the button had just been tapped
@@ -123,10 +151,15 @@ export default function LoginScreen() {
 
         {googleEnabled && (
           <>
+            {appleEnabled && (
+              <View style={{ marginTop: 8 }}>
+                <AppleButton onPress={withApple} busy={busy === 'apple'} disabled={busy !== null} />
+              </View>
+            )}
             {otherApp ? (
               <OpenInBrowser where={otherApp} page="login" onStay={() => setOtherApp(null)} />
             ) : (
-              <Button title="Continue with Google" icon="logo-google" loading={busy === 'google'} disabled={busy !== null} onPress={withGoogle} style={{ marginTop: 8 }} />
+              <Button title="Continue with Google" icon="logo-google" loading={busy === 'google'} disabled={busy !== null} onPress={withGoogle} style={{ marginTop: appleEnabled ? 0 : 8 }} />
             )}
             {emailLoginShown && (
               <View style={styles.dividerRow}>

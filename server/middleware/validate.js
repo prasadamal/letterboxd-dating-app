@@ -68,32 +68,36 @@ export const signupSchema = z
     path: ['gender']
   })
 
-// Google sign-in. `profile` (the sign-up's answers) is only needed to create a new account; without it, an
-// unknown Google account gets NEEDS_SIGNUP so the app can run sign-up first. Sign-up asks for a name and age
-// (TwoTickets is 18+, so an age under 18 or none at all is refused), then Google, then the member's four
+// Google or Apple sign-in. `profile` (the sign-up's answers) is only needed to create a new account; without it, an
+// unknown account gets NEEDS_SIGNUP so the app can run sign-up first. Sign-up asks for a name and age
+// (TwoTickets is 18+, so an age under 18 or none at all is refused), then Google or Apple, then the member's four
 // films; country is optional. The terms box, with its 18+ line, is still required.
-// Goes with a token that came back through the phone's browser (nonceMatches in services/googleAuthService.js).
-const googleSecret = z.string().min(32).max(200).optional()
+const signUpAnswers = z
+  .object({
+    name: nameField,
+    age: z.coerce.number().int().min(18).max(100),
+    country: countryField.optional(),
+    gender: z.enum(['male', 'female', 'nonbinary']).optional(),
+    interestedIn: z.array(z.enum(['male', 'female', 'nonbinary'])).min(1).max(3).optional(),
+    datingEnabled: z.boolean().optional(),
+    termsAccepted: z.literal(true),
+    referralCode: z.string().max(32).optional()
+  })
+  .refine((body) => body.datingEnabled === false || Boolean(body.gender), { message: 'Choose how you identify to use dating', path: ['gender'] })
+  .optional()
 
-export const googleSignInSchema = z.object({
-  idToken: z.string().min(20).max(5000),
-  secret: googleSecret,
-  profile: z
-    .object({
-      name: nameField,
-      age: z.coerce.number().int().min(18).max(100),
-      country: countryField.optional(),
-      gender: z.enum(['male', 'female', 'nonbinary']).optional(),
-      interestedIn: z.array(z.enum(['male', 'female', 'nonbinary'])).min(1).max(3).optional(),
-      datingEnabled: z.boolean().optional(),
-      termsAccepted: z.literal(true),
-      referralCode: z.string().max(32).optional()
-    })
-    .refine((body) => body.datingEnabled === false || Boolean(body.gender), { message: 'Choose how you identify to use dating', path: ['gender'] })
-    .optional()
-})
+const idToken = z.string().min(20).max(5000)
+const signInSecret = z.string().min(32).max(200)
+// Google: only with a token that came back through the phone's browser (nonceMatches in services/googleAuthService.js).
+const googleSecret = signInSecret.optional()
 
-export const googleConnectSchema = z.object({ idToken: z.string().min(20).max(5000), secret: googleSecret })
+export const googleSignInSchema = z.object({ idToken, secret: googleSecret, profile: signUpAnswers })
+export const googleConnectSchema = z.object({ idToken, secret: googleSecret })
+
+// Apple: always (services/appleAuthService.js).
+export const appleSignInSchema = z.object({ idToken, secret: signInSecret, profile: signUpAnswers })
+export const appleConnectSchema = z.object({ idToken, secret: signInSecret })
+export const appleRevokeSchema = z.object({ code: z.string().min(1).max(2000) })
 
 export const loginSchema = z.object({
   email: z.string().trim().toLowerCase().email(),

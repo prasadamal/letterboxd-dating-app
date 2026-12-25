@@ -1,0 +1,26 @@
+appId: app.ariyoo.twotickets
+name: Apple's button, on an iPhone without an Apple account
+---
+# A simulator has no Apple account, so iOS asks for one instead of showing the sign-in sheet. That is as far as a machine
+# can go: signing in itself is tried on a real iPhone (docs/store/app-store/IPHONE_LAUNCH.md).
+- launchApp:
+    clearState: true
+    clearKeychain: true
+- extendedWaitUntil:
+    visible: "Log in"
+    timeout: 90000
+- tapOn: "Log in"
+- extendedWaitUntil:
+    visible: "Continue with Google"
+    timeout: 15000
+- tapOn: ".* with Apple"
+- extendedWaitUntil:
+    visible: "Close|Cancel|Not Now|Settings"
+    timeout: 20000
+- takeScreenshot: 09-apple-asks
+- tapOn: "Close|Cancel|Not Now"
+- extendedWaitUntil:
+    visible: "Continue with Google"
+    timeout: 15000
+- waitForAnimationToEnd
+- takeScreenshot: 09-apple-closed

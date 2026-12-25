@@ -2,6 +2,7 @@ import { supabase } from './supabaseClient.js'
 import { notifyUser } from './services/notificationService.js'
 import { broadcastChatEvent, chatChannelName } from './services/realtimeService.js'
 import { runInBackground } from './lib/host.js'
+import { AppError } from './middleware/errors.js'
 import { movieCatalog } from './movieCatalog.js'
 import { pendingDailyMovies } from './lib/dailyMovies.js'
 import { getDailySet, slotInfo } from './services/dailySetService.js'
@@ -163,6 +164,7 @@ export function mapUserRow(row, taste = { loved: [], hated: [] }) {
     referral_code: row.referral_code || null,
     email_verified: Boolean(row.email_verified_at),
     google_connected: Boolean(row.google_sub),
+    apple_connected: Boolean(row.apple_sub),
     profile_completion: row.profile_completion ?? 0,
     matchmaking_enabled: Boolean(row.matchmaking_enabled),
     discovery_prefs: row.discovery_prefs || {},
@@ -238,6 +240,14 @@ export async function getUserProfile(userId) {
 
 export async function findUserByGoogleSub(sub) {
   const { data, error } = await supabase.from('users').select('*').eq('google_sub', String(sub)).maybeSingle()
+  if (error) throw error
+  return data
+}
+
+export async function findUserByAppleSub(sub) {
+  const { data, error } = await supabase.from('users').select('*').eq('apple_sub', String(sub)).maybeSingle()
+  // 42703, no such column: the server is newer than the database (migration 20261225140000_apple_sign_in.sql).
+  if (error?.code === '42703') throw new AppError('Apple sign-in isn’t set up yet.', 503, 'APPLE_NOT_CONFIGURED')
   if (error) throw error
   return data
 }

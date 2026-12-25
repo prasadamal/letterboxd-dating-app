@@ -16,7 +16,7 @@ function load(file, modules, globals = {}) {
  * The app's Google sign-in on a phone whose Google window answers like `answer`, and whose browser comes back like
  * `browser(url)`: 'closed', or what Google put on the link that opens the app ({ id_token } or { error }).
  */
-function phone(answer, { playServices = async () => true, browser = () => ({ id_token: 'browser-token' }), store = new Map() } = {}) {
+function phone(answer, { os = 'android', playServices = async () => true, browser = () => ({ id_token: 'browser-token' }), store = new Map() } = {}) {
   const reported = []
   const opened = []
   const listeners = {}
@@ -47,7 +47,7 @@ function phone(answer, { playServices = async () => true, browser = () => ({ id_
     statusCodes: { SIGN_IN_CANCELLED: '12501', IN_PROGRESS: 'ASYNC_OP_IN_PROGRESS', PLAY_SERVICES_NOT_AVAILABLE: 'PLAY_SERVICES_NOT_AVAILABLE' }
   }
   const app = load('lib/googleAuth.ts', {
-    'react-native': { Platform: { OS: 'android' } },
+    'react-native': { Platform: { OS: os } },
     './errorReports': { reportClientError: (...what) => reported.push(what.join(' ')) },
     './googleBrowser': back,
     '@react-native-google-signin/google-signin': library
@@ -146,7 +146,7 @@ test('offline, it says so and opens nothing', async () => {
 test('log-in and sign-up say when Google closed, and nothing in the app sends people to the web version', () => {
   for (const page of ['login', 'signup']) {
     const screen = read(`app/${page}.tsx`)
-    assert.match(screen, /if \(!idToken\) return setError\(GOOGLE_CLOSED_MESSAGE\)/, page)
+    assert.match(screen, /if \(!idToken\) (return |\{\s*)setError\(GOOGLE_CLOSED_MESSAGE\)/, page)
     assert.doesNotMatch(screen, /web version<|Open the web version/i, page)
   }
   assert.doesNotMatch(read('lib/googleAuth.ts'), /use the web version/i)
@@ -175,4 +175,14 @@ test('the callback page hands an answer meant for the app to the app, and no oth
 test('the phone and the web version export the same things: a missing one is undefined on the web', () => {
   const names = (file) => [...read(file).matchAll(/^export (?:async )?(?:const|function|class) (\w+)/gm)].map((m) => m[1]).sort()
   assert.deepEqual(names('lib/googleAuth.web.ts'), names('lib/googleAuth.ts'))
+})
+
+test('the iPhone goes straight to Google’s page, and Google’s library stays out of that app', async () => {
+  const library = async () => assert.fail('Google’s own window on an iPhone')
+  const app = phone(library, { os: 'ios', playServices: library })
+  assert.equal(await app.getGoogleIdToken(), 'browser-token')
+  assert.equal(app.googleCredentials('browser-token').secret.length, 64)
+  assert.deepEqual(app.reported, [], 'nothing went wrong, so nothing is reported')
+  await app.forgetGoogleAccount()
+  assert.equal(require('../react-native.config.js').dependencies['@react-native-google-signin/google-signin'].platforms.ios, null)
 })

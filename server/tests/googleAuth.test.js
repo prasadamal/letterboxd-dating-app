@@ -7,7 +7,9 @@ process.env.JWT_SECRET ||= 'test-only-secret-for-isolated-tests'
 process.env.SUPABASE_URL ||= 'https://example.supabase.co'
 process.env.SUPABASE_SERVICE_ROLE_KEY ||= 'test-only-service-key-not-real'
 
-const { verifyGoogleIdToken, googleClientIds, googleSignInPlan } = await import('../services/googleAuthService.js')
+const { verifyGoogleIdToken, googleClientIds } = await import('../services/googleAuthService.js')
+const { signInPlan } = await import('../services/signInPlan.js')
+const googleSignInPlan = (who) => signInPlan({ column: 'google_sub', email: 'mia@example.com', ...who })
 
 const { privateKey, publicKey } = generateKeyPairSync('rsa', { modulusLength: 2048 })
 const other = generateKeyPairSync('rsa', { modulusLength: 2048 })
@@ -55,7 +57,7 @@ test('what Google sign-in does: sign in, connect by verified email, create, or a
   assert.deepEqual(googleSignInPlan({ bySub: mia, sub: '123', hasProfile: false }), { action: 'signin', user: mia })
   const emailOnly = { id: 'u2', google_sub: null, is_active: true, email_verified_at: '2026-12-01T00:00:00Z' }
   assert.deepEqual(googleSignInPlan({ bySub: null, byEmail: emailOnly, sub: '456' }), { action: 'connect', user: emailOnly })
-  assert.deepEqual(googleSignInPlan({ bySub: null, byEmail: { ...emailOnly, google_sub: '999' }, sub: '456' }), { error: 'GOOGLE_ACCOUNT_MISMATCH' })
+  assert.deepEqual(googleSignInPlan({ bySub: null, byEmail: { ...emailOnly, google_sub: '999' }, sub: '456' }), { error: 'ACCOUNT_MISMATCH' })
   assert.deepEqual(googleSignInPlan({ bySub: null, byEmail: null, sub: '456', hasProfile: false }), { action: 'needs_signup' })
   assert.deepEqual(googleSignInPlan({ bySub: null, byEmail: null, sub: '456', hasProfile: true }), { action: 'create' })
   assert.deepEqual(googleSignInPlan({ bySub: { ...mia, is_active: false }, sub: '123' }), { error: 'ACCOUNT_SUSPENDED' })

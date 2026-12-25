@@ -211,7 +211,7 @@ export async function apiFetch<T>(
   // Prefer the stored token: it is the freshest after a background refresh, while callers may hold an old one.
   let accessToken = (await getAccessToken()) ?? token
   // Reading; and signing in, where a second time finds the account of the first.
-  const twiceIsFine = !options.method || options.method === 'GET' || path === '/auth/google' || path === '/auth/login'
+  const twiceIsFine = !options.method || options.method === 'GET' || ['/auth/google', '/auth/apple', '/auth/login'].includes(path)
   let res = await send(() => request(accessToken), twiceIsFine)
 
   if (res.status === 401 && !skipRefresh) {

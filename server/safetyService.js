@@ -141,6 +141,7 @@ export async function deleteUserAccount(userId) {
 
   await forgetAuditAddresses(userId)
   await removeUserAvatars(userId)
+  const member = await findUserById(userId)
 
   // Keep an anonymous tombstone so reports filed about this account stay reviewable.
   const now = new Date().toISOString()
@@ -150,8 +151,9 @@ export async function deleteUserAccount(userId) {
       deleted_at: now,
       email: `deleted+${userId}@twotickets.invalid`,
       password_hash: 'deleted',
-      // Frees the Google account too, so the person can join again with it.
+      // Frees the Google or Apple account too, so the person can join again with it.
       google_sub: null,
+      ...(member?.apple_sub ? { apple_sub: null } : {}),
       display_name: 'Deleted user',
       bio: '',
       hobbies: [],

@@ -94,3 +94,4 @@ flow "Top 10 opens" ios/06-top-ten.yaml
 flow "Settings, and deleting the account" ios/07-delete-account.yaml
 exactly "The account was deleted once" "DELETE /safety/account" 1
 flow "Google in the browser, and back into the app" ios/08-google.yaml
+flow "Apple's button opens iOS's own sign-in, and closing it leads back" ios/09-apple.yaml
