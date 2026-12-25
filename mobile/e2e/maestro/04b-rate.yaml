@@ -15,26 +15,3 @@ name: Rating a film
 - extendedWaitUntil:
     notVisible: "Undo.*Drishyam"
     timeout: 10000
-# A quick flick while the phone is still busy with Undo: it hears of the finger's way in one piece, and it counts.
-- swipe:
-    start: 30%, 45%
-    end: 95%, 45%
-    duration: 100
-- extendedWaitUntil:
-    visible: "Undo.*Drishyam"
-    timeout: 10000
-- tapOn: "Undo.*Drishyam"
-- extendedWaitUntil:
-    notVisible: "Undo.*Drishyam"
-    timeout: 10000
-- swipe:
-    start: 30%, 45%
-    end: 95%, 45%
-    duration: 400
-- extendedWaitUntil:
-    visible: "Undo.*Drishyam"
-    timeout: 10000
-- tapOn: "Undo.*Drishyam"
-- extendedWaitUntil:
-    notVisible: "Undo.*Drishyam"
-    timeout: 10000

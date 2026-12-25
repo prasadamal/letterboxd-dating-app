@@ -7,6 +7,7 @@
 #
 #   bash e2e/device-checks.sh app.apk results-folder
 #   ONLY="2.0:dating 1.0:dating" bash e2e/device-checks.sh app.apk results-folder   (only these pages, at this text size)
+#   ONLY=swipes bash e2e/device-checks.sh app.apk results-folder   (only how the film's card takes a finger, many times)
 set -u
 APK="$1"; OUT="$2"; PKG=app.ariyoo.twotickets
 E2E="$(cd "$(dirname "$0")" && pwd)"
@@ -91,6 +92,43 @@ exactly() {  # what, call, how many
   if [ "$n" = "$3" ]; then say "- $1: PASS"; else say "- $1: FAIL (the server got $n, wanted $3)"; fi
 }
 
+# A finger on the film's card, point by point. "input swipe", which Maestro uses as well, can't stand in for one on
+# Android 14: it waits for the app after every step, and on a busy phone it lifts the finger far from where it last was.
+where() {  # label (regex): the middle of the first thing on screen that has it, as "x y"
+  adb shell uiautomator dump /sdcard/now.xml > /dev/null 2>&1; adb shell cat /sdcard/now.xml > "$OUT/now.xml" 2>/dev/null
+  python3 - "$OUT/now.xml" "$1" <<'PY'
+import re, sys, xml.etree.ElementTree as ET
+try:
+    nodes = list(ET.parse(sys.argv[1]).iter('node'))
+except ET.ParseError:
+    nodes = []
+for node in nodes:
+    if any(re.search(sys.argv[2], node.get(name) or '') for name in ('text', 'content-desc')):
+        left, top, right, bottom = map(int, re.findall(r'\d+', node.get('bounds')))
+        print((left + right) // 2, (top + bottom) // 2)
+        break
+PY
+}
+CARD=1080  # a height on the poster (of 2400)
+finger() {  # each place (x) it passes: down at the first, lifted at the last
+  local way="input motionevent DOWN $1 $CARD" x="$1"; shift
+  for x in "$@"; do way="$way; input motionevent MOVE $x $CARD"; done
+  adb shell "$way; input motionevent UP $x $CARD"
+}
+IN_ONE_PIECE="324 1026"; STEP_BY_STEP="324 340 420 520 620 720 820 920 1026"
+last_touches() {  # what the phone sent the app last: action and place, the newest ten
+  adb shell dumpsys input 2>/dev/null | sed -n '/RecentQueue/,/PendingEvent/p' | grep 'MotionEvent' |
+    sed -E 's/.*eventTime=([0-9]+).*action=([A-Z_]+).*pointers=\[[0-9]+: \(([0-9.]+), ([0-9.]+)\).*/\2 \3 at \1/' | paste -sd'|' - | cut -c1-900
+}
+liked() { sent 'POST /movies/[0-9]*/rate","body":{"reaction":"love'; }
+swipe_counts() {  # what it is, how: the film's card must take it as "Liked it"
+  local before; before=$(liked)
+  $2; sleep 1.5
+  if [ "$(liked)" = $((before + 1)) ]; then say "- $1: PASS"; else
+    say "- $1: FAIL"; say "    the phone sent: $(last_touches)"; adb exec-out screencap -p > "$OUT/screens/FAILED-swipe.png"; return 1
+  fi
+}
+
 times=""
 for i in 1 2 3; do
   adb shell am force-stop $PKG; sleep 2
@@ -113,7 +151,13 @@ fi
 if flow "Tester log-in page" 03-login.yaml; then
   keyboard "the password box" '^(Password|•+|right-password)$' login
   flow "Logs in from the keyboard" 04-login-go.yaml
-  [ -n "${ONLY:-}" ] || flow "Rating a film: four buttons with their words, one hint, Undo, and a swipe" 04b-rate.yaml
+  if [ -z "${ONLY:-}" ] && flow "Rating a film: four buttons with their words, one hint, and Undo" 04b-rate.yaml; then
+    # Each one right after Undo, while the phone is still busy with it.
+    swipe_counts "A quick flick, its way in one piece, counts" "finger $IN_ONE_PIECE" && undo=$(where '^Undo ')
+    [ -n "${undo:-}" ] && adb shell input tap $undo; sleep 0.4
+    swipe_counts "A slower swipe right after Undo counts" "finger $STEP_BY_STEP"
+    [ -n "${undo:-}" ] && adb shell input tap $undo; sleep 1
+  fi
 fi
 # A quick look at a few pages alone (the workflow's "only"), for example "2.0:dating swipe 1.0:top10": the text size and
 # the page's address, one after the other; "swipe" moves the page up. The app starts afresh when the size changes.
@@ -121,7 +165,19 @@ if [ -n "${ONLY:-}" ]; then
   size=""; n=0; live
   for step in $ONLY; do
     n=$((n + 1))
-    if [ "$step" = swipe ]; then
+    if [ "$step" = swipes ]; then
+      # Twelve times each, right after Undo; of a lost one, what the phone sent.
+      finger $STEP_BY_STEP; sleep 2; undo=$(where '^Undo '); say "    Undo is at ${undo:-(not on screen)}"
+      for how in "adb shell input swipe 324 $CARD 1026 $CARD 100" "adb shell input swipe 324 $CARD 1026 $CARD 400" "finger $IN_ONE_PIECE" "finger $STEP_BY_STEP"; do
+        counted=0
+        for _ in 1 2 3 4 5 6 7 8 9 10 11 12; do
+          adb shell input tap $undo; sleep 0.4
+          before=$(liked); $how; sleep 1
+          if [ "$(liked)" -gt "$before" ]; then counted=$((counted + 1)); else say "    lost: $(last_touches)"; finger $STEP_BY_STEP; sleep 1; fi
+        done
+        say "    $how: $counted of 12 counted"
+      done
+    elif [ "$step" = swipe ]; then
       adb shell input swipe 540 1700 540 600 300; sleep 2
       adb exec-out screencap -p > "$OUT/screens/look-$n-swipe.png"
     else
