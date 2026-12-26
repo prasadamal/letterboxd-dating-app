@@ -86,7 +86,12 @@ const routes = {
   'POST /safety/report': () => [201, { ok: true }],
   'POST /safety/block': () => ({ ok: true }),
   'POST /feedback': () => [201, { ok: true }],
-  'GET /movies/daily': () => ({ number: 1, movies: today.map((f) => ({ ...f, myRating: answers.get(f.id) ?? null })) }),
+  // The server leaves out what is rated already. Only the update check asks for that: the other checks count on finding the
+  // same film again.
+  'GET /movies/daily': () => ({
+    number: 1,
+    movies: today.filter((f) => process.env.ONLY !== 'update' || !answers.has(f.id)).map((f) => ({ ...f, myRating: answers.get(f.id) ?? null }))
+  }),
   'GET /movies/daily/results': () => ({ results: results() }),
   'GET /movies/search': () => ({ films, nextOffset: null }),
   'GET /movies/top': () => ({ films, nextOffset: null }),

@@ -10,4 +10,7 @@ name: The first start after an update
 - extendedWaitUntil:
     visible: "Liked it"
     timeout: 30000
+# The film rated with the older version is done: the next one is on top.
+- assertVisible: "Kumbalangi Nights.*"
+- assertVisible: "8 of 10 films rated"
 - takeScreenshot: 22-after-update
