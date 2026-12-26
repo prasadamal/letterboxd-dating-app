@@ -3,8 +3,9 @@
 //    browser offers it as soon as the page loads, often before the app's code has arrived.
 // 2. Registers the offline helper (sw.js): the app opens at once from the Home Screen, even offline.
 // 3. Updates: a new version downloads in the background and is used the next time the app opens. If the
-//    app stays open (iPhone keeps Home Screen apps running for days), it offers a reload, and reloads by
-//    itself when someone comes back to it after half an hour away.
+//    app stays open (iPhone keeps Home Screen apps running for days), it reloads by itself when someone
+//    comes back to it after half an hour away. It never shows a reload button: one that popped up in the
+//    middle of rating films looked like something had gone wrong.
 // 4. If the app's code doesn't arrive, opens the page again, once, and then says so on the launch screen.
 (function () {
   var shared = (window.twotickets = window.twotickets || {});
@@ -98,7 +99,6 @@
       return;
     }
     updated = true;
-    if (document.visibilityState === 'visible') offerReload();
   });
 
   document.addEventListener('visibilitychange', function () {
@@ -110,27 +110,10 @@
       reload();
       return;
     }
-    if (updated) offerReload();
     // Back in the app: look for a new version, at most every ten minutes.
     if (registration && Date.now() - lastCheck > 10 * 60 * 1000) {
       lastCheck = Date.now();
       registration.update().catch(function () {});
     }
   });
-
-  function offerReload() {
-    if (document.getElementById('tt-update')) return;
-    var bar = document.createElement('button');
-    bar.id = 'tt-update';
-    bar.type = 'button';
-    bar.textContent = 'TwoTickets has been updated · Tap to reload';
-    bar.setAttribute(
-      'style',
-      'position:fixed;z-index:20;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 10px);' +
-        'max-width:calc(100% - 32px);padding:10px 16px;border:0;border-radius:999px;background:#ff715b;color:#17151d;' +
-        'font:600 14px/1.2 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.4);cursor:pointer'
-    );
-    bar.addEventListener('click', reload);
-    document.body.appendChild(bar);
-  }
 })();

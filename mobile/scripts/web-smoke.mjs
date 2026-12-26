@@ -1800,9 +1800,14 @@ async function runUpdate(name, browserType, device) {
     })
   }
   await signingIn.close()
-  await step('an update offers a reload, and the reload opens the new version', page, async () => {
+  await step('an update takes over without a reload button, and the next opening has the new version', page, async () => {
+    const tookOver = page.evaluate(() => new Promise((done) => navigator.serviceWorker.addEventListener('controllerchange', () => done(true), { once: true })))
     await page.evaluate(() => navigator.serviceWorker.getRegistration().then((r) => r.update()))
-    await page.getByText('TwoTickets has been updated · Tap to reload').click({ timeout: 30_000 })
+    await tookOver
+    // Nothing pops up over the screen the person is using.
+    await page.waitForTimeout(1000)
+    if (await page.locator('#tt-update').count()) throw new Error('a reload button appeared')
+    await page.reload()
     await page.waitForFunction(() => document.querySelector('meta[name="new-version"]'), null, { timeout: 15_000 })
     await page.getByText('Find your people.').waitFor({ timeout: 30_000 })
   })

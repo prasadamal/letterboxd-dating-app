@@ -1245,31 +1245,31 @@
           "text": "import { useRef, useState } from 'react'"
         },
         {
-          "line": 19,
+          "line": 22,
           "text": "const [gender, setGender] = useState<Gender | null>(user?.gender === 'other' ? 'nonbinary' : (user?.gender as Gender | null) ?? null)"
         },
         {
-          "line": 20,
-          "text": "const [interestedIn, setInterestedIn] = useState<Gender[]>(user?.interested_in || [])"
+          "line": 23,
+          "text": "const [interestedIn, setInterestedIn] = useState<Gender[]>(chosen ? user?.interested_in || [] : [])"
         },
         {
-          "line": 21,
+          "line": 24,
           "text": "const [minAge, setMinAge] = useState(String(user?.discovery_prefs?.minAge || 18))"
         },
         {
-          "line": 22,
+          "line": 25,
           "text": "const [maxAge, setMaxAge] = useState(String(user?.discovery_prefs?.maxAge || 99))"
         },
         {
-          "line": 23,
+          "line": 26,
           "text": "const [minScore, setMinScore] = useState(user?.discovery_prefs?.minScore ? String(user.discovery_prefs.minScore) : '')"
         },
         {
-          "line": 25,
+          "line": 28,
           "text": "const [myAge, setMyAge] = useState(user?.age ? String(user.age) : '')"
         },
         {
-          "line": 26,
+          "line": 29,
           "text": "const [saving, setSaving] = useState(false)"
         }
       ]
@@ -2259,27 +2259,27 @@
       "path": "server/routes/auth.js",
       "evidence": [
         {
-          "line": 112,
+          "line": 114,
           "text": "ACCOUNT_DELETED: { status: 403, message: 'This account was deleted.' },"
         },
         {
-          "line": 113,
+          "line": 115,
           "text": "ACCOUNT_SUSPENDED: { status: 403, message: 'This account has been suspended. Contact support@ariyoo.app.' },"
         },
         {
-          "line": 114,
+          "line": 116,
           "text": "GOOGLE_ACCOUNT_MISMATCH: { status: 409, message: 'This email is connected to a different Google account.' },"
         },
         {
-          "line": 116,
+          "line": 118,
           "text": "status: 409,"
         },
         {
-          "line": 133,
+          "line": 135,
           "text": "if (user.is_active === false) {"
         },
         {
-          "line": 274,
+          "line": 276,
           "text": "if (!account || account.deleted_at || account.is_active === false) {"
         }
       ]

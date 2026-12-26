@@ -111,8 +111,6 @@ These need the owner's accounts. Best done in this order.
 
 ## Waiting for a yes
 
-- **#80, the website's Meet people page starts with nothing chosen, and no reload button over Explore:** finished and
-  tested. It waits for a look at the mockup.
 - **#106 in `ariyoo-clone`, the privacy policy for quick updates:** goes with the next build, not earlier (step 1).
 
 ## Later, when there are more members

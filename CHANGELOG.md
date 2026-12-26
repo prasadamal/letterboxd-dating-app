@@ -30,6 +30,17 @@ App (needs a new Play build) and web version:
 - **Coming back to the app loads new messages in the open chat at once** (`app/chat/[userId].tsx`), not at the next check.
   In builds up to 16; the next build has both.
 
+## Unreleased — Two website repairs found by Amal (26 Dec 2026)
+
+- **"Who you'd like to meet" no longer starts with choices already made.** Someone who signed up with Google has no
+  gender yet, and the server filled "Show me" with all three groups as a stand-in, which the screen showed as chosen.
+  Until a member has said who they are, the screen now starts with nothing chosen (`components/MeetPreferences.tsx`),
+  and new accounts store only what the member picked (`server/routes/auth.js`); the deck still uses the default for
+  their gender when nothing was picked.
+- **No more "Tap to reload" button on the website** (`public/register-sw.js`). It popped up over Explore while people
+  were rating films, as soon as a new version took over. The new version is still used the next time the app opens,
+  and an app left open reloads by itself when someone comes back after half an hour away.
+
 ## Unreleased — Finding films (25 Dec 2026)
 
 Server (Supabase and Render; reaches every version of the app and the web version as soon as it is deployed):

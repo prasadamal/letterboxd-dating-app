@@ -4,7 +4,7 @@ import { ageRange } from '../lib/ageRange'
 import { apiFetch } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { haptic } from '../lib/haptics'
-import { SEEN_ONCE_IN } from '../lib/meetState'
+import { hasMeetIdentity, SEEN_ONCE_IN } from '../lib/meetState'
 import { usePlatform } from '../lib/platform'
 import { GENDER_OPTIONS, toggleInList } from '../lib/profileOptions'
 import { colors, radii, type } from '../lib/theme'
@@ -16,8 +16,11 @@ import { Button, Card, Chip } from './ui'
 export function MeetPreferences({ joining, action, onSaved }: { joining: boolean; action: string; onSaved: () => void }) {
   const { user, refreshUser } = useAuth()
   const { platform } = usePlatform()
+  // Someone who hasn't said who they are yet starts with nothing chosen. The server fills in a stand-in for
+  // "Show me" (everyone, when there's no gender yet) that the member never picked, so it isn't shown as theirs.
+  const chosen = Boolean(user && hasMeetIdentity(user))
   const [gender, setGender] = useState<Gender | null>(user?.gender === 'other' ? 'nonbinary' : (user?.gender as Gender | null) ?? null)
-  const [interestedIn, setInterestedIn] = useState<Gender[]>(user?.interested_in || [])
+  const [interestedIn, setInterestedIn] = useState<Gender[]>(chosen ? user?.interested_in || [] : [])
   const [minAge, setMinAge] = useState(String(user?.discovery_prefs?.minAge || 18))
   const [maxAge, setMaxAge] = useState(String(user?.discovery_prefs?.maxAge || 99))
   const [minScore, setMinScore] = useState(user?.discovery_prefs?.minScore ? String(user.discovery_prefs.minScore) : '')
