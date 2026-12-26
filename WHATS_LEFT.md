@@ -98,7 +98,8 @@ These need the owner's accounts. Best done in this order.
    Pro has 2 million calls, 250 GB of traffic and 100 GB of files, never pauses a project, and makes
    [daily backups](https://supabase.com/docs/guides/platform/backups); the free plan makes none. ariyoo.app itself stays
    on Render, which has [5 GB of traffic](https://render.com/docs/outbound-bandwidth) free.
-11. **Remove your own test accounts.** The demo accounts are already gone. `npm run db:prelaunch-cleanup -- --emails
+11. **Remove your own test accounts.** The first demo accounts, whose password was once public, are gone. Four more test
+   accounts, with addresses at example.com, are still there (26 December). `npm run db:prelaunch-cleanup -- --emails
    a@example.com,b@example.com` shows what would go; adding `--yes` deletes them for good. Keep the reviewers' account:
    Google signs in with it before it lets the app out to everyone. Nobody had used it by 24 December, so try it once:
    log-in screen, **Tester login**, with the email and password that are in Play Console under App access. From the build
@@ -116,9 +117,10 @@ These need the owner's accounts. Best done in this order.
     orientation** (optional, app functionality) and **In-app search history**, as in
     `docs/store/google-play/data-safety.md`. The app asks who you'd like to meet, and Play has a type of its own for that.
 15. **Declare your trader status in Play Console, by 1 February 2027.** Once for the whole account, so it counts for Wayfare
-    too: Manage account, Account details, About you. Without it Google can block updates and take the apps off Play, and a
-    wrong answer can do that too. Whoever offers apps as part of a business is a trader, and plans to earn money with them
-    point that way: [Google's page about it](https://support.google.com/googleplay/android-developer/answer/17594752).
+    too: Manage account, Account details, About you. A trader then confirms it for each app, under App content. Without it
+    Google can block updates and take the apps off Play, and a wrong answer can do that too. Whoever offers apps as part of
+    a business is a trader, and plans to earn money with them point that way:
+    [Google's page about it](https://support.google.com/googleplay/android-developer/answer/17594752).
     From 1 March 2027, store pages in the EU and the UK then show the name, address and phone number; without a business,
     only the email address and the country.
 
