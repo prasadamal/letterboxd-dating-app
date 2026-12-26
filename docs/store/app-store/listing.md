@@ -45,13 +45,15 @@ movie,film,cinema,dating,match,date,friends,taste,personality,watchlist,cinephil
 See `docs/store/assets/README.md`.
 
 ## Support URL
-https://github.com/prasadamal/letterboxd-dating-app (replace with the website once the domain is bought)
+https://ariyoo.app/support/
 
 ## Marketing URL
-https://twotickets.app (once registered)
+https://ariyoo.app/twotickets/
 
 ## Privacy policy URL
-Host `docs/legal/PRIVACY_POLICY.md` on a public URL
+https://ariyoo.app/legal/twotickets/privacy/ (a copy of `docs/legal/PRIVACY_POLICY.md`)
+
+App Privacy answers: as `docs/store/google-play/data-safety.md`. Apple lists sexual orientation under Sensitive Info.
 
 ## Age rating
 17+ — Mature / Frequent: Mature or suggestive themes; User-generated content

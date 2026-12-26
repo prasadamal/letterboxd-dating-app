@@ -109,8 +109,14 @@ These need the owner's accounts. Best done in this order.
     set `OMDB_POSTERS=off` in Supabase (and in Render while it runs): the app then draws its own posters. Review TMDB's
     terms before charging money.
 
+14. **Change the Data safety form in Play Console** (Policy and programs, App content, Data safety): tick **Sexual
+    orientation** (optional, app functionality) and **In-app search history**, as in
+    `docs/store/google-play/data-safety.md`. The app asks who you'd like to meet, and Play has a type of its own for that.
+
 ## Waiting for a yes
 
+- **The final audit of 26 December** (branch `claude/audit-dec26`): merging it deploys the server. Its database change
+  (`20261226190000_launch_counts_active_members.sql`) is applied by hand and can go before or after.
 - **#106 in `ariyoo-clone`, the privacy policy for quick updates:** goes with the next build, not earlier (step 1).
 
 ## Later, when there are more members

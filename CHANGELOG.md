@@ -11,6 +11,19 @@ Server (reaches every version of the app as soon as it is deployed):
 - **Admin page:** an id that doesn't exist answers "not found" instead of a server error (`server/routes/admin.js`).
 - **An answer to a shared challenge no longer keeps the id of an account that was deleted, suspended or signed out**
   everywhere in the last hour (`server/routes/public.js`).
+- **A like only counts for someone your deck could show you** (dating, 18 or over with a known age, each open to the
+  other, same area, not blocked), and "likes you" shows the same people (`server/datingService.js`).
+- **An account has one Google account.** Connecting a second one is refused; it used to replace the first, so whoever
+  held an open session could take the account over (`server/routes/auth.js`).
+- **The Verified badge belongs to the photo it was given for.** A new photo goes back to "pending"; a photo taken down
+  by a moderator ends it (`server/services/profileService.js`).
+- **A chat can't stay locked after both said hello,** also when the step that notes it was lost.
+- **Reports about somebody under 18 come first,** however many are waiting (`server/services/moderationService.js`).
+- **A taste card made private is gone at once.** Browsers used to keep it for five minutes.
+- An invite code counts once and from active members only; ending a friendship is one step; a deleted account keeps no
+  badge or inviter; suspended members no longer count towards opening dating (with
+  `supabase/migrations/20261226190000_launch_counts_active_members.sql`, **not applied yet**); a password reset also
+  ends notifications on the phones it signs out.
 
 App (needs a new Play build, or an update over the air) and web version:
 
@@ -21,6 +34,21 @@ App (needs a new Play build, or an update over the air) and web version:
   (`mobile/lib/session.ts`).
 - **A broken link opens the first screen instead of an error** (`mobile/lib/safeLink.ts`).
 - **Two quick answers to the same film in Explore are saved in the order you gave them** (`mobile/lib/inOrder.ts`).
+- **The new day's films come after a missed connection.** When the phone had no connection at 00:00 UTC (5:30 a.m. in
+  India), the day before stayed until the app was closed. Now it looks again every half minute and says so, with Retry
+  (`mobile/lib/todayRollover.ts`).
+- **Signing out without a connection also ends notifications.** The server is told when the app opens next
+  (`mobile/lib/leftSession.ts`); a phone signed out while it was being registered is taken off again.
+- **When the server ends a sign-in, everything of the account leaves the phone,** as it does on sign-out
+  (`mobile/lib/accountOnPhone.ts`). The copy of a Letterboxd export goes once it has been read.
+- A match with too little to go on is "A film match" on the shared card, not 0%; a file that unpacks to more than 50 MB
+  is refused.
+
+Documents:
+
+- **The privacy policy names four things we keep that it didn't:** who you'd like to meet and the ages you look for, your
+  film diary and watchlist, film friends and invites, and feedback. The Play answers list "Sexual orientation" and
+  "In-app search history" (`docs/store/google-play/data-safety.md`).
 
 ## Unreleased — One Google button to sign in (26 Dec 2026)
 
