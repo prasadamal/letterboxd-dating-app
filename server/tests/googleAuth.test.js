@@ -18,7 +18,7 @@ const sign = (claims = {}, { key = privateKey, kid = 'k1', expiresIn = '1h' } = 
 const verify = (token, opts = {}) => verifyGoogleIdToken(token, { certs, clientIds: [CLIENT], ...opts })
 
 test('a genuine Google token for our client signs in, with the email lower-cased', async () => {
-  assert.deepEqual(await verify(sign()), { sub: '1234567890', email: 'mia@example.com', name: 'Mia', picture: null })
+  assert.deepEqual(await verify(sign()), { sub: '1234567890', email: 'mia@example.com', ownsEmail: false, name: 'Mia', picture: null })
   assert.equal((await verify(sign({ iss: 'accounts.google.com' }))).sub, '1234567890')
 })
 
@@ -62,11 +62,20 @@ test('what Google sign-in does: sign in, connect by verified email, create, or a
   assert.deepEqual(googleSignInPlan({ bySub: null, byEmail: { ...emailOnly, deleted_at: '2026-01-01' }, sub: '456', hasProfile: true }), { error: 'ACCOUNT_DELETED' }, 'a deleted account’s email is not reused')
 })
 
-test('an unverified password account is never handed to whoever signs in with Google for that email', () => {
-  // Someone registers victim@example.com with a password (no email check), then the real owner taps
-  // Continue with Google: they must not land in the account the stranger still holds the password to.
-  const squatted = { id: 'u3', google_sub: null, is_active: true, email_verified_at: null }
-  assert.deepEqual(googleSignInPlan({ bySub: null, byEmail: squatted, sub: '789', hasProfile: false }), { error: 'EMAIL_NOT_VERIFIED' })
-  assert.deepEqual(googleSignInPlan({ bySub: null, byEmail: squatted, sub: '789', hasProfile: true }), { error: 'EMAIL_NOT_VERIFIED' }, 'nor by sending a profile')
-  assert.deepEqual(googleSignInPlan({ bySub: null, byEmail: { ...squatted, email_verified_at: undefined }, sub: '789' }), { error: 'EMAIL_NOT_VERIFIED' })
+test('Google knows whose a Gmail or Workspace address is; any other it only checked once', async () => {
+  assert.equal((await verify(sign({ email: 'Mia@gmail.com' }))).ownsEmail, true)
+  assert.equal((await verify(sign({ email: 'mia@studio.example', hd: 'studio.example' }))).ownsEmail, true)
+  assert.equal((await verify(sign({ email: 'mia@outlook.example' }))).ownsEmail, false)
+  assert.equal((await verify(sign({ email: 'mia@notgmail.com' }))).ownsEmail, false)
+})
+
+test('a password account whose email was never confirmed goes to the owner of that email', () => {
+  const old = { id: 'u3', google_sub: null, is_active: true, email_verified_at: null }
+  for (const hasProfile of [false, true]) {
+    assert.deepEqual(googleSignInPlan({ bySub: null, byEmail: old, sub: '789', ownsEmail: true, hasProfile }), { action: 'claim', user: old })
+    assert.deepEqual(googleSignInPlan({ bySub: null, byEmail: old, sub: '789', ownsEmail: false, hasProfile }), { error: 'EMAIL_NOT_VERIFIED' }, 'not when Google can’t say whose it is now')
+  }
+  assert.deepEqual(googleSignInPlan({ bySub: null, byEmail: old, sub: '789' }), { error: 'EMAIL_NOT_VERIFIED' })
+  assert.deepEqual(googleSignInPlan({ bySub: null, byEmail: { ...old, google_sub: '999' }, sub: '789', ownsEmail: true }), { error: 'GOOGLE_ACCOUNT_MISMATCH' })
+  assert.deepEqual(googleSignInPlan({ bySub: null, byEmail: { ...old, is_active: false }, sub: '789', ownsEmail: true }), { error: 'ACCOUNT_SUSPENDED' })
 })

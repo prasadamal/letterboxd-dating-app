@@ -1,0 +1,11 @@
+appId: app.ariyoo.twotickets
+name: Welcome screen, one button for new and returning people
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "Continue with Google"
+    timeout: 90000
+- assertVisible: "Trouble signing in.*"
+- assertNotVisible: "Log in"
+- takeScreenshot: 01-welcome

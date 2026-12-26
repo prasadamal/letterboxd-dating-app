@@ -1,0 +1,9 @@
+appId: app.ariyoo.twotickets
+name: The account is made without Google a second time
+---
+- takeScreenshot: 21-signup-ready
+- tapOn: "Continue"
+- extendedWaitUntil:
+    visible: "Pick my four"
+    timeout: 30000
+- takeScreenshot: 21-signup-top-four

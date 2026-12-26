@@ -1,13 +1,9 @@
 appId: app.ariyoo.twotickets
-name: Log-in asks Google
+name: The one button asks Google
 ---
 - launchApp:
     clearState: true
 - extendedWaitUntil:
-    visible: "Log in"
+    visible: "Continue with Google"
     timeout: 90000
-- tapOn: "Log in"
-- extendedWaitUntil:
-    visible: "Tester login"
-    timeout: 15000
 - tapOn: "Continue with Google"

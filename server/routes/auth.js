@@ -25,7 +25,8 @@ import {
   requestPasswordReset,
   resetPassword,
   requestEmailVerification,
-  verifyEmail
+  verifyEmail,
+  claimForGoogle
 } from '../services/authLifecycleService.js'
 import { googleSignInPlan, verifyGoogleIdToken } from '../services/googleAuthService.js'
 import { issueRefreshToken, rotateRefreshToken, revokeRefreshToken } from '../services/authService.js'
@@ -113,7 +114,7 @@ const GOOGLE_ERRORS = {
   GOOGLE_ACCOUNT_MISMATCH: { status: 409, message: 'This email is connected to a different Google account.' },
   EMAIL_NOT_VERIFIED: {
     status: 409,
-    message: 'An account with this email already exists. Log in with its password, then connect Google in Settings.'
+    message: 'There is already an account with this email, and Google can’t open it yet. Email support@ariyoo.app and we’ll help.'
   }
 }
 
@@ -147,9 +148,9 @@ router.post(
   })
 )
 
-// Sign in with Google: an existing Google-connected member signs in; a member whose verified Google email
-// matches their account (whose email they have verified too) gets Google connected and signs in; anyone else needs the signup wizard's answers
-// (`profile`) to create an account, else NEEDS_SIGNUP.
+// Sign in with Google, new or returning: a Google-connected member signs in; the owner of an existing account's email
+// gets that account, with Google connected, and signs in; anyone else needs the sign-up's answers (`profile`) to
+// create an account, else NEEDS_SIGNUP.
 router.post(
   '/google',
   googleLimiter,
@@ -158,15 +159,17 @@ router.post(
     const google = await verifyGoogleIdToken(req.body.idToken, { secret: req.body.secret })
     const bySub = await findUserByGoogleSub(google.sub)
     const byEmail = bySub ? null : await findUserByEmail(google.email)
-    const plan = googleSignInPlan({ bySub, byEmail, sub: google.sub, hasProfile: Boolean(req.body.profile) })
+    const plan = googleSignInPlan({ bySub, byEmail, sub: google.sub, ownsEmail: google.ownsEmail, hasProfile: Boolean(req.body.profile) })
     if (plan.error) throw new AppError(GOOGLE_ERRORS[plan.error].message, GOOGLE_ERRORS[plan.error].status, plan.error)
-    if (plan.action === 'connect') {
-      await updateUserProfile(plan.user.id, { google_sub: google.sub })
-      await writeAuditLog({ actorId: plan.user.id, action: 'auth.google_connected', resourceType: 'user', resourceId: plan.user.id, ip: req.ip, requestId: req.requestId })
+    let member = plan.user
+    if (plan.action === 'connect') member = await updateUserProfile(member.id, { google_sub: google.sub })
+    if (plan.action === 'claim') member = await claimForGoogle(member.id, google.sub)
+    if (plan.action === 'connect' || plan.action === 'claim') {
+      await writeAuditLog({ actorId: member.id, action: plan.action === 'claim' ? 'auth.google_claimed' : 'auth.google_connected', resourceType: 'user', resourceId: member.id, ip: req.ip, requestId: req.requestId })
     }
-    if (plan.action === 'signin' || plan.action === 'connect') {
-      await updateUserProfile(plan.user.id, { last_active_at: new Date().toISOString() })
-      return res.json(await sessionFor(plan.user))
+    if (member) {
+      await updateUserProfile(member.id, { last_active_at: new Date().toISOString() })
+      return res.json(await sessionFor(member))
     }
     if (plan.action === 'needs_signup') {
       // The app runs the signup wizard, then calls again with the answers.

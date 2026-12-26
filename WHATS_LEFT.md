@@ -95,7 +95,8 @@ These need the owner's accounts. Best done in this order.
 11. **Remove your own test accounts.** The demo accounts are already gone. `npm run db:prelaunch-cleanup -- --emails
    a@example.com,b@example.com` shows what would go; adding `--yes` deletes them for good. Keep the reviewers' account:
    Google signs in with it before it lets the app out to everyone. Nobody had used it by 24 December, so try it once:
-   log-in screen, **Tester login**, with the email and password that are in Play Console under App access.
+   log-in screen, **Tester login**, with the email and password that are in Play Console under App access. From the build
+   after 16 the way there is **Trouble signing in?** → **Tester login**: change the App access instructions with that build.
 12. **Read reports and complaints, several times a day:** https://ariyoo.app/twotickets-admin/ (reports with the profile
     and chat, and people waiting to be verified; `LAUNCH_GUIDE.md` 2.3), and support@ariyoo.app, which every policy and
     the Play listing name. The policies promise a review of reports and an answer to complaints within 24 hours, and that

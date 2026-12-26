@@ -2,9 +2,9 @@ import { useRouter } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { AccessibilityInfo, Animated, Easing, Image, Pressable, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { WelcomeHook } from '../components/WelcomeHook'
+import { GoogleSignIn } from '../components/GoogleSignIn'
 import { FromAriyoo, Poster } from '../components/ui'
-import { haptic } from '../lib/haptics'
+import { googleEnabled } from '../lib/googleAuth'
 import { useScreenSize } from '../lib/screenSize'
 import { colors, fonts } from '../lib/theme'
 
@@ -92,27 +92,6 @@ function BouncyMark({ size, still }: { size: number; still: boolean }) {
   )
 }
 
-// A chunky button that physically presses down: the top layer drops onto its darker base.
-function ChunkyButton({ title, onPress }: { title: string; onPress: () => void }) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={title}
-      onPress={() => {
-        haptic.tap()
-        onPress()
-      }}
-      style={styles.chunkyBase}
-    >
-      {({ pressed }) => (
-        <View style={[styles.chunkyTop, { transform: [{ translateY: pressed ? 0 : -6 }] }]}>
-          <Text style={styles.chunkyText}>{title}</Text>
-        </View>
-      )}
-    </Pressable>
-  )
-}
-
 export default function Welcome() {
   const router = useRouter()
   const insets = useSafeAreaInsets()
@@ -123,26 +102,6 @@ export default function Welcome() {
   const scale = Math.min(width / BASE_W, area / BASE_H)
   const offsetX = (width - BASE_W * scale) / 2
   const heroSize = Math.round(Math.min(44, width * 0.105))
-  // After the first screen, the hook: a short film back-and-forth, then on to sign-up.
-  const [hook, setHook] = useState(false)
-
-  if (hook) {
-    return (
-      <View style={[styles.screen, styles.hookScreen, { paddingTop: insets.top + 24, paddingBottom: insets.bottom + 20 }]}>
-        <View style={styles.logoRow} accessible accessibilityRole="header" accessibilityLabel="TwoTickets">
-          <BouncyMark size={40} still={still} />
-          <Text style={[styles.logo, { fontSize: 24 }]}>twotickets</Text>
-        </View>
-        <View style={{ flex: 1, justifyContent: 'center' }}>
-          <WelcomeHook still={still} />
-        </View>
-        <ChunkyButton title="Continue" onPress={() => router.push('/signup')} />
-        <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={() => setHook(false)} style={styles.ghost} hitSlop={8}>
-          <Text style={styles.ghostText}>Back</Text>
-        </Pressable>
-      </View>
-    )
-  }
 
   return (
     <View style={styles.screen}>
@@ -173,9 +132,9 @@ export default function Welcome() {
         </Text>
         {/* How it works, in one glance: plain words, not pills, so nothing here looks like a button that does nothing. */}
         <Text style={styles.how}>Swipe right if you loved a film, left if you didn’t, up if you haven’t seen it.</Text>
-        <ChunkyButton title="Let’s go!" onPress={() => setHook(true)} />
-        <Pressable accessibilityRole="button" accessibilityLabel="Log in" onPress={() => router.push('/login')} style={styles.ghost} hitSlop={8}>
-          <Text style={styles.ghostText}>Log in</Text>
+        {googleEnabled && <GoogleSignIn page="welcome" />}
+        <Pressable accessibilityRole="button" onPress={() => router.push('/login')} style={styles.trouble} hitSlop={8}>
+          <Text style={styles.troubleText}>Trouble signing in?</Text>
         </Pressable>
         <FromAriyoo />
       </View>
@@ -205,7 +164,6 @@ const styles = StyleSheet.create({
   stickerPoster: { borderRadius: 16, padding: 10 },
   react: { position: 'absolute', backgroundColor: CREAM, borderWidth: 3, borderColor: colors.bg, alignItems: 'center', justifyContent: 'center', elevation: 8 },
   content: { paddingHorizontal: 24, gap: 14 },
-  hookScreen: { paddingHorizontal: 24, gap: 14 },
   logoRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   logo: { fontFamily: fonts.fun, fontSize: 30, color: colors.text, letterSpacing: -0.5 },
   hero: { fontFamily: fonts.fun, color: colors.text, letterSpacing: -0.5 },
@@ -214,9 +172,6 @@ const styles = StyleSheet.create({
   squiggle: { position: 'absolute', left: 0, bottom: -2, width: '100%', height: 10 },
   sub: { fontFamily: fonts.body, color: colors.muted, fontSize: 15, lineHeight: 22 },
   how: { fontFamily: fonts.body, color: colors.faint, fontSize: 13, lineHeight: 18 },
-  chunkyBase: { height: 60, borderRadius: 22, backgroundColor: '#B9442F', marginTop: 6 },
-  chunkyTop: { height: 60, borderRadius: 22, backgroundColor: colors.lime, alignItems: 'center', justifyContent: 'center' },
-  chunkyText: { fontFamily: fonts.fun, fontSize: 21, color: colors.onLime },
-  ghost: { alignItems: 'center', paddingVertical: 6 },
-  ghostText: { fontFamily: fonts.funSemi, fontSize: 17, color: colors.text }
+  trouble: { alignSelf: 'center', paddingHorizontal: 8, paddingVertical: 9 },
+  troubleText: { fontFamily: fonts.body, fontSize: 13, color: colors.muted, textDecorationLine: 'underline' }
 })

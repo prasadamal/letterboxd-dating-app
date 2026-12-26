@@ -14,10 +14,10 @@ export function currentInAppBrowser(): InAppBrowser | null {
   return inAppBrowserOf(navigator.userAgent, { touchPoints: navigator.maxTouchPoints, onHomeScreen: isStandalone() })
 }
 
-/** What to open there: the chat or comparison link they came with (this browser's notes stay behind), or this screen. */
-export function addressFor(page: 'login' | 'signup'): string {
+/** What to open there: the chat or comparison link they came with (this browser's notes stay behind), or the welcome screen. */
+export function addressToOpen(): string {
   const base = (process.env.EXPO_PUBLIC_WEB_BASE_URL || '').replace(/\/$/, '')
-  return `${window.location.origin}${base}${rememberedDestination() ?? `/${page}`}`
+  return `${window.location.origin}${base}${rememberedDestination() ?? '/'}`
 }
 
 /** Called straight from the tap. An app that doesn't know such links ignores it, so the screen also gives the steps. */

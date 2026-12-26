@@ -112,9 +112,9 @@ exactly() {  # what, call, how many
 
 # A finger on the film's card, point by point. "input swipe", which Maestro uses as well, can't stand in for one on
 # Android 14: it waits for the app after every step, and on a busy phone it lifts the finger far from where it last was.
-where() {  # label (regex): the middle of the first thing on screen that has it, as "x y"
+where() {  # label (regex): the middle of the first thing on screen that has it, as "x y"; with "start", just inside its left edge
   adb shell uiautomator dump /sdcard/now.xml > /dev/null 2>&1; adb shell cat /sdcard/now.xml > "$OUT/now.xml" 2>/dev/null
-  python3 - "$OUT/now.xml" "$1" <<'PY'
+  python3 - "$OUT/now.xml" "$1" "${2:-}" <<'PY'
 import re, sys, xml.etree.ElementTree as ET
 try:
     nodes = list(ET.parse(sys.argv[1]).iter('node'))
@@ -123,7 +123,7 @@ except ET.ParseError:
 for node in nodes:
     if any(re.search(sys.argv[2], node.get(name) or '') for name in ('text', 'content-desc')):
         left, top, right, bottom = map(int, re.findall(r'\d+', node.get('bounds')))
-        print((left + right) // 2, (top + bottom) // 2)
+        print(left + 28 if sys.argv[3] == 'start' else (left + right) // 2, (top + bottom) // 2)
         break
 PY
 }
@@ -155,17 +155,7 @@ for i in 1 2 3; do
 done
 say "- Opens in (ms, three times):$times"
 
-if flow "Sign-up opens" 01-signup.yaml; then
-  keyboard "sign-up's Continue button" '^Continue$' signup-name
-  say "- $(python3 - "$OUT/signup-name-ui.xml" <<'PY'
-import re, sys, xml.etree.ElementTree as ET
-boxes = [list(map(int, re.findall(r'\d+', n.get('bounds')))) for n in ET.parse(sys.argv[1]).iter('node') if n.get('class') == 'android.widget.EditText']
-same = len(boxes) == 2 and boxes[0][0] == boxes[1][0] and boxes[0][2] == boxes[1][2]
-print(f"The name and age boxes start and end together: {'PASS' if same else 'FAIL'} ({boxes})")
-PY
-)"
-  flow "Continue works with the keyboard open" 02-signup-continue.yaml
-fi
+flow "Welcome screen: one button for new and returning people" 01-welcome.yaml
 if flow "Tester log-in page" 03-login.yaml; then
   keyboard "the password box" '^(Password|•+|right-password)$' login
   flow "Logs in from the keyboard" 04-login-go.yaml
@@ -344,7 +334,7 @@ adb shell "echo '_ --disable-fre --no-first-run --no-default-browser-check' > /d
 adb shell am set-debug-app --persistent com.android.chrome > /dev/null 2>&1
 adb shell pm grant com.android.chrome android.permission.POST_NOTIFICATIONS > /dev/null 2>&1
 adb logcat -c
-to_google() {  # from the log-in button to Google's page in the browser
+to_google() {  # from the Google button to Google's page in the browser
   for _ in $(seq 1 20); do front | grep -q "$PKG" || break; sleep 1; done
   sleep 4; adb exec-out screencap -p > "$OUT/screens/15-google-window.png"
   how="by itself"
@@ -358,18 +348,40 @@ to_google() {  # from the log-in button to Google's page in the browser
     else adb shell input keyevent KEYCODE_BACK; sleep 3; fi
   done
 }
-if flow "Log-in asks Google" 15-google.yaml; then
+if flow "The one button asks Google" 15-google.yaml; then
   to_google
   adb exec-out screencap -p > "$OUT/screens/17-google-browser.png"
   if flow "Google opens in the browser $how, and comes back signed in" 17-google-browser.yaml; then :; else say "    in front: $(front)"; fi
   if texts | grep -q "web version"; then say "- Nothing sends people to the web version: FAIL"; else say "- Nothing sends people to the web version: PASS"; fi
 fi
 # A phone with little memory closes the app while the browser is in front: Google's answer opens it again, signed in.
-if flow "Log-in asks Google, on a phone with little memory" 15-google.yaml; then
+if flow "The one button asks Google, on a phone with little memory" 15-google.yaml; then
   to_google
   if closed_by_android "signing in on a phone with little memory"; then
     if flow "Google's answer signs in after Android closed the app" 17-google-browser.yaml; then :; else say "    in front: $(front)"; fi
   fi
+fi
+
+# Someone new: after Google, their name and age on one screen, then the account is made with the same answer from Google.
+curl -s "http://localhost:4010/newcomer"
+if flow "The one button asks Google, for someone new" 15-google.yaml; then
+  to_google
+  if flow "Someone new comes back from Google to a few questions" 19-signup.yaml; then
+    keyboard "sign-up's Continue button" '^Continue$' signup-name
+    say "- $(python3 - "$OUT/signup-name-ui.xml" <<'PY'
+import re, sys, xml.etree.ElementTree as ET
+boxes = [list(map(int, re.findall(r'\d+', n.get('bounds')))) for n in ET.parse(sys.argv[1]).iter('node') if n.get('class') == 'android.widget.EditText']
+same = len(boxes) == 2 and boxes[0][0] == boxes[1][0] and boxes[0][2] == boxes[1][2]
+print(f"The name and age boxes start and end together: {'PASS' if same else 'FAIL'} ({boxes})")
+PY
+)"
+    if flow "Continue works with the keyboard open" 20-signup-continue.yaml; then
+      # The box itself: the middle of its line is a link to the Terms.
+      adb shell input tap $(where 'accept the' start); sleep 1
+      flow "The account is made without Google a second time" 21-signup-done.yaml
+      exactly "One account was made" 'POST /auth/google","body":{.*"profile' 1
+    fi
+  else say "    in front: $(front)"; fi
 fi
 
 # While the server is away its host answers in its place: the app must not give up, nor show the host's own words.

@@ -13,11 +13,14 @@ export const API_CONFIGURED = Boolean(API_BASE) && !API_BASE.includes('YOUR_PROD
 export class ApiError extends Error {
   status: number
   code?: string
+  /** The rest of what our server said with it. */
+  data?: Record<string, unknown>
 
-  constructor(message: string, status: number, code?: string) {
+  constructor(message: string, status: number, code?: string, data?: Record<string, unknown>) {
     super(message)
     this.status = status
     this.code = code
+    this.data = data
   }
 }
 
@@ -222,6 +225,6 @@ export async function apiFetch<T>(
     }
   }
 
-  if (!res.ok) throw new ApiError(res.said?.message || NO_ANSWER, res.status, res.said?.code)
+  if (!res.ok) throw new ApiError(res.said?.message || NO_ANSWER, res.status, res.said?.code, res.said ?? undefined)
   return res.said as T
 }
