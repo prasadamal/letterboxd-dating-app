@@ -16,6 +16,11 @@ const APP = `${ORIGIN}${BASE}/`
 const API = 'https://kounpkxjjkuoabbofgay.supabase.co/functions/v1/api/v1'
 const OUT = 'web-smoke'
 mkdirSync(OUT, { recursive: true })
+// WEB_SMOKE_PART=2/3 runs every third flow, starting with the second, so three runs side by side cover them all
+// (scripts/check.mjs does this). A flow without the `mine()` line runs in every part.
+const [part, parts] = (process.env.WEB_SMOKE_PART || '1/1').split('/').map(Number)
+let flows = 0
+const mine = () => flows++ % parts === part - 1
 
 const user = {
   id: 'u-test', email: 'film.fan@example.com', name: 'Asha', age: 27, city: 'Kochi', country: 'India', gender: null,
@@ -201,6 +206,7 @@ async function until(page, ask, arg) {
 }
 
 async function run(name, browserType, device) {
+  if (!mine()) return
   const browser = await browserType.launch()
   const context = await browser.newContext({ ...devices[device], ...MOCKED })
   const page = await context.newPage()
@@ -540,6 +546,7 @@ async function run(name, browserType, device) {
 // Links straight to a screen, opened by someone who isn't signed in yet, and log-in help.
 // No offline helper here, so each link goes through the site's not-found page the way a first visit does.
 async function runLinks(name, browserType, device) {
+  if (!mine()) return
   const browser = await browserType.launch()
   const context = await browser.newContext({ ...devices[device], ...MOCKED, serviceWorkers: 'block' })
   const page = await context.newPage()
@@ -634,6 +641,7 @@ async function runLinks(name, browserType, device) {
 // Opened from the Home Screen: Google sign-in leaves for Google's page and comes back (a pop-up there can't
 // hand the answer back on iPhone), and sign-up keeps its answers across the trip.
 async function runHomeScreen(name, browserType, device) {
+  if (!mine()) return
   const browser = await browserType.launch()
   const context = await browser.newContext({ ...devices[device], ...MOCKED })
   await context.addInitScript(() => {
@@ -706,6 +714,7 @@ const INSTAGRAM = {
   android: 'Mozilla/5.0 (Linux; Android 15; Pixel 8 Build/AP4A; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/137.0.0.0 Mobile Safari/537.36 Instagram 380.0.0.45.109 Android (35/15; 420dpi; 1080x2400; Google/google; Pixel 8)'
 }
 async function runInsideApp(name, browserType, device, phone) {
+  if (!mine()) return
   const browser = await browserType.launch()
   const context = await browser.newContext({ ...devices[device], ...MOCKED, userAgent: INSTAGRAM[phone] })
   await context.addInitScript(() => {
@@ -790,6 +799,7 @@ async function runInsideApp(name, browserType, device, phone) {
 // On a computer: Google's window, closed without choosing an account, and cut off from this page: a site may do that to its own
 // window (the Cross-Origin-Opener-Policy header), and then it looks closed from the first moment.
 async function runGoogleWindow(name, browserType, device) {
+  if (!mine()) return
   const browser = await browserType.launch()
   const context = await browser.newContext({ ...devices[device], ...MOCKED })
   await context.addInitScript(() => {
@@ -895,6 +905,7 @@ const letterboxdZip = () => Buffer.from(zipSync({
 // The files someone gives the web version: a profile photo and their Letterboxd export. Each chooser is first closed
 // without a choice, in a browser that says nothing about it (Safari before iOS 16.4): the button must still work.
 async function runFiles(name, browserType, device) {
+  if (!mine()) return
   const browser = await browserType.launch()
   const context = await browser.newContext({ ...devices[device], ...MOCKED })
   await context.addInitScript(() => localStorage.setItem('twotickets_session', JSON.stringify({ accessToken: 'test-access', refreshToken: 'test-refresh' })))
@@ -1210,6 +1221,7 @@ const dailyResults = {
 // "Share my results" hands the phone's share sheet the picture itself, and closing the sheet doesn't open another. The
 // share sheet is a stand-in: it notes what it was given and answers as window.__sheet says.
 async function runShare(name, browserType, device) {
+  if (!mine()) return
   const browser = await browserType.launch()
   const context = await browser.newContext({ ...devices[device], ...MOCKED })
   await context.addInitScript(() => {
@@ -1509,6 +1521,7 @@ async function runTopTenComputer(name, browserType, viewport) {
 // On a computer the app is a phone-width column in the middle of the window: nothing is laid out for the whole
 // window's width, or shows outside the column.
 async function runComputer(name, browserType, viewport) {
+  if (!mine()) return
   const browser = await browserType.launch()
   const context = await browser.newContext({ viewport, ...MOCKED })
   const page = await context.newPage()
@@ -1581,6 +1594,7 @@ async function runComputer(name, browserType, viewport) {
 
 // After one visit the app opens with ariyoo.app out of reach, on any screen, links with an id included.
 async function runOffline(name, browserType, device) {
+  if (!mine()) return
   const browser = await browserType.launch()
   const context = await browser.newContext({ ...devices[device] })
   await context.addInitScript(() => localStorage.setItem('twotickets_session', JSON.stringify({ accessToken: 'test-access', refreshToken: 'test-refresh' })))
@@ -1625,6 +1639,7 @@ async function runOffline(name, browserType, device) {
 // The app's code doesn't arrive (a weak connection): the page opens again by itself, and if that doesn't help
 // either, the launch screen says so instead of "Still opening…" forever.
 async function runCodeMissing(name, browserType, device) {
+  if (!mine()) return
   const browser = await browserType.launch()
   const context = await browser.newContext({ ...devices[device], ...MOCKED })
   await context.route(`${API}/**`, (route) => route.abort())
@@ -1664,6 +1679,7 @@ async function runCodeMissing(name, browserType, device) {
 // The version before is as it was until 23 December 2026: the page Google returns to named its script without a
 // version, and that script had never heard of the Android app.
 async function runUpdate(name, browserType, device) {
+  if (!mine()) return
   let updated = false
   const asBefore = (text) => text.replace(/google-callback\.js\?v=[0-9a-f]+/g, 'google-callback.js')
   const site = createServer(async (req, res) => {
