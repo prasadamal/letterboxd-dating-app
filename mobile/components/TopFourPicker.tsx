@@ -2,12 +2,14 @@ import { Ionicons } from '@expo/vector-icons'
 import { useEffect, useRef, useState } from 'react'
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type LayoutChangeEvent } from 'react-native'
 import { apiFetch } from '../lib/api'
+import { EVERYTHING, tasteLabel, tastePath, type FilmTaste } from '../lib/filmTaste'
 import { mergeAnswers, MIN_SEARCH, searchFilms } from '../lib/filmSearch'
 import { haptic } from '../lib/haptics'
 import { useScreenSize } from '../lib/screenSize'
 import { colors, fonts, radii, type } from '../lib/theme'
 import { EMPTY_TOP_FOUR, nextQuestion, rowsLayout, togglePick, topFourBody, topFourComplete, undoLast, type PickKind, type TopFour } from '../lib/topFour'
 import type { FilmItem, TopFilm } from '../lib/types'
+import { TasteChooser } from './TasteChooser'
 import { Button, Poster } from './ui'
 
 type Props = {
@@ -23,6 +25,8 @@ const KIND_COPY: Record<PickKind, { row: string; short: string; icon: 'heart' | 
 }
 
 const GAP = 10
+// How many films to choose from at a time.
+const TOP = 10
 
 const toTop = (film: FilmItem | TopFilm): TopFilm => ({
   id: film.id,
@@ -35,23 +39,29 @@ const toTop = (film: FilmItem | TopFilm): TopFilm => ({
 
 const posterFilm = (film: TopFilm) => ({ ...film, origin_language: film.origin_language ?? undefined })
 
-// The sign-up's last step, one thing at a time: a page that explains the four (people expect a "top four"
+// The sign-up's last step, one thing at a time: which languages and genres they watch, a page that explains the four (people expect a "top four"
 // to be four favourites), then four short questions (two films you love, two you can't stand), then the
-// four in two rows to check before saving. Films come from a mix with something for every kind of film fan
-// (server/lib/films/starterPicks.js), or from search. Every screen fits without scrolling except the list
+// four in two rows to check before saving. Films come ten at a time from the languages and genres they chose, or from a
+// mix with something for every kind of film fan (server/lib/films/starterPicks.js), or from search. Every screen fits without scrolling except the list
 // of films to choose from, which scrolls under the fixed question and search box.
 export function TopFourPicker({ picks, onChange, onSaved }: Props) {
   const { width } = useScreenSize()
   const [intro, setIntro] = useState(() => picks.loved.length + picks.hated.length === 0)
+  // What they watch: asked first, and again from the films ("Hindi · Comedy").
+  const [taste, setTaste] = useState<FilmTaste>(EVERYTHING)
+  const [choosing, setChoosing] = useState(intro)
   const [shuffle, setShuffle] = useState(0)
+  // Which ten of the films the server sent.
+  const [page, setPage] = useState(0)
   const [rowsBox, setRowsBox] = useState({ w: 0, h: 0 })
   const listRef = useRef<ScrollView>(null)
-  // Each answer is kept with what it answers, so a slow one never shows for a newer shuffle or search.
-  const [starter, setStarter] = useState<{ shuffle: number; films: TopFilm[] } | null>(null)
+  // Each answer is kept with what it answers, so a slow one never shows for a newer choice or search.
+  const path = tastePath(taste, shuffle)
+  const [starter, setStarter] = useState<{ path: string; films: TopFilm[] } | null>(null)
   const [query, setQuery] = useState('')
   const [found, setFound] = useState<{ q: string; films: FilmItem[]; looking: boolean } | null>(null)
   const films = starter?.films || []
-  const loading = starter?.shuffle !== shuffle
+  const loading = starter?.path !== path
   const q = query.trim()
   const searching = q.length >= MIN_SEARCH
   const results = searching && found?.q === q ? found.films : []
@@ -61,18 +71,19 @@ export function TopFourPicker({ picks, onChange, onSaved }: Props) {
   const busy = useRef(false)
 
   useEffect(() => {
+    if (choosing) return
     let live = true
-    apiFetch<{ films: TopFilm[] }>(`/movies/starter-picks?shuffle=${shuffle}`)
-      .then((data) => live && setStarter({ shuffle, films: data.films || [] }))
+    apiFetch<{ films: TopFilm[] }>(path)
+      .then((data) => live && setStarter({ path, films: data.films || [] }))
       .catch(() => {
         if (!live) return
-        setStarter({ shuffle, films: [] })
+        setStarter({ path, films: [] })
         setError('Couldn’t load films. Search instead, or try again.')
       })
     return () => {
       live = false
     }
-  }, [shuffle])
+  }, [path, choosing])
 
   useEffect(() => {
     if (q.length < MIN_SEARCH) return
@@ -88,6 +99,9 @@ export function TopFourPicker({ picks, onChange, onSaved }: Props) {
   const taken = new Set([...picks.loved, ...picks.hated].map((f) => f.id))
   const fresh = films.filter((f) => !taken.has(f.id))
 
+  // A pick shortens the list: never past its last page.
+  const shown = Math.min(page, Math.max(0, Math.ceil(fresh.length / TOP) - 1))
+
   function choose(film: TopFilm) {
     if (!question || saving) return
     const { picks: next, result } = togglePick(picks, question.kind, film)
@@ -99,7 +113,11 @@ export function TopFourPicker({ picks, onChange, onSaved }: Props) {
   }
 
   function otherFilms() {
-    setShuffle((n) => n + 1)
+    if ((shown + 1) * TOP < fresh.length) setPage(shown + 1)
+    else {
+      setPage(0)
+      setShuffle((n) => n + 1)
+    }
     listRef.current?.scrollTo({ y: 0, animated: false })
   }
 
@@ -179,7 +197,26 @@ export function TopFourPicker({ picks, onChange, onSaved }: Props) {
     )
   }
 
-  // 1. What the top four is, with an example from the mix: two loved, two can't stand.
+  // 1. What they watch: the films to choose from start there.
+  if (choosing) {
+    return (
+      <TasteChooser
+        taste={taste}
+        onChange={(next) => {
+          setTaste(next)
+          setShuffle(0)
+          setPage(0)
+        }}
+        onDone={() => {
+          setError('')
+          setQuery('')
+          setChoosing(false)
+        }}
+      />
+    )
+  }
+
+  // 2. What the top four is, with an example from their films: two loved, two can't stand.
   if (intro) {
     const example = films.slice(0, 4)
     return (
@@ -208,11 +245,12 @@ export function TopFourPicker({ picks, onChange, onSaved }: Props) {
             setIntro(false)
           }}
         />
+        <Button title="Change languages or genres" variant="ghost" size="sm" onPress={() => setChoosing(true)} />
       </View>
     )
   }
 
-  // 3. All four in: loved films in one row, can't-stand films in another, then save.
+  // 4. All four in: loved films in one row, can't-stand films in another, then save.
   if (!question) {
     return (
       <View style={styles.wrap}>
@@ -228,9 +266,9 @@ export function TopFourPicker({ picks, onChange, onSaved }: Props) {
     )
   }
 
-  // 2. One question at a time.
+  // 3. One question at a time.
   const copy = KIND_COPY[question.kind]
-  const list: TopFilm[] = searching ? results.map(toTop).filter((f) => !taken.has(f.id)) : fresh
+  const list: TopFilm[] = searching ? results.map(toTop).filter((f) => !taken.has(f.id)) : fresh.slice(shown * TOP, (shown + 1) * TOP)
 
   return (
     <View style={styles.wrap}>
@@ -274,6 +312,20 @@ export function TopFourPicker({ picks, onChange, onSaved }: Props) {
         )}
       </View>
 
+      {!searching && (
+        <View style={styles.topTen}>
+          <Text style={styles.topTenTitle} accessibilityRole="header">
+            Top 10 for you
+          </Text>
+          <Pressable onPress={() => setChoosing(true)} accessibilityRole="button" accessibilityLabel={`${tasteLabel(taste)}. Change`} hitSlop={8} style={styles.taste}>
+            <Text style={styles.tasteText} numberOfLines={1}>
+              {tasteLabel(taste)}
+            </Text>
+            <Ionicons name="options-outline" size={16} color={colors.lime} />
+          </Pressable>
+        </View>
+      )}
+
       {loading && !searching ? (
         <View style={styles.listBox}>
           <ActivityIndicator color={colors.lime} style={{ marginTop: 24 }} />
@@ -306,9 +358,10 @@ export function TopFourPicker({ picks, onChange, onSaved }: Props) {
           {searching && found?.q === q && found.looking && <Text style={type.small}>Looking for more films…</Text>}
           {searching && found?.q === q && !found.looking && !list.length && <Text style={type.small}>Nothing yet. Try the original title, a director or a star.</Text>}
           {!searching && (
-            <Pressable onPress={otherFilms} accessibilityRole="button" hitSlop={8} style={styles.moreBtn}>
-              <Ionicons name="shuffle" size={16} color={colors.muted} />
-              <Text style={styles.moreText}>Show other films</Text>
+            // Beside the tenth film, which is alone in its row; else a row of its own.
+            <Pressable onPress={otherFilms} accessibilityRole="button" style={({ pressed }) => [styles.moreBtn, list.length % 3 === 1 ? { width: gridWidth * 2 + GAP, height: Math.round(gridWidth * 1.45) } : styles.moreRow, pressed && { opacity: 0.8 }]}>
+              <Ionicons name="arrow-forward-circle" size={24} color={colors.lime} />
+              <Text style={styles.moreText}>Show 10 more</Text>
             </Pressable>
           )}
         </ScrollView>
@@ -338,7 +391,12 @@ const styles = StyleSheet.create({
   search: { flex: 1, minWidth: 0, color: colors.text, fontSize: 16, paddingVertical: 13, fontFamily: 'Inter_400Regular' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: GAP, paddingHorizontal: 24, paddingBottom: 24 },
   filmTitle: { color: colors.text, fontSize: 12, marginTop: 6, fontFamily: 'Inter_400Regular' },
-  moreBtn: { width: '100%', minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
-  moreText: { color: colors.muted, fontSize: 14, textDecorationLine: 'underline' },
+  topTen: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  topTenTitle: { fontFamily: fonts.bodySemi, fontSize: 16, color: colors.text },
+  taste: { flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 4 },
+  tasteText: { flexShrink: 1, fontFamily: fonts.body, fontSize: 13, color: colors.muted },
+  moreBtn: { alignItems: 'center', justifyContent: 'center', gap: 6, borderRadius: radii.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card },
+  moreRow: { width: '100%', minHeight: 48, flexDirection: 'row' },
+  moreText: { fontFamily: fonts.bodySemi, fontSize: 14, color: colors.text },
   error: { color: colors.red }
 })

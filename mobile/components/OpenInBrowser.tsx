@@ -2,11 +2,11 @@ import { useState } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import type { InAppBrowser } from '../lib/inAppBrowser'
 import { addressToOpen, copyText, openInOwnBrowser, stayInThisBrowser } from '../lib/ownBrowser'
-import { colors, radii, type } from '../lib/theme'
+import { colors, type } from '../lib/theme'
 import { Button } from './ui'
 
-// Web version open inside another app (Instagram, Facebook…), where Google signs nobody in: the sign-in page shows
-// this in place of Google's button. Not every app follows the link out, so there is also
+// Web version open inside another app (Instagram, Facebook…), where Google signs nobody in: Google's button
+// opens this instead (components/GoogleSignIn.tsx). Not every app follows the link out, so there is also
 // the link to copy and where to find the app's own way out.
 export function OpenInBrowser({ where, onStay }: { where: InAppBrowser; onStay: () => void }) {
   const browser = where.phone === 'iphone' ? 'Safari' : 'your browser'
@@ -14,7 +14,7 @@ export function OpenInBrowser({ where, onStay }: { where: InAppBrowser; onStay: 
   const [copied, setCopied] = useState<boolean | null>(null)
   return (
     <View style={styles.card}>
-      <Text style={type.h3}>Open TwoTickets in {browser}</Text>
+      <Text style={type.h2} accessibilityRole="header">Open TwoTickets in {browser}</Text>
       <Text style={type.body}>
         You’re inside {where.app ?? 'another app'}, and Google doesn’t sign people in from there. In {browser} it works.
       </Text>
@@ -46,7 +46,7 @@ export function OpenInBrowser({ where, onStay }: { where: InAppBrowser; onStay: 
 }
 
 const styles = StyleSheet.create({
-  card: { gap: 12, padding: 18, borderRadius: radii.lg, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card },
+  card: { gap: 12 },
   // Room around the words, so they are easy to tap in a browser (hitSlop only works in the phone app).
   stay: { alignSelf: 'center', paddingHorizontal: 8, paddingVertical: 9 },
   stayText: { color: colors.faint, fontSize: 13, textDecorationLine: 'underline' }

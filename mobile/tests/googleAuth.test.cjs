@@ -146,7 +146,7 @@ test('offline, it says so and opens nothing', async () => {
 test('sign-in and sign-up say when Google closed, and nothing in the app sends people to the web version', () => {
   assert.match(read('components/GoogleSignIn.tsx'), /if \(!idToken\) return setError\(GOOGLE_CLOSED_MESSAGE\)/)
   assert.match(read('app/signup.tsx'), /if \(!token\) return setError\(GOOGLE_CLOSED_MESSAGE\)/)
-  for (const file of ['components/GoogleSignIn.tsx', 'app/welcome.tsx', 'app/login.tsx', 'app/signup.tsx']) assert.doesNotMatch(read(file), /web version<|Open the web version/i, file)
+  for (const file of ['components/GoogleSignIn.tsx', 'app/welcome.tsx', 'components/SignInHelp.tsx', 'app/signup.tsx']) assert.doesNotMatch(read(file), /web version<|Open the web version/i, file)
   assert.doesNotMatch(read('lib/googleAuth.ts'), /use the web version/i)
 })
 
@@ -161,12 +161,14 @@ test('one button for everyone: new people don’t choose their Google account tw
   assert.equal(newMember(), null)
 
   const welcome = read('app/welcome.tsx')
-  assert.match(welcome, /<GoogleSignIn page="welcome" \/>/)
+  assert.match(welcome, /<GoogleSignIn \/>/)
   assert.doesNotMatch(welcome, /Let’s go|Log in|Create an account/)
   assert.doesNotMatch(read('app/signup.tsx'), /I already have an account/)
-  const login = read('app/login.tsx')
-  assert.equal(login.match(/setTesterOpen\(true\)/g).length, 1, 'only the Tester login link opens the form')
-  assert.match(login, /onPress=\{\(\) => setTesterOpen\(true\)\}/)
+  // No page of its own for signing in: the log-in address leads to the welcome screen.
+  assert.match(read('app/login.tsx'), /return <Redirect href="\/welcome" \/>/)
+  const help = read('components/SignInHelp.tsx')
+  assert.equal(help.match(/setTester\(true\)/g).length, 1, 'only the Tester login button opens the form')
+  assert.match(help, /title="Tester login"[^>]*onPress=\{\(\) => setTester\(true\)\}/)
 })
 
 test('the callback page hands an answer meant for the app to the app, and no other', () => {

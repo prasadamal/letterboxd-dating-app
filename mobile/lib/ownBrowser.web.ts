@@ -41,7 +41,9 @@ export async function copyText(text: string): Promise<boolean> {
   box.value = text
   box.readOnly = true
   box.style.cssText = 'position:fixed;top:0;left:0;opacity:0;font-size:16px;-webkit-user-select:text;user-select:text'
-  document.body.appendChild(box)
+  // An open panel takes the focus back from anything outside it, and then nothing would be copied.
+  const place = document.querySelector('[aria-modal="true"]') ?? document.body
+  place.appendChild(box)
   try {
     box.select()
     box.setSelectionRange(0, text.length)

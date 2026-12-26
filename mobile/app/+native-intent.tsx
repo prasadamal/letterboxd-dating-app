@@ -1,6 +1,6 @@
 import { isGoogleReturn, noteGoogleReturn, reopenFromGoogle } from '../lib/googleBrowser'
 
-const SCREEN = { login: '/login', signup: '/signup', connect: '/settings' } as const
+const SCREEN = { login: '/welcome', signup: '/signup', connect: '/settings' } as const
 
 // Links that open the phone app, before they become a screen. The one with Google's answer (lib/googleBrowser.ts) is
 // not a screen: the page that asked is still open and takes it. If Android had closed the app meanwhile, that page

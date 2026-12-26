@@ -41,6 +41,7 @@ const starterFilms = [
   { id: 15, title: 'Amélie', year: 2001, genres: ['Romance'], origin_language: 'French' },
   { id: 16, title: 'City of God', year: 2002, genres: ['Crime'], origin_language: 'Portuguese' }
 ]
+const moreFilms = Array.from({ length: 24 }, (_, i) => ({ id: 101 + i, title: `Film ${i + 1}`, year: 2000 + i, genres: ['Comedy'], origin_language: 'Hindi' }))
 const platform = { datingOpen: false, apiVersion: '1.2.0', minMobileVersion: '1.0.0', recommendedMobileVersion: '1.0.0' }
 
 // A fake Google ID token: only the app's nonce check reads it (the fake API below accepts anything).
@@ -154,7 +155,10 @@ async function mockApi(context, state) {
     if (path === '/challenges/three') return json(200, { challenges: [] })
     if (path === '/challenges/today') return json(200, { challenge: null })
     if (path === '/users/taste-stats') return json(404, { message: 'Not enough ratings yet' })
-    if (path === '/movies/starter-picks') return json(200, { films: starterFilms })
+    if (path === '/movies/starter-picks') {
+      state.taste = url.search
+      return json(200, { films: url.searchParams.get('languages') ? [...starterFilms, ...moreFilms] : starterFilms })
+    }
     if (path === '/users/film-picks' && route.request().method() === 'PUT') {
       state.picks = route.request().postDataJSON()
       return json(200, { user: { ...user, topFilms: state.picks.loved.map(pickOf), hatedFilms: state.picks.hated.map(pickOf) } })
@@ -283,14 +287,18 @@ async function run(name, browserType, device) {
       await own.close()
     }
   })
-  await step('Trouble signing in? leads to the same button, with email only behind Tester login', async () => {
+  await step('Trouble signing in? opens a panel on the same page: our address, and email log-in behind Tester login', async () => {
     await page.getByRole('button', { name: 'Trouble signing in?' }).click()
-    await page.getByText('Tester login', { exact: true }).waitFor()
-    await page.getByText('Email support@ariyoo.app').waitFor()
+    await page.getByRole('button', { name: 'Email support@ariyoo.app' }).waitFor()
     if (await page.getByPlaceholder('Email').count()) throw new Error('email log-in shown before Tester login')
-    await shot('2-login')
-    await page.getByRole('button', { name: 'Back', exact: true }).click()
-    await page.getByText('Tester login', { exact: true }).waitFor({ state: 'detached' })
+    await page.waitForTimeout(500)
+    await shot('2-trouble')
+    await page.getByRole('button', { name: 'Tester login' }).click()
+    await page.getByPlaceholder('Password').waitFor()
+    await shot('2-tester')
+    await page.getByRole('button', { name: 'Close', exact: true }).last().click()
+    await page.getByPlaceholder('Password').waitFor({ state: 'detached' })
+    if (!page.url().endsWith('/welcome')) throw new Error(`left the welcome screen: ${page.url()}`)
   })
   await step('the one button opens Google, then asks someone new their name and age, with Google’s name filled in', async () => {
     await page.getByRole('button', { name: 'Continue with Google' }).click()
@@ -344,6 +352,15 @@ async function run(name, browserType, device) {
   })
   await step('the account is made, then the top four: two loved, two can’t stand', async () => {
     await goOn()
+    // What they watch: all of it until they choose.
+    await page.getByText('What do you watch?').waitFor({ timeout: 30_000 })
+    const on = () => page.getByRole('checkbox', { checked: true }).evaluateAll((all) => all.map((b) => b.getAttribute('aria-label') || b.textContent).join(', '))
+    if ((await on()) !== 'All languages, All genres') throw new Error(`already chosen: ${await on()}`)
+    await shot('4-watch-all')
+    for (const name of ['Malayalam', 'Hindi', 'Comedy']) await page.getByRole('checkbox', { name, exact: true }).click()
+    if ((await on()) !== 'Hindi, Malayalam, Comedy') throw new Error(`chosen: ${await on()}`)
+    await shot('4-watch')
+    await page.getByRole('button', { name: 'Show my top 10' }).click()
     // First a page that explains the four, then one question per screen, then the four in two rows.
     await page.getByText('Pick my four').waitFor({ timeout: 30_000 })
     await page.getByText('two films you love and two you can’t stand').waitFor()
@@ -362,7 +379,23 @@ async function run(name, browserType, device) {
     ]
     for (const [question, title] of steps) {
       await page.getByText(question, { exact: true }).waitFor({ timeout: 30_000 })
-      if (question === 'A film you love') await shot('5-top-four-question')
+      if (question === 'A film you love') {
+        if (state.taste !== '?shuffle=0&languages=Hindi%2CMalayalam&genres=Comedy') throw new Error(`asked for ${state.taste}`)
+        const ten = () => page.getByRole('button', { name: /, \d{4}$/ }).evaluateAll((all) => all.map((b) => b.getAttribute('aria-label')))
+        const first = await ten()
+        if (first.length !== 10) throw new Error(`${first.length} films to choose from`)
+        await page.waitForTimeout(500)
+        await shot('5-top-four-question')
+        await page.getByRole('button', { name: 'Show 10 more' }).click()
+        const next = await ten()
+        if (next.length !== 10 || next.some((name) => first.includes(name))) throw new Error(`the next ten: ${next}`)
+        // Everything again: the chosen languages and genres are one tap away.
+        await page.getByRole('button', { name: 'Hindi, Malayalam · Comedy. Change' }).click()
+        await page.getByRole('checkbox', { name: 'All languages' }).click()
+        await page.getByRole('checkbox', { name: 'All genres' }).click()
+        await page.getByRole('button', { name: 'Show my top 10' }).click()
+        await page.getByRole('button', { name: 'All languages · All genres. Change' }).waitFor()
+      }
       await film(title).click()
     }
     await page.getByText('Looks right? You can change these any time', { exact: false }).waitFor()
@@ -607,12 +640,12 @@ async function runLinks(name, browserType, device) {
     await page.getByText('Find your people.').waitFor({ timeout: 60_000 })
     if (page.url().includes('go=')) throw new Error(`?go= left in the address: ${page.url()}`)
     await page.getByRole('button', { name: 'Trouble signing in?' }).click()
-    await page.getByText('Tester login', { exact: true }).click()
+    await page.getByRole('button', { name: 'Email support@ariyoo.app' }).waitFor()
+    await page.getByRole('button', { name: 'Tester login' }).click()
     await page.getByPlaceholder('Email').fill('asha@example.org')
     await page.getByPlaceholder('Password').fill('wrong-password')
     await page.getByRole('button', { name: 'Log in', exact: true }).last().click()
     await page.getByText('Wrong email or password').waitFor()
-    await page.getByText('Email support@ariyoo.app').waitFor()
   })
   await step('logging in opens the chat the link pointed to', async () => {
     await page.getByPlaceholder('Password').fill('right-password')
@@ -709,7 +742,7 @@ async function runHomeScreen(name, browserType, device) {
     await page.getByText('This is taking longer than usual').waitFor({ timeout: 30_000 })
     if ((await page.getByPlaceholder("Friend's code").inputValue()).toUpperCase() !== 'ASHA42') throw new Error('the friend’s code is gone from the page')
     await page.screenshot({ path: `${OUT}/${name}-server-away.png` })
-    await page.getByText('Pick my four').waitFor({ timeout: 60_000 })
+    await page.getByText('What do you watch?').waitFor({ timeout: 60_000 })
     if (state.profiles?.length !== 1) throw new Error(`the account was made ${state.profiles?.length} times`)
     if (trips) throw new Error('Google was asked again')
     const profile = state.profiles.at(-1)
@@ -791,16 +824,20 @@ async function runInsideApp(name, browserType, device, phone) {
     await page.goto(`${APP}chat/u-friend`)
     await page.getByRole('button', { name: 'Continue with Google' }).click({ timeout: 60_000 })
     await page.getByRole('button', { name: `Open in ${browserName}` }).waitFor({ timeout: 15_000 })
-    if (await page.getByRole('button', { name: 'Continue with Google' }).count()) throw new Error('Google’s button shows too')
     await page.locator('#tt-splash').waitFor({ state: 'detached', timeout: 5_000 })
     await page.screenshot({ path: `${OUT}/${name}-2-login.png` })
     await leadsTo(`${APP}chat/u-friend`)
-    await page.getByText('Tester login', { exact: true }).click()
+    await page.getByRole('button', { name: 'Close', exact: true }).first().click({ position: { x: 20, y: 20 } }) // a tap beside the panel
+    await page.getByRole('button', { name: `Open in ${browserName}` }).waitFor({ state: 'detached' })
+    await page.getByRole('button', { name: 'Trouble signing in?' }).click()
+    await page.getByRole('button', { name: 'Tester login' }).click()
     await page.getByPlaceholder('Email').waitFor()
+    await page.getByRole('button', { name: 'Close', exact: true }).last().click()
+    await page.getByPlaceholder('Email').waitFor({ state: 'detached' })
   })
   await step('whoever wants to try Google here anyway can, and isn’t asked again', async () => {
-    await page.getByRole('button', { name: 'Try Google here anyway' }).click()
     await page.getByRole('button', { name: 'Continue with Google' }).click()
+    await page.getByRole('button', { name: 'Try Google here anyway' }).click()
     await page.getByPlaceholder('Your first name').waitFor({ timeout: 30_000 })
   })
   const crashes = errors.filter((e) => e.startsWith('pageerror'))
@@ -1594,6 +1631,7 @@ async function runComputer(name, browserType, viewport) {
     await page.getByLabel('Your age').fill('27')
     await page.getByRole('checkbox').click()
     await page.getByRole('button', { name: 'Continue', exact: true }).click()
+    await page.getByRole('button', { name: 'Show my top 10' }).click({ timeout: 30_000 })
     await page.getByText('Pick my four').click({ timeout: 30_000 })
     const tops = []
     for (const title of ['Avengers: Endgame', 'Parasite', 'Inception']) {

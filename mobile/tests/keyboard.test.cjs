@@ -12,6 +12,7 @@ const INSIDE = {
   [path.join('components', 'MeetPreferences.tsx')]: [path.join('app', 'settings.tsx'), path.join('app', 'meet-setup.tsx')],
   [path.join('components', 'PromptsEditor.tsx')]: [path.join('app', 'edit-profile.tsx')],
   [path.join('components', 'FilmExplorer.tsx')]: [path.join('app', '(tabs)', 'taste.tsx')],
+  [path.join('components', 'SignInHelp.tsx')]: [path.join('components', 'ui', 'Sheet.tsx')],
   [path.join('components', 'TopFourPicker.tsx')]: [path.join('app', 'signup.tsx'), path.join('app', 'pick-four.tsx')],
   [path.join('components', 'topTen', 'AddFilm.tsx')]: [path.join('app', 'top10', 'index.tsx'), path.join('components', 'topTen', 'ChooseFilms.tsx')]
 }
@@ -24,7 +25,9 @@ test('every screen and sheet with a text box makes room for the keyboard', () =>
     const pages = INSIDE[file] || [file]
     for (const page of pages) {
       assert.ok(makesRoom(read(page)), `${page}: put the page in KeyboardRoom or FormScroll (components/ui/Keyboard.tsx)`)
-      if (page !== file) assert.ok(read(page).includes(path.basename(file, '.tsx')), `${page} no longer shows ${file}`)
+      // A panel is the other way round: the text box's file shows it.
+      if (page.endsWith('Sheet.tsx') && page !== file) assert.match(read(file), /<Sheet\b/, file)
+      else if (page !== file) assert.ok(read(page).includes(path.basename(file, '.tsx')), `${page} no longer shows ${file}`)
     }
   }
 })

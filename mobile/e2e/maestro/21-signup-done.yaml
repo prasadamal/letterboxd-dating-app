@@ -4,6 +4,17 @@ name: The account is made without Google a second time
 - takeScreenshot: 21-signup-ready
 - tapOn: "Continue"
 - extendedWaitUntil:
+    visible: "What do you watch.*"
+    timeout: 30000
+- tapOn: "Malayalam"
+- takeScreenshot: 21-signup-watch
+- tapOn: "Show my top 10"
+- extendedWaitUntil:
     visible: "Pick my four"
     timeout: 30000
-- takeScreenshot: 21-signup-top-four
+- tapOn: "Pick my four"
+- extendedWaitUntil:
+    visible: "Top 10 for you"
+    timeout: 30000
+- assertVisible: "Malayalam . All genres.*"
+- takeScreenshot: 21-signup-top-ten

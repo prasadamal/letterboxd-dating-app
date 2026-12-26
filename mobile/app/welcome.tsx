@@ -1,8 +1,8 @@
-import { useRouter } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { AccessibilityInfo, Animated, Easing, Image, Pressable, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { GoogleSignIn } from '../components/GoogleSignIn'
+import { SignInHelp } from '../components/SignInHelp'
 import { FromAriyoo, Poster } from '../components/ui'
 import { googleEnabled } from '../lib/googleAuth'
 import { useScreenSize } from '../lib/screenSize'
@@ -93,7 +93,6 @@ function BouncyMark({ size, still }: { size: number; still: boolean }) {
 }
 
 export default function Welcome() {
-  const router = useRouter()
   const insets = useSafeAreaInsets()
   const { width } = useScreenSize()
   const still = useReduceMotion()
@@ -101,6 +100,7 @@ export default function Welcome() {
   const [area, setArea] = useState(0)
   const scale = Math.min(width / BASE_W, area / BASE_H)
   const offsetX = (width - BASE_W * scale) / 2
+  const [help, setHelp] = useState(false)
   const heroSize = Math.round(Math.min(44, width * 0.105))
 
   return (
@@ -132,11 +132,12 @@ export default function Welcome() {
         </Text>
         {/* How it works, in one glance: plain words, not pills, so nothing here looks like a button that does nothing. */}
         <Text style={styles.how}>Swipe right if you loved a film, left if you didn’t, up if you haven’t seen it.</Text>
-        {googleEnabled && <GoogleSignIn page="welcome" />}
-        <Pressable accessibilityRole="button" onPress={() => router.push('/login')} style={styles.trouble} hitSlop={8}>
+        {googleEnabled ? <GoogleSignIn /> : <Text style={styles.sub}>Sign-in isn’t available in this version of the app yet.</Text>}
+        <Pressable accessibilityRole="button" onPress={() => setHelp(true)} style={styles.trouble} hitSlop={8}>
           <Text style={styles.troubleText}>Trouble signing in?</Text>
         </Pressable>
         <FromAriyoo />
+        <SignInHelp visible={help} onClose={() => setHelp(false)} />
       </View>
     </View>
   )

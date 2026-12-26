@@ -16,8 +16,11 @@ App (needs a new Play build) and web version:
 - **One "Continue with Google" on the welcome screen, for new and returning people alike.** "Let's go!", "Log in", the
   page with the film back-and-forth and "I already have an account" are gone.
 - **New people choose their Google account once.** Then one screen asks their name (filled in), age and the Terms.
-- **Nothing opens the password form by itself.** Play's reviewers and testers find it under "Trouble signing in?" →
-  "Tester login".
+- **The welcome screen is the only sign-in page.** "Trouble signing in?" opens a small panel on it, with our address and
+  "Tester login" for Play's reviewers; nothing else opens the password form. `/login` leads to the welcome screen.
+- **"What do you watch?"** New people choose languages and genres (or All, which is on from the start) and pick their top
+  four from a top 10 of those, ten more at a time (`mobile/lib/filmTaste.ts`, `tastePicks` in
+  `server/lib/films/starterPicks.js`). Chosen languages take turns in the list, so each one is in it.
 
 ## Unreleased — A chat opened twice stays live (25 Dec 2026)
 
