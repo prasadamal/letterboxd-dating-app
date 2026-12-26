@@ -65,18 +65,19 @@ function fakeIdToken(nonce) {
 // The fake API. Unknown calls answer an empty object so screens show their empty states.
 async function mockApi(context, state) {
   const unmocked = new Set()
+  const site = state.site ?? ORIGIN // the address the pages come from: the browser gives an answer to no other
 
   await context.route(`${API}/**`, async (route) => {
     const url = new URL(route.request().url())
     const path = url.pathname.replace(new URL(API).pathname, '')
-    const json = (status, body) => route.fulfill({ status, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': ORIGIN }, body: JSON.stringify(body) })
+    const json = (status, body) => route.fulfill({ status, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': site }, body: JSON.stringify(body) })
     // The host answers in the server's place this many times. It doesn't name our website, so the browser tells the app only
     // that the request failed.
     if (state.turnAway > 0) {
       state.turnAway -= 1
       return route.fulfill({ status: 503, contentType: 'application/json', headers: { 'sb-error-code': 'BOOT_ERROR' }, body: '{"code":"BOOT_ERROR","message":"Function failed to start (please check logs)"}' })
     }
-    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: { 'Access-Control-Allow-Origin': ORIGIN, 'Access-Control-Allow-Headers': 'authorization,content-type,x-region', 'Access-Control-Allow-Methods': 'GET,POST,PATCH,PUT,DELETE' } })
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: { 'Access-Control-Allow-Origin': site, 'Access-Control-Allow-Headers': 'authorization,content-type,x-region', 'Access-Control-Allow-Methods': 'GET,POST,PATCH,PUT,DELETE' } })
     if (path.startsWith('/health')) return json(200, { ok: true })
     // The four films picked at sign-up come back with the account, as from the real server.
     const pickOf = (id) => starterFilms.find((f) => f.id === id)
@@ -1714,13 +1715,22 @@ async function runComputer(name, browserType, viewport) {
 // After one visit the app opens with ariyoo.app out of reach, on any screen, links with an id included.
 async function runOffline(name, browserType, device) {
   if (!mine()) return
+  // The site at an address of its own, so that it can really go away: what the offline helper asks for goes past
+  // Playwright's routing in Firefox.
+  const site = createServer(async (req, res) => {
+    const from = await fetch(`${ORIGIN}${req.url}`)
+    res.writeHead(from.status, { 'content-type': from.headers.get('content-type') || 'application/octet-stream' })
+    res.end(Buffer.from(await from.arrayBuffer()))
+  })
+  await new Promise((resolve) => site.listen(0, resolve))
+  const app = `http://localhost:${site.address().port}${BASE}/`
   const browser = await browserType.launch()
   const context = await browser.newContext({ ...devices[device] })
   await context.addInitScript(() => localStorage.setItem('twotickets_session', JSON.stringify({ accessToken: 'test-access', refreshToken: 'test-refresh' })))
   const page = await context.newPage()
   const errors = []
   page.on('pageerror', crashed(errors))
-  const state = { signedIn: true }
+  const state = { signedIn: true, site: new URL(app).origin }
   await mockApi(context, state)
   const step = async (label, fn) => {
     try {
@@ -1734,19 +1744,20 @@ async function runOffline(name, browserType, device) {
   }
   console.log(`${name} (${device})`)
   await step('the first visit stores the app', async () => {
-    await page.goto(APP)
+    await page.goto(app)
     await page.getByText('Today').first().waitFor({ timeout: 60_000 })
     await page.evaluate(() => navigator.serviceWorker.ready)
     await until(page, async () => (await caches.keys()).some((k) => k.startsWith('twotickets-app-')))
   })
   await step('with the site out of reach, the app opens on Today and on a chat link', async () => {
-    await context.route(`${ORIGIN}/**`, (route) => route.abort('internetdisconnected'))
-    const opened = await page.goto(APP)
+    site.closeAllConnections()
+    site.close()
+    const opened = await page.goto(app)
     if (!opened?.fromServiceWorker()) throw new Error('the page did not come from the offline copy')
     if (await page.evaluate(() => fetch('manifest.json?not-stored').then(() => true, () => false))) throw new Error('the site is still reachable')
     await page.getByText('Today').first().waitFor({ timeout: 30_000 })
     await page.locator('#tt-splash').waitFor({ state: 'detached', timeout: 10_000 })
-    await page.goto(`${APP}chat/u-friend`)
+    await page.goto(`${app}chat/u-friend`)
     await page.getByText('See you at the 7pm show').waitFor({ timeout: 30_000 })
     await page.screenshot({ path: `${OUT}/${name}-chat.png` })
   })
@@ -1924,6 +1935,7 @@ if (only.includes('chromium')) {
 if (only.includes('firefox')) {
   const failed = []
   // Each on its own, so that one that fails doesn't hide what the others find.
+  // Not runTopTenComputer: Playwright's Firefox shows no scrollbar, and that is what it is about.
   for (const [test, ...where] of [
     [run, 'firefox-phone', firefoxPhone, 'Firefox phone'],
     [runLinks, 'firefox-links', firefoxPhone, 'Firefox phone'],
@@ -1935,7 +1947,6 @@ if (only.includes('firefox')) {
     [runShare, 'firefox-share', firefoxPhone, 'Firefox phone'],
     [runMeet, 'firefox-meet', firefoxPhone, 'Firefox phone'],
     [runTopTen, 'firefox-top10', firefoxPhone, 'Firefox phone'],
-    [runTopTenComputer, 'firefox-computer-top10', firefox, { width: 1440, height: 900 }],
     [runOffline, 'firefox-offline', firefoxPhone, 'Firefox phone'],
     [runUpdate, 'firefox-update', firefoxPhone, 'Firefox phone'],
     [runCodeMissing, 'firefox-code-missing', firefoxPhone, 'Firefox phone'],

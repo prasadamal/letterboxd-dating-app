@@ -246,6 +246,12 @@ if (!html.includes(`src="${base}/_expo/static/js/web/`)) {
   console.error(`index.html does not load the app from ${base}/_expo/`)
   process.exit(1)
 }
+// By this name register-sw.js knows that the app's code has run: without it every page would take the code for missing.
+const entry = html.match(new RegExp(`src="${base}/(_expo/static/js/web/[^"]+)"`))[1]
+if (!readFileSync(join(out, entry), 'utf8').includes('.__r=')) {
+  console.error(`${entry} no longer sets __r, which public/register-sw.js looks for`)
+  process.exit(1)
+}
 const leftovers = walk(out).filter((f) => !f.includes('/_expo/') && ['.html', '.json', '.js'].includes(extname(f)) && readFileSync(f, 'utf8').includes('__BASE__'))
 if (leftovers.length) {
   console.error(`Base path not filled in: ${leftovers.join(', ')}`)
