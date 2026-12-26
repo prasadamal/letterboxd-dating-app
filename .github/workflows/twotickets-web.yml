@@ -1,7 +1,7 @@
 name: TwoTickets web version (ariyoo.app/twotickets)
 
 # Builds the web version of the app (the same screens as the phone app, for iPhone and computers in the
-# browser) and tests it in an iPhone-sized Safari engine and an Android-sized Chrome engine, with a fake
+# browser) and tests it in an iPhone-sized Safari engine, an Android-sized Chrome engine and Firefox, with a fake
 # API and a fake Google page. It publishes nothing: the build is attached to the run as "twotickets-web"
 # and is copied into the ariyoo.app site repo (apps/corporate-web/twotickets) by hand. No Expo/EAS build is used.
 on:
@@ -15,6 +15,9 @@ on:
       base_url:
         description: Path on ariyoo.app the web version is served from
         default: /twotickets
+      browsers:
+        description: Browser engines to test in
+        default: webkit,chromium,firefox
 
 permissions:
   contents: read
@@ -45,8 +48,10 @@ jobs:
       - name: Install the test browsers
         run: |
           npm install --no-save playwright@1.63.0
-          npx playwright install --with-deps chromium webkit
-      - name: Test in Safari (iPhone) and Chrome (Android) engines
+          npx playwright install --with-deps chromium webkit firefox
+      - name: Test in Safari (iPhone), Chrome (Android) and Firefox engines
+        env:
+          WEB_SMOKE_BROWSERS: ${{ inputs.browsers || 'webkit,chromium,firefox' }}
         run: |
           node scripts/serve-web.mjs &
           sleep 2

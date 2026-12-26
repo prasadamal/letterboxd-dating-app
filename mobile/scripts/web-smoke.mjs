@@ -1,14 +1,14 @@
 #!/usr/bin/env node
-// Browser test of the web version (dist-web/), on an iPhone-sized Safari engine (WebKit) and an
-// Android-sized Chrome engine. The TwoTickets API is replaced by canned answers, so nothing reaches the
-// real server or the real Google. Screenshots go to web-smoke/.
+// Browser test of the web version (dist-web/), on an iPhone-sized Safari engine (WebKit), an Android-sized
+// Chrome engine, and Firefox on a phone and a computer. The TwoTickets API is replaced by canned answers, so
+// nothing reaches the real server or the real Google. Screenshots go to web-smoke/.
 //
 //   node scripts/serve-web.mjs &   then   node scripts/web-smoke.mjs
 // Needs Playwright (the web workflow installs it; it is not a project dependency).
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { strToU8, zipSync } from 'fflate'
-import { chromium, devices, webkit } from 'playwright'
+import { chromium, devices as playwrightDevices, firefox, webkit } from 'playwright'
 
 const BASE = (process.env.TWOTICKETS_WEB_BASE_URL || '/twotickets').replace(/\/$/, '')
 const ORIGIN = process.env.TWOTICKETS_WEB_ORIGIN || 'http://localhost:4173'
@@ -16,6 +16,18 @@ const APP = `${ORIGIN}${BASE}/`
 const API = 'https://kounpkxjjkuoabbofgay.supabase.co/functions/v1/api/v1'
 const OUT = 'web-smoke'
 mkdirSync(OUT, { recursive: true })
+// Playwright has no phone with Firefox: this is one, with touch, a phone's size and the name Firefox gives on Android.
+// The two settings make it say "finger", not "mouse", as it does on a phone (the app goes to Google in the same tab there).
+const devices = {
+  ...playwrightDevices,
+  'Firefox phone': {
+    ...playwrightDevices['Desktop Firefox'],
+    userAgent: 'Mozilla/5.0 (Android 15; Mobile; rv:145.0) Gecko/145.0 Firefox/145.0',
+    viewport: { width: 412, height: 839 }, screen: { width: 412, height: 915 }, deviceScaleFactor: 2.625, hasTouch: true
+  }
+}
+const FINGER = { 'ui.primaryPointerCapabilities': 1, 'ui.allPointerCapabilities': 1 }
+const firefoxPhone = { launch: (options) => firefox.launch({ ...options, firefoxUserPrefs: FINGER }) }
 // WEB_SMOKE_PART=2/3 runs every third flow, starting with the second, so three runs side by side cover them all
 // (scripts/check.mjs does this). A flow without the `mine()` line runs in every part.
 const [part, parts] = (process.env.WEB_SMOKE_PART || '1/1').split('/').map(Number)
@@ -1872,8 +1884,8 @@ async function runUpdate(name, browserType, device) {
   site.close()
 }
 
-// WEB_SMOKE_BROWSERS=chromium runs only the Chrome engine (for computers without WebKit installed).
-const only = (process.env.WEB_SMOKE_BROWSERS || 'webkit,chromium').split(',')
+// WEB_SMOKE_BROWSERS=chromium runs only the Chrome engine (for computers without WebKit and Firefox installed).
+const only = (process.env.WEB_SMOKE_BROWSERS || 'webkit,chromium,firefox').split(',')
 if (only.includes('webkit')) {
   await run('iphone-safari', webkit, 'iPhone 15')
   await runLinks('iphone-safari', webkit, 'iPhone 15')
@@ -1908,5 +1920,30 @@ if (only.includes('chromium')) {
   await runCodeMissing('android-code-missing', chromium, 'Pixel 7')
   await runComputer('computer', chromium, { width: 1440, height: 900 })
   await runComputer('tablet', chromium, { width: 768, height: 1024 })
+}
+if (only.includes('firefox')) {
+  const failed = []
+  // Each on its own, so that one that fails doesn't hide what the others find.
+  for (const [test, ...where] of [
+    [run, 'firefox-phone', firefoxPhone, 'Firefox phone'],
+    [runLinks, 'firefox-links', firefoxPhone, 'Firefox phone'],
+    [runHomeScreen, 'firefox-home-screen', firefoxPhone, 'Firefox phone'],
+    [runGoogleWindow, 'firefox-google-window', firefox, 'Desktop Firefox'],
+    [runFiles, 'firefox-files', firefoxPhone, 'Firefox phone'],
+    [runSearch, 'firefox-search', firefoxPhone, 'Firefox phone'],
+    [runNewDay, 'firefox-new-day', firefoxPhone, 'Firefox phone'],
+    [runShare, 'firefox-share', firefoxPhone, 'Firefox phone'],
+    [runMeet, 'firefox-meet', firefoxPhone, 'Firefox phone'],
+    [runTopTen, 'firefox-top10', firefoxPhone, 'Firefox phone'],
+    [runTopTenComputer, 'firefox-computer-top10', firefox, { width: 1440, height: 900 }],
+    [runOffline, 'firefox-offline', firefoxPhone, 'Firefox phone'],
+    [runUpdate, 'firefox-update', firefoxPhone, 'Firefox phone'],
+    [runCodeMissing, 'firefox-code-missing', firefoxPhone, 'Firefox phone'],
+    [runComputer, 'firefox-computer', firefox, { width: 1440, height: 900 }]
+  ]) await test(...where).catch((e) => failed.push(e.message))
+  if (failed.length) {
+    console.log(`\n${failed.length} of the Firefox tests failed:\n\n${failed.join('\n\n')}`)
+    process.exit(1)
+  }
 }
 console.log('Web smoke test passed')

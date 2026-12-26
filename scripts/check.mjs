@@ -52,17 +52,20 @@ const all = async (steps) => (await Promise.allSettled(steps)).filter((r) => r.s
 
 // Builds the web version, then uses it in the browser while the other parts finish.
 async function web() {
-  const { chromium, webkit } = createRequire(join(root, 'mobile/package.json'))('playwright')
+  const { chromium, webkit, firefox } = createRequire(join(root, 'mobile/package.json'))('playwright')
+  const names = { chromium: 'Chrome', webkit: 'Safari', firefox: 'Firefox' }
   const engines = ['chromium']
-  if (existsSync(webkit.executablePath())) engines.push('webkit')
-  else notRun.push('web: Safari (its engine is not installed here)')
+  for (const engine of [webkit, firefox]) {
+    if (existsSync(engine.executablePath())) engines.push(engine.name())
+    else notRun.push(`web: ${names[engine.name()]} (its engine is not installed here)`)
+  }
   await step('web: build', 'npm', ['run', 'build:web'], 'mobile')
   if (!existsSync(chromium.executablePath())) await step('install Chrome for the browser test', 'npx', ['playwright', 'install', 'chromium'], 'mobile')
   const site = start(process.execPath, ['scripts/serve-web.mjs'], 'mobile', { PORT })
   for (let i = 0; i < 50 && !site.log.includes(PORT); i++) await new Promise((r) => setTimeout(r, 100))
   for (const engine of engines) {
     const broken = await all(Array.from({ length: PARTS }, (_, i) => step(
-      `web: use it in ${engine === 'webkit' ? 'Safari' : 'Chrome'}, part ${i + 1} of ${PARTS}`, process.execPath, ['scripts/web-smoke.mjs'], 'mobile',
+      `web: use it in ${names[engine]}, part ${i + 1} of ${PARTS}`, process.execPath, ['scripts/web-smoke.mjs'], 'mobile',
       { WEB_SMOKE_BROWSERS: engine, WEB_SMOKE_PART: `${i + 1}/${PARTS}`, TWOTICKETS_WEB_ORIGIN: `http://localhost:${PORT}` }
     )))
     if (broken.length) throw new Error(broken.join('; '))
