@@ -3,6 +3,8 @@ import jwt from 'jsonwebtoken'
 import rateLimit, { ipKeyGenerator } from 'express-rate-limit'
 import { env } from '../config/env.js'
 import { asyncHandler } from '../middleware/errors.js'
+import { stillSignedIn } from '../middleware/auth.js'
+import { findUserById } from '../db.js'
 import { getPublicTasteCard } from '../services/growthService.js'
 import { answerChallenge, getPublicChallenge } from '../services/challengeService.js'
 
@@ -30,15 +32,18 @@ const answerLimiter = (limit, linkOf) =>
   })
 
 // A signed-in viewer is remembered on their answer (and can't answer their own challenge); anyone else
-// answers anonymously. An invalid token is simply ignored here.
-function optionalViewer(req) {
+// answers anonymously. An invalid token is simply ignored here, and so is one of an account that was deleted,
+// suspended or signed out everywhere: its id must not be kept with an answer.
+async function optionalViewer(req) {
   const header = req.headers.authorization
   if (!header?.startsWith('Bearer ')) return null
+  let claims
   try {
-    return jwt.verify(header.slice(7), env.JWT_SECRET, { algorithms: ['HS256'] })?.id || null
+    claims = jwt.verify(header.slice(7), env.JWT_SECRET, { algorithms: ['HS256'] })
   } catch {
     return null
   }
+  return claims?.id && stillSignedIn(claims, await findUserById(claims.id)) ? claims.id : null
 }
 
 router.get(
@@ -52,7 +57,7 @@ router.post(
   answerLimiter(400, () => 'all'),
   asyncHandler(async (req, res) => {
     const { name, answers } = req.body || {}
-    const result = await answerChallenge(req.params.code, { name, answers }, optionalViewer(req))
+    const result = await answerChallenge(req.params.code, { name, answers }, await optionalViewer(req))
     return res.status(201).json({ result })
   })
 )

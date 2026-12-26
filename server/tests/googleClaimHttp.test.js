@@ -141,3 +141,25 @@ test('if the old phones can’t be cut off, Google isn’t connected yet and the
     assert.equal(db.member.google_sub, 'google-1')
   }, { broken })
 })
+
+test('a refused sign-in costs the same work for an unknown email, a Google account and a wrong password', async () => {
+  const real = bcrypt.compare
+  const costs = []
+  bcrypt.compare = (password, hash, ...rest) => { costs.push(bcrypt.getRounds(hash)); return real.call(bcrypt, password, hash, ...rest) }
+  try {
+    const attempt = async (row, email) => {
+      costs.length = 0
+      await withMember(row, async ({ call }) => {
+        const res = await call('/auth/login', { body: { email, password: 'a-wrong-password' } })
+        assert.equal(res.status, 401)
+        assert.equal(res.body.code, 'INVALID_CREDENTIALS')
+      })
+      return costs.filter((cost) => cost >= 10).length
+    }
+    assert.equal(await attempt({ password_hash: bcrypt.hashSync('the-real-password', 10) }, 'mia@gmail.com'), 1, 'a wrong password')
+    assert.equal(await attempt({ google_sub: 'google-1', password_hash: bcrypt.hashSync('random', 4) }, 'mia@gmail.com'), 1, 'an account made with Google')
+    assert.equal(await attempt({}, 'nobody@gmail.com'), 1, 'an email nobody uses')
+  } finally {
+    bcrypt.compare = real
+  }
+})

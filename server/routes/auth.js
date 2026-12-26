@@ -215,6 +215,18 @@ router.post(
   })
 )
 
+// The hash of a password nobody has.
+const NOBODYS_HASH = '$2a$10$FLgm0QkAeA0xTT3UW2gF4ehKt2VlHYFq/cJAESe5E/blFwkl4SvcW'
+
+/** Whether the password is this account's. A "no" takes as long for an email nobody uses, or an account made with
+ * Google (its hash is a cheap one), as for a wrong password: the time must not say who has an account. */
+async function passwordMatches(password, account) {
+  const hash = account && !account.deleted_at ? account.password_hash : null
+  const matches = hash ? await bcrypt.compare(password, hash) : false
+  if (!hash || bcrypt.getRounds(hash) < 10) await bcrypt.compare(password, NOBODYS_HASH)
+  return matches
+}
+
 router.post(
   '/login',
   credentialLimiter,
@@ -223,7 +235,7 @@ router.post(
     const { email, password } = req.body
     const user = await findUserByEmail(email)
 
-    if (!user || user.deleted_at || !(await bcrypt.compare(password, user.password_hash))) {
+    if (!(await passwordMatches(password, user))) {
       throw new AppError('Invalid email or password', 401, 'INVALID_CREDENTIALS')
     }
     assertCanSignIn(user)
