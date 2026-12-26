@@ -158,7 +158,7 @@ if [ "${ONLY:-}" = update ]; then
   adb uninstall $PKG > /dev/null 2>&1
   if adb install "${OLD_APK:-}" > "$OUT/install-old.txt" 2>&1; then say "- The older version installs: PASS"; else say "- The older version installs: FAIL ($(tail -1 "$OUT/install-old.txt"))"; exit 0; fi
   allow_notifications
-  flow "Older version: tester log-in page" 03-login.yaml && flow "Older version: logs in" 04-login-go.yaml &&
+  flow "Older version: tester log-in page" 03-login-older.yaml && flow "Older version: logs in" 04-login-go.yaml &&
     swipe_counts "Older version: a film is rated" "finger $STEP_BY_STEP"
   adb shell input keyevent KEYCODE_HOME; sleep 2
   adb logcat -c
