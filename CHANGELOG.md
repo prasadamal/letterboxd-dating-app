@@ -49,6 +49,18 @@ App (needs a new Play build) and web version:
 - **Explore never shows its own picks under "Results"** while a search is on its way, and all film search boxes say
   "Looking for more films…" and show what was found without typing again (`mobile/lib/filmSearch.ts`).
 
+## Unreleased — Quick updates and shrunk code (25 Dec 2026)
+
+In the next Play build (17, not before January):
+
+- **Most changes no longer need a Play build.** From that build on, the app picks up new screens, wording and fixes from
+  Expo by itself (EAS Update). An update only reaches builds with the same phone code, and one that crashes at start is
+  dropped at the next. How, and what still needs a build: `docs/production/QUICK_UPDATES.md`. Settings, feedback and error reports say
+  which update a phone runs.
+- **Play builds are shrunk (R8)** and carry the mapping file, so Play Console can read their crashes and its notice about a
+  missing deobfuscation file stops.
+- The privacy policy and the Data safety answers cover Expo's update checks.
+
 ## Unreleased — A tapped message opens its chat every time (25 Dec 2026)
 
 - **Tapping a notification could open Today instead of the chat** when the app wasn't running: the start page sends the

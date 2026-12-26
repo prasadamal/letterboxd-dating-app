@@ -700,35 +700,35 @@
           "text": "import { useEffect, useRef, useState, type ReactNode } from 'react'"
         },
         {
-          "line": 49,
+          "line": 50,
           "text": "const [loggingOut, setLoggingOut] = useState(false)"
         },
         {
-          "line": 51,
+          "line": 52,
           "text": "const [deleting, setDeleting] = useState(false)"
         },
         {
-          "line": 53,
+          "line": 54,
           "text": "const [needIdentity, setNeedIdentity] = useState(false)"
         },
         {
-          "line": 54,
+          "line": 55,
           "text": "const [feedbackOpen, setFeedbackOpen] = useState(false)"
         },
         {
-          "line": 56,
+          "line": 57,
           "text": "const [connectingGoogle, setConnectingGoogle] = useState(false)"
         },
         {
-          "line": 61,
+          "line": 62,
           "text": "const timer = setTimeout(() => connectGoogle(), 0)"
         },
         {
-          "line": 166,
+          "line": 167,
           "text": "user.verification_status === 'verified' ? 'Verified' : user.verification_status === 'pending' ? 'Under review' : 'Not verified'"
         },
         {
-          "line": 232,
+          "line": 233,
           "text": "right={user.verification_status === 'verified' || user.verification_status === 'pending' ? undefined : <Button title=\"Request\" size=\"sm\" variant=\"secondary\" onPress={requestVerification} />}"
         }
       ]
