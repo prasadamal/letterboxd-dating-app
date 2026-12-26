@@ -11,6 +11,7 @@
 #   ONLY="2.0:dating 1.0:dating" bash e2e/device-checks.sh app.apk results-folder   (only these pages, at this text size)
 #   ONLY=swipes bash e2e/device-checks.sh app.apk results-folder   (only how the film's card takes a finger, many times)
 #   ONLY=reopens bash e2e/device-checks.sh app.apk results-folder   (only opening the app after Android closed it, many times)
+#   ONLY=update OLD_APK=older.apk bash e2e/device-checks.sh app.apk results-folder   (only this app installed over an older one in use)
 set -u
 APK="$1"; OUT="$2"; UPDATES="${3:-}"; PKG=app.ariyoo.twotickets
 E2E="$(cd "$(dirname "$0")" && pwd)"
@@ -151,6 +152,26 @@ swipe_counts() {  # what it is, how: the film's card must take it as "Liked it"
     say "- $1: FAIL"; say "    the phone sent: $(last_touches)"; adb exec-out screencap -p > "$OUT/screens/FAILED-swipe.png"; return 1
   fi
 }
+
+# The version people have, with somebody signed in and in the middle of today's films; then this one over it, as Play does.
+if [ "${ONLY:-}" = update ]; then
+  adb uninstall $PKG > /dev/null 2>&1
+  if adb install "${OLD_APK:-}" > "$OUT/install-old.txt" 2>&1; then say "- The older version installs: PASS"; else say "- The older version installs: FAIL ($(tail -1 "$OUT/install-old.txt"))"; exit 0; fi
+  allow_notifications
+  flow "Older version: tester log-in page" 03-login.yaml && flow "Older version: logs in" 04-login-go.yaml &&
+    swipe_counts "Older version: a film is rated" "finger $STEP_BY_STEP"
+  adb shell input keyevent KEYCODE_HOME; sleep 2
+  adb logcat -c
+  if adb install -r "$APK" > "$OUT/install.txt" 2>&1; then say "- This version installs over it: PASS"; else say "- This version installs over it: FAIL ($(tail -1 "$OUT/install.txt"))"; exit 0; fi
+  if flow "After the update: still signed in, with today's films" 22-after-update.yaml; then
+    swipe_counts "After the update: the next film is rated" "finger $STEP_BY_STEP"
+  fi
+  adb shell am force-stop $PKG; adb shell am start -W -n $PKG/.MainActivity > /dev/null 2>&1
+  if shows "Explore"; then say "- Still signed in when it is opened again: PASS"; else say "- Still signed in when it is opened again: FAIL (on screen: $(texts))"; fi
+  if adb logcat -d | grep -qE "FATAL EXCEPTION|Fatal signal"; then say "- No crash after the update: FAIL"; crashlog update; else say "- No crash after the update: PASS"; fi
+  exactly "The app reports no errors of its own" "POST /feedback/client-errors" 0
+  exit 0
+fi
 
 times=""
 for i in 1 2 3; do

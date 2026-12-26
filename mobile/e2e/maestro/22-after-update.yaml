@@ -1,0 +1,13 @@
+appId: app.ariyoo.twotickets
+name: The first start after an update
+---
+- launchApp:
+    stopApp: true
+- extendedWaitUntil:
+    visible: "Today.*"
+    timeout: 90000
+- assertNotVisible: "Continue with Google"
+- extendedWaitUntil:
+    visible: "Liked it"
+    timeout: 30000
+- takeScreenshot: 22-after-update

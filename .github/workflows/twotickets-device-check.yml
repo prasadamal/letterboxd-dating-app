@@ -23,6 +23,10 @@ on:
         description: 'Only these pages, as text size:address, for example 1.0:dating 2.0:dating swipe 2.0:top10; empty for everything'
         type: string
         default: ''
+      old_apk_run:
+        description: 'With only = update: the run whose app is installed and used first, before this one goes over it'
+        type: string
+        default: ''
       gpu:
         description: 'How the virtual phone draws (the emulator''s -gpu)'
         type: string
@@ -152,6 +156,13 @@ jobs:
           path: updates
           run-id: ${{ inputs.apk_run || github.run_id }}
           github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        if: ${{ inputs.old_apk_run }}
+        with:
+          name: device-check-apk
+          path: old-apk
+          run-id: ${{ inputs.old_apk_run }}
+          github-token: ${{ github.token }}
       - name: Let the emulator use hardware acceleration
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -171,6 +182,7 @@ jobs:
         uses: reactivecircus/android-emulator-runner@v2
         env:
           ONLY: ${{ inputs.only }}
+          OLD_APK: old-apk/app-release.apk
         with:
           api-level: ${{ matrix.api }}
           target: google_apis
