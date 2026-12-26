@@ -24,8 +24,9 @@ router.post(
     // A purchase moved to another account: the old ids lose Plus, the new ids get the latest end date.
     const transfer = transferIds(event)
     if (transfer) {
-      const from = transfer.from.filter((id) => UUID_RE.test(id))
-      const to = transfer.to.filter((id) => UUID_RE.test(id))
+      const ours = (ids) => ids.filter((id) => UUID_RE.test(id)).map((id) => id.toLowerCase())
+      const from = ours(transfer.from)
+      const to = ours(transfer.to)
       if (!from.length || !to.length) return res.json({ ok: true, ignored: true })
       const { data: rows, error: readError } = await supabase.from('users').select('id, plus_until').in('id', [...from, ...to])
       if (readError) throw readError

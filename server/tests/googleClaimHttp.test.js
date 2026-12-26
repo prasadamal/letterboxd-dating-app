@@ -163,3 +163,18 @@ test('a refused sign-in costs the same work for an unknown email, a Google accou
     bcrypt.compare = real
   }
 })
+
+test('connecting Google in Settings: a second Google account never replaces the first', async () => {
+  await withMember({ email: 'mia@gmail.com', email_verified_at: '2026-12-22T00:00:00Z' }, async ({ db, call }) => {
+    const token = signToken({ id: db.member.id, email: db.member.email, authVersion: 0 })
+    const connect = (sub) => call('/auth/google/connect', { token, body: { idToken: googleToken({ sub, email: `${sub}@gmail.com` }) } })
+    assert.equal((await connect('google-1')).status, 200)
+    assert.equal(db.member.google_sub, 'google-1')
+    assert.equal((await connect('google-1')).status, 200, 'the same one again changes nothing')
+
+    const other = await connect('google-2')
+    assert.deepEqual([other.status, other.body.code], [409, 'GOOGLE_ALREADY_CONNECTED'])
+    assert.equal(db.member.google_sub, 'google-1')
+    assert.deepEqual(db.audit, ['auth.google_connected'])
+  })
+})

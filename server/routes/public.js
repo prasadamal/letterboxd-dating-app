@@ -14,7 +14,6 @@ const router = express.Router()
 router.get(
   '/taste/:code',
   asyncHandler(async (req, res) => {
-    res.set('Cache-Control', 'public, max-age=300')
     return res.json({ card: await getPublicTasteCard(req.params.code) })
   })
 )

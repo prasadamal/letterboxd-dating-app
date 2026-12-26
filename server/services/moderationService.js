@@ -1,7 +1,7 @@
 import { supabase } from '../supabaseClient.js'
 import { getMutualMatchRow, updateUserProfile } from '../db.js'
 import { AppError } from '../middleware/errors.js'
-import { selectAllIn } from '../lib/paging.js'
+import { selectAll, selectAllIn } from '../lib/paging.js'
 import { publicPrompts } from '../lib/profilePrompts.js'
 import { revokeAllRefreshTokens } from './authService.js'
 import { syncProfileCompletion } from './profileService.js'
@@ -30,20 +30,37 @@ export function personCard(user) {
   }
 }
 
+const QUEUE_COLUMNS = 'id, report_id, status, created_at, updated_at'
+const PAGE = 100
+
+// Child safety first, whatever else is waiting: behind a hundred older reports it used to be missing from the page.
+async function waitingReports() {
+  const waiting = await selectAll(() =>
+    supabase.from('moderation_queue').select(QUEUE_COLUMNS).in('status', WAITING).order('created_at', { ascending: true }).order('id')
+  )
+  if (waiting.length <= PAGE) return waiting
+  const urgent = new Set(
+    (
+      await selectAllIn(waiting.map((row) => row.report_id), (ids) =>
+        supabase.from('reports').select('id').in('id', ids).eq('reason', 'underage').order('id')
+      )
+    ).map((report) => report.id)
+  )
+  return [...waiting.filter((row) => urgent.has(row.report_id)), ...waiting.filter((row) => !urgent.has(row.report_id))].slice(0, PAGE)
+}
+
+async function closedReports(status) {
+  let query = supabase.from('moderation_queue').select(QUEUE_COLUMNS).order('created_at', { ascending: false }).limit(PAGE)
+  if (status !== 'all') query = query.eq('status', status)
+  const { data, error } = await query
+  if (error) throw error
+  return data || []
+}
+
 /** The reports to deal with ('open': everything not closed yet), child safety first, then the longest waiting. */
 export async function listModerationQueue(status = 'open') {
-  let query = supabase
-    .from('moderation_queue')
-    .select('id, report_id, status, created_at, updated_at')
-    .order('created_at', { ascending: status === 'open' })
-    .limit(100)
-
-  if (status === 'open') query = query.in('status', WAITING)
-  else if (status !== 'all') query = query.eq('status', status)
-
-  const { data: queue, error } = await query
-  if (error) throw error
-  if (!queue?.length) return []
+  const queue = status === 'open' ? await waitingReports() : await closedReports(status)
+  if (!queue.length) return []
 
   const reports = await selectAllIn(queue.map((row) => row.report_id), (ids) =>
     supabase.from('reports').select('id, reporter_id, reported_id, reason, details, status, created_at').in('id', ids).order('id')
@@ -111,13 +128,15 @@ export async function getReportedChat(queueId) {
  * anyone who has the photo's address could open it for as long as the file is there.
  */
 export async function removeUserPhoto(userId) {
-  const { data: user, error } = await supabase.from('users').select('id').eq('id', userId).is('deleted_at', null).maybeSingle()
+  const { data: user, error } = await supabase.from('users').select('id, verification_status').eq('id', userId).is('deleted_at', null).maybeSingle()
   if (error) throw error
   if (!user) return null
   await removeUserAvatars(userId)
   const { error: rowsError } = await supabase.from('profile_photos').delete().eq('user_id', userId)
   if (rowsError) throw rowsError
-  await updateUserProfile(userId, { photo_url: null })
+  // The Verified badge goes with the photo it was given for.
+  const badge = user.verification_status === 'verified' ? { verification_status: 'unverified', verified_at: null, verification_notes: null } : {}
+  await updateUserProfile(userId, { photo_url: null, ...badge })
   // Without a photo the profile may fall below what matching asks for.
   await syncProfileCompletion(userId)
   return { id: userId, photoUrl: null }

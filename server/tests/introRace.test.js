@@ -4,7 +4,7 @@ process.env.JWT_SECRET = 'isolated-sweep-test'
 process.env.SUPABASE_URL = 'https://example.supabase.co'
 process.env.SUPABASE_SERVICE_ROLE_KEY = 'test-only-service-role'
 const { supabase } = await import('../supabaseClient.js')
-const { sendMessage } = await import('../db.js')
+const { getChatMeta, sendMessage } = await import('../db.js')
 
 const viewer = '00000000-0000-4000-8000-000000000001'
 const peer = '00000000-0000-4000-8000-000000000002'
@@ -78,6 +78,22 @@ test('once chat is open, messages go through as usual', async () => {
     await sendMessage(viewer, peer, 'one')
     await sendMessage(viewer, peer, 'two')
     assert.equal(s.inserted.length, 2)
+  } finally {
+    s.restore()
+  }
+})
+
+test('both said hello but the step that opens the chat was lost: it is open for both, and the next message puts it right', async () => {
+  const match = { id: 'match', user_a: viewer, user_b: peer, user_a_intro_sent: true, user_b_intro_sent: true, chat_unlocked: false }
+  const s = stub(match)
+  try {
+    for (const [me, other] of [[viewer, peer], [peer, viewer]]) {
+      const meta = await getChatMeta(me, other)
+      assert.deepEqual([meta.chatUnlocked, meta.introPending, meta.waitingOnPeer], [true, false, false])
+    }
+    await sendMessage(viewer, peer, 'Still up for the film?')
+    assert.equal(s.inserted.length, 1)
+    assert.equal(match.chat_unlocked, true)
   } finally {
     s.restore()
   }

@@ -135,7 +135,9 @@ async function resolvePoster(imdbId, now) {
     await storeLink(imdbId, link, now)
     if (!link) return null
   }
-  const image = await fetchImage(posterImageUrl(link) || link)
+  // A stored link that isn't on the picture host is never fetched, whoever wrote it there.
+  const address = posterImageUrl(link)
+  const image = address ? await fetchImage(address) : null
   if (!image) await storeLink(imdbId, null, now) // the link went stale: look the film up again in 30 days
   return image
 }

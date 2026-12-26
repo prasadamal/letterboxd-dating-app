@@ -202,6 +202,12 @@ router.post(
       throw new AppError('That Google account is already connected to another TwoTickets account.', 409, 'GOOGLE_ACCOUNT_IN_USE')
     }
     if (!owner) {
+      // One Google account each. Taking a second one used to replace the first without a word: its owner could not
+      // sign in with it any more, and whoever held an unlocked phone for a minute could put in their own.
+      const current = await findUserById(req.user.id)
+      if (current?.google_sub) {
+        throw new AppError('Another Google account is connected to your TwoTickets account already. Email support@ariyoo.app to change it.', 409, 'GOOGLE_ALREADY_CONNECTED')
+      }
       try {
         await updateUserProfile(req.user.id, { google_sub: google.sub })
       } catch (error) {

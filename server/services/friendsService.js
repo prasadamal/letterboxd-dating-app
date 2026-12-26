@@ -107,10 +107,12 @@ export async function acceptFriend(userId, otherId) {
 
 /** Ends a friendship, turns a request down, or takes one back. */
 export async function removeFriend(userId, friendId) {
-  for (const [a, b] of [[userId, friendId], [friendId, userId]]) {
-    const { error } = await supabase.from('film_friends').delete().eq('user_id', a).eq('friend_id', b)
-    if (error) throw error
-  }
+  // Both directions at once: with only one gone, the other person would show up as asking to be friends.
+  const { error } = await supabase
+    .from('film_friends')
+    .delete()
+    .or(`and(user_id.eq.${userId},friend_id.eq.${friendId}),and(user_id.eq.${friendId},friend_id.eq.${userId})`)
+  if (error) throw error
   return { ok: true }
 }
 
