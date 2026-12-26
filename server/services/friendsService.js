@@ -11,7 +11,9 @@ import { sharedWatchlistIds } from './watchlistService.js'
 import { getCommunityOdds } from './filmOddsService.js'
 import { compareHighlights, lovedBy, newTo } from '../lib/compareHighlights.js'
 import { notifyUser } from './notificationService.js'
-import { runInBackground } from '../lib/host.js'
+import { onSupabase, runInBackground } from '../lib/host.js'
+import { databaseRateLimitStore } from '../lib/rateLimitStore.js'
+import { env } from '../config/env.js'
 
 // Film friends: compare taste with anyone, not just dating matches. Works before dating opens.
 // Your friend code is your referral code, and a public taste card's address carries it, so a code only
@@ -33,11 +35,20 @@ async function wants(userId, friendId) {
 }
 
 // A request can be turned down or taken back and made again at once, and each time would ring. The same
-// person's asking rings a phone once a day. In memory: at worst a restart lets it ring once more.
+// person's asking rings a phone once a day. Render's one process remembers it; Supabase's many short-lived workers
+// count it in the database (lib/rateLimitStore.js).
 const RINGS_AGAIN_MS = 24 * 60 * 60_000
 const rang = new Map() // who asked whom → when it rang, the oldest first
+let sharedRings = null
 
-function mayRing(askerId, askedId) {
+async function mayRing(askerId, askedId) {
+  if (onSupabase()) {
+    if (!sharedRings) {
+      sharedRings = databaseRateLimitStore({ name: 'friend-request', secret: env.JWT_SECRET, database: supabase })
+      sharedRings.init({ windowMs: RINGS_AGAIN_MS })
+    }
+    return (await sharedRings.increment(`${askerId} ${askedId}`)).totalHits === 1
+  }
   const now = Date.now()
   for (const [pair, at] of rang) {
     if (now - at < RINGS_AGAIN_MS) break
@@ -49,6 +60,11 @@ function mayRing(askerId, askedId) {
   return true
 }
 
+/** Tells the other person. If the count can't be read it stays quiet: the request shows in their app anyway. */
+async function ring(userId, friendId, friends) {
+  if (friends || (await mayRing(userId, friendId))) await notifyUser(friendId, friends ? 'friend_accepted' : 'friend_request')
+}
+
 /** Adds this side's row. When the other side's is there already, they are friends now. */
 async function say(userId, friendId) {
   const { data, error } = await supabase
@@ -57,7 +73,7 @@ async function say(userId, friendId) {
     .select('friend_id')
   if (error) throw error
   const friends = await wants(friendId, userId)
-  if (data?.length && (friends || mayRing(userId, friendId))) runInBackground(notifyUser(friendId, friends ? 'friend_accepted' : 'friend_request'))
+  if (data?.length) runInBackground(ring(userId, friendId, friends))
   return { friendId, status: friends ? 'friends' : 'requested' }
 }
 
