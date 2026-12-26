@@ -56,6 +56,17 @@ const LANE_DEPTH = 30
 let enriched = null
 const catalog = () => (enriched ??= movieCatalog.filter((f) => f.in_deck !== false).map((f) => ({ row: f, f: enrichFilm(f) })))
 
+const asPick = ({ row, f }) => ({
+  id: row.id,
+  title: row.title,
+  year: row.year,
+  genres: f.genres,
+  origin_language: f.language,
+  poster_url: posterUrl(row),
+  director: f.director,
+  family: f.family
+})
+
 /** Starter films for one person: an array of { id, title, year, genres, origin_language, poster_url, director, family }. */
 export function starterPicks(seed, { count = STARTER_COUNT, films = catalog() } = {}) {
   const rng = seededRandom(`starter:${seed}`)
@@ -116,16 +127,53 @@ export function starterPicks(seed, { count = STARTER_COUNT, films = catalog() } 
   // The every-fan films first (already in random order), then the rest shuffled, so no region sits on top.
   return [...first, ...shuffled(chosen)]
     .slice(0, count)
-    .map(({ row, f }) => ({
-      id: row.id,
-      title: row.title,
-      year: row.year,
-      genres: f.genres,
-      origin_language: f.language,
-      poster_url: posterUrl(row),
-      director: f.director,
-      family: f.family
-    }))
+    .map(asPick)
+}
+
+/** The languages people can choose from at sign-up (mobile/lib/filmTaste.ts). "World" is every other language. */
+export const TASTE_LANGUAGES = ['Hindi', 'English', 'Malayalam', 'Tamil', 'Telugu', 'Kannada', 'Bengali', 'Marathi', 'Korean', 'Japanese', 'World']
+export const TASTE_GENRES = ['Action', 'Comedy', 'Romance', 'Drama', 'Thriller', 'Horror', 'Sci-Fi', 'Crime', 'Animation']
+
+let everything = null
+const wholeCatalog = () => (everything ??= movieCatalog.map((row) => ({ row, f: enrichFilm(row) })))
+const languageOf = (f) => (TASTE_LANGUAGES.includes(f.language) ? f.language : 'World')
+
+/**
+ * The best-known films in the languages and genres someone chose at sign-up, `count` at a time (`page` 0, 1, 2…, then
+ * from the start again). An empty list means all of them. Chosen languages take turns, or regions when every language
+ * is in, so the first ten have something from each; one film per franchise comes before its sequels. When a language
+ * has few films of a genre, its other films follow, so the list never runs dry.
+ */
+export function tastePicks({ languages = [], genres = [], page = 0 } = {}, { count = STARTER_COUNT, films = wholeCatalog() } = {}) {
+  const spoken = films.filter(({ f }) => !f.duplicateOf && (!languages.length || languages.includes(languageOf(f))))
+  const fits = ({ f }) => !genres.length || genres.some((genre) => isGenre(f, genre))
+  const wellKnown = ({ row }) => row.in_deck !== false
+  const inTurns = (pool) => {
+    const seen = new Set()
+    const first = []
+    const sequels = []
+    for (const entry of [...pool].sort((a, b) => b.f.popularity - a.f.popularity || a.f.id - b.f.id)) {
+      if (entry.f.family && seen.has(entry.f.family)) sequels.push(entry)
+      else first.push(entry)
+      if (entry.f.family) seen.add(entry.f.family)
+    }
+    const queues = new Map()
+    for (const entry of [...first, ...sequels]) {
+      const key = languages.length ? languageOf(entry.f) : entry.f.group
+      queues.set(key, [...(queues.get(key) || []), entry])
+    }
+    const out = []
+    for (let i = 0; out.length < pool.length; i += 1) for (const queue of queues.values()) if (queue[i]) out.push(queue[i])
+    return out
+  }
+  const ranked = [
+    ...inTurns(spoken.filter((e) => fits(e) && wellKnown(e))),
+    ...inTurns(spoken.filter((e) => fits(e) && !wellKnown(e))),
+    ...inTurns(spoken.filter((e) => !fits(e) && wellKnown(e)))
+  ]
+  const pages = Math.max(1, Math.ceil(ranked.length / count))
+  const start = (page % pages) * count
+  return ranked.slice(start, start + count).map(asPick)
 }
 
 export const EDITORIAL_COUNT = 15

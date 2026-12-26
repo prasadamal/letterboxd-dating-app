@@ -16,8 +16,11 @@ App (needs a new Play build) and web version:
 - **One "Continue with Google" on the welcome screen, for new and returning people alike.** "Let's go!", "Log in", the
   page with the film back-and-forth and "I already have an account" are gone.
 - **New people choose their Google account once.** Then one screen asks their name (filled in), age and the Terms.
-- **Nothing opens the password form by itself.** Play's reviewers and testers find it under "Trouble signing in?" →
-  "Tester login".
+- **The welcome screen is the only sign-in page.** "Trouble signing in?" opens a small panel on it, with our address and
+  "Tester login" for Play's reviewers; nothing else opens the password form. `/login` leads to the welcome screen.
+- **"What do you watch?"** New people choose languages and genres (or All, which is on from the start) and pick their top
+  four from a top 10 of those, ten more at a time (`mobile/lib/filmTaste.ts`, `tastePicks` in
+  `server/lib/films/starterPicks.js`). Chosen languages take turns in the list, so each one is in it.
 
 ## Unreleased — A chat opened twice stays live (25 Dec 2026)
 
@@ -26,6 +29,17 @@ App (needs a new Play build) and web version:
   (`app/_layout.tsx`), and copies of a chat share one live connection until the last of them closes (`lib/realtime.ts`).
 - **Coming back to the app loads new messages in the open chat at once** (`app/chat/[userId].tsx`), not at the next check.
   In builds up to 16; the next build has both.
+
+## Unreleased — Two website repairs found by Amal (26 Dec 2026)
+
+- **"Who you'd like to meet" no longer starts with choices already made.** Someone who signed up with Google has no
+  gender yet, and the server filled "Show me" with all three groups as a stand-in, which the screen showed as chosen.
+  Until a member has said who they are, the screen now starts with nothing chosen (`components/MeetPreferences.tsx`),
+  and new accounts store only what the member picked (`server/routes/auth.js`); the deck still uses the default for
+  their gender when nothing was picked.
+- **No more "Tap to reload" button on the website** (`public/register-sw.js`). It popped up over Explore while people
+  were rating films, as soon as a new version took over. The new version is still used the next time the app opens,
+  and an app left open reloads by itself when someone comes back after half an hour away.
 
 ## Unreleased — Finding films (25 Dec 2026)
 
@@ -45,6 +59,18 @@ App (needs a new Play build) and web version:
 
 - **Explore never shows its own picks under "Results"** while a search is on its way, and all film search boxes say
   "Looking for more films…" and show what was found without typing again (`mobile/lib/filmSearch.ts`).
+
+## Unreleased — Quick updates and shrunk code (25 Dec 2026)
+
+In the next Play build (17, not before January):
+
+- **Most changes no longer need a Play build.** From that build on, the app picks up new screens, wording and fixes from
+  Expo by itself (EAS Update). An update only reaches builds with the same phone code, and one that crashes at start is
+  dropped at the next. How, and what still needs a build: `docs/production/QUICK_UPDATES.md`. Settings, feedback and error reports say
+  which update a phone runs.
+- **Play builds are shrunk (R8)** and carry the mapping file, so Play Console can read their crashes and its notice about a
+  missing deobfuscation file stops.
+- The privacy policy and the Data safety answers cover Expo's update checks.
 
 ## Unreleased — A tapped message opens its chat every time (25 Dec 2026)
 

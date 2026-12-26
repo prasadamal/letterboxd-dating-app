@@ -14,6 +14,7 @@ TwoTickets is an app from Ariyoo, made and run by **Amal Prasad**, India (“we�
 - **Dating activity:** likes, passes, matches, blocks and reports.
 - **Messages:** text you send to matches through in-app chat.
 - **Device data:** a push notification token, if you allow notifications.
+- **App update checks:** when the Android app starts, it asks Expo whether a newer copy of the app's code is ready, so we can fix problems without waiting for a store update. The check carries a random ID for this installation (not linked to you or your account), your IP address, the platform and which copy of the app is running. If a downloaded copy ever fails to start, the next check also says which one and its error message.
 - **Technical data:** basic logs needed to operate the service (errors, timestamps, IP address for abuse prevention). When something goes wrong in the app, it sends us an error report: what kind of error, a short message, where in the app's code it happened, the app version and the platform. Error reports carry no account details, and we remove any email address or long number in them before they are stored.
 
 - **Film challenges:** when you make a challenge (today's films, or three films you pick) and share its link, we keep the films, your answers and the link's code. When someone answers your challenge, we keep the name they type and their answers, and you see them. A three-film link takes answers for 30 days and up to 200 answers. Challenges you made, and the answers to them, are deleted when you delete your account.
@@ -42,7 +43,7 @@ We do **not** sell personal data.
 We use these service providers to run TwoTickets:
 
 - **Supabase** — our server, database and photo storage
-- **Expo** — delivering push notifications
+- **Expo** — delivering push notifications, and updates to the app's code (it sees the installation ID and your IP address)
 - **Resend** — sending account emails (password reset, verification)
 - **Render** — hosting for the ariyoo.app website, and for our server when you use an older version of the app
 - **Cloudflare** — delivers the ariyoo.app website, where the web version and these pages are
@@ -53,7 +54,7 @@ Passwords are stored as **bcrypt** hashes, data is encrypted in transit (HTTPS),
 
 ## Retention
 
-We keep your data while your account exists. **Delete your account in the app (Settings → Delete account)** to permanently erase your profile, photo, ratings, likes, matches, messages (including your conversations with others), the challenges you made and device tokens. Answers you gave to other people's challenges stay in their results under the name "Deleted user". We keep only an anonymous record of reports involving your account, for safety, and short-lived server logs. If you can't open the app, see **https://ariyoo.app/legal/twotickets/delete-account/** or email **support@ariyoo.app** from your account's email address.
+We keep your data while your account exists. **Delete your account in the app (Settings → Delete account)** to permanently erase your profile, photo, ratings, likes, matches, messages (including your conversations with others), the challenges you made and device tokens. Answers you gave to other people's challenges stay in their results under the name "Deleted user". We keep only an anonymous record of reports involving your account, for safety, and short-lived server logs. Expo keeps the app update checks to count how many phones have each copy; the error message of a copy that failed to start is deleted after 3 days. If you can't open the app, see **https://ariyoo.app/legal/twotickets/delete-account/** or email **support@ariyoo.app** from your account's email address.
 
 ## Your rights
 

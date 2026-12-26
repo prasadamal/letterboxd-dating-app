@@ -5,12 +5,14 @@
 # large text, the People tab, the Top 10 game (top_ten.py), a stress test, crashes, Google sign-in going on in the
 # browser when its own window can't, and a server that sleeps. Writes summary.md; a line with FAIL fails the run.
 #
-#   bash e2e/device-checks.sh app.apk results-folder
+# Last: a push message from Firebase, and quick updates (make-updates.mjs) from a stand-in for Expo's update server.
+#
+#   bash e2e/device-checks.sh app.apk results-folder [updates-folder]
 #   ONLY="2.0:dating 1.0:dating" bash e2e/device-checks.sh app.apk results-folder   (only these pages, at this text size)
 #   ONLY=swipes bash e2e/device-checks.sh app.apk results-folder   (only how the film's card takes a finger, many times)
 #   ONLY=reopens bash e2e/device-checks.sh app.apk results-folder   (only opening the app after Android closed it, many times)
 set -u
-APK="$1"; OUT="$2"; PKG=app.ariyoo.twotickets
+APK="$1"; OUT="$2"; UPDATES="${3:-}"; PKG=app.ariyoo.twotickets
 E2E="$(cd "$(dirname "$0")" && pwd)"
 mkdir -p "$OUT/screens"
 SUM="$OUT/summary.md"; : > "$SUM"
@@ -18,7 +20,7 @@ say() { echo "$*" | tee -a "$SUM"; }
 export PATH="$PATH:$HOME/.maestro/bin"
 export MAESTRO_CLI_NO_ANALYTICS=1
 
-node "$E2E/fake-api.mjs" 4010 "$OUT" > "$OUT/fake-api.log" 2>&1 &
+node "$E2E/fake-api.mjs" 4010 "$OUT" "$UPDATES" > "$OUT/fake-api.log" 2>&1 &
 API_PID=$!
 trap 'kill $API_PID $LIVE_PID 2>/dev/null' EXIT
 LIVE_PID=""
@@ -37,6 +39,9 @@ adb shell settings put secure show_ime_with_hard_keyboard 1
 sleep 15
 adb logcat -c
 if adb install -r "$APK" > "$OUT/install.txt" 2>&1; then say "- Installs: PASS"; else say "- Installs: FAIL ($(tail -1 "$OUT/install.txt"))"; exit 0; fi
+# The test build carries a made-up google-services.json, so the app would ask to send notifications in the middle of a check.
+allow_notifications() { adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS > /dev/null 2>&1; }
+allow_notifications
 
 texts() {  # what is on screen now, for the log when a step fails
   adb shell uiautomator dump /sdcard/now.xml > /dev/null 2>&1
@@ -57,7 +62,7 @@ phone_here() {  # what it was doing: the virtual phone itself can switch off; "a
 crashlog() {  # name: a crash or JavaScript error since the last look
   phone_here
   adb logcat -d > "$OUT/logcat-$1.txt" 2>/dev/null
-  grep -A12 -E "FATAL EXCEPTION|ReactNativeJS.*(Error|Exception)" "$OUT/logcat-$1.txt" | head -30 | sed 's/^/    | /' >> "$SUM"
+  grep -A12 -E "FATAL EXCEPTION|ReactNativeJS.*(Error|Exception)" "$OUT/logcat-$1.txt" | grep -v "could not register this phone" | head -30 | cut -c1-300 | sed 's/^/    | /' >> "$SUM"
   grep -A24 -E "Fatal signal" "$OUT/logcat-$1.txt" | grep -E "Fatal signal|>>> |#0[0-5] pc" | cut -c1-220 | head -8 | sed 's/^/    | /' >> "$SUM"
   adb logcat -d -b events 2>/dev/null | grep -F "$PKG" | cut -c1-220 | tail -12 | sed 's/^/    | /' >> "$SUM"
   adb logcat -b main,system,crash,events -c
@@ -323,6 +328,65 @@ adb shell dumpsys meminfo $PKG 2>/dev/null | grep -m1 "TOTAL PSS" | sed 's/^ */-
 exactly "The app reports no errors of its own" "POST /feedback/client-errors" 0
 grep '"POST /feedback/client-errors"' "$OUT/requests.jsonl" | head -3 | cut -c1-400 | sed 's/^/    /' >> "$SUM"
 
+# A message from Firebase, as Expo's push service sends them, must show up and open its chat when tapped. (Firebase's
+# code runs only when called from outside the app, the kind that code shrinking can wrongly take out.)
+shade() {  # pattern: taps the notification in the open notification list
+  adb shell uiautomator dump /sdcard/shade.xml > /dev/null 2>&1
+  local at; at=$(adb shell cat /sdcard/shade.xml 2>/dev/null | tr '>' '\n' | grep -m1 -E "text=\"$1" | grep -oE 'bounds="[^"]+"' | grep -oE '[0-9]+' | paste -sd' ' -)
+  [ -n "$at" ] || return 1
+  set -- $at; adb shell input tap $((($1 + $3) / 2)) $((($2 + $4) / 2))
+}
+adb logcat -c
+adb shell am start -W -n $PKG/.MainActivity > /dev/null 2>&1; sleep 6
+adb shell input keyevent KEYCODE_HOME; sleep 3
+adb shell "su 0 am broadcast -a com.google.android.c2dm.intent.RECEIVE -n $PKG/com.google.firebase.iid.FirebaseInstanceIdReceiver --es google.message_id device-check-push --es from 100000000001 --es title Meera --es message 'Popcorn at seven' --es channelId default --es body '{\"event\":\"new_message\",\"fromUserId\":\"u-friend\"}'" > "$OUT/push.txt" 2>&1
+posted=""
+for _ in $(seq 1 15); do adb shell dumpsys notification --noredact 2>/dev/null | tr -d '\r' | grep -q "Popcorn at seven" && { posted=yes; break; }; sleep 1; done
+if [ -n "$posted" ]; then
+  say "- A push message shows up as a notification: PASS"
+  adb shell cmd statusbar expand-notifications; sleep 3
+  adb exec-out screencap -p > "$OUT/screens/push-notification.png"
+  if shade "Popcorn at seven" && shows "7pm show"; then say "- Tapping it opens the chat: PASS"; else say "- Tapping it opens the chat: FAIL (on screen: $(texts))"; crashlog push-tap; fi
+  adb shell cmd statusbar collapse > /dev/null 2>&1
+else
+  say "- A push message shows up as a notification: FAIL ($(tail -1 "$OUT/push.txt" | tr -d '\r' | cut -c1-200))"; crashlog push
+fi
+
+# Quick updates: the app takes one made for its own phone code, never one made for other phone code, and drops one
+# that crashes at start. Settings shows which one runs: "TwoTickets 1.6.8+" and the start of the update's ID.
+version() {  # opens Settings and prints the version there
+  maestro test --test-output-dir "$OUT/screens" "$E2E/maestro/19-version.yaml" > "$OUT/19-version.log" 2>&1
+  texts | tr '|' '\n' | grep -oE '^TwoTickets [0-9]+\.[0-9]+\.[0-9]+(\+[0-9a-f]{8})?$' | head -1
+}
+restart() { adb shell am force-stop $PKG; sleep 1; adb shell am start -W -n $PKG/.MainActivity > /dev/null 2>&1; }
+offer() {  # name: offers it, opens the app so that it downloads, then opens the app again
+  echo "$1" > "$OUT/offer"
+  restart; sleep 25; restart; sleep 10
+}
+id() { awk -v n="$1" '$1 == n { print $2 }' "$UPDATES/ids.txt"; }
+if [ -n "$UPDATES" ]; then
+  adb logcat -c
+  own=$(version); say "- The app starts on its own code: $(echo "$own" | grep -qE '^TwoTickets [0-9.]+$' && echo PASS || echo FAIL) (${own:-no version on screen})"
+  offer other-build; got=$(version)
+  asked=$(grep -c 'offered other-build' "$OUT/updates.jsonl")
+  if [ "$got" = "$own" ] && [ "$asked" -gt 0 ]; then say "- An update made for another build is never used: PASS (offered $asked times)"; else say "- An update made for another build is never used: FAIL (${got:-no version}, offered $asked times)"; fi
+  offer good; got=$(version)
+  if [ "$got" = "$own+$(id good)" ]; then say "- An update for this build is used from the next start: PASS ($got)"; else say "- An update for this build is used from the next start: FAIL (${got:-no version}, wanted $own+$(id good))"; fi
+  adb exec-out screencap -p > "$OUT/screens/19-updated-settings.png"
+  adb shell am start -W -a android.intent.action.VIEW -d "twotickets:///home" $PKG > /dev/null 2>&1
+  if shows "Explore|Today"; then say "- Still signed in, on the update: PASS"; else say "- Still signed in, on the update: FAIL (on screen: $(texts))"; fi
+  offer broken; rm -f "$OUT/offer"; sleep 10
+  how="by itself"; got=""
+  if running; then got=$(version); fi
+  if [ -z "$got" ]; then how="at the next start"; adb exec-out screencap -p > "$OUT/screens/20-broken-update.png"; restart; sleep 10; got=$(version); fi
+  broken=$(grep -c "downloaded /updates/broken.js" "$OUT/updates.jsonl")
+  if [ "$broken" -gt 0 ] && echo "$got" | grep -qE '^TwoTickets [0-9.]+(\+[0-9a-f]{8})?$' && [ "$got" != "$own+$(id broken)" ]; then say "- An update that crashes at start is dropped, and the app opens again $how: PASS (runs $got)"; else say "- An update that crashes at start is dropped, and the app opens again: FAIL (${got:-no version}, downloaded $broken times)"; fi
+  adb logcat -d -s dev.expo.updates:V > "$OUT/logcat-updates.txt" 2>/dev/null
+  grep -oE '"message":"[^"]*(rror|falling back|launching|crash)[^"]*"' "$OUT/logcat-updates.txt" | awk '!seen[$0]++' | tail -12 | cut -c1-260 | sed 's/^/    | /' >> "$SUM"
+  tail -4 "$OUT/updates.jsonl" | cut -c1-300 | sed 's/^/    | /' >> "$SUM"
+  echo good > "$OUT/offer"
+fi
+
 # Google is the only way to join, so its window must never be a dead end. Here it can't sign anyone in (the test build
 # isn't registered with Google, like a store build whose signing key is missing in Google Cloud): the app must go on to
 # Google in the browser by itself, or on the next tap when the window was closed, and come back signed in. (Last, as
@@ -349,6 +413,7 @@ to_google() {  # from the Google button to Google's page in the browser
   done
 }
 if flow "The one button asks Google" 15-google.yaml; then
+  allow_notifications # the flow starts with a freshly installed app
   to_google
   adb exec-out screencap -p > "$OUT/screens/17-google-browser.png"
   if flow "Google opens in the browser $how, and comes back signed in" 17-google-browser.yaml; then :; else say "    in front: $(front)"; fi
@@ -356,6 +421,7 @@ if flow "The one button asks Google" 15-google.yaml; then
 fi
 # A phone with little memory closes the app while the browser is in front: Google's answer opens it again, signed in.
 if flow "The one button asks Google, on a phone with little memory" 15-google.yaml; then
+  allow_notifications # the flow starts with a freshly installed app
   to_google
   if closed_by_android "signing in on a phone with little memory"; then
     if flow "Google's answer signs in after Android closed the app" 17-google-browser.yaml; then :; else say "    in front: $(front)"; fi
@@ -365,6 +431,7 @@ fi
 # Someone new: after Google, their name and age on one screen, then the account is made with the same answer from Google.
 curl -s "http://localhost:4010/newcomer"
 if flow "The one button asks Google, for someone new" 15-google.yaml; then
+  allow_notifications
   to_google
   if flow "Someone new comes back from Google to a few questions" 19-signup.yaml; then
     keyboard "sign-up's Continue button" '^Continue$' signup-name
@@ -386,6 +453,7 @@ fi
 
 # While the server is away its host answers in its place: the app must not give up, nor show the host's own words.
 if flow "Tester login, before the server goes away" 03-login.yaml; then
+  allow_notifications
   curl -s "http://localhost:4010/away?visits=4"
   flow "Turned away while the server is away, the app says so and logs in when it's back" 18-login-away.yaml
 fi

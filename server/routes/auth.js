@@ -65,7 +65,9 @@ async function createMemberAccount({ email, passwordHash, profile, extra = {} },
       bio: bio?.trim() || '',
       hobbies: ['Cinema'],
       gender,
-      interested_in: normalizeInterestedIn(interestedIn, gender),
+      // Only what the member chose. With nothing chosen the deck still uses the default for their gender
+      // (lib/datingEligibility.js), but Settings no longer shows a choice they never made.
+      interested_in: Array.isArray(interestedIn) && interestedIn.length ? normalizeInterestedIn(interestedIn, gender) : [],
       // Older app versions don't send it; they were dating-only, so default to on.
       dating_enabled: datingEnabled ?? true,
       terms_accepted_at: now,

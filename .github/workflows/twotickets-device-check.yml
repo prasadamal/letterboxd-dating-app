@@ -53,6 +53,9 @@ jobs:
       EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: 1-devicetest.apps.googleusercontent.com
       EXPO_PUBLIC_GOOGLE_AUTH_URL: http://10.0.2.2:4010/fake-google
       EXPO_PUBLIC_GOOGLE_CALLBACK_URL: http://10.0.2.2:4010/twotickets/google-callback.html
+      # Made up, so that Firebase's code is in the app and can be checked; it can't get a real push token.
+      GOOGLE_SERVICES_JSON: ./e2e/google-services.device-test.json
+      TWOTICKETS_TEST_UPDATES_URL: http://10.0.2.2:4010/updates
       CI: '1'
     steps:
       - uses: actions/checkout@v4
@@ -73,15 +76,49 @@ jobs:
           key: twotickets-gradle-${{ hashFiles('mobile/package-lock.json') }}
           restore-keys: twotickets-gradle-
       - run: npm ci
+      - name: Work out the fingerprint of the phone code, as a quick update would
+        # Like Expo's build server: before Gradle runs (Gradle's own files in node_modules would change it), then handed
+        # to Gradle, which puts it in the app.
+        run: |
+          npx expo-updates runtimeversion:resolve --platform android | tee fingerprint.json
+          echo "FINGERPRINT=$(node -p 'JSON.parse(require("fs").readFileSync("fingerprint.json", "utf8")).runtimeVersion')" >> "$GITHUB_ENV"
+      - run: echo "EXPO_UPDATES_FINGERPRINT_OVERRIDE=$FINGERPRINT" >> "$GITHUB_ENV"
       - name: Generate the Android project
         run: npx expo prebuild --platform android --no-install
+      - name: Making the Android project leaves the fingerprint as it was
+        run: npx expo-updates runtimeversion:resolve --platform android | grep -q "$FINGERPRINT"
       - name: Let the test app reach the stand-in server without https
         run: |
           sed -i 's/<application /<application android:usesCleartextTraffic="true" /' android/app/src/main/AndroidManifest.xml
           grep -c 'usesCleartextTraffic="true"' android/app/src/main/AndroidManifest.xml
       - name: Build the test APK
         working-directory: mobile/android
-        run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=x86_64 -Dorg.gradle.jvmargs="-Xmx4g"
+        run: ./gradlew assembleRelease bundleRelease --no-daemon -PreactNativeArchitectures=x86_64 -Dorg.gradle.jvmargs="-Xmx4g"
+      - name: The app carries the fingerprint of the update; the Play bundle has the names of the shrunk code
+        # Without the same fingerprint no update would ever reach the app. The mapping file lets Play Console read crashes.
+        run: |
+          built=$(unzip -p android/app/build/outputs/apk/release/app-release.apk assets/fingerprint)
+          echo "in the app: $built, for an update: $FINGERPRINT"
+          mapping=$(unzip -l android/app/build/outputs/bundle/release/app-release.aab | awk '/obfuscation\/proguard.map/ {print $1}')
+          echo "mapping file in the bundle: ${mapping:-none} bytes"
+          {
+            echo "App file (x86_64 only): $(du -h android/app/build/outputs/apk/release/app-release.apk | cut -f1)"
+            echo "Mapping file in the bundle: ${mapping:-none} bytes"
+            echo "Fingerprint in the app: $built, for an update: $FINGERPRINT"
+          } >> "$GITHUB_STEP_SUMMARY"
+          [ "$built" = "$FINGERPRINT" ] || { echo "::error::The app carries another fingerprint than an update, so no update would arrive"; exit 1; }
+          [ "${mapping:-0}" -gt 0 ] || { echo "::error::The Play bundle has no mapping file (proguard.map)"; exit 1; }
+      - name: Make quick updates to offer to the test app
+        run: |
+          npx expo export --platform android --output-dir updates
+          npx expo export --platform android --no-bytecode --output-dir "$RUNNER_TEMP/readable"
+          npx expo config --type public --json > "$RUNNER_TEMP/expo-config.json"
+          node e2e/make-updates.mjs updates "$RUNNER_TEMP/readable" "$FINGERPRINT" http://10.0.2.2:4010/updates "$RUNNER_TEMP/expo-config.json" | tee updates/ids.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: device-check-updates
+          path: mobile/updates
+          retention-days: 3
       - uses: actions/upload-artifact@v4
         with:
           name: device-check-apk
@@ -107,6 +144,12 @@ jobs:
         with:
           name: device-check-apk
           path: apk
+          run-id: ${{ inputs.apk_run || github.run_id }}
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: device-check-updates
+          path: updates
           run-id: ${{ inputs.apk_run || github.run_id }}
           github-token: ${{ github.token }}
       - name: Let the emulator use hardware acceleration
@@ -137,7 +180,7 @@ jobs:
           # Not swiftshader_indirect: on Android 14 that engine itself crashed while it drew the People tab (a bad memory
           # address in its own libGLESv2.so, December 2026). This one draws the same pages without a fault.
           emulator-options: -no-window -gpu ${{ inputs.gpu || 'swangle_indirect' }} -noaudio -no-boot-anim -camera-back none -camera-front none
-          script: bash mobile/e2e/device-checks.sh apk/app-release.apk device-results
+          script: bash mobile/e2e/device-checks.sh apk/app-release.apk device-results updates
       - name: Report
         if: always()
         run: |

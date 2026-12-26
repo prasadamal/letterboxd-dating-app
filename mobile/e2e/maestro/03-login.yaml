@@ -11,6 +11,9 @@ name: Tester login
     visible: "Tester login"
     timeout: 15000
 - tapOn: "Tester login"
+- extendedWaitUntil:
+    visible: "Log in"
+    timeout: 15000
 - tapOn: "Email"
 - inputText: "tester@example.com"
 - tapOn: "Password"

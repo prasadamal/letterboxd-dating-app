@@ -5,7 +5,7 @@ import { AppError, asyncHandler } from '../middleware/errors.js'
 import { filmsAlreadySeenBy, getCollections, getTopFilmsPage, searchFilmsNow } from '../services/filmService.js'
 import { importLetterboxd } from '../services/letterboxdImportService.js'
 import { COLLECTIONS, LEGACY_COLLECTIONS } from '../data/curatedFilmsMeta.js'
-import { editorialPicks, starterPicks } from '../lib/films/starterPicks.js'
+import { editorialPicks, starterPicks, tastePicks, TASTE_GENRES, TASTE_LANGUAGES } from '../lib/films/starterPicks.js'
 import { recordDailyActivity } from '../services/growthService.js'
 import { dailyNumber, getDailyMoviesWithCommunity, getDailyResults } from '../services/dailyService.js'
 import { addToWatchlist, listWatchlist, parseMovieId, removeFromWatchlist } from '../services/watchlistService.js'
@@ -33,12 +33,19 @@ router.get(
   })
 )
 
-// Films to pick a top four from at sign-up: a random global mix, a new one for each shuffle.
+// Only what the lists know, each once: "Hindi,Klingon,Hindi" is Hindi.
+const chosen = (value, known) => (typeof value === 'string' ? known.filter((name) => value.split(',').includes(name)) : [])
+
+// Films to pick a top four from at sign-up: the best known in the languages and genres they chose (?languages=Hindi,Tamil
+// &genres=Comedy), the next ones for each shuffle; for someone who watches everything a random global mix, new each time.
 router.get(
   '/starter-picks',
   authMiddleware,
   asyncHandler(async (req, res) => {
     const shuffle = Math.min(1000, Math.max(0, Math.floor(Number(req.query.shuffle)) || 0))
+    const languages = chosen(req.query.languages, TASTE_LANGUAGES)
+    const genres = chosen(req.query.genres, TASTE_GENRES)
+    if (languages.length || genres.length) return res.json({ films: tastePicks({ languages, genres, page: shuffle }) })
     return res.json({ films: starterPicks(`${req.user.id}:${shuffle}`) })
   })
 )

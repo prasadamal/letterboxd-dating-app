@@ -14,6 +14,7 @@ export { FromAriyoo } from './FromAriyoo'
 export { Poster } from './Poster'
 export { PersonalityBadge, PersonalityCard } from './Personality'
 export { FloatingTabBar, TAB_BAR_SPACE } from './FloatingTabBar'
+export { Sheet } from './Sheet'
 export { FormScroll, KeyboardRoom, useKeyboardOpen } from './Keyboard'
 export { Toggle } from './Toggle'
 

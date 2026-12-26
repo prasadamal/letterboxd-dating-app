@@ -1,0 +1,59 @@
+name: TwoTickets quick update (no new build)
+
+# Sends the JavaScript on this branch to installed apps (EAS Update, no Play review) with scripts/publish-update.cjs,
+# which refuses when no finished build has the same phone code. Run it by hand from main, on expo.dev → Workflows or:
+#   npx eas-cli workflow:run .eas/workflows/twotickets-update.yml --ref main -F action="check only" -F message="…"
+# Nothing starts it by itself. How it works: docs/production/QUICK_UPDATES.md.
+
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        type: choice
+        description: "check only (sends nothing), send, or undo (back to the build's own code)"
+        options: [check only, send, undo]
+        default: check only
+        required: true
+      channel:
+        type: choice
+        description: production is everyone with the app from Play; preview is test builds
+        options: [production, preview]
+        default: production
+        required: true
+      message:
+        type: string
+        description: What it changes (shown on expo.dev)
+        required: true
+      rollout:
+        type: number
+        description: Percent of phones that get it now, 1 to 100
+        default: 100
+
+concurrency:
+  group: twotickets-update-${{ inputs.channel }}
+  cancel_in_progress: false
+
+jobs:
+  update:
+    name: Check and send
+    environment: production
+    env:
+      ACTION: ${{ inputs.action }}
+      CHANNEL: ${{ inputs.channel }}
+      MESSAGE: ${{ inputs.message }}
+      ROLLOUT: ${{ inputs.rollout }}
+    steps:
+      - uses: eas/checkout
+      - name: Install dependencies
+        run: npm ci
+      - name: Typecheck and tests
+        run: npm run typecheck && npm test
+      - name: Check and send
+        run: |
+          set -- --channel "$CHANNEL" --message "$MESSAGE"
+          case "$ACTION" in
+            send) if [ "$ROLLOUT" != 100 ]; then set -- "$@" --rollout "$ROLLOUT"; fi ;;
+            undo) set -- "$@" --undo ;;
+            *) set -- "$@" --dry-run ;;
+          esac
+          npm run update:publish -- "$@"

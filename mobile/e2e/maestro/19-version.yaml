@@ -1,0 +1,12 @@
+appId: app.ariyoo.twotickets
+name: Settings shows the version
+---
+- openLink: "twotickets://settings"
+- extendedWaitUntil:
+    visible: "Public taste card"
+    timeout: 25000
+- scrollUntilVisible:
+    element: "TwoTickets [0-9].*"
+    direction: DOWN
+    timeout: 40000
+- waitForAnimationToEnd
