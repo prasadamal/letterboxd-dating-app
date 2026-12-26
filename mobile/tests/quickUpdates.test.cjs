@@ -14,8 +14,13 @@ const exports_ = {}
 vm.runInNewContext(ts.transpileModule(fs.readFileSync('lib/versionLabel.ts', 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText, { exports: exports_ })
 const { versionLabel } = exports_
 
+// The machine's own release settings are left out: the workflows that build the APK and the Play file set them,
+// and these tests run there too.
+const RELEASE_SETTINGS = ['TWOTICKETS_RELEASE_CHECK', 'EAS_BUILD_PROFILE']
+
 function appConfig(env) {
   const before = { ...process.env }
+  for (const key of RELEASE_SETTINGS) delete process.env[key]
   Object.assign(process.env, env)
   try {
     return require('../app.config.js')({ config: JSON.parse(JSON.stringify(appJson)) })
