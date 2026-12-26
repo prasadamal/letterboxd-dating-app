@@ -1429,47 +1429,47 @@
           "text": "import { useEffect, useRef, useState } from 'react'"
         },
         {
-          "line": 49,
+          "line": 50,
           "text": "const [intro, setIntro] = useState(() => picks.loved.length + picks.hated.length === 0)"
         },
         {
-          "line": 51,
+          "line": 52,
           "text": "const [taste, setTaste] = useState<FilmTaste>(EVERYTHING)"
         },
         {
-          "line": 52,
+          "line": 53,
           "text": "const [choosing, setChoosing] = useState(intro)"
         },
         {
-          "line": 53,
+          "line": 54,
           "text": "const [shuffle, setShuffle] = useState(0)"
         },
         {
-          "line": 55,
+          "line": 56,
           "text": "const [page, setPage] = useState(0)"
         },
         {
-          "line": 56,
+          "line": 57,
           "text": "const [rowsBox, setRowsBox] = useState({ w: 0, h: 0 })"
         },
         {
-          "line": 60,
+          "line": 61,
           "text": "const [starter, setStarter] = useState<{ path: string; films: TopFilm[] } | null>(null)"
         },
         {
-          "line": 61,
+          "line": 62,
           "text": "const [query, setQuery] = useState('')"
         },
         {
-          "line": 62,
+          "line": 63,
           "text": "const [found, setFound] = useState<{ q: string; films: FilmItem[]; looking: boolean } | null>(null)"
         },
         {
-          "line": 68,
+          "line": 69,
           "text": "const [error, setError] = useState('')"
         },
         {
-          "line": 69,
+          "line": 70,
           "text": "const [saving, setSaving] = useState(false)"
         }
       ]
