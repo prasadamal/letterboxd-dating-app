@@ -9,7 +9,7 @@ Where things stand on 25 December 2026, and what is still to do before the publi
 | Code | `main` has the launch audit, friend requests, the Top 10 game, the new People tab, the server's move to Supabase and the corrections of 23 to 25 December (`CHANGELOG.md`). The server and the web version run it. All tests pass, and the screens are checked on Android 14 and 16 emulators (`twotickets-device-check.yml`). |
 | Server (Supabase function `api`) | Updates itself from `main` after each merge (`docs/supabase-function.md`). The web version and the admin page use it since 25 December. Installed Android versions still use the copy on Render until they get build 16; then Render's `reelmates-api-kshi` can go. |
 | Database (Supabase) | Every migration is applied. Free plan. |
-| Android app | Closed test on Google Play with build 15 (1.6.8, 23 December). Build 16 (1.6.9) is finished and waits to be uploaded (step 1). There are no over-the-air updates yet: app fixes reach people only with a new Play build. |
+| Android app | Closed test on Google Play with build 15 (1.6.8, 23 December). Build 16 (1.6.9) is finished and waits to be uploaded (step 1). Builds up to 16 change only with a new Play build; from the next one on, most changes go out as quick updates (`docs/production/QUICK_UPDATES.md`). |
 | Web version | https://ariyoo.app/twotickets/, copied by hand into the `ariyoo-clone` repository. |
 | iPhone | No App Store app. iPhone users have the web version. |
 
@@ -31,7 +31,10 @@ These need the owner's accounts. Best done in this order.
      other fixes in the first entries of `CHANGELOG.md`.
    - It was the last of the 15 Android builds that Expo's free plan has each month for all apps together. They renew in
      January.
-   - **The next build brings two more repairs,** in `main` since 25 December: a tapped message always opens its chat, where
+   - **The next build brings quick updates.** Before it goes to testers, put the new privacy policy on ariyoo.app (draft
+     pull request #106 in `ariyoo-clone`) and change the Device IDs answer in Play's Data safety form
+     (`docs/store/google-play/data-safety.md`).
+   - **It also brings two repairs,** in `main` since 25 December: a tapped message always opens its chat, where
      now and then Today opened instead, and the app no longer closes while it opens on some virtual phones. If Google's
      pre-launch report shows a crash in `android_unsafe_frame_pointer_chase`, it is this one. From the engine's code it
      can't happen on ARM phones, and nearly all phones are.
@@ -40,7 +43,7 @@ These need the owner's accounts. Best done in this order.
    blocked somewhere (Indian providers did that to `supabase.co` for about a week from 24 February 2026), every installed
    app stops until it is updated. With `api.ariyoo.app` in the app, the address can be pointed elsewhere the same day.
    Supabase sells this as a [custom domain](https://supabase.com/docs/guides/platform/custom-domains): $10 a month, on the
-   paid plan only (step 10). With #74, the address can also be changed later without a new build.
+   paid plan only (step 10). From the next build on, a quick update can change the address too, as long as people still open the app.
 3. **Google sign-in for everyone.** Google is the only way to join. Seen on the live site on 24 December: sign-up on
    https://ariyoo.app/twotickets/ reaches Google's own page on phones and computers, and Google accepts the address it
    comes back to (`https://ariyoo.app/twotickets/google-callback.html`), which the app uses too when it signs in through
@@ -108,28 +111,9 @@ These need the owner's accounts. Best done in this order.
 
 ## Waiting for a yes
 
-Finished work in open pull requests, checked by their own tests. All three were tried together with the corrections that are
-in `main` since 25 December and with the new server. Every server test passes, and every app test but one of #74's own
-(below). The order matters:
-
-- **#75, one command for every check:** changes nothing in the product. Any time.
-- **#76, faster film search and 1,842 more Indian films.** Brought together with the server on Supabase on 25 December: the
-  film list is shared with everything else that needs it, and a lookup that outlives its answer goes through
-  `runInBackground`. Merge it while Render still runs: the films get into the database when **Render's** server starts, and
-  the search for their posters runs only there too, for about 200 films after each start. Afterwards `npm run db:seed` can
-  add the films, but the posters would need a scheduled job. The web version then has to be built and copied again; the app
-  gets its part with a build.
-- **#74, quick updates without a new Play build:** before the next build (January), so that later fixes don't need one. It has
-  to be brought together with `main` first: on its own, the app would lose a notification that is tapped when Android has
-  closed it in the meantime, and still lose Google's answer then (`mobile/plugins/fresh-start.cjs` keeps both). Before merging:
-  - The phone check, its workflow, `fake-api.mjs`, `errorReports.ts`, the privacy policy and the two lists changed on both
-    sides; they add different things, and both can stay.
-  - Its check that an update still has live chat in it looks for the database's address. The server's address begins with
-    the same words now, so the check always says yes (and its test in `quickUpdates.test.cjs` fails). It has to look for
-    the address on its own (`mobile/scripts/update-rules.cjs`).
-
-  Together with it, merge #106 in `ariyoo-clone` (the privacy policy) and change the Device IDs answer in Play's Data
-  safety form (`docs/store/google-play/data-safety.md`).
+- **#80, the website's Meet people page starts with nothing chosen, and no reload button over Explore:** finished and
+  tested. It waits for a look at the mockup.
+- **#106 in `ariyoo-clone`, the privacy policy for quick updates:** goes with the next build, not earlier (step 1).
 
 ## Later, when there are more members
 

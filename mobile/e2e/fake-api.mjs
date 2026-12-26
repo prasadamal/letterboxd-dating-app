@@ -3,9 +3,9 @@
 // for one invented member and one invented friend; nothing reaches the real server. Every change the app sends is
 // written to requests.jsonl, so a check can say "exactly one report arrived".
 //
-//   node e2e/fake-api.mjs [port] [folder for requests.jsonl]
+//   node e2e/fake-api.mjs [port] [folder for requests.jsonl] [folder with quick updates, from make-updates.mjs]
 import { createHash } from 'node:crypto'
-import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import path from 'node:path'
 
@@ -158,6 +158,28 @@ const pages = {
   '/twotickets/google-callback.js': () => site('google-callback.js')
 }
 
+// Expo's update server, as far as the app can tell (docs.expo.dev/technical-specs/expo-updates-1). It offers the update
+// named in the file `offer` in the results folder, to every build: a real one also checks the fingerprint, and here
+// the app must refuse the wrong one by itself.
+const updates = process.argv[4] ? path.resolve(process.argv[4]) : ''
+const updateLog = path.join(out, 'updates.jsonl')
+writeFileSync(updateLog, '')
+function sendUpdate(req, res, pathname) {
+  const note = (what) => appendFileSync(updateLog, `${JSON.stringify({ at: new Date().toISOString(), what, runtime: req.headers['expo-runtime-version'], running: req.headers['expo-current-update-id'], failed: req.headers['expo-recent-failed-update-ids'] })}\n`)
+  const headers = { 'expo-protocol-version': '1', 'expo-sfv-version': '0', 'cache-control': 'private, max-age=0' }
+  if (pathname === '/updates') {
+    const offer = existsSync(path.join(out, 'offer')) ? readFileSync(path.join(out, 'offer'), 'utf8').trim() : ''
+    note(`asked, offered ${offer || 'nothing'}`)
+    if (!offer || !updates) { res.writeHead(204, headers); return res.end() }
+    res.writeHead(200, { ...headers, 'content-type': 'application/expo+json' })
+    return res.end(readFileSync(path.join(updates, `${path.basename(offer)}.json`)))
+  }
+  const file = path.resolve(updates, `.${decodeURIComponent(pathname.slice('/updates'.length))}`)
+  if (!updates || !file.startsWith(`${updates}${path.sep}`) || !existsSync(file)) { res.writeHead(404); return res.end() }
+  res.writeHead(200, { 'content-type': 'application/octet-stream' })
+  res.end(readFileSync(file), () => note(`downloaded ${pathname}`))
+}
+
 // When the real server can't answer, its host answers in its place. "/away?visits=4" does the same here for the next four.
 let turnAway = 0
 // After "/newcomer" whoever signs in with Google has no account yet.
@@ -165,6 +187,7 @@ let newcomer = false
 
 createServer((req, res) => {
   const address = new URL(req.url, 'http://x')
+  if (address.pathname === '/updates' || address.pathname.startsWith('/updates/')) return sendUpdate(req, res, address.pathname)
   if (address.pathname === '/away') {
     turnAway = Number(address.searchParams.get('visits'))
     return res.end()
