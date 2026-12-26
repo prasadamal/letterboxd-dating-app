@@ -72,6 +72,7 @@ const styles = StyleSheet.create({
   own: { fontSize: 20, lineHeight: 28, fontWeight: '700', color: colors.text, textAlign: 'center' },
   name: { fontFamily: fonts.body, fontSize: 12, color: colors.muted },
   nameOn: { color: colors.text },
-  tick: { position: 'absolute', top: 6, right: 6, width: 18, height: 18, borderRadius: 9, backgroundColor: colors.lime, alignItems: 'center', justifyContent: 'center' },
+  // On the corner, clear of the longer names (മലയാളം).
+  tick: { position: 'absolute', top: -6, right: -4, width: 18, height: 18, borderRadius: 9, backgroundColor: colors.lime, alignItems: 'center', justifyContent: 'center' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 }
 })
