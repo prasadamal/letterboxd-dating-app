@@ -2453,11 +2453,11 @@
       "path": "server/services/challengeService.js",
       "evidence": [
         {
-          "line": 70,
+          "line": 72,
           "text": "if (!data || data.owner?.deleted_at || data.owner?.is_active === false) throw new AppError('Challenge not found', 404, 'NOT_FOUND')"
         },
         {
-          "line": 318,
+          "line": 331,
           "text": "expires_at: threeExpiry(now),"
         }
       ]

@@ -20,6 +20,10 @@ Server (reaches every version of the app as soon as it is deployed):
 - **A chat can't stay locked after both said hello,** also when the step that notes it was lost.
 - **Reports about somebody under 18 come first,** however many are waiting (`server/services/moderationService.js`).
 - **A taste card made private is gone at once.** Browsers used to keep it for five minutes.
+- **Someone you blocked, or who blocked you, no longer shows among the answers to your challenges,** and a busy link no
+  longer pushes the answers to an older link off the list (`server/services/challengeService.js`).
+- **A Letterboxd file can't add films you haven't watched yet:** diary days in the future are left out, as when you log a
+  film by hand (`server/services/letterboxdImportService.js`).
 - An invite code counts once and from active members only; ending a friendship is one step; a deleted account keeps no
   badge or inviter; suspended members no longer count towards opening dating (with
   `supabase/migrations/20261226190000_launch_counts_active_members.sql`, **not applied yet**); a password reset also

@@ -119,6 +119,14 @@ test('the request is checked: bad rows dropped, empty or oversized imports refus
   assert.deepEqual(data.diary, [])
 })
 
+test('a diary day that has not happened yet is left out, as when a film is logged by hand', () => {
+  // 01:00 on the 27th in India is still the 26th for the server: the member's today must go in.
+  const now = new Date('2026-12-26T19:30:00Z')
+  const on = (watchedOn) => ({ name: 'Premam', year: 2015, watchedOn })
+  const data = parseImport({ diary: [on('2026-12-26'), on('2026-12-27'), on('2026-12-28'), on('2099-01-01')] }, now)
+  assert.deepEqual(data.diary.map((d) => d.watchedOn), ['2026-12-26', '2026-12-27'])
+})
+
 test('Explore pages: fresh pages skip answered films and keep their place in the chart', () => {
   const ranked = Array.from({ length: 10 }, (_, i) => ({ id: i + 1 }))
   const skip = new Set([1, 2, 5])
