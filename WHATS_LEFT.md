@@ -38,6 +38,9 @@ These need the owner's accounts. Best done in this order.
      now and then Today opened instead, and the app no longer closes while it opens on some virtual phones. If Google's
      pre-launch report shows a crash in `android_unsafe_frame_pointer_chase`, it is this one. From the engine's code it
      can't happen on ARM phones, and nearly all phones are.
+   - **Google wants it by 15 February 2027:** from then on, apps with much code have to be
+     [shrunk](https://support.google.com/googleplay/android-developer/answer/18852573), or Play may show them less or hold back
+     updates. Builds up to 16 aren't (45 MB of code); the next one is (17 MB).
 2. **Decide whether the server gets an address of ours**, before the next build. The app has the server's address inside it, and
    that is Supabase's now: `kounpkxjjkuoabbofgay.supabase.co`. If Supabase has to be left one day, or its address is
    blocked somewhere (Indian providers did that to `supabase.co` for about a week from 24 February 2026), every installed
@@ -112,6 +115,12 @@ These need the owner's accounts. Best done in this order.
 14. **Change the Data safety form in Play Console** (Policy and programs, App content, Data safety): tick **Sexual
     orientation** (optional, app functionality) and **In-app search history**, as in
     `docs/store/google-play/data-safety.md`. The app asks who you'd like to meet, and Play has a type of its own for that.
+15. **Declare your trader status in Play Console, by 1 February 2027.** Once for the whole account, so it counts for Wayfare
+    too: Manage account, Account details, About you. Without it Google can block updates and take the apps off Play, and a
+    wrong answer can do that too. Whoever offers apps as part of a business is a trader, and plans to earn money with them
+    point that way: [Google's page about it](https://support.google.com/googleplay/android-developer/answer/17594752).
+    From 1 March 2027, store pages in the EU and the UK then show the name, address and phone number; without a business,
+    only the email address and the country.
 
 ## Waiting for a yes
 
