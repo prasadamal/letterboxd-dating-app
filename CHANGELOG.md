@@ -1,5 +1,27 @@
 # Changelog
 
+## Unreleased — Final audit (26 Dec 2026)
+
+Server (reaches every version of the app as soon as it is deployed):
+
+- **The same person's friend request rings a phone once a day again.** On Supabase each short-lived worker had its own
+  memory of it, so asking, taking back and asking again could ring every time (`server/services/friendsService.js`).
+- **A refused sign-in takes as long for an email nobody uses as for a wrong password** (`server/routes/auth.js`), so the
+  time doesn't tell who has an account.
+- **Admin page:** an id that doesn't exist answers "not found" instead of a server error (`server/routes/admin.js`).
+- **An answer to a shared challenge no longer keeps the id of an account that was deleted, suspended or signed out**
+  everywhere in the last hour (`server/routes/public.js`).
+
+App (needs a new Play build, or an update over the air) and web version:
+
+- **Signing out waits 8 seconds at most for the server.** On a weak connection the button could stay busy for minutes.
+- **A sign-out can't be undone by an answer that comes late.** A token renewal under way when you signed out, or signed
+  in with another account, used to write the old session back, or end the new one (`mobile/lib/api.ts`).
+- **A saved sign-in the phone can't read shows the welcome screen**, not "Can't reach TwoTickets" at every start
+  (`mobile/lib/session.ts`).
+- **A broken link opens the first screen instead of an error** (`mobile/lib/safeLink.ts`).
+- **Two quick answers to the same film in Explore are saved in the order you gave them** (`mobile/lib/inOrder.ts`).
+
 ## Unreleased — One Google button to sign in (26 Dec 2026)
 
 Server (reaches every version of the app as soon as it is deployed):

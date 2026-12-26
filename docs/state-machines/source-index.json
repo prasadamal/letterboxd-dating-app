@@ -1017,31 +1017,31 @@
           "text": "import { useCallback, useEffect, useRef, useState } from 'react'"
         },
         {
-          "line": 15,
+          "line": 16,
           "text": "const [query, setQuery] = useState('')"
         },
         {
-          "line": 16,
+          "line": 17,
           "text": "const [films, setFilms] = useState<FilmItem[]>([])"
         },
         {
-          "line": 18,
+          "line": 19,
           "text": "const [answers, setAnswers] = useState<string | null>(null)"
         },
         {
-          "line": 19,
+          "line": 20,
           "text": "const [shuffle, setShuffle] = useState(0)"
         },
         {
-          "line": 20,
+          "line": 21,
           "text": "const [loading, setLoading] = useState(false)"
         },
         {
-          "line": 22,
+          "line": 23,
           "text": "const [looking, setLooking] = useState(false)"
         },
         {
-          "line": 23,
+          "line": 24,
           "text": "const [error, setError] = useState('')"
         }
       ]
@@ -1592,12 +1592,16 @@
           "text": "if (res.status === 429 || res.status === 503) again = true"
         },
         {
-          "line": 166,
+          "line": 169,
           "text": "if (res.status === 400 || res.status === 401) {"
         },
         {
-          "line": 220,
+          "line": 226,
           "text": "if (res.status === 401 && !skipRefresh) {"
+        },
+        {
+          "line": 249,
+          "text": "new Promise<void>((resolve) => { timer = setTimeout(resolve, SIGN_OUT_WAIT_MS) })"
         }
       ]
     },
@@ -2167,15 +2171,6 @@
       ]
     },
     {
-      "path": "server/middleware/auth.js",
-      "evidence": [
-        {
-          "line": 27,
-          "text": "if (!account || account.deleted_at || account.is_active === false ||"
-        }
-      ]
-    },
-    {
       "path": "server/middleware/errors.js",
       "evidence": [
         {
@@ -2226,31 +2221,31 @@
       "path": "server/routes/admin.js",
       "evidence": [
         {
-          "line": 20,
+          "line": 30,
           "text": "const status = typeof req.query.status === 'string' ? req.query.status : 'open'"
         },
         {
-          "line": 26,
+          "line": 36,
           "text": "const statusSchema = z.object({ status: z.enum(['open', 'reviewing', 'resolved', 'dismissed']) })"
         },
         {
-          "line": 55,
+          "line": 63,
           "text": "status: z.enum(['unverified', 'pending', 'verified', 'rejected']),"
         },
         {
-          "line": 68,
+          "line": 76,
           "text": "metadata: { status: req.body.status },"
         },
         {
-          "line": 186,
+          "line": 192,
           "text": "const status = ['new', 'read', 'done'].includes(req.query.status) ? req.query.status : 'new'"
         },
         {
-          "line": 200,
+          "line": 206,
           "text": "validateBody(z.object({ status: z.enum(['new', 'read', 'done']) })),"
         },
         {
-          "line": 202,
+          "line": 208,
           "text": "const { error } = await supabase.from('feedback').update({ status: req.body.status }).eq('id', Number(req.params.id))"
         }
       ]
@@ -2279,7 +2274,7 @@
           "text": "if (user.is_active === false) {"
         },
         {
-          "line": 276,
+          "line": 288,
           "text": "if (!account || account.deleted_at || account.is_active === false) {"
         }
       ]
@@ -2550,19 +2545,19 @@
       "path": "server/services/friendsService.js",
       "evidence": [
         {
-          "line": 61,
+          "line": 77,
           "text": "return { friendId, status: friends ? 'friends' : 'requested' }"
         },
         {
-          "line": 75,
+          "line": 91,
           "text": "if (!friend || friend.deleted_at || friend.is_active === false) throw new AppError('No one has that code', 404, 'NOT_FOUND')"
         },
         {
-          "line": 86,
+          "line": 102,
           "text": "if (!other || other.deleted_at || other.is_active === false || blocked.has(otherId) || !(await wants(otherId, userId))) {"
         },
         {
-          "line": 170,
+          "line": 186,
           "text": "if (!other || other.deleted_at || other.is_active === false) return false"
         }
       ]
@@ -2617,15 +2612,15 @@
           "text": "return status === 'open' ? items.sort((a, b) => urgent(a) - urgent(b)) : items"
         },
         {
-          "line": 140,
+          "line": 141,
           "text": "const reportStatus = status === 'dismissed' ? 'dismissed' : status === 'resolved' ? 'reviewed' : 'open'"
         },
         {
-          "line": 141,
+          "line": 142,
           "text": "const { error: reportError } = await supabase.from('reports').update({ status: reportStatus }).eq('id', data.report_id)"
         },
         {
-          "line": 151,
+          "line": 152,
           "text": ".update({ is_active: !suspended, ...(suspended ? { matchmaking_enabled: false } : {}) })"
         }
       ]
@@ -2688,11 +2683,11 @@
       "path": "server/services/verificationService.js",
       "evidence": [
         {
-          "line": 26,
+          "line": 27,
           "text": "verification_status: status,"
         },
         {
-          "line": 28,
+          "line": 29,
           "text": "verified_at: status === 'verified' ? new Date().toISOString() : null"
         }
       ]
