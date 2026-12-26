@@ -132,10 +132,11 @@ export async function updateModerationItem(queueId, status) {
     .update({ status, updated_at: new Date().toISOString() })
     .eq('id', queueId)
     .select('*')
-    .single()
+    .maybeSingle()
 
   if (error) throw error
-  if (data?.report_id) {
+  if (!data) throw new AppError('Report not found', 404, 'NOT_FOUND')
+  if (data.report_id) {
     // reports.status only allows open / reviewed / dismissed.
     const reportStatus = status === 'dismissed' ? 'dismissed' : status === 'resolved' ? 'reviewed' : 'open'
     const { error: reportError } = await supabase.from('reports').update({ status: reportStatus }).eq('id', data.report_id)
