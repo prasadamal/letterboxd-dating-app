@@ -45,6 +45,8 @@ App (needs a new Play build, or an update over the air) and web version:
   (`mobile/lib/leftSession.ts`); a phone signed out while it was being registered is taken off again.
 - **When the server ends a sign-in, everything of the account leaves the phone,** as it does on sign-out
   (`mobile/lib/accountOnPhone.ts`). The copy of a Letterboxd export goes once it has been read.
+- **The name under the logo is whole while the app starts.** Android 12 and newer shows the start picture through a round
+  window, and the first and last letter of "twotickets" were cut in half (`mobile/app.json`, needs a new build).
 - A match with too little to go on is "A film match" on the shared card, not 0%; a file that unpacks to more than 50 MB
   is refused.
 
