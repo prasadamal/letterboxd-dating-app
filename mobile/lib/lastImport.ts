@@ -51,13 +51,14 @@ export function updateLastImport(owner: string, films: ImportedFilm[]) {
   }
 }
 
-/** On sign-out: the list stays private to the account that made it. */
-export function forgetLastImport(owner: string | null | undefined) {
-  if (memory && (!owner || memory.owner === owner)) memory = null
-  if (!owner) return
+/**
+ * When the account leaves the phone: the list stays private to the account that made it. Takes every list there is, because a
+ * sign-in that ended while the app was closed doesn't say any more whose it was.
+ */
+export function forgetLastImport() {
+  memory = null
   try {
-    const file = fileFor(owner)
-    if (file.exists) file.delete()
+    for (const file of Paths.document.list()) if (/^letterboxd-import-.*\.json$/.test(file.name)) file.delete()
   } catch {
     // nothing to clean up
   }

@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import crypto from 'node:crypto'
 process.env.JWT_SECRET = 'test-only-secret-for-isolated-tests'
 process.env.SUPABASE_URL = 'https://example.supabase.co'
 process.env.SUPABASE_SERVICE_ROLE_KEY = 'test-only-service-key-not-real'
@@ -7,6 +8,7 @@ const { supabase } = await import('../supabaseClient.js')
 const { issueRefreshToken, rotateRefreshToken, revokeRefreshToken } = await import('../services/authService.js')
 const { unregisterPushToken } = await import('../services/notificationService.js')
 const { resetPassword } = await import('../services/authLifecycleService.js')
+const { useMemoryDatabase } = await import('./memoryDatabase.js')
 
 test('session RPC failures propagate and invalid claims do not create sessions', async () => {
   const original = supabase.rpc
@@ -99,4 +101,29 @@ test('suspended, deleted, missing and password-reset sessions are rejected', asy
       if (!advanced) assert.equal(status, 401)
     }
   } finally { supabase.from = original }
+})
+
+test('a new password also ends notifications on the phones it signs out', async () => {
+  const hash = crypto.createHash('sha256').update('reset-token').digest('hex')
+  const tables = {
+    auth_tokens: [{ user_id: 'mia', token_hash: hash, purpose: 'password_reset' }],
+    push_tokens: [{ user_id: 'mia', token: 'lost phone' }, { user_id: 'mia', token: 'new phone' }, { user_id: 'ben', token: 'other' }]
+  }
+  const rpc = async (_name, args) => ({ data: args.p_token_hash === hash, error: null })
+  const memory = useMemoryDatabase(supabase, tables, { rpc })
+  try {
+    await assert.rejects(resetPassword('wrong-token', 'new-password'), (err) => err.code === 'INVALID_TOKEN')
+    assert.equal(memory.db.push_tokens.length, 3)
+    assert.deepEqual(await resetPassword('reset-token', 'new-password'), { ok: true })
+    assert.deepEqual(memory.db.push_tokens.map((row) => row.token), ['other'])
+  } finally {
+    memory.restore()
+  }
+  // The password has changed by then, so a failure afterwards is not reported as one.
+  const failing = useMemoryDatabase(supabase, tables, { rpc, fail: (table) => (table === 'push_tokens' ? new Error('database unavailable') : null) })
+  try {
+    assert.deepEqual(await resetPassword('reset-token', 'new-password'), { ok: true })
+  } finally {
+    failing.restore()
+  }
 })

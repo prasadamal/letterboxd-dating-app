@@ -49,6 +49,12 @@ test('a single CSV is recognised by its columns; anything else is refused with a
   assert.throws(() => lb.readLetterboxdExport(u8('a,b\n1,2\n'), 'notes.csv'), /Letterboxd export/)
 })
 
+test('a small ZIP that unpacks to more than any export is refused before it is unpacked', () => {
+  const zip = fflate.zipSync({ 'ratings.csv': new Uint8Array(60 * 1024 * 1024), 'diary.csv': u8('Date,Name\n') })
+  assert.ok(zip.length < 100_000, 'a few KB to pick')
+  assert.throws(() => lb.readLetterboxdExport(zip, 'letterboxd-me.zip'), /too big to be a Letterboxd export/)
+})
+
 test('import parts: empty parts start off, switched-off parts are sent empty, nothing on means no import', () => {
   const data = { ratings: [{ name: 'A', year: 2000, rating: 4, date: null }], likes: [], diary: [{ name: 'B', year: 2001, watchedOn: '2024-01-01', rating: null, rewatch: false }], watchlist: [{ name: 'C', year: 2002 }] }
   const parts = plain(raw.defaultParts(data))

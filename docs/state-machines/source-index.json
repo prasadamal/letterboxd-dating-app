@@ -106,23 +106,23 @@
           "text": "const [lastRated, setLastRated] = useState<{ movie: Movie; answer: Reaction; previous?: Answer | null; wasSaved: boolean } | null>(null)"
         },
         {
-          "line": 60,
+          "line": 61,
           "text": "const [newDay, setNewDay] = useState<{ label: string; savedFirst: boolean } | null>(null)"
         },
         {
-          "line": 119,
+          "line": 111,
           "text": "const timer = setTimeout(() => setNewDay(null), 8_000)"
         },
         {
-          "line": 128,
+          "line": 120,
           "text": "const timer = setInterval(() => {"
         },
         {
-          "line": 149,
+          "line": 141,
           "text": "if (state === 'active') pickUpNewDay().catch(() => null)"
         },
         {
-          "line": 178,
+          "line": 170,
           "text": "const timer = setTimeout(() => setLastRated(null), UNDO_MS)"
         }
       ]
@@ -546,19 +546,19 @@
           "text": "import { useEffect, useRef, useState } from 'react'"
         },
         {
-          "line": 65,
+          "line": 66,
           "text": "const [step, setStep] = useState<Step>({ name: 'start' })"
         },
         {
-          "line": 66,
+          "line": 67,
           "text": "const [lastCount, setLastCount] = useState<number | null>(() => lastImportNow(owner)?.films.length ?? null)"
         },
         {
-          "line": 67,
+          "line": 68,
           "text": "const [reading, setReading] = useState(false)"
         },
         {
-          "line": 228,
+          "line": 232,
           "text": "const [open, setOpen] = useState<number | null>(null)"
         }
       ]
@@ -1382,11 +1382,11 @@
           "text": "import { forwardRef, useRef, useState, type ReactNode } from 'react'"
         },
         {
-          "line": 97,
+          "line": 98,
           "text": "const [busy, setBusy] = useState(false)"
         },
         {
-          "line": 99,
+          "line": 100,
           "text": "const [again, setAgain] = useState(false)"
         }
       ]
@@ -1600,8 +1600,20 @@
           "text": "if (res.status === 401 && !skipRefresh) {"
         },
         {
-          "line": 249,
-          "text": "new Promise<void>((resolve) => { timer = setTimeout(resolve, SIGN_OUT_WAIT_MS) })"
+          "line": 251,
+          "text": "(err) => err instanceof ApiError && err.status === 401"
+        },
+        {
+          "line": 253,
+          "text": "new Promise<boolean>((resolve) => { timer = setTimeout(() => resolve(false), SIGN_OUT_WAIT_MS) })"
+        },
+        {
+          "line": 282,
+          "text": "if (res.status === 401 && left.refreshToken) {"
+        },
+        {
+          "line": 291,
+          "text": "return res.ok || res.status === 400 || res.status === 401"
         }
       ]
     },
@@ -1633,7 +1645,7 @@
           "text": "const [offline, setOffline] = useState(false)"
         },
         {
-          "line": 56,
+          "line": 59,
           "text": "if (err instanceof ApiError && (err.status === 401 || err.status === 404)) await clearTokens()"
         }
       ]
@@ -1824,6 +1836,10 @@
         {
           "line": 37,
           "text": "pending: () => running.size,"
+        },
+        {
+          "line": 51,
+          "text": "return async function check(load: () => Promise<boolean>, films: () => number | null): Promise<boolean> {"
         }
       ]
     },
@@ -2007,23 +2023,19 @@
       "path": "server/datingService.js",
       "evidence": [
         {
-          "line": 124,
-          "text": "if (!self || !target || target.deleted_at || target.is_active === false) throw new Error('User not found')"
-        },
-        {
-          "line": 127,
+          "line": 142,
           "text": "const status = await assertDatingLaunched(self)"
         },
         {
-          "line": 252,
+          "line": 266,
           "text": "const status = await assertDatingLaunched(self)"
         },
         {
-          "line": 312,
+          "line": 326,
           "text": "const pending = new Map()"
         },
         {
-          "line": 423,
+          "line": 437,
           "text": "const status = await assertDatingLaunched(self)"
         }
       ]
@@ -2204,15 +2216,15 @@
           "text": "let cached = null"
         },
         {
-          "line": 124,
+          "line": 126,
           "text": "const status = await getPlatformStatus()"
         },
         {
-          "line": 157,
+          "line": 159,
           "text": "const status = await getPlatformStatus()"
         },
         {
-          "line": 170,
+          "line": 172,
           "text": "const status = user ? await getPlatformStatusForUser(user) : await getPlatformStatus()"
         }
       ]
@@ -2274,7 +2286,7 @@
           "text": "if (user.is_active === false) {"
         },
         {
-          "line": 288,
+          "line": 294,
           "text": "if (!account || account.deleted_at || account.is_active === false) {"
         }
       ]
@@ -2330,7 +2342,11 @@
           "text": "status: 'open'"
         },
         {
-          "line": 183,
+          "line": 173,
+          "text": "verification_status: 'unverified',"
+        },
+        {
+          "line": 186,
           "text": "is_active: false"
         }
       ]
@@ -2391,15 +2407,15 @@
       "path": "server/services/authLifecycleService.js",
       "evidence": [
         {
-          "line": 42,
+          "line": 40,
           "text": "if (!data) throw Object.assign(new Error('Invalid or expired reset token'), { status: 400, code: 'INVALID_TOKEN' })"
         },
         {
-          "line": 62,
+          "line": 77,
           "text": "if (!user || user.deleted_at) throw Object.assign(new Error('User not found'), { status: 404 })"
         },
         {
-          "line": 80,
+          "line": 95,
           "text": "if (!row) throw Object.assign(new Error('Invalid or expired verification token'), { status: 400, code: 'INVALID_TOKEN' })"
         }
       ]
@@ -2557,7 +2573,7 @@
           "text": "if (!other || other.deleted_at || other.is_active === false || blocked.has(otherId) || !(await wants(otherId, userId))) {"
         },
         {
-          "line": 186,
+          "line": 188,
           "text": "if (!other || other.deleted_at || other.is_active === false) return false"
         }
       ]
@@ -2596,31 +2612,31 @@
           "text": "suspended: !gone && user.is_active === false,"
         },
         {
-          "line": 34,
+          "line": 61,
           "text": "export async function listModerationQueue(status = 'open') {"
         },
         {
-          "line": 38,
-          "text": ".order('created_at', { ascending: status === 'open' })"
+          "line": 62,
+          "text": "const queue = status === 'open' ? await waitingReports() : await closedReports(status)"
         },
         {
-          "line": 41,
-          "text": "if (status === 'open') query = query.in('status', WAITING)"
-        },
-        {
-          "line": 73,
+          "line": 90,
           "text": "return status === 'open' ? items.sort((a, b) => urgent(a) - urgent(b)) : items"
         },
         {
-          "line": 141,
+          "line": 138,
+          "text": "const badge = user.verification_status === 'verified' ? { verification_status: 'unverified', verified_at: null, verification_notes: null } : {}"
+        },
+        {
+          "line": 160,
           "text": "const reportStatus = status === 'dismissed' ? 'dismissed' : status === 'resolved' ? 'reviewed' : 'open'"
         },
         {
-          "line": 142,
+          "line": 161,
           "text": "const { error: reportError } = await supabase.from('reports').update({ status: reportStatus }).eq('id', data.report_id)"
         },
         {
-          "line": 152,
+          "line": 171,
           "text": ".update({ is_active: !suspended, ...(suspended ? { matchmaking_enabled: false } : {}) })"
         }
       ]
@@ -2676,6 +2692,14 @@
         {
           "line": 36,
           "text": "error.status = 403"
+        },
+        {
+          "line": 52,
+          "text": "const badge = current?.verification_status === 'verified'"
+        },
+        {
+          "line": 53,
+          "text": "? { verification_status: 'pending', verified_at: null, verification_notes: 'New photo since the badge was given.' }"
         }
       ]
     },

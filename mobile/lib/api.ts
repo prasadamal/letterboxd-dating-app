@@ -240,13 +240,53 @@ const SIGN_OUT_WAIT_MS = 8_000
 
 /**
  * Asks the server to end this session, for a few seconds at most: signing out must not depend on the connection. On a weak
- * one the person used to look at the busy button for minutes. The request carries on by itself. Never throws.
+ * one the person used to look at the busy button for minutes. The request carries on by itself. Answers whether the server
+ * said that the session is over (also when it was over before). Never throws.
  */
-export async function endSession(refreshToken: string | null, pushToken: string | null): Promise<void> {
+export async function endSession(refreshToken: string | null, pushToken: string | null): Promise<boolean> {
   let timer: ReturnType<typeof setTimeout> | undefined
-  await Promise.race([
-    apiFetch('/auth/logout', { method: 'POST', body: JSON.stringify({ refreshToken, pushToken }) }).catch(() => undefined),
-    new Promise<void>((resolve) => { timer = setTimeout(resolve, SIGN_OUT_WAIT_MS) })
+  const told = await Promise.race([
+    apiFetch('/auth/logout', { method: 'POST', body: JSON.stringify({ refreshToken, pushToken }) }).then(
+      () => true,
+      (err) => err instanceof ApiError && err.status === 401
+    ),
+    new Promise<boolean>((resolve) => { timer = setTimeout(() => resolve(false), SIGN_OUT_WAIT_MS) })
   ])
   clearTimeout(timer)
+  return told
+}
+
+/** A session that the phone has forgotten and the server hasn't (see leftSession.ts). */
+export type LeftSession = { accessToken: string | null; refreshToken: string | null; pushToken: string | null }
+
+/**
+ * Ends it now, as the account it belongs to: never with the sign-in that the phone holds. `renewed` is told of new tokens
+ * before they are used, so that an attempt that breaks off can be made again. True when there is nothing left to end.
+ */
+export async function endLeftSession(left: LeftSession, renewed: (left: LeftSession) => Promise<void>): Promise<boolean> {
+  if (!API_CONFIGURED) return false
+  const post = (path: string, body: object, accessToken?: string | null) =>
+    send(
+      () =>
+        timedFetch(`${API_BASE}${path}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}) },
+          body: JSON.stringify(body)
+        }),
+      true
+    )
+  const goodbye = (session: LeftSession) =>
+    post('/auth/logout', { refreshToken: session.refreshToken, pushToken: session.pushToken }, session.accessToken)
+
+  let res = await goodbye(left)
+  if (res.status === 401 && left.refreshToken) {
+    const fresh = await post('/auth/refresh', { refreshToken: left.refreshToken })
+    if (fresh.ok && fresh.said?.token) {
+      const next = { ...left, accessToken: fresh.said.token, refreshToken: fresh.said.refreshToken ?? left.refreshToken }
+      await renewed(next)
+      res = await goodbye(next)
+    } else res = fresh
+  }
+  // 400 and 401: the server knows no such session any more, and won't on the next try either.
+  return res.ok || res.status === 400 || res.status === 401
 }

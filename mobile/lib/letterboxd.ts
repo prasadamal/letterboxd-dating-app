@@ -85,12 +85,23 @@ function addFile(out: LetterboxdImport, kind: Kind, text: string) {
   }
 }
 
+// Decades of films come to a few MB. A small ZIP can hold files of any size, and unpacking one would take all of the phone's memory.
+const MAX_UNPACKED = 50 * 1024 * 1024
+
 /** The export as picked: a ZIP (starts with "PK") or a single CSV. Throws if nothing usable is inside. */
 export function readLetterboxdExport(bytes: Uint8Array, fileName = ''): LetterboxdImport {
   const out: LetterboxdImport = { ratings: [], likes: [], diary: [], watchlist: [] }
   const isZip = bytes[0] === 0x50 && bytes[1] === 0x4b
   if (isZip) {
-    const files = unzipSync(bytes, { filter: (f) => f.name.toLowerCase().endsWith('.csv') && !!kindOf(f.name, []) })
+    let unpacked = 0
+    const files = unzipSync(bytes, {
+      filter: (f) => {
+        if (!f.name.toLowerCase().endsWith('.csv') || !kindOf(f.name, [])) return false
+        unpacked += f.originalSize
+        if (unpacked > MAX_UNPACKED) throw new Error('That file is too big to be a Letterboxd export.')
+        return true
+      }
+    })
     for (const [path, data] of Object.entries(files)) {
       const kind = kindOf(path, [])
       if (kind) addFile(out, kind, strFromU8(data))

@@ -33,14 +33,29 @@ export async function requestPasswordReset(email) {
 
 export async function resetPassword(token, password) {
   const hash = await bcrypt.hash(password, 10)
+  const tokenHash = crypto.createHash('sha256').update(token).digest('hex')
   // Consume the link, change the password and invalidate sessions in one database transaction.
-  const { data, error } = await supabase.rpc('reset_password_with_token', {
-    p_token_hash: crypto.createHash('sha256').update(token).digest('hex'),
-    p_password_hash: hash
-  })
+  const { data, error } = await supabase.rpc('reset_password_with_token', { p_token_hash: tokenHash, p_password_hash: hash })
   if (error) throw error
   if (!data) throw Object.assign(new Error('Invalid or expired reset token'), { status: 400, code: 'INVALID_TOKEN' })
+  await silencePhones(tokenHash)
   return { ok: true }
+}
+
+/**
+ * Every phone was just signed out, a lost one too, and none should go on getting the account's notifications. Each asks for
+ * them again when somebody signs in on it. The password has changed by now, so a failure here is only logged.
+ */
+async function silencePhones(tokenHash) {
+  try {
+    const { data: link, error } = await supabase.from('auth_tokens').select('user_id').eq('token_hash', tokenHash).maybeSingle()
+    if (error) throw error
+    if (!link) return
+    const { error: failed } = await supabase.from('push_tokens').delete().eq('user_id', link.user_id)
+    if (failed) throw failed
+  } catch (error) {
+    logger.error('Phones still registered after a password reset', { error: error.message })
+  }
 }
 
 /**

@@ -78,7 +78,7 @@ export function MatchOverlay({ match, me, onChat, onClose }: Props) {
           onClose={() => setSharing(false)}
           title="Share your match"
           text={`${storyLine} 🎟️ ${scoreKnown(match) ? `${Math.round(match?.score ?? 0)}% film-compatible` : 'A film match'} on TwoTickets. ${WEB_URL}`}
-          renderCard={(ref) => <MatchStoryCard ref={ref} score={match?.score ?? 0} line={storyLine} />}
+          renderCard={(ref) => <MatchStoryCard ref={ref} score={scoreKnown(match) ? (match?.score ?? null) : null} line={storyLine} />}
         />
       </LinearGradient>
     </Modal>

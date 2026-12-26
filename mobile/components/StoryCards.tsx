@@ -60,13 +60,14 @@ export const DailyStoryCard = forwardRef<View, { story: DailyStory }>(function D
   )
 })
 
-export const MatchStoryCard = forwardRef<View, { score: number; line: string }>(function MatchStoryCard({ score, line }, ref) {
+/** `score` is null while there is too little to go on: "0%" would say the opposite of a match. */
+export const MatchStoryCard = forwardRef<View, { score: number | null; line: string }>(function MatchStoryCard({ score, line }, ref) {
   return (
     <View ref={ref} collapsable={false}>
       <Frame>
         <DrawnText style={styles.kicker}>🎬 IT&apos;S A</DrawnText>
         <DrawnText style={[styles.big, { fontSize: 64, lineHeight: 66, color: colors.lime }]}>MATCH</DrawnText>
-        <DrawnText style={styles.score}>{Math.round(score)}% film-compatible</DrawnText>
+        <DrawnText style={styles.score}>{score == null ? 'A film match' : `${Math.round(score)}% film-compatible`}</DrawnText>
         <DrawnText style={styles.matchLine}>{line}</DrawnText>
         <DrawnText style={styles.invite}>Find who shares your film taste</DrawnText>
       </Frame>

@@ -257,8 +257,11 @@ test('signing out waits a few seconds for the server, not minutes', async () => 
   await api.endSession('refresh', null)
   assert.ok(waits.includes(8_000))
   // No connection, or a server that says no: signing out goes on just the same.
-  await client(async () => { throw new Error('offline') }).endSession('refresh', 'ExpoPushToken[device]')
-  await client(async () => response(500, { message: 'Broken' })).endSession('refresh', null)
+  assert.equal(await client(async () => { throw new Error('offline') }).endSession('refresh', 'ExpoPushToken[device]'), false)
+  assert.equal(await client(async () => response(500, { message: 'Broken' })).endSession('refresh', null), false)
+  // It says whether the server knows: yes, or it had ended this session already.
+  assert.equal(await client(async () => response(200, { ok: true })).endSession('refresh', null), true)
+  assert.equal(await client(async () => response(401)).endSession('refresh', null), true)
 })
 test('a sign-out that finishes after the phone forgot the session still ends all of it on the server', async () => {
   const sent = []

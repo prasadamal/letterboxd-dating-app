@@ -41,6 +41,30 @@ export function createSaveTracker(): SaveTracker {
   }
 }
 
+/**
+ * Notices the new day for the Today screen: runs `load` when the films on screen are from an earlier day, one run at a time.
+ * `day.current` is the day on screen, and `load` sets it once its films are shown. A load that fails (no connection when the
+ * films change) leaves it as it was, so the next check tries again. Answers true when the new films are on screen.
+ */
+export function createNewDayCheck(day: { current: string }, today: () => string = utcDayKey) {
+  let running = false
+  return async function check(load: () => Promise<boolean>, films: () => number | null): Promise<boolean> {
+    const before = day.current
+    if (running || !before || before === today()) return false
+    const filmsBefore = films()
+    running = true
+    try {
+      if (!(await load())) return false
+      if (films() !== filmsBefore) return true
+      // This phone's clock is ahead of the server's: same films, so look again on the next check.
+      day.current = before
+      return false
+    } finally {
+      running = false
+    }
+  }
+}
+
 /** A short date for the "new ten" note, in the reader's own calendar, e.g. "Mon 21 Dec". */
 export function shortDay(date: Date = new Date()): string {
   try {

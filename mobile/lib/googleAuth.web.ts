@@ -281,8 +281,10 @@ export function getGoogleIdToken(options: GoogleOptions = {}): Promise<string | 
   return pending
 }
 
-/** Nothing is kept in the browser by Google sign-in here, so there's nothing to forget. */
-export async function forgetGoogleAccount() {}
+/** Forgets a trip to Google's page that was never finished (on sign-out): its note can hold the sign-up answers of whoever left. */
+export async function forgetGoogleAccount() {
+  forget(REDIRECT_KEY, RESULT_KEY)
+}
 
 /** What our API needs with this ID token. */
 export function googleCredentials(idToken: string): { idToken: string; secret?: string } {

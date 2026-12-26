@@ -1,11 +1,11 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { ApiError, apiFetch, endSession, onSessionExpired } from './api'
-import { forgetGoogleAccount, googleCredentials } from './googleAuth'
-import { clearRegisteredPushToken, getRegisteredPushToken, registerDevicePushToken } from './push'
+import { forgetAccountOnPhone } from './accountOnPhone'
+import { googleCredentials } from './googleAuth'
+import { finishLeftSession, forgetLeftSession, keepLeftSession } from './leftSession'
+import { getRegisteredPushToken, registerDevicePushToken } from './push'
 import { clearTokens, getAccessToken, getRefreshToken, saveTokens } from './session'
 import type { PlatformStatus, User } from './types'
-import { forgetLastImport } from './lastImport'
-import { forgetGame } from './topTen/keep'
 import { refreshWatchlist, setWatchOwner } from './watchlist'
 
 type AuthContextValue = {
@@ -45,7 +45,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setOffline(false)
     try {
       const stored = await getAccessToken()
-      if (!stored) return
+      if (!stored) {
+        finishLeftSession()
+        return
+      }
       const data = await apiFetch<{ user: User; platform: PlatformStatus }>('/auth/me', {}, stored)
       setToken((await getAccessToken()) ?? stored)
       setUser(data.user)
@@ -68,7 +71,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // cleared, so drop the signed-in state too. The app's screens close and the welcome screen shows.
   useEffect(() => {
     onSessionExpired(() => {
-      clearRegisteredPushToken().catch(() => null)
+      forgetAccountOnPhone()
       setToken(null)
       setUser(null)
       setPlatform(null)
@@ -96,7 +99,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setToken(nextToken)
         setUser(nextUser)
         if (nextPlatform) setPlatform(nextPlatform)
-        registerDevicePushToken(nextToken).catch(pushFailed)
+        forgetLeftSession()
+          .then(() => registerDevicePushToken(nextToken))
+          .catch(pushFailed)
       },
       async refreshUser() {
         if (!token) return
@@ -105,14 +110,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setPlatform(data.platform)
       },
       async signOut() {
-        const refreshToken = await getRefreshToken()
-        const pushToken = await getRegisteredPushToken()
-        if (refreshToken || pushToken) await endSession(refreshToken, pushToken)
+        const left = { accessToken: await getAccessToken(), refreshToken: await getRefreshToken(), pushToken: await getRegisteredPushToken() }
+        const told = !(left.refreshToken || left.pushToken) || (await endSession(left.refreshToken, left.pushToken))
+        // No answer: the phone's notifications would go on, so the server is told when the app opens next.
+        if (!told && left.pushToken) await keepLeftSession(left).catch(() => null)
         await clearTokens()
-        await clearRegisteredPushToken()
-        forgetLastImport(user?.id)
-        forgetGame()
-        await forgetGoogleAccount()
+        await forgetAccountOnPhone()
         setToken(null)
         setUser(null)
         setPlatform(null)

@@ -84,7 +84,7 @@ function ChatConversation({ userId, name, draft }: { userId: string; name?: stri
       const query = since ? `?since=${encodeURIComponent(since)}` : ''
       let data: ChatPayload
       try {
-        data = await apiFetch<ChatPayload>(`/messages/${userId}${query}`)
+        data = await apiFetch<ChatPayload>(`/messages/${encodeURIComponent(userId)}${query}`)
       } catch (err) {
         // 404: the match ended (blocked, unmatched or account deleted). Stop polling.
         if (err instanceof ApiError && err.status === 404) {
@@ -113,7 +113,7 @@ function ChatConversation({ userId, name, draft }: { userId: string; name?: stri
       if (request === loadSequence.current) setAccess(current => current === 'closed' ? current : chatAccess(data))
       // Only mark read when something new arrived from the other person, not on every poll.
       const incoming = (data.messages || []).some((m) => m.from_user_id !== user?.id && !m.read_at)
-      if (incoming) await apiFetch(`/messages/${userId}/read`, { method: 'POST' }).catch(() => null)
+      if (incoming) await apiFetch(`/messages/${encodeURIComponent(userId)}/read`, { method: 'POST' }).catch(() => null)
     },
     [userId, mergeMessage, closed, user?.id]
   )
@@ -147,10 +147,10 @@ function ChatConversation({ userId, name, draft }: { userId: string; name?: stri
 
   useEffect(() => {
     if (!userId) return
-    apiFetch<{ starters: string[] }>(`/messages/${userId}/starters`)
+    apiFetch<{ starters: string[] }>(`/messages/${encodeURIComponent(userId)}/starters`)
       .then((data) => setStarters(data.starters || []))
       .catch(() => null)
-    apiFetch<TasteComparison>(`/friends/compare/${userId}`)
+    apiFetch<TasteComparison>(`/friends/compare/${encodeURIComponent(userId)}`)
       .then(setPeer)
       .catch(() => null)
   }, [userId])
@@ -163,7 +163,7 @@ function ChatConversation({ userId, name, draft }: { userId: string; name?: stri
     loadingEarlierRef.current = true
     setLoadingEarlier(true)
     try {
-      const data = await apiFetch<ChatPayload>(`/messages/${userId}?before=${encodeURIComponent(oldest)}`)
+      const data = await apiFetch<ChatPayload>(`/messages/${encodeURIComponent(userId)}?before=${encodeURIComponent(oldest)}`)
       earlierLoaded.current = true
       keepScroll.current = true
       setEarlier((current) => withEarlier(data.messages || [], current))

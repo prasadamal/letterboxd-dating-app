@@ -114,7 +114,7 @@ async function mockApi(context, state) {
       // Someone who left after their card had loaded: the server's own words for it.
       if (state.gone === targetId) {
         state.deck = state.deck.filter((p) => p.id !== targetId)
-        return json(400, { message: 'This person is not dating right now.' })
+        return json(400, { message: 'This person isn’t available right now.' })
       }
       state.swipes = [...(state.swipes || []), `${action} ${targetId}`]
       state.deck = state.deck.filter((p) => p.id !== targetId)
@@ -137,7 +137,7 @@ async function mockApi(context, state) {
     // Shared links: a challenge and a taste card that don't exist (the screens say so, no sign-in asked).
     if (path.startsWith('/public/challenges/') || path.startsWith('/public/taste/')) return json(404, { message: 'Not found' })
     // What the Today, Explore and You tabs load, in the shapes the app expects.
-    if (path === '/movies/daily') return json(200, { number: 1, movies: state.results ? [] : films.slice(0, 3) })
+    if (path === '/movies/daily') return state.away ? route.abort() : json(200, { number: state.number || 1, movies: state.results ? [] : films.slice(0, 3) })
     if (path === '/movies/daily/results') return state.results ? json(200, { results: state.results }) : json(404, { message: 'Nothing rated yet' })
     // Someone used this member's friend code: a request until it is accepted.
     if (path === '/friends' && route.request().method() === 'POST') return json(201, { friendId: 'u-cara', status: 'requested' })
@@ -1270,6 +1270,56 @@ async function runSearch(name, browserType, device) {
   await browser.close()
 }
 
+// The films change at 00:00 UTC, half past five in the morning in India, while Today is open and the phone has no
+// connection. The page's clock is Playwright's, so the night passes in a moment.
+async function runNewDay(name, browserType, device) {
+  if (!mine()) return
+  const browser = await browserType.launch()
+  const context = await browser.newContext({ ...devices[device], ...MOCKED })
+  await context.addInitScript(() => localStorage.setItem('twotickets_session', JSON.stringify({ accessToken: 'test-access', refreshToken: 'test-refresh' })))
+  const page = await context.newPage()
+  const errors = []
+  page.on('pageerror', crashed(errors))
+  const state = { signedIn: true }
+  await mockApi(context, state)
+  console.log(`${name} (${device})`)
+  const step = async (label, fn) => {
+    try {
+      await fn()
+      console.log(`  ✓ ${label}`)
+    } catch (e) {
+      await page.screenshot({ path: `${OUT}/${name}-FAILED-${label.replace(/\W+/g, '-')}.png` }).catch(() => undefined)
+      const text = await page.evaluate(() => document.body.innerText).catch(() => '')
+      throw new Error(`${name}: ${label}: ${e.message}\nAt ${page.url()}\nScreen text: ${text.replace(/\s+/g, ' ').slice(0, 1200)}\n${errors.join('\n')}`)
+    }
+  }
+  const sorry = page.getByText('Couldn’t refresh today’s films.')
+  await step('Today is open a minute before the films change', async () => {
+    await page.clock.install({ time: new Date('2026-12-20T23:59:00Z') })
+    await page.goto(APP)
+    await page.getByText('Daily #1', { exact: true }).waitFor({ timeout: 60_000 })
+  })
+  await step('without a connection the day before stays, and the screen says so', async () => {
+    Object.assign(state, { away: true, number: 2 })
+    await context.setOffline(true)
+    await page.clock.runFor(100_000)
+    await sorry.waitFor({ timeout: 10_000 })
+    if (!(await page.getByText('Daily #1', { exact: true }).count())) throw new Error('the films from before are gone')
+    await page.screenshot({ path: `${OUT}/${name}-1-no-connection.png` })
+  })
+  await step('with the connection back, the new ten come by themselves', async () => {
+    state.away = false
+    await context.setOffline(false)
+    await page.clock.runFor(31_000)
+    await page.getByText('Daily #2', { exact: true }).waitFor({ timeout: 10_000 })
+    await page.getByText(/^New ten for /).waitFor()
+    if (await sorry.count()) throw new Error('still says that the films could not be refreshed')
+    await page.screenshot({ path: `${OUT}/${name}-2-new-ten.png` })
+  })
+  if (errors.length) throw new Error(`${name}: ${errors.join('\n')}`)
+  await browser.close()
+}
+
 // Today's ten, all answered.
 const TEN = ['love', 'hate', 'love', 'skip', 'love', 'meh', 'hate', 'love', 'skip', 'love']
 const dailyResults = {
@@ -1832,6 +1882,7 @@ if (only.includes('webkit')) {
   await runGoogleWindow('safari-google-window', webkit, 'Desktop Safari')
   await runFiles('iphone-files', webkit, 'iPhone 15')
   await runSearch('iphone-search', webkit, 'iPhone 15')
+  await runNewDay('iphone-new-day', webkit, 'iPhone 15')
   await runShare('iphone-share', webkit, 'iPhone 15')
   await runMeet('iphone-meet', webkit, 'iPhone 15')
   await runTopTen('iphone-top10', webkit, 'iPhone 15')
@@ -1846,6 +1897,7 @@ if (only.includes('chromium')) {
   await runGoogleWindow('chrome-google-window', chromium, 'Desktop Chrome')
   await runFiles('android-files', chromium, 'Pixel 7')
   await runSearch('android-chrome-search', chromium, 'Pixel 7')
+  await runNewDay('android-new-day', chromium, 'Pixel 7')
   await runShare('android-share', chromium, 'Pixel 7')
   await runMeet('android-meet', chromium, 'Pixel 7')
   await runTopTen('android-top10', chromium, 'Pixel 7')
