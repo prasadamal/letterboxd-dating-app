@@ -39,11 +39,12 @@ const toTop = (film: FilmItem | TopFilm): TopFilm => ({
 
 const posterFilm = (film: TopFilm) => ({ ...film, origin_language: film.origin_language ?? undefined })
 
-// The sign-up's last step, one thing at a time: which languages and genres they watch, a page that explains the four (people expect a "top four"
-// to be four favourites), then four short questions (two films you love, two you can't stand), then the
-// four in two rows to check before saving. Films come ten at a time from the languages and genres they chose, or from a
-// mix with something for every kind of film fan (server/lib/films/starterPicks.js), or from search. Every screen fits without scrolling except the list
-// of films to choose from, which scrolls under the fixed question and search box.
+// The sign-up's last step, one thing at a time: which languages and genres they watch, a page that explains the four
+// (people expect a "top four" to be four favourites), then four short questions (two films you love, two you can't
+// stand), then the four in two rows to check before saving. Films come ten at a time from the languages and genres they
+// chose, or from a mix with something for every kind of film fan (server/lib/films/starterPicks.js), or from search.
+// Every screen fits without scrolling except the languages and genres on a small phone and the list of films to choose
+// from, which scrolls under the fixed question and search box.
 export function TopFourPicker({ picks, onChange, onSaved }: Props) {
   const { width } = useScreenSize()
   const [intro, setIntro] = useState(() => picks.loved.length + picks.hated.length === 0)
@@ -315,7 +316,7 @@ export function TopFourPicker({ picks, onChange, onSaved }: Props) {
       {!searching && (
         <View style={styles.topTen}>
           <Text style={styles.topTenTitle} accessibilityRole="header">
-            Top 10 for you
+            {shown || shuffle ? 'More for you' : 'Top 10 for you'}
           </Text>
           <Pressable onPress={() => setChoosing(true)} accessibilityRole="button" accessibilityLabel={`${tasteLabel(taste)}. Change`} hitSlop={8} style={styles.taste}>
             <Text style={styles.tasteText} numberOfLines={1}>

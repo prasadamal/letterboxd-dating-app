@@ -382,11 +382,13 @@ async function run(name, browserType, device) {
       if (question === 'A film you love') {
         if (state.taste !== '?shuffle=0&languages=Hindi%2CMalayalam&genres=Comedy') throw new Error(`asked for ${state.taste}`)
         const ten = () => page.getByRole('button', { name: /, \d{4}$/ }).evaluateAll((all) => all.map((b) => b.getAttribute('aria-label')))
+        await page.getByText('Top 10 for you').waitFor()
         const first = await ten()
         if (first.length !== 10) throw new Error(`${first.length} films to choose from`)
         await page.waitForTimeout(500)
         await shot('5-top-four-question')
         await page.getByRole('button', { name: 'Show 10 more' }).click()
+        await page.getByText('More for you').waitFor()
         const next = await ten()
         if (next.length !== 10 || next.some((name) => first.includes(name))) throw new Error(`the next ten: ${next}`)
         // Everything again: the chosen languages and genres are one tap away.
