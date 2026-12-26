@@ -1,16 +1,16 @@
 import { Ionicons } from '@expo/vector-icons'
 import Constants from 'expo-constants'
-import { useFocusEffect, useRouter } from 'expo-router'
+import { Redirect, useFocusEffect, useRouter } from 'expo-router'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { BackHandler, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Button, KeyboardRoom, ProgressBar, useKeyboardOpen } from '../components/ui'
 import { TopFourPicker } from '../components/TopFourPicker'
+import { ApiError } from '../lib/api'
 import { googleSignIn, useAuth } from '../lib/auth'
-import { GOOGLE_CLOSED_MESSAGE, getGoogleIdToken, googleEnabled, googleRedirectDraft, googleRedirectWaiting } from '../lib/googleAuth'
-import { OpenInBrowser } from '../components/OpenInBrowser'
+import { GOOGLE_CLOSED_MESSAGE, getGoogleIdToken, googleRedirectDraft, googleRedirectWaiting } from '../lib/googleAuth'
 import { haptic } from '../lib/haptics'
-import { currentInAppBrowser } from '../lib/ownBrowser'
+import { forgetNewMember, newMember } from '../lib/newMember'
 import { takeDestination } from '../lib/returnTo'
 import { markTopFourPending, clearTopFourPending } from '../lib/topFourPending'
 import { EMPTY_TOP_FOUR, type TopFour } from '../lib/topFour'
@@ -18,78 +18,70 @@ import { ageProblem } from '../lib/signupAge'
 import { colors, fonts, radii, type } from '../lib/theme'
 import { SLOW_HINT, useSlowHint } from '../lib/useSlowHint'
 
-type Step = 'name' | 'account' | 'picks'
-const STEPS: Step[] = ['name', 'account', 'picks']
-
 type Form = { name: string; age: string; friendCode: string; terms: boolean }
-const EMPTY_FORM: Form = { name: '', age: '', friendCode: '', terms: false }
 
-// Web version on a phone: the answers this wizard noted before going to Google's page, read back with their types.
+// Web version on a phone: the answers this screen noted before going to Google's page, read back with their types.
 function formFromDraft(draft: Record<string, unknown>): Form {
   const text = (v: unknown) => (typeof v === 'string' ? v.slice(0, 200) : '')
   return { name: text(draft.name), age: text(draft.age).replace(/[^0-9]/g, '').slice(0, 3), friendCode: text(draft.friendCode), terms: draft.terms === true }
 }
 
-// Three screens, nothing else: your name and age, Continue with Google, and your top four (two films you
-// love, two you can't stand). TwoTickets is 18+, so age is asked up front (lib/signupAge.ts). No country or
-// dating questions: it's for any film fan anywhere, and dates are turned on later in Settings.
-// The account is created at "account"; "picks" comes after, signed in, and can't be skipped (an app
-// closed mid-way comes back to it, see app/index.tsx).
+// New here: Google has already said who they are (components/GoogleSignIn.tsx), so this asks the rest on one screen:
+// name, age and the Terms. Then their top four (two films they love, two they can't stand). TwoTickets is 18+, so age is
+// asked here (lib/signupAge.ts). No country or dating questions: it's for any film fan anywhere, and dates are turned on
+// later in Settings. The account is made with Continue; the top four come after, signed in, and can't be skipped (an app
+// closed mid-way comes back to them, see app/index.tsx).
 export default function SignupScreen() {
   const router = useRouter()
   const insets = useSafeAreaInsets()
   const typing = useKeyboardOpen()
   const { setSession, refreshUser } = useAuth()
-  // Back from Google's page after a fresh start (web version on a phone), signed in there or not: the same answers, on the Google step.
+  // Back from Google's page after a fresh start (web version on a phone), signed in there or not: the same answers.
   const [resumed] = useState(() => {
     const draft = googleRedirectDraft('signup')
     return draft ? formFromDraft(draft) : null
   })
-  const [index, setIndex] = useState(() => (resumed ? STEPS.indexOf('account') : 0))
+  // Google's answer for them, from the button that led here. Null once it has run out: this screen then asks Google itself.
+  const [idToken, setIdToken] = useState(() => newMember()?.idToken ?? null)
+  // Opened from a link or reloaded, nobody has signed in with Google yet.
+  const [lost] = useState(!idToken && !resumed)
+  const [step, setStep] = useState<'about' | 'picks'>('about')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   // Waiting for our own server (not for Google).
   const [sending, setSending] = useState(false)
   const slow = useSlowHint(sending)
-  const [created, setCreated] = useState(false)
   const [picks, setPicks] = useState<TopFour>(EMPTY_TOP_FOUR)
   const [showCode, setShowCode] = useState(Boolean(resumed?.friendCode))
-  // Stops a double tap from opening Google's chooser (and creating the account) twice.
+  // Stops a double tap from creating the account twice.
   const creating = useRef(false)
   const ageInput = useRef<TextInput>(null)
-  const [form, setForm] = useState<Form>(() => resumed ?? EMPTY_FORM)
-  // Web version opened inside another app (a link tapped in Instagram): Google signs nobody in there, so that comes
-  // before the questions.
-  const [inApp, setInApp] = useState(currentInAppBrowser)
+  const [form, setForm] = useState<Form>(() => resumed ?? { name: newMember()?.firstName ?? '', age: '', friendCode: '', terms: false })
+  // With no name from Google, the keyboard opens for it.
+  const [askName] = useState(!form.name)
 
-  const step = STEPS[index]
-  const otherApp = googleEnabled && step === 'name' ? inApp : null
   const set = (patch: Partial<typeof form>) => setForm((current) => ({ ...current, ...patch }))
 
-  function validate(): string {
-    switch (step) {
-      case 'name':
-        if (form.name.trim().length < 2) return 'Tell us what to call you.'
-        return ageProblem(form.age)
-      case 'account':
-        if (!googleEnabled) return 'Sign-up isn’t open in this test version yet.'
-        return form.terms ? '' : 'Please accept the Terms and Privacy Policy.'
-      default:
-        return ''
-    }
+  function problem(): string {
+    if (form.name.trim().length < 2) return 'Tell us what to call you.'
+    return ageProblem(form.age) || (form.terms ? '' : 'Please accept the Terms and Privacy Policy.')
   }
 
   async function createAccount() {
     if (creating.current) return
+    const missing = problem()
+    setError(missing)
+    if (missing) return haptic.warning()
     creating.current = true
     setBusy(true)
     try {
       // On a phone the web version leaves for Google's page: the answers go with it and come back filled in.
-      const idToken = await getGoogleIdToken({ purpose: 'signup', draft: form })
-      if (!idToken) return setError(GOOGLE_CLOSED_MESSAGE)
-      // The wizard's answers stay on screen if anything fails, so trying again needs no retyping.
+      const token = idToken ?? (await getGoogleIdToken({ purpose: 'signup', draft: form }))
+      if (!token) return setError(GOOGLE_CLOSED_MESSAGE)
+      // Kept for another try, like the answers: if our server fails, nobody has to choose their account again.
+      setIdToken(token)
       setSending(true)
-      const data = await googleSignIn(idToken, {
+      const data = await googleSignIn(token, {
         name: form.name.trim(),
         age: Number(form.age),
         datingEnabled: false,
@@ -97,7 +89,7 @@ export default function SignupScreen() {
         ...(form.friendCode.trim() ? { referralCode: form.friendCode.trim().toUpperCase() } : {})
       })
       await setSession(data.token, data.user, data.platform, data.refreshToken)
-      setCreated(true)
+      forgetNewMember()
       haptic.success()
       // An account already existed for this Google account: it's signed in, and sign-up is done.
       if (!data.isNew) {
@@ -106,8 +98,14 @@ export default function SignupScreen() {
       }
       // If the app closes before the four are saved, it comes back to them.
       await markTopFourPending(data.user.id).catch(() => null)
-      setIndex(STEPS.indexOf('picks'))
+      setStep('picks')
     } catch (err) {
+      haptic.warning()
+      if (err instanceof ApiError && err.code === 'GOOGLE_TOKEN_INVALID') {
+        // Google's answer is good for an hour. The next tap opens Google again (not this one: a browser only lets a tap do that).
+        setIdToken(null)
+        return setError('That took a while, so Google needs to confirm it’s you once more.')
+      }
       setError(err instanceof Error ? err.message : 'Could not create your account')
     } finally {
       creating.current = false
@@ -124,17 +122,6 @@ export default function SignupScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the screen opens
   }, [])
 
-  async function next() {
-    const problem = validate()
-    setError(problem)
-    if (problem) {
-      haptic.warning()
-      return
-    }
-    if (step === 'account') return createAccount()
-    setIndex((i) => Math.min(i + 1, STEPS.length - 1))
-  }
-
   async function finished() {
     await clearTopFourPending().catch(() => null)
     await refreshUser().catch(() => null)
@@ -142,43 +129,28 @@ export default function SignupScreen() {
     return destination ? router.replace(destination as never) : router.replace('/(tabs)/home')
   }
 
-  function back() {
-    setError('')
-    // Opened straight from a link (web version) there's nothing to go back to: go to the welcome screen.
-    if (index === 0) return router.canGoBack() ? router.back() : router.replace('/welcome')
-    setIndex((i) => i - 1)
-  }
-
-  // Android's Back button steps back through the questions like the on-screen arrow, instead of closing
-  // the wizard and losing the answers. Once the account exists, Back stays on the top four: they finish it.
+  // Once the account exists, Android's Back stays on the top four: they finish sign-up.
   useFocusEffect(
     useCallback(() => {
-      const sub = BackHandler.addEventListener('hardwareBackPress', () => {
-        if (busy) return true
-        if (step === 'picks' || created) return true
-        if (index === 0) return false
-        setError('')
-        setIndex((i) => i - 1)
-        return true
-      })
+      const sub = BackHandler.addEventListener('hardwareBackPress', () => busy || step === 'picks')
       return () => sub.remove()
-    }, [busy, step, created, index])
+    }, [busy, step])
   )
 
-  const progress = ((index + 1) / STEPS.length) * 100
+  if (lost) return <Redirect href="/" />
 
   return (
     <KeyboardRoom style={styles.screen}>
       <View style={[styles.top, { paddingTop: insets.top + 8 }]}>
-        {!created ? (
-          <Pressable onPress={back} hitSlop={10} accessibilityRole="button" accessibilityLabel="Back" style={styles.backBtn}>
+        {step === 'about' ? (
+          <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace('/welcome'))} hitSlop={10} accessibilityRole="button" accessibilityLabel="Back" style={styles.backBtn}>
             <Ionicons name="chevron-back" size={24} color={colors.text} />
           </Pressable>
         ) : (
           <View style={styles.backBtn} />
         )}
         <View style={{ flex: 1 }}>
-          <ProgressBar value={progress} label="Sign-up" height={6} />
+          <ProgressBar value={step === 'about' ? 50 : 100} label="Sign-up" height={6} />
         </View>
       </View>
 
@@ -188,65 +160,38 @@ export default function SignupScreen() {
           <TopFourPicker picks={picks} onChange={setPicks} onSaved={finished} />
         </View>
       ) : (
-        <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled" bounces={false}>
-          {otherApp && (
-            <>
-              <Text style={type.h1}>Join TwoTickets</Text>
-              <OpenInBrowser where={otherApp} page="signup" onStay={() => setInApp(null)} />
-            </>
-          )}
-
-          {step === 'name' && !otherApp && (
-            <>
-              <Text style={type.h1}>What should we call you?</Text>
-              <TextInput style={styles.bigInput} maxFontSizeMultiplier={1.15} value={form.name} onChangeText={(name) => set({ name })} placeholder="Your first name" placeholderTextColor={colors.faint} autoFocus autoCapitalize="words" returnKeyType="next" onSubmitEditing={() => ageInput.current?.focus()} maxLength={80} accessibilityLabel="Your first name" />
-              <Text style={type.small}>This is how you&apos;ll appear on your taste profile.</Text>
-              {/* The same line as the name above it, so the two boxes start and end together on every phone. */}
-              <View style={styles.ageBlock}>
-                <Text style={styles.ageLabel}>Your age</Text>
-                <TextInput ref={ageInput} style={styles.bigInput} maxFontSizeMultiplier={1.15} value={form.age} onChangeText={(v) => set({ age: v.replace(/[^0-9]/g, '').slice(0, 3) })} placeholder="18+" placeholderTextColor={colors.faint} keyboardType="number-pad" returnKeyType="next" onSubmitEditing={next} maxLength={3} accessibilityLabel="Your age" />
-              </View>
-              <Text style={type.small}>TwoTickets is for people 18 and over. Other members can see your age on your profile.</Text>
-            </>
-          )}
-
-          {step === 'account' && (
-            <>
-              <Text style={type.h1}>Hi {form.name.trim().split(' ')[0]}, save your taste</Text>
-              <Text style={type.body}>
-                {googleEnabled
-                  ? 'Sign up with your Google account. No new password to remember.'
-                  : 'Sign-up isn’t open in this test version yet. Already have an account? Log in instead.'}
+        <>
+          <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled" bounces={false}>
+            <Text style={type.h1}>What should we call you?</Text>
+            <TextInput style={styles.bigInput} maxFontSizeMultiplier={1.15} value={form.name} onChangeText={(name) => set({ name })} placeholder="Your first name" placeholderTextColor={colors.faint} autoFocus={askName} autoCapitalize="words" returnKeyType="next" onSubmitEditing={() => ageInput.current?.focus()} maxLength={80} accessibilityLabel="Your first name" />
+            {/* The same line as the name above it, so the two boxes start and end together on every phone. */}
+            <View style={styles.ageBlock}>
+              <Text style={styles.ageLabel}>Your age</Text>
+              <TextInput ref={ageInput} style={styles.bigInput} maxFontSizeMultiplier={1.15} value={form.age} onChangeText={(v) => set({ age: v.replace(/[^0-9]/g, '').slice(0, 3) })} placeholder="18+" placeholderTextColor={colors.faint} keyboardType="number-pad" returnKeyType="done" maxLength={3} accessibilityLabel="Your age" />
+            </View>
+            <Text style={type.small}>TwoTickets is for people 18 and over. Other members can see your name and age on your profile.</Text>
+            <Pressable style={styles.termsRow} onPress={() => set({ terms: !form.terms })} accessibilityRole="checkbox" aria-checked={form.terms}>
+              <View style={[styles.checkbox, form.terms && styles.checkboxOn]}>{form.terms && <Ionicons name="checkmark" size={14} color={colors.onLime} />}</View>
+              <Text style={styles.termsText}>
+                I&apos;m 18+ and accept the{' '}
+                <Text style={styles.link} onPress={() => Linking.openURL(String(Constants.expoConfig?.extra?.termsUrl))}>Terms</Text> (zero tolerance for abuse) and the{' '}
+                <Text style={styles.link} onPress={() => Linking.openURL(String(Constants.expoConfig?.extra?.privacyPolicyUrl))}>Privacy Policy</Text>.
               </Text>
-              <Pressable style={styles.termsRow} onPress={() => set({ terms: !form.terms })} accessibilityRole="checkbox" aria-checked={form.terms}>
-                <View style={[styles.checkbox, form.terms && styles.checkboxOn]}>{form.terms && <Ionicons name="checkmark" size={14} color={colors.onLime} />}</View>
-                <Text style={styles.termsText}>
-                  I&apos;m 18+ and accept the{' '}
-                  <Text style={styles.link} onPress={() => Linking.openURL(String(Constants.expoConfig?.extra?.termsUrl))}>Terms</Text> (zero tolerance for abuse) and the{' '}
-                  <Text style={styles.link} onPress={() => Linking.openURL(String(Constants.expoConfig?.extra?.privacyPolicyUrl))}>Privacy Policy</Text>.
-                </Text>
+            </Pressable>
+            {showCode ? (
+              <TextInput style={styles.input} value={form.friendCode} onChangeText={(friendCode) => set({ friendCode })} placeholder="Friend's code" placeholderTextColor={colors.faint} autoCapitalize="characters" autoCorrect={false} autoFocus={!resumed} />
+            ) : (
+              <Pressable onPress={() => setShowCode(true)} accessibilityRole="button" hitSlop={8} style={styles.codeButton}>
+                <Text style={styles.codeLink}>Have a friend&apos;s code?</Text>
               </Pressable>
-              {showCode ? (
-                <TextInput style={styles.input} value={form.friendCode} onChangeText={(friendCode) => set({ friendCode })} placeholder="Friend's code" placeholderTextColor={colors.faint} autoCapitalize="characters" autoCorrect={false} autoFocus />
-              ) : (
-                <Pressable onPress={() => setShowCode(true)} accessibilityRole="button" hitSlop={8}>
-                  <Text style={styles.codeLink}>Have a friend&apos;s code?</Text>
-                </Pressable>
-              )}
-            </>
-          )}
-
-          {!!error && <Text style={styles.error} accessibilityRole="alert">{error}</Text>}
-          {slow && <Text style={type.small} accessibilityLiveRegion="polite">{SLOW_HINT}</Text>}
-        </ScrollView>
-      )}
-
-      {step !== 'picks' && (
-        <View style={[styles.footer, { paddingBottom: (typing ? 0 : insets.bottom) + 16 }]}>
-          {!otherApp && <Button title={step === 'account' ? 'Continue with Google' : 'Continue'} icon={step === 'account' ? 'logo-google' : 'arrow-forward'} loading={busy} disabled={step === 'account' && !googleEnabled} onPress={next} />}
-          {step === 'account' && !googleEnabled && <Button title="Log in" variant="ghost" onPress={() => router.replace('/login')} />}
-          {index === 0 && <Button title="I already have an account" variant="ghost" onPress={() => router.replace('/login')} />}
-        </View>
+            )}
+          </ScrollView>
+          <View style={[styles.footer, { paddingBottom: (typing ? 0 : insets.bottom) + 16 }]}>
+            {!!error && <Text style={styles.error} accessibilityRole="alert">{error}</Text>}
+            {slow && <Text style={type.small} accessibilityLiveRegion="polite">{SLOW_HINT}</Text>}
+            <Button title={idToken ? 'Continue' : 'Continue with Google'} icon={idToken ? 'arrow-forward' : 'logo-google'} loading={busy} onPress={createAccount} />
+          </View>
+        </>
       )}
     </KeyboardRoom>
   )
@@ -267,7 +212,8 @@ const styles = StyleSheet.create({
   checkboxOn: { backgroundColor: colors.lime, borderColor: colors.lime },
   termsText: { flex: 1, color: colors.muted, fontSize: 13, lineHeight: 19 },
   link: { color: colors.text, textDecorationLine: 'underline' },
+  codeButton: { alignSelf: 'flex-start', paddingVertical: 4 },
   codeLink: { color: colors.muted, fontSize: 14, textDecorationLine: 'underline' },
   error: { color: colors.red, fontSize: 14 },
-  footer: { paddingHorizontal: 24, gap: 4 }
+  footer: { paddingHorizontal: 24, paddingTop: 8, gap: 8 }
 })

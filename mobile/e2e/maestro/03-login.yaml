@@ -4,9 +4,9 @@ name: Tester login
 - launchApp:
     clearState: true
 - extendedWaitUntil:
-    visible: "Log in"
+    visible: "Trouble signing in.*"
     timeout: 90000
-- tapOn: "Log in"
+- tapOn: "Trouble signing in.*"
 - extendedWaitUntil:
     visible: "Tester login"
     timeout: 15000

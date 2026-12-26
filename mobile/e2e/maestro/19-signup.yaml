@@ -1,0 +1,21 @@
+appId: app.ariyoo.twotickets
+name: Someone new comes back from Google to a few questions, with the keyboard open
+---
+- extendedWaitUntil:
+    visible: "Asha from the device test"
+    timeout: 60000
+- tapOn: "Asha from the device test"
+# A busy test phone can report this tap as a long press, which opens the browser's menu for links.
+- runFlow:
+    when:
+      visible: "Copy link address"
+    commands:
+      - back
+      - tapOn: "Asha from the device test"
+- extendedWaitUntil:
+    visible: "What should we call you.*"
+    timeout: 45000
+# The name Google gave is filled in.
+- assertVisible: "Asha"
+- tapOn: "Asha"
+- takeScreenshot: 19-signup-typing

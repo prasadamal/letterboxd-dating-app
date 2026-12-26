@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons'
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Alert, FlatList, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import { Alert, AppState, FlatList, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { ReportSheet } from '../../components/ReportSheet'
 import { Avatar, KeyboardRoom, useKeyboardOpen } from '../../components/ui'
@@ -136,6 +136,14 @@ function ChatConversation({ userId, name, draft }: { userId: string; name?: stri
       onRead: () => loadMessages().catch(() => null)
     })
   }, [realtimeChannel, loadMessages])
+
+  // Back in the app (a tapped notification, or the phone unlocked): get what arrived meanwhile at once, not at the next poll.
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') loadMessages(pollSince(lastSyncRef.current)).catch(() => null)
+    })
+    return () => sub.remove()
+  }, [loadMessages])
 
   useEffect(() => {
     if (!userId) return

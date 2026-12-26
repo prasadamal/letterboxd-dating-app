@@ -53,7 +53,8 @@ function useNotificationRouting(ready: boolean) {
       const data = response?.notification.request.content.data
       if (!response || !data || !(await firstOpening(response)) || !live) return
       if (data.event === 'new_message' && typeof data.fromUserId === 'string') {
-        router.push({ pathname: '/chat/[userId]', params: { userId: data.fromUserId } })
+        // Stays on this chat if it is already on screen; push put a second copy of it on top.
+        router.navigate({ pathname: '/chat/[userId]', params: { userId: data.fromUserId } })
       } else if (data.event === 'new_match') {
         router.push('/(tabs)/messages')
       } else if (data.event === 'challenge_answered' && data.kind === 'three') {

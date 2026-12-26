@@ -1,5 +1,32 @@
 # Changelog
 
+## Unreleased — One Google button to sign in (26 Dec 2026)
+
+Server (reaches every version of the app as soon as it is deployed):
+
+- **Google opens an older account with the same email.** It answered "An account with this email already exists. Log in
+  with its password", and the app opened a password form, which nobody who had always used Google could get past. When
+  the email was never confirmed and Google runs the mailbox (Gmail, or a company's Google Workspace), the account now
+  goes to whoever owns that email. Someone else may have made it with their address, so its old password, open sessions
+  and phones stop working first.
+- An account whose email is confirmed keeps its password; the reviewers' account is now made with a confirmed email.
+
+App (needs a new Play build) and web version:
+
+- **One "Continue with Google" on the welcome screen, for new and returning people alike.** "Let's go!", "Log in", the
+  page with the film back-and-forth and "I already have an account" are gone.
+- **New people choose their Google account once.** Then one screen asks their name (filled in), age and the Terms.
+- **Nothing opens the password form by itself.** Play's reviewers and testers find it under "Trouble signing in?" →
+  "Tester login".
+
+## Unreleased — A chat opened twice stays live (25 Dec 2026)
+
+- **Tapping a message notification while that chat was open put a second copy of the chat on top.** Closing one copy
+  switched off live messages in the other, where new ones then took up to 20 seconds. The tap now stays on the open chat
+  (`app/_layout.tsx`), and copies of a chat share one live connection until the last of them closes (`lib/realtime.ts`).
+- **Coming back to the app loads new messages in the open chat at once** (`app/chat/[userId].tsx`), not at the next check.
+  In builds up to 16; the next build has both.
+
 ## Unreleased — Finding films (25 Dec 2026)
 
 Server (Supabase and Render; reaches every version of the app and the web version as soon as it is deployed):

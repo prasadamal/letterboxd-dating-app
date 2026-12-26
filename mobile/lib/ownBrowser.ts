@@ -4,7 +4,7 @@ import type { InAppBrowser } from './inAppBrowser'
 export function currentInAppBrowser(): InAppBrowser | null {
   return null
 }
-export function addressFor(_page: 'login' | 'signup'): string {
+export function addressToOpen(): string {
   return ''
 }
 export function stayInThisBrowser() {}

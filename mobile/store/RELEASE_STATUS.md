@@ -8,8 +8,8 @@ Android AAB/APK or iOS IPA and does not prove native runtime behaviour.
   23 December). Build 16 (1.6.9) brings friend requests that can be accepted in the app and the fixes since (`WHATS_LEFT.md`).
 - **iOS:** no build yet. The bundle ID is `app.ariyoo.twotickets`, the same as Android (set before the first App
   Store upload, after which it can't change).
-- **Sign-in:** the phone app signs up with Google only, and asks for age (18+) at sign-up. A small "Tester login"
-  link on the sign-in screen lets Play reviewers and testers log in with an email and password made by
+- **Sign-in:** one Continue with Google for new and returning people; new ones are asked their name and age (18+). The
+  small "Tester login" link behind "Trouble signing in?" (builds up to 16: on the log-in screen) lets Play reviewers and testers log in with an email and password made by
   `npm run db:reviewer-account`; password sign-up is closed in production.
 - **iOS later:** App Store rules need Sign in with Apple next to Google before the first iOS release.
 
@@ -31,7 +31,7 @@ CI runs tests, type check, lint and both bundles; the web workflow runs the brow
 (`scripts/web-smoke.mjs`) on Safari's and Chrome's engines.
 
 ## Device acceptance gate
-- Fresh install, Google sign-up (name, Google, top four), log-in, restart with a saved session and token renewal.
+- Fresh install, Google sign-up (Google, name and age, top four), log-in, restart with a saved session and token renewal.
 - Airplane mode during expiry, recovery, log-out and account switching.
 - Today's swipes in all four directions (love, nah, haven't seen, seen it so-so), matching, chat, blocking and
   reporting, and permanent deletion from Settings.

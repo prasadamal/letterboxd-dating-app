@@ -143,13 +143,30 @@ test('offline, it says so and opens nothing', async () => {
   assert.equal(app.opened.length, 0)
 })
 
-test('log-in and sign-up say when Google closed, and nothing in the app sends people to the web version', () => {
-  for (const page of ['login', 'signup']) {
-    const screen = read(`app/${page}.tsx`)
-    assert.match(screen, /if \(!idToken\) return setError\(GOOGLE_CLOSED_MESSAGE\)/, page)
-    assert.doesNotMatch(screen, /web version<|Open the web version/i, page)
-  }
+test('sign-in and sign-up say when Google closed, and nothing in the app sends people to the web version', () => {
+  assert.match(read('components/GoogleSignIn.tsx'), /if \(!idToken\) return setError\(GOOGLE_CLOSED_MESSAGE\)/)
+  assert.match(read('app/signup.tsx'), /if \(!token\) return setError\(GOOGLE_CLOSED_MESSAGE\)/)
+  for (const file of ['components/GoogleSignIn.tsx', 'app/welcome.tsx', 'app/login.tsx', 'app/signup.tsx']) assert.doesNotMatch(read(file), /web version<|Open the web version/i, file)
   assert.doesNotMatch(read('lib/googleAuth.ts'), /use the web version/i)
+})
+
+test('one button for everyone: new people don’t choose their Google account twice, and nothing opens the password form by itself', () => {
+  const { noteNewMember, newMember, forgetNewMember } = load('lib/newMember.ts', {})
+  assert.equal(newMember(), null)
+  for (const [google, first] of [['Asha Menon', 'Asha'], ['  Asha ', 'Asha'], ['A. Menon', ''], ['A Menon', ''], ['', ''], [undefined, ''], [null, '']]) {
+    noteNewMember('token', google)
+    assert.deepEqual(plain(newMember()), { idToken: 'token', firstName: first }, String(google))
+  }
+  forgetNewMember()
+  assert.equal(newMember(), null)
+
+  const welcome = read('app/welcome.tsx')
+  assert.match(welcome, /<GoogleSignIn page="welcome" \/>/)
+  assert.doesNotMatch(welcome, /Let’s go|Log in|Create an account/)
+  assert.doesNotMatch(read('app/signup.tsx'), /I already have an account/)
+  const login = read('app/login.tsx')
+  assert.equal(login.match(/setTesterOpen\(true\)/g).length, 1, 'only the Tester login link opens the form')
+  assert.match(login, /onPress=\{\(\) => setTesterOpen\(true\)\}/)
 })
 
 test('the callback page hands an answer meant for the app to the app, and no other', () => {

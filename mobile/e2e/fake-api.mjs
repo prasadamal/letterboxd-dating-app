@@ -126,7 +126,9 @@ const routes = {
   // Like the real server (nonceMatches in server/services/googleAuthService.js): a token from the browser needs its secret.
   'POST /auth/google': (body) => {
     const nonce = `app.${createHash('sha256').update(String(body.secret || '')).digest('hex')}`
-    return body.idToken === `device-test-token-for-${nonce}` ? { token: 'test-access', refreshToken: 'test-refresh', user, platform } : [401, { message: 'Google sign-in failed. Try again.' }]
+    if (body.idToken !== `device-test-token-for-${nonce}`) return [401, { message: 'Google sign-in failed. Try again.' }]
+    if (newcomer && !body.profile) return [404, { message: 'No TwoTickets account for this Google account yet.', code: 'NEEDS_SIGNUP', email: user.email, name: 'Asha Test' }]
+    return { token: 'test-access', refreshToken: 'test-refresh', user, platform, ...(newcomer ? { isNew: true } : {}) }
   },
   'POST /auth/google/connect': () => [401, { message: 'Google sign-in is not part of this check' }],
   'POST /auth/signup': () => [409, { message: 'This email already has an account' }],
@@ -158,11 +160,17 @@ const pages = {
 
 // When the real server can't answer, its host answers in its place. "/away?visits=4" does the same here for the next four.
 let turnAway = 0
+// After "/newcomer" whoever signs in with Google has no account yet.
+let newcomer = false
 
 createServer((req, res) => {
   const address = new URL(req.url, 'http://x')
   if (address.pathname === '/away') {
     turnAway = Number(address.searchParams.get('visits'))
+    return res.end()
+  }
+  if (address.pathname === '/newcomer') {
+    newcomer = true
     return res.end()
   }
   if (turnAway > 0) {

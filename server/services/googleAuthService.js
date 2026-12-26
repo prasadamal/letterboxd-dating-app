@@ -1,6 +1,6 @@
 // Google sign-in: the app signs in with Google on the phone and sends the ID token here. We check it is a
 // genuine Google token for one of our OAuth clients (signature against Google's published keys, issuer,
-// audience, expiry, verified email), then sign the member in, connect Google to their account, or create
+// audience, expiry, verified email), then sign the member in, hand them the account with their email, or create
 // the account from the signup wizard's answers. Google never gives us a password; members created this
 // way get an unusable random password hash, so email + password sign-in stays off for them.
 import { createHash } from 'node:crypto'
@@ -54,7 +54,7 @@ export function nonceMatches(nonce, secret) {
 }
 
 /**
- * Checks a Google ID token and returns { sub, email, name, picture }. Throws 401 on anything doubtful.
+ * Checks a Google ID token and returns { sub, email, name, picture, ownsEmail }. Throws 401 on anything doubtful.
  * `secret` goes with a token from the phone's browser. `certs` and `clientIds` can be passed in for tests.
  */
 export async function verifyGoogleIdToken(idToken, { certs, clientIds = googleClientIds(), now, secret } = {}) {
@@ -79,9 +79,14 @@ export async function verifyGoogleIdToken(idToken, { certs, clientIds = googleCl
   if (!nonceMatches(claims.nonce, secret)) throw invalid()
   // Only addresses Google has verified can sign in to (or be connected to) an account with that email.
   if (!claims.sub || !claims.email || (claims.email_verified !== true && claims.email_verified !== 'true')) throw invalid()
+  const email = String(claims.email).trim().toLowerCase()
   return {
     sub: String(claims.sub),
-    email: String(claims.email).trim().toLowerCase(),
+    email,
+    // Google runs this mailbox (Gmail, or a company's Google Workspace: `hd`). Any other address was only checked
+    // once, long ago perhaps, and may have a new owner since
+    // (https://developers.google.com/identity/gsi/web/guides/verify-google-id-token).
+    ownsEmail: email.endsWith('@gmail.com') || Boolean(claims.hd),
     name: typeof claims.name === 'string' ? cutText(claims.name, 80) : null,
     picture: typeof claims.picture === 'string' ? claims.picture : null
   }
@@ -89,20 +94,20 @@ export async function verifyGoogleIdToken(idToken, { certs, clientIds = googleCl
 
 /**
  * What a Google sign-in does, from who already has this Google account (`bySub`) and this verified email
- * (`byEmail`):  signin | connect (then sign in; only an account whose email is already verified) | create |
- * needs_signup, or an error code.
+ * (`byEmail`):  signin | connect | claim (both: then sign in) | create | needs_signup, or an error code.
  */
-export function googleSignInPlan({ bySub, byEmail, sub, hasProfile }) {
+export function googleSignInPlan({ bySub, byEmail, sub, ownsEmail = false, hasProfile }) {
   const account = bySub || byEmail
   if (account?.deleted_at) return { error: 'ACCOUNT_DELETED' }
   if (account?.is_active === false) return { error: 'ACCOUNT_SUSPENDED' }
   if (bySub) return { action: 'signin', user: bySub }
   if (byEmail) {
     if (byEmail.google_sub && byEmail.google_sub !== sub) return { error: 'GOOGLE_ACCOUNT_MISMATCH' }
-    // Anyone could have typed this address into a password sign-up. Connect only an account whose owner has
-    // proved the email is theirs; otherwise they log in with the password and connect Google in Settings.
-    if (!byEmail.email_verified_at) return { error: 'EMAIL_NOT_VERIFIED' }
-    return { action: 'connect', user: byEmail }
+    if (byEmail.email_verified_at) return { action: 'connect', user: byEmail }
+    // Anyone could have typed this address into a password sign-up. Google says whose it is, so its owner gets the
+    // account, and whoever still holds the password loses it (claimForGoogle in authLifecycleService.js).
+    if (ownsEmail) return { action: 'claim', user: byEmail }
+    return { error: 'EMAIL_NOT_VERIFIED' }
   }
   return { action: hasProfile ? 'create' : 'needs_signup' }
 }

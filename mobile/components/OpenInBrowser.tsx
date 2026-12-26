@@ -1,16 +1,16 @@
 import { useState } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import type { InAppBrowser } from '../lib/inAppBrowser'
-import { addressFor, copyText, openInOwnBrowser, stayInThisBrowser } from '../lib/ownBrowser'
+import { addressToOpen, copyText, openInOwnBrowser, stayInThisBrowser } from '../lib/ownBrowser'
 import { colors, radii, type } from '../lib/theme'
 import { Button } from './ui'
 
-// Web version open inside another app (Instagram, Facebook…), where Google signs nobody in: log-in and sign-up show
-// this in place of Google's button, before anything is typed. Not every app follows the link out, so there is also
+// Web version open inside another app (Instagram, Facebook…), where Google signs nobody in: the sign-in page shows
+// this in place of Google's button. Not every app follows the link out, so there is also
 // the link to copy and where to find the app's own way out.
-export function OpenInBrowser({ where, page, onStay }: { where: InAppBrowser; page: 'login' | 'signup'; onStay: () => void }) {
+export function OpenInBrowser({ where, onStay }: { where: InAppBrowser; onStay: () => void }) {
   const browser = where.phone === 'iphone' ? 'Safari' : 'your browser'
-  const [address] = useState(() => addressFor(page))
+  const [address] = useState(() => addressToOpen())
   const [copied, setCopied] = useState<boolean | null>(null)
   return (
     <View style={styles.card}>

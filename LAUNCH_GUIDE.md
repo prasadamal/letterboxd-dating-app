@@ -280,8 +280,8 @@ Once the Expo project exists and the GitHub repo is linked to it (expo.dev → p
    - Account deletion URL: `https://ariyoo.app/legal/twotickets/delete-account/` (in the app: You → Settings → Delete account)
    - Child safety standards URL: `https://ariyoo.app/legal/twotickets/child-safety/`
    - Target audience: 18+ only · Content rating questionnaire: dating app with user-generated content and chat
-   - App access: the reviewers' email and password (`npm run db:reviewer-account`; they use *Tester login* on the log-in
-     screen), and a note about the launch gate (or open dating in `/admin` during review)
+   - App access: the reviewers' email and password (`npm run db:reviewer-account`; in the app: *Trouble signing in?* →
+     *Tester login*; builds up to 16: *Log in* → *Tester login*), and a note about the launch gate (or open dating in `/admin` during review)
    - Ads: none
 5. **Store listing:** copy from `docs/store/google-play/listing.md`; icon 512×512 from `mobile/assets/icon.png`;
    feature graphic 1024×500 (template in `docs/store/assets/`); 2–8 phone screenshots.

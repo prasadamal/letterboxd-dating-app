@@ -6,7 +6,8 @@
 //
 // It needs the API's SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY (from .env or the shell). Running it again
 // with a new password changes the password. The account is a normal member, not a demo account, so the
-// pre-launch cleanup keeps it. Then give the same email and password in Play Console → App access.
+// pre-launch cleanup keeps it. Its email counts as confirmed (it is yours), so its password goes on working if you
+// also sign in to it with Google. Then give the same email and password in Play Console → App access.
 import dotenv from 'dotenv'
 
 dotenv.config()
@@ -34,7 +35,7 @@ const existing = await findUserByEmail(email)
 const now = new Date().toISOString()
 
 if (existing) {
-  const { error } = await supabase.from('users').update({ password_hash: hash, deleted_at: null, is_active: true }).eq('id', existing.id)
+  const { error } = await supabase.from('users').update({ password_hash: hash, deleted_at: null, is_active: true, email_verified_at: existing.email_verified_at ?? now }).eq('id', existing.id)
   if (error) throw error
   console.log(`Reviewer log-in updated: ${email} (password changed)`)
 } else {
@@ -50,6 +51,7 @@ if (existing) {
       hobbies: ['Cinema'],
       dating_enabled: false,
       terms_accepted_at: now,
+      email_verified_at: now,
       referral_code: friendCode,
       last_active_at: now
     })

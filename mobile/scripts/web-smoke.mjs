@@ -71,6 +71,16 @@ async function mockApi(context, state) {
     if (path === '/auth/me') return state.signedIn ? json(200, { user: me, platform: { ...platform, ...state.platform } }) : json(401, { message: 'Sign in' })
     if (path === '/auth/google') {
       const body = route.request().postDataJSON() || {}
+      state.googleCalls = [...(state.googleCalls || []), body.profile ? 'join' : 'sign in']
+      // Google's answer, an hour old: our server no longer takes it.
+      if (state.expired) {
+        state.expired = false
+        return json(401, { message: 'Google sign-in could not be verified. Try again.', code: 'GOOGLE_TOKEN_INVALID' })
+      }
+      if (state.returning) {
+        state.signedIn = true
+        return json(200, { token: 'test-access', refreshToken: 'test-refresh', user, platform })
+      }
       if (!body.profile) return json(404, { message: 'No TwoTickets account for this Google account yet.', code: 'NEEDS_SIGNUP', email: user.email, name: 'Asha' })
       state.profiles = [...(state.profiles || []), body.profile]
       state.signedIn = true
@@ -240,12 +250,9 @@ async function run(name, browserType, device) {
     await page.locator('#tt-splash').waitFor({ state: 'detached', timeout: 5_000 })
     await shot('1-welcome')
   })
-  await step('Let’s go shows the movie-half hook, and Back returns to the welcome', async () => {
-    await page.getByRole('button', { name: 'Let’s go!' }).click()
-    await page.getByText('Watched it twice.').waitFor({ timeout: 10_000 })
-    await shot('1b-welcome-hook')
-    await page.getByRole('button', { name: 'Back', exact: true }).click()
-    await page.getByText('Find your people.').waitFor()
+  await step('the welcome screen has one button, for new and returning people alike', async () => {
+    const buttons = await page.getByRole('button').evaluateAll((all) => all.map((b) => b.getAttribute('aria-label') || b.textContent))
+    if (JSON.stringify(buttons) !== JSON.stringify(['Continue with Google', 'Trouble signing in?'])) throw new Error(`buttons: ${buttons.join(', ')}`)
   })
   await step('page is set up for the Home Screen', async () => {
     const meta = await page.evaluate(() => ({
@@ -276,17 +283,21 @@ async function run(name, browserType, device) {
       await own.close()
     }
   })
-  await step('log-in screen offers Google, with email only behind Tester login', async () => {
-    await page.getByRole('button', { name: 'Log in', exact: true }).first().click()
-    await page.getByText('Continue with Google').waitFor()
+  await step('Trouble signing in? leads to the same button, with email only behind Tester login', async () => {
+    await page.getByRole('button', { name: 'Trouble signing in?' }).click()
     await page.getByText('Tester login', { exact: true }).waitFor()
+    await page.getByText('Email support@ariyoo.app').waitFor()
     if (await page.getByPlaceholder('Email').count()) throw new Error('email log-in shown before Tester login')
     await shot('2-login')
+    await page.getByRole('button', { name: 'Back', exact: true }).click()
+    await page.getByText('Tester login', { exact: true }).waitFor({ state: 'detached' })
   })
-  await step('Google on the log-in screen opens Google, then asks the new member a few questions', async () => {
-    await page.getByText('Continue with Google').click()
+  await step('the one button opens Google, then asks someone new their name and age, with Google’s name filled in', async () => {
+    await page.getByRole('button', { name: 'Continue with Google' }).click()
     await page.getByPlaceholder('Your first name').waitFor({ timeout: 30_000 })
-    await shot('3-signup-name')
+    const name = await page.getByPlaceholder('Your first name').inputValue()
+    if (name !== 'Asha') throw new Error(`the name box says ${JSON.stringify(name)}`)
+    await shot('3-signup')
   })
   await step('the name and age boxes start and end together on narrow and wide phones', async () => {
     const own = page.viewportSize()
@@ -297,35 +308,42 @@ async function run(name, browserType, device) {
       const age = await page.getByLabel('Your age').boundingBox()
       const right = width - (name.x + name.width)
       if (Math.abs(name.x - age.x) > 1 || Math.abs(name.width - age.width) > 1 || Math.abs(name.x - right) > 1) throw new Error(`at ${width}: name ${JSON.stringify(name)}, age ${JSON.stringify(age)}`)
-      if (width === 360) await shot('3-signup-name-360')
+      if (width === 360) await shot('3-signup-360')
     }
     await page.setViewportSize(own)
   })
-  await step('sign-up is a name and age (18+), then Google', async () => {
+  const goOn = () => page.getByRole('button', { name: /^Continue( with Google)?$/ }).last().click()
+  await step('sign-up asks for a name, an age (18+) and the Terms, on one screen', async () => {
+    await page.getByPlaceholder('Your first name').fill('')
+    await goOn()
+    await page.getByText('Tell us what to call you.').waitFor()
     await page.getByPlaceholder('Your first name').fill('Asha')
-    await page.getByText('Continue', { exact: true }).click()
+    await goOn()
     await page.getByText('Add your age.').waitFor()
     await page.getByLabel('Your age').fill('16')
-    await page.getByText('Continue', { exact: true }).click()
+    await goOn()
     await page.getByText('TwoTickets is for people 18 and over.', { exact: true }).waitFor()
     await page.getByLabel('Your age').fill('27')
-    await page.getByText('Continue', { exact: true }).click()
-    // No country or dating questions: straight to Google.
-    await page.getByText('save your taste').waitFor()
-    await shot('4-signup-account')
-  })
-  await step('Back on Google’s page returns to the same answers, box still ticked', async () => {
+    await goOn()
+    await page.getByText('Please accept the Terms and Privacy Policy.').waitFor()
+    if (state.googleCalls.includes('join')) throw new Error('an account was made without the answers')
     await page.getByRole('checkbox', { checked: false }).click()
+  })
+  await step('an hour later Google is asked again; Back on its page returns to the same answers, box still ticked', async () => {
+    state.expired = true
+    await goOn()
+    await page.getByText('Google needs to confirm it’s you once more').waitFor()
     state.google = 'waits'
-    await page.getByText('Continue with Google').click()
+    await goOn()
     await page.waitForURL('https://accounts.google.com/**', { timeout: 30_000 })
     await page.goBack()
-    await page.getByText('Hi Asha, save your taste').waitFor({ timeout: 30_000 })
+    await page.getByPlaceholder('Your first name').waitFor({ timeout: 30_000 })
     await page.getByRole('checkbox', { checked: true }).waitFor()
+    if ((await page.getByLabel('Your age').inputValue()) !== '27') throw new Error('the age is gone')
     state.google = undefined
   })
-  await step('Google creates the account, then the top four: two loved, two can’t stand', async () => {
-    await page.getByText('Continue with Google').click()
+  await step('the account is made, then the top four: two loved, two can’t stand', async () => {
+    await goOn()
     // First a page that explains the four, then one question per screen, then the four in two rows.
     await page.getByText('Pick my four').waitFor({ timeout: 30_000 })
     await page.getByText('two films you love and two you can’t stand').waitFor()
@@ -566,11 +584,10 @@ async function runLinks(name, browserType, device) {
   }
   console.log(`${name} links (${device})`)
 
-  await step('sign-up opened from a link goes back to the welcome screen', async () => {
+  await step('sign-up opened from a link starts at the welcome screen: Google comes first', async () => {
     await page.goto(`${APP}signup`)
-    await page.getByPlaceholder('Your first name').waitFor({ timeout: 60_000 })
-    await page.getByRole('button', { name: 'Back', exact: true }).first().click()
-    await page.getByText('Find your people.').waitFor({ timeout: 15_000 })
+    await page.getByText('Find your people.').waitFor({ timeout: 60_000 })
+    await page.getByRole('button', { name: 'Continue with Google' }).waitFor()
   })
   await step('shared links (challenge, taste card) open for someone signed out, at addresses a static site serves', async () => {
     const pages = [
@@ -583,15 +600,14 @@ async function runLinks(name, browserType, device) {
       if (!page.url().includes(address)) throw new Error(`${address} moved to ${page.url()}`)
     }
   })
-  await step('a chat link opened while signed out asks to log in, with help for a forgotten password', async () => {
+  await step('a chat link opened while signed out asks to sign in, with our address for anyone who can’t', async () => {
     const first = await page.goto(`${APP}chat/u-friend`)
     // ariyoo.app has no file there: its not-found page hands the address to the app (public/open-link.js).
     if (process.env.TWOTICKETS_WEB_REWRITE !== '1' && first?.status() !== 404) throw new Error(`expected the site's not-found page first, got ${first?.status()}`)
     await page.getByText('Find your people.').waitFor({ timeout: 60_000 })
     if (page.url().includes('go=')) throw new Error(`?go= left in the address: ${page.url()}`)
-    await page.getByRole('button', { name: 'Log in', exact: true }).first().click()
+    await page.getByRole('button', { name: 'Trouble signing in?' }).click()
     await page.getByText('Tester login', { exact: true }).click()
-    await page.getByText(/Forgot your password\? Email support@ariyoo\.app/).waitFor()
     await page.getByPlaceholder('Email').fill('asha@example.org')
     await page.getByPlaceholder('Password').fill('wrong-password')
     await page.getByRole('button', { name: 'Log in', exact: true }).last().click()
@@ -675,28 +691,27 @@ async function runHomeScreen(name, browserType, device) {
     await page.getByText('Find your people.').waitFor({ timeout: 60_000 })
     await page.locator('#tt-splash').waitFor({ state: 'detached', timeout: 5_000 })
   })
-  await step('Google on the log-in screen goes to Google and back, then asks the new member a few questions', async () => {
-    await page.getByRole('button', { name: 'Log in', exact: true }).first().click()
-    await page.getByText('Continue with Google').click()
+  await step('Google on the welcome screen goes to Google and back, then asks someone new a few questions', async () => {
+    await page.getByRole('button', { name: 'Continue with Google' }).click()
     await page.getByPlaceholder('Your first name').waitFor({ timeout: 30_000 })
     if (new URL(page.url()).pathname !== `${BASE}/signup`) throw new Error(`ended at ${page.url()}`)
   })
-  await step('sign-up answers come back from Google with the member, and the account is made with them once the server answers', async () => {
+  await step('the account is made with their answers once the server answers, without Google a second time', async () => {
     await page.getByPlaceholder('Your first name').fill('Meera')
     await page.getByLabel('Your age').fill('31')
-    await page.getByText('Continue', { exact: true }).click()
-    await page.getByText('save your taste').waitFor()
     await page.getByRole('checkbox').click()
     await page.getByText('Have a friend').click()
     await page.getByPlaceholder("Friend's code").fill('asha42')
+    let trips = 0
+    page.on('request', (request) => { if (request.url().startsWith('https://accounts.google.com/')) trips += 1 })
     state.turnAway = 4
-    await page.getByText('Continue with Google').click()
+    await page.getByRole('button', { name: 'Continue', exact: true }).click()
     await page.getByText('This is taking longer than usual').waitFor({ timeout: 30_000 })
     if ((await page.getByPlaceholder("Friend's code").inputValue()).toUpperCase() !== 'ASHA42') throw new Error('the friend’s code is gone from the page')
     await page.screenshot({ path: `${OUT}/${name}-server-away.png` })
-    // Back from Google's page: the account is made with the name, code and Terms box, then the top four.
     await page.getByText('Pick my four').waitFor({ timeout: 60_000 })
     if (state.profiles?.length !== 1) throw new Error(`the account was made ${state.profiles?.length} times`)
+    if (trips) throw new Error('Google was asked again')
     const profile = state.profiles.at(-1)
     if (!profile || profile.name !== 'Meera' || profile.age !== 31 || profile.referralCode !== 'ASHA42') throw new Error(`account made with ${JSON.stringify(profile)}`)
     const left = await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('twotickets_google')))
@@ -758,27 +773,25 @@ async function runInsideApp(name, browserType, device, phone) {
     if (last !== wayOut(address)) throw new Error(`the way out is ${last}`)
   }
 
-  await step('sign-up offers the phone’s own browser before any question', async () => {
-    await page.goto(`${APP}signup`)
+  await step('the one button offers the phone’s own browser instead of Google', async () => {
+    await page.goto(APP)
+    await page.getByRole('button', { name: 'Continue with Google' }).click({ timeout: 60_000 })
     await page.getByText('You’re inside Instagram, and Google doesn’t sign people in from there.').waitFor({ timeout: 60_000 })
-    if (await page.getByPlaceholder('Your first name').count()) throw new Error('the questions show too')
-    if (await page.getByText('Continue', { exact: true }).count()) throw new Error('there is still a Continue button')
     await page.locator('#tt-splash').waitFor({ state: 'detached', timeout: 5_000 })
-    await page.screenshot({ path: `${OUT}/${name}-1-signup.png` })
-    await leadsTo(`${APP}signup`)
+    await page.screenshot({ path: `${OUT}/${name}-1-sign-in.png` })
+    await leadsTo(APP)
   })
   await step('the link can be copied', async () => {
     await page.getByRole('button', { name: 'Copy the link' }).click()
     await page.getByRole('button', { name: `Copied. Paste it in ${browserName}` }).waitFor({ timeout: 5_000 })
     const copied = await page.evaluate(() => window.__copied.at(-1))
-    if (copied !== `${APP}signup`) throw new Error(`copied ${copied}`)
+    if (copied !== APP) throw new Error(`copied ${copied}`)
   })
-  await step('log-in does the same, for the chat they came for, and a tester can still log in', async () => {
+  await step('the same for the chat they came for, and a tester can still log in', async () => {
     await page.goto(`${APP}chat/u-friend`)
-    await page.getByText('Find your people.').waitFor({ timeout: 60_000 })
-    await page.getByRole('button', { name: 'Log in', exact: true }).first().click()
+    await page.getByRole('button', { name: 'Continue with Google' }).click({ timeout: 60_000 })
     await page.getByRole('button', { name: `Open in ${browserName}` }).waitFor({ timeout: 15_000 })
-    if (await page.getByText('Continue with Google').count()) throw new Error('Google’s button shows too')
+    if (await page.getByRole('button', { name: 'Continue with Google' }).count()) throw new Error('Google’s button shows too')
     await page.locator('#tt-splash').waitFor({ state: 'detached', timeout: 5_000 })
     await page.screenshot({ path: `${OUT}/${name}-2-login.png` })
     await leadsTo(`${APP}chat/u-friend`)
@@ -787,9 +800,8 @@ async function runInsideApp(name, browserType, device, phone) {
   })
   await step('whoever wants to try Google here anyway can, and isn’t asked again', async () => {
     await page.getByRole('button', { name: 'Try Google here anyway' }).click()
-    await page.getByText('Continue with Google').waitFor()
-    await page.getByRole('button', { name: 'Create an account' }).click()
-    await page.getByPlaceholder('Your first name').waitFor({ timeout: 15_000 })
+    await page.getByRole('button', { name: 'Continue with Google' }).click()
+    await page.getByPlaceholder('Your first name').waitFor({ timeout: 30_000 })
   })
   const crashes = errors.filter((e) => e.startsWith('pageerror'))
   if (crashes.length) throw new Error(`${name}: page errors\n${crashes.join('\n')}`)
@@ -850,6 +862,15 @@ async function runGoogleWindow(name, browserType, device) {
     const cut = await page.evaluate(() => window.__google.closed)
     console.log(`    (while someone chooses their account the window looks ${cut ? 'closed' : 'open'} to this page)`)
     await page.getByPlaceholder('Your first name').waitFor({ timeout: 30_000 })
+  })
+  await step('someone who already has an account goes straight in with the same button, and is asked nothing', async () => {
+    state.google = undefined
+    state.returning = true
+    await page.goto(APP)
+    await google.waitFor({ timeout: 60_000 })
+    await openGoogle()
+    await page.getByText('Today', { exact: true }).first().waitFor({ timeout: 30_000 })
+    if (state.googleCalls.includes('join')) throw new Error('it tried to make an account')
   })
   const crashes = errors.filter((e) => e.startsWith('pageerror'))
   if (crashes.length) throw new Error(`${name}: page errors\n${crashes.join('\n')}`)
@@ -1567,16 +1588,12 @@ async function runComputer(name, browserType, viewport) {
     if (box.width !== 480 || !box.centred || !box.clips || box.wide > 0) throw new Error(`column ${JSON.stringify(box)}`)
   })
   await step('the sign-up film picker shows three posters in a row', async () => {
-    await page.getByRole('button', { name: 'Let’s go!' }).click()
-    await page.getByRole('button', { name: 'Continue', exact: true }).click()
-    await page.getByPlaceholder('Your first name').fill('Asha')
-    await page.getByLabel('Your age').fill('27')
-    // The welcome screen, still underneath, has a Continue button too.
-    await page.getByText('Continue', { exact: true }).last().click()
-    await page.getByRole('checkbox').click()
     const popup = page.waitForEvent('popup')
-    await page.getByText('Continue with Google').click()
+    await page.getByRole('button', { name: 'Continue with Google' }).click()
     await popup
+    await page.getByLabel('Your age').fill('27')
+    await page.getByRole('checkbox').click()
+    await page.getByRole('button', { name: 'Continue', exact: true }).click()
     await page.getByText('Pick my four').click({ timeout: 30_000 })
     const tops = []
     for (const title of ['Avengers: Endgame', 'Parasite', 'Inception']) {
