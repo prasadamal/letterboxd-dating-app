@@ -11,7 +11,7 @@ function client(fetch, world = {}) {
   const exports = {}
   const code = ts.transpileModule(fs.readFileSync('lib/api.ts', 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText
   vm.runInNewContext(code, { exports, require: name => name === 'expo-constants' ? { default: {} } : session, process: { env: { EXPO_PUBLIC_API_URL: 'https://api.test/api' } }, __DEV__: false, fetch, AbortController, setTimeout: hurry, clearTimeout, ...world })
-  return { ...exports, clears: () => clears }
+  return { ...exports, clears: () => clears, stored: () => [accessToken, refreshToken], signInAs: (access, refresh) => { accessToken = access; refreshToken = refresh } }
 }
 // The pauses between two knocks pass at once; the time limits of a request (over a minute) never run out.
 const hurry = (fn, ms) => (ms > 60_000 ? undefined : setTimeout(fn, 0))
@@ -233,4 +233,41 @@ test('every call asks for the server beside the database', async () => {
   await api.apiFetch('/auth/me', { headers: { 'X-Extra': '1' } })
   assert.deepEqual(regions.map(([path]) => path), ['/health', '/auth/me', '/auth/refresh', '/auth/me'])
   assert.ok(regions.every(([, region]) => region === 'ap-south-1'))
+})
+test('an answer about the session before neither brings it back nor ends the new one', async () => {
+  for (const [name, answer] of [['a new token', response(200, { token: 'late', refreshToken: 'late-refresh' })], ['a no', response(401)]]) {
+    for (const [now, next] of [['signed out', [null, null]], ['another account', ['theirs', 'their-refresh']]]) {
+      let ended = 0
+      const api = client(async (url, options) => {
+        if (url.endsWith('/refresh')) { api.signInAs(...next); return answer }
+        return options.headers.Authorization === 'Bearer late' ? response(200, { ok: true }) : response(401)
+      })
+      api.onSessionExpired(() => { ended++ })
+      const said = await api.apiFetch('/movies/daily').catch(error => error)
+      assert.deepEqual([api.stored(), api.clears(), ended], [next, 0, 0], `${name}, then ${now}`)
+      // Nothing that a screen could take for "you are signed out".
+      if (name === 'a no') assert.deepEqual([said.status, said.code], [0, 'SESSION_CHANGED'])
+      else assert.equal(said.ok, true, 'the request that was under way still finishes as the person who made it')
+    }
+  }
+})
+test('signing out waits a few seconds for the server, not minutes', async () => {
+  const waits = []
+  const api = client(() => new Promise(() => {}), { setTimeout: (fn, ms) => { waits.push(ms); return hurry(fn, ms) } })
+  await api.endSession('refresh', null)
+  assert.ok(waits.includes(8_000))
+  // No connection, or a server that says no: signing out goes on just the same.
+  await client(async () => { throw new Error('offline') }).endSession('refresh', 'ExpoPushToken[device]')
+  await client(async () => response(500, { message: 'Broken' })).endSession('refresh', null)
+})
+test('a sign-out that finishes after the phone forgot the session still ends all of it on the server', async () => {
+  const sent = []
+  const api = client(async (url, options) => {
+    if (url.endsWith('/refresh')) { api.signInAs(null, null); return response(200, { token: 'late', refreshToken: 'late-refresh' }) }
+    sent.push([options.headers.Authorization, JSON.parse(options.body)])
+    return options.headers.Authorization === 'Bearer late' ? response(200, { ok: true }) : response(401)
+  })
+  await api.endSession('refresh', 'ExpoPushToken[device]')
+  assert.deepEqual(sent.at(-1), ['Bearer late', { refreshToken: 'refresh', pushToken: 'ExpoPushToken[device]' }])
+  assert.deepEqual(api.stored(), [null, null])
 })

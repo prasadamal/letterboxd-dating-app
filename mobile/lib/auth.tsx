@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { ApiError, apiFetch, onSessionExpired } from './api'
+import { ApiError, apiFetch, endSession, onSessionExpired } from './api'
 import { forgetGoogleAccount, googleCredentials } from './googleAuth'
 import { clearRegisteredPushToken, getRegisteredPushToken, registerDevicePushToken } from './push'
 import { clearTokens, getAccessToken, getRefreshToken, saveTokens } from './session'
@@ -107,16 +107,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       async signOut() {
         const refreshToken = await getRefreshToken()
         const pushToken = await getRegisteredPushToken()
-        if (refreshToken || pushToken) {
-          try {
-            await apiFetch('/auth/logout', {
-              method: 'POST',
-              body: JSON.stringify({ refreshToken, pushToken })
-            })
-          } catch {
-            // still clear local session
-          }
-        }
+        if (refreshToken || pushToken) await endSession(refreshToken, pushToken)
         await clearTokens()
         await clearRegisteredPushToken()
         forgetLastImport(user?.id)

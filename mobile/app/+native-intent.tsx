@@ -1,4 +1,5 @@
 import { isGoogleReturn, noteGoogleReturn, reopenFromGoogle } from '../lib/googleBrowser'
+import { safeSystemPath } from '../lib/safeLink'
 
 const SCREEN = { login: '/welcome', signup: '/signup', connect: '/settings' } as const
 
@@ -6,7 +7,7 @@ const SCREEN = { login: '/welcome', signup: '/signup', connect: '/settings' } as
 // not a screen: the page that asked is still open and takes it. If Android had closed the app meanwhile, that page
 // opens again and carries on. Must never throw: the app would not open.
 export function redirectSystemPath({ path, initial }: { path: string; initial: boolean }): Promise<string | null> | string | null {
-  if (!isGoogleReturn(path)) return path
+  if (!isGoogleReturn(path)) return safeSystemPath(path)
   if (initial) return reopenFromGoogle(path).then((purpose) => (purpose ? SCREEN[purpose] : '/')).catch(() => '/')
   try {
     noteGoogleReturn(path)

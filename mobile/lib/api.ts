@@ -149,6 +149,9 @@ async function refreshAccessToken(): Promise<string | null> {
   refreshInFlight = (async () => {
     const refreshToken = await getRefreshToken()
     if (!refreshToken) return null
+    // While the server answers, the person may sign out, or in with another account (on the web: in another tab). The
+    // answer is about the session before: it must not bring that one back, nor end the new one.
+    const replaced = async () => (await getRefreshToken()) !== refreshToken
 
     // The server takes the same token a second time as long as the new one is unused.
     const res = await send(
@@ -164,6 +167,7 @@ async function refreshAccessToken(): Promise<string | null> {
     if (!res.ok) {
       // Only a rejected refresh token ends the session; a server hiccup should not sign the user out.
       if (res.status === 400 || res.status === 401) {
+        if (await replaced()) throw new ApiError('Your sign-in changed. Please try again.', 0, 'SESSION_CHANGED')
         await clearTokens()
         try { sessionExpired?.() } catch { /* the request still fails as signed out */ }
         return null
@@ -173,7 +177,7 @@ async function refreshAccessToken(): Promise<string | null> {
 
     const data = res.said as { token?: string; refreshToken?: string } | null
     if (!data?.token) throw new ApiError(NO_ANSWER, 0, 'REFRESH_UNAVAILABLE')
-    await saveTokens(data.token, data.refreshToken)
+    if (!(await replaced())) await saveTokens(data.token, data.refreshToken)
     return data.token
   })()
 
@@ -195,8 +199,10 @@ export async function apiFetch<T>(
   const request = async (accessToken: string | null | undefined) => {
     // A 401 retry rotates refresh credentials. Logout must revoke that new token,
     // rather than submitting the now-revoked token captured before the retry.
-    const body = path === '/auth/logout' && typeof options.body === 'string'
-      ? JSON.stringify({ ...JSON.parse(options.body), refreshToken: await getRefreshToken() })
+    // Once the phone has forgotten the session (endSession), the first one still ends all that came from it.
+    const signingOut = path === '/auth/logout' && typeof options.body === 'string' ? JSON.parse(options.body) : null
+    const body = signingOut
+      ? JSON.stringify({ ...signingOut, refreshToken: (await getRefreshToken()) ?? signingOut.refreshToken })
       : options.body
     return timedFetch(`${API_BASE}${path}`, {
       ...options,
@@ -227,4 +233,20 @@ export async function apiFetch<T>(
 
   if (!res.ok) throw new ApiError(res.said?.message || NO_ANSWER, res.status, res.said?.code, res.said ?? undefined)
   return res.said as T
+}
+
+// Longer than the server takes to start (about 5 seconds).
+const SIGN_OUT_WAIT_MS = 8_000
+
+/**
+ * Asks the server to end this session, for a few seconds at most: signing out must not depend on the connection. On a weak
+ * one the person used to look at the busy button for minutes. The request carries on by itself. Never throws.
+ */
+export async function endSession(refreshToken: string | null, pushToken: string | null): Promise<void> {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  await Promise.race([
+    apiFetch('/auth/logout', { method: 'POST', body: JSON.stringify({ refreshToken, pushToken }) }).catch(() => undefined),
+    new Promise<void>((resolve) => { timer = setTimeout(resolve, SIGN_OUT_WAIT_MS) })
+  ])
+  clearTimeout(timer)
 }
