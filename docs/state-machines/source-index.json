@@ -1072,6 +1072,10 @@
         {
           "line": 50,
           "text": "const [saving, setSaving] = useState(false)"
+        },
+        {
+          "line": 92,
+          "text": "if (Platform.OS === 'android') setTimeout(() => searchBox.current?.focus(), 250)"
         }
       ]
     },
@@ -1538,7 +1542,11 @@
           "text": "import { useContext, useEffect, useState, type ReactNode } from 'react'"
         },
         {
-          "line": 40,
+          "line": 52,
+          "text": "const timer = setTimeout(go, 500)"
+        },
+        {
+          "line": 58,
           "text": "const [open, setOpen] = useState(false)"
         }
       ]
