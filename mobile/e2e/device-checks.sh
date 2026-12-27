@@ -249,7 +249,10 @@ if [ -n "${ONLY:-}" ]; then
       # The window of the film search over Edit profile: with no keyboard yet, and while something is being typed there.
       # Its "Cancel" has to be above the keyboard both times (on Android 10 and older it wasn't, the second time).
       for typing in no yes; do
-        adb shell am force-stop $PKG; sleep 1; link edit-profile "film-search-$typing-page"; sleep 3
+        # From closed, the app always opens on Today: the page itself is opened after that.
+        adb shell am force-stop $PKG; adb shell am start -W -n $PKG/.MainActivity > /dev/null 2>&1; shows "Today"; sleep 3
+        link edit-profile "film-search-$typing-page"
+        shows "About you" || { say "- Keyboard, Cancel in the film search (typing before: $typing): UNKNOWN (Edit profile didn't open)"; continue; }
         [ $typing = yes ] && { adb shell input tap $(where '^(One line about you and films|Rain and Kumbalangi)'); sleep 3; }
         slot=""
         for _ in 1 2 3 4 5; do
