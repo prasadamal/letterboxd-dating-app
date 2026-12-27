@@ -104,5 +104,5 @@ answered: first line. The silent request itself is not sent again: after 70 seco
 answering, and a message never goes out twice. An open chat asks every few seconds, so it goes on after a quarter of a
 minute. Requests that fail at once (no signal) change nothing. An answer that stops halfway is given up after the same 70
 seconds; it used to be waited for without end. The second line is for Android, where this was reproduced; iPhones and
-browsers have not been checked for it. Checked in `tests/secondLine.test.cjs` and `tests/api.test.cjs`; Wayfare has the same file, and its phone test cuts the connection for
-real.
+browsers have not been checked for it. Checked in `tests/secondLine.test.cjs` and `tests/api.test.cjs`; Wayfare has the
+same file, and its phone test cuts the connection for real.

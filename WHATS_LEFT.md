@@ -38,6 +38,8 @@ These need the owner's accounts. Best done in this order.
      now and then Today opened instead, and the app no longer closes while it opens on some virtual phones. If Google's
      pre-launch report shows a crash in `android_unsafe_frame_pointer_chase`, it is this one. From the engine's code it
      can't happen on ARM phones, and nearly all phones are.
+   - **And the app gets through again when its connection has died without a word,** as after a tunnel or in a lift
+     (`CHANGELOG.md`, final audit). Builds up to 16 may then need to be closed and opened again.
    - **Google wants it by 15 February 2027:** from then on, apps with much code have to be
      [shrunk](https://support.google.com/googleplay/android-developer/answer/18852573), or Play may show them less or hold back
      updates. Builds up to 16 aren't (45 MB of code); the next one is (17 MB).
