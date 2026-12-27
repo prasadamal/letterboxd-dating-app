@@ -1560,59 +1560,59 @@
       "path": "mobile/lib/api.ts",
       "evidence": [
         {
-          "line": 14,
+          "line": 15,
           "text": "status: number"
         },
         {
-          "line": 19,
+          "line": 20,
           "text": "constructor(message: string, status: number, code?: string, data?: Record<string, unknown>) {"
         },
         {
-          "line": 21,
+          "line": 22,
           "text": "this.status = status"
         },
         {
-          "line": 42,
+          "line": 43,
           "text": "type Answer = { status: number; ok: boolean; said: any }"
         },
         {
-          "line": 52,
+          "line": 53,
           "text": "return { status: res.status, ok: res.ok, said }"
         },
         {
-          "line": 76,
+          "line": 78,
           "text": "const timeout = setTimeout(() => { late = true; abort() }, timeoutMs)"
         },
         {
-          "line": 89,
+          "line": 91,
           "text": "if (pause) await new Promise((resolve) => setTimeout(resolve, pause))"
         },
         {
-          "line": 125,
+          "line": 127,
           "text": "if (res.status === 429 || res.status === 503) again = true"
         },
         {
-          "line": 169,
+          "line": 171,
           "text": "if (res.status === 400 || res.status === 401) {"
         },
         {
-          "line": 226,
+          "line": 228,
           "text": "if (res.status === 401 && !skipRefresh) {"
         },
         {
-          "line": 251,
+          "line": 253,
           "text": "(err) => err instanceof ApiError && err.status === 401"
         },
         {
-          "line": 253,
+          "line": 255,
           "text": "new Promise<boolean>((resolve) => { timer = setTimeout(() => resolve(false), SIGN_OUT_WAIT_MS) })"
         },
         {
-          "line": 282,
+          "line": 284,
           "text": "if (res.status === 401 && left.refreshToken) {"
         },
         {
-          "line": 291,
+          "line": 293,
           "text": "return res.ok || res.status === 400 || res.status === 401"
         }
       ]
@@ -1827,6 +1827,15 @@
         {
           "line": 47,
           "text": "permissions.status === 'granted' ? permissions.status : (await Notifications.requestPermissionsAsync()).status"
+        }
+      ]
+    },
+    {
+      "path": "mobile/lib/secondLine.ts",
+      "evidence": [
+        {
+          "line": 34,
+          "text": "const timer = setTimeout(() => { silent = true }, SILENT_MS)"
         }
       ]
     },

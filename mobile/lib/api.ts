@@ -1,4 +1,5 @@
 import Constants from 'expo-constants'
+import { ask } from './secondLine'
 import { clearTokens, getAccessToken, getRefreshToken, saveTokens } from './session'
 
 const fallbackDev =
@@ -61,22 +62,23 @@ const offline = () => typeof document === 'undefined' || !navigator.onLine
 
 // The server is a Supabase function, which runs near the caller unless told otherwise. The database is in Mumbai and an
 // answer takes several questions to it, so the function has to run there too, wherever the member is.
-export const SERVER_REGION = { 'x-region': 'ap-south-1' }
+const SERVER_REGION = { 'x-region': 'ap-south-1' }
 
 // An answer takes about a second. The limit leaves room for sending a photo over a slow connection.
 const REQUEST_TIMEOUT_MS = 70_000
 class TooLate extends Error {}
 
-async function timedFetch(url: string, options: RequestInit = {}, timeoutMs = REQUEST_TIMEOUT_MS): Promise<Response> {
+export async function timedFetch(url: string, options: RequestInit = {}, timeoutMs = REQUEST_TIMEOUT_MS): Promise<Response> {
   const controller = new AbortController()
   const abort = () => controller.abort()
   let late = false
   if (options.signal?.aborted) controller.abort()
   options.signal?.addEventListener('abort', abort)
+  // Goes on once the answer has begun, because it can stop halfway. When all of it is there, stopping it does nothing.
   const timeout = setTimeout(() => { late = true; abort() }, timeoutMs)
-  try { return await fetch(url, { ...options, headers: { ...SERVER_REGION, ...(options.headers as Record<string, string> | undefined) }, signal: controller.signal }) }
-  catch (err) { throw late ? new TooLate() : err }
-  finally { clearTimeout(timeout); options.signal?.removeEventListener('abort', abort) }
+  try { return await ask(url, { ...options, headers: { ...SERVER_REGION, ...(options.headers as Record<string, string> | undefined) }, signal: controller.signal }) }
+  catch (err) { clearTimeout(timeout); throw late ? new TooLate() : err }
+  finally { options.signal?.removeEventListener('abort', abort) }
 }
 
 // While the host answers in the server's place, the app asks after the server again after these pauses, for a minute

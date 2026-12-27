@@ -93,3 +93,16 @@ once more → done, or "isn't answering". Lost half-way (any other answer of the
 same, but only for reading, signing in and swapping the sign-in; everything else might arrive twice. No connection on the
 phone, or no answer within 70 seconds → says so without knocking. A host's answer never signs anyone out. Opening the app
 knocks the same way (`wakeServer`). Sign-up, log-in and Today say "This is taking longer than usual" after five seconds. Checked in `tests/api.test.cjs` and, on the phone, in `mobile/e2e/device-checks.sh`.
+
+**R01–R04, a connection that dies without a word (27 Dec 2026).** Android sends all of the app's requests over one open
+connection. After a tunnel or a lift it can be dead without anyone saying so, while new connections work. Giving up on a
+request doesn't close the connection under it, so every retry went into the same dead one, and by using it kept the phone
+from closing it: nothing worked until the app was closed. The line to the server (`ask` in `mobile/lib/secondLine.ts`): first
+line → no answer has begun after 15 seconds → second line (React Native's older `fetch`, with connections of its own) → the
+first has rested for 6.5 minutes → one request tries it again, on a new connection, while the others go on over the second →
+answered: first line. The silent request itself is not sent again: after 70 seconds the app says that TwoTickets isn't
+answering, and a message never goes out twice. An open chat asks every few seconds, so it goes on after a quarter of a
+minute. Requests that fail at once (no signal) change nothing. An answer that stops halfway is given up after the same 70
+seconds; it used to be waited for without end. Android only: iPhones and browsers notice by themselves. Checked in
+`tests/secondLine.test.cjs` and `tests/api.test.cjs`; Wayfare has the same file, and its phone test cuts the connection for
+real.
