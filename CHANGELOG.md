@@ -38,7 +38,7 @@ App (needs a new Play build, or an update over the air) and web version:
 - **The film search opens with its keyboard, and above it.** On Android 10 and older, "Cancel" and the lower half of the
   films stayed behind a keyboard that was already up, because those versions don't tell a new window about it. The page's
   keyboard now closes first (`onceKeyboardIsGone` in `mobile/components/ui/Keyboard.tsx`). And on every Android the cursor
-  stood in the box without a keyboard until you tapped it.
+  stood in the box without a keyboard until you tapped it; only Android 8 still wants that tap.
 - **A sign-out can't be undone by an answer that comes late.** A token renewal under way when you signed out, or signed
   in with another account, used to write the old session back, or end the new one (`mobile/lib/api.ts`).
 - **A saved sign-in the phone can't read shows the welcome screen**, not "Can't reach TwoTickets" at every start
