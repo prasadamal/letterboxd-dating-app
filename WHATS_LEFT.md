@@ -40,6 +40,8 @@ These need the owner's accounts. Best done in this order.
      can't happen on ARM phones, and nearly all phones are.
    - **And the app gets through again when its connection has died without a word,** as after a tunnel or in a lift
      (`CHANGELOG.md`, final audit). Builds up to 16 may then need to be closed and opened again.
+   - **On Android 10 and older, the film search makes room for the keyboard** (`CHANGELOG.md`, final audit). Until then: the
+     phone's Back button closes the keyboard, and "Cancel" and the rest of the films are there.
    - **Google wants it by 15 February 2027:** from then on, apps with much code have to be
      [shrunk](https://support.google.com/googleplay/android-developer/answer/18852573), or Play may show them less or hold back
      updates. Builds up to 16 aren't (45 MB of code); the next one is (17 MB).
