@@ -358,7 +358,9 @@ shade() {  # pattern: taps the notification in the open notification list
   set -- $at; adb shell input tap $((($1 + $3) / 2)) $((($2 + $4) / 2))
 }
 adb logcat -c
-adb shell am start -W -n $PKG/.MainActivity > /dev/null 2>&1; sleep 6
+# A fresh start: a question that the random taps left open (say, "Delete this entry?") would cover the chat.
+adb shell am force-stop $PKG; sleep 1
+adb shell am start -W -n $PKG/.MainActivity > /dev/null 2>&1; sleep 8
 adb shell input keyevent KEYCODE_HOME; sleep 3
 adb shell "su 0 am broadcast -a com.google.android.c2dm.intent.RECEIVE -n $PKG/com.google.firebase.iid.FirebaseInstanceIdReceiver --es google.message_id device-check-push --es from 100000000001 --es title Meera --es message 'Popcorn at seven' --es channelId default --es body '{\"event\":\"new_message\",\"fromUserId\":\"u-friend\"}'" > "$OUT/push.txt" 2>&1
 posted=""

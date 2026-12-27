@@ -1,0 +1,28 @@
+appId: app.ariyoo.twotickets
+name: Chooses the invented member on the page that stands in for Google
+---
+- extendedWaitUntil:
+    visible: "Asha from the device test"
+    timeout: 60000
+    optional: true
+# Now and then the browser shows the page but doesn't tell the test tool what is on it. Then the link is tapped where
+# it stands. What the app does next is checked either way, by the flow that uses this one.
+- runFlow:
+    when:
+      visible: "10.0.2.2:4010"
+      notVisible: "Asha from the device test"
+    commands:
+      - tapOn:
+          point: "40%,34%"
+- runFlow:
+    when:
+      visible: "Asha from the device test"
+    commands:
+      - tapOn: "Asha from the device test"
+# A busy test phone can report this tap as a long press, which opens the browser's menu for links.
+- runFlow:
+    when:
+      visible: "Copy link address"
+    commands:
+      - back
+      - tapOn: "Asha from the device test"
