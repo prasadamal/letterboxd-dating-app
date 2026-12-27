@@ -148,18 +148,23 @@ for node in nodes:
 PY
 }
 CARD=1080  # a height on the poster (of 2400)
-# Android 9 has no "input motionevent": there "input swipe" has to do after all.
+# Android 9 has no "input motionevent": there the finger comes through the virtual phone's own touch screen.
 POINTS=yes; [ "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" -ge 30 ] || adb shell input 2>&1 | grep -q motionevent || POINTS=no
 finger() {  # each place (x) it passes: down at the first, lifted at the last
-  if [ $POINTS = no ]; then adb shell input swipe "$1" $CARD "${@: -1}" $CARD $(($# * 45)); return; fi
-  local way="input motionevent DOWN $1 $CARD" x="$1"; shift
+  local x
+  if [ $POINTS = no ]; then
+    for x in "$@"; do adb emu event mouse "$x" $CARD 0 1 >> "$OUT/finger.txt" 2>&1; done
+    adb emu event mouse "$x" $CARD 0 0 >> "$OUT/finger.txt" 2>&1; return
+  fi
+  local way="input motionevent DOWN $1 $CARD"; shift
   for x in "$@"; do way="$way; input motionevent MOVE $x $CARD"; done
   adb shell "$way; input motionevent UP $x $CARD"
 }
 IN_ONE_PIECE="324 1026"; STEP_BY_STEP="324 340 420 520 620 720 820 920 1026"
 last_touches() {  # what the phone sent the app last: action and place, the newest ten
   adb shell dumpsys input 2>/dev/null | sed -n '/RecentQueue/,/PendingEvent/p' | grep 'MotionEvent' |
-    sed -E 's/.*eventTime=([0-9]+).*action=([A-Z_]+).*pointers=\[[0-9]+: \(([0-9.]+), ([0-9.]+)\).*/\2 \3 at \1/' | paste -sd'|' - | cut -c1-900
+    sed -E -e 's/.*eventTime=([0-9]+).*action=([A-Z_]+).*pointers=\[[0-9]+: \(([0-9.]+), ([0-9.]+)\).*/\2 \3 at \1/' \
+      -e 's/.*action=([0-9]+),.*pointers=\[[0-9]+: \(([0-9.]+), ([0-9.]+)\).*age=([0-9.]+)ms.*/\1 \2 \4 ago/' | paste -sd'|' - | cut -c1-900
 }
 liked() { sent 'POST /movies/[0-9]*/rate","body":{"reaction":"love'; }
 swipe_counts() {  # what it is, how: the film's card must take it as "Liked it"
@@ -252,7 +257,7 @@ if [ -n "${ONLY:-}" ]; then
         # From closed, the app always opens on Today: the page itself is opened after that.
         adb shell am force-stop $PKG; adb shell am start -W -n $PKG/.MainActivity > /dev/null 2>&1; shows "Today"; sleep 3
         link edit-profile "film-search-$typing-page"
-        shows "About you" || { say "- Keyboard, Cancel in the film search (typing before: $typing): UNKNOWN (Edit profile didn't open)"; continue; }
+        shows "One line about you|Rain and Kumbalangi" || { say "- Keyboard, Cancel in the film search (typing before: $typing): UNKNOWN (Edit profile didn't open)"; continue; }
         [ $typing = yes ] && { adb shell input tap $(where '^(One line about you and films|Rain and Kumbalangi)'); sleep 3; }
         slot=""
         for _ in 1 2 3 4 5; do
