@@ -3,9 +3,9 @@ import { fetch as fetchOverXhr } from 'whatwg-fetch'
 
 // A second line to the server. Android sends all of the app's requests over one open connection. When that dies without
 // saying so (a tunnel, a lift, a network that forgot it), giving up on a request ends the request, not the connection:
-// every retry went into the same dead one and, by using it, kept the phone from closing it. Nothing worked until the app
-// was closed, although the phone was online. Now the next requests go over a line of their own until the first is as good
-// as new. (Wayfare has the same file, and its phone test cuts the connection for real.) Checked in tests/secondLine.test.cjs.
+// every retry went into the same dead one and, by using it, kept the phone from closing it. For a quarter of an hour and
+// longer nothing worked, although the phone was online. Now the next requests go over a line of their own until the first
+// is as good as new. (Wayfare has the same file, and its phone test cuts the connection for real.) Checked in tests/secondLine.test.cjs.
 
 type Fetch = typeof globalThis.fetch
 

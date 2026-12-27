@@ -32,7 +32,7 @@ Server (reaches every version of the app as soon as it is deployed):
 App (needs a new Play build, or an update over the air) and web version:
 
 - **The app gets through again when its connection has died without a word,** as after a tunnel or in a lift. Android kept
-  sending into the dead connection, and nothing worked until the app was closed (`mobile/lib/secondLine.ts`). An answer
+  sending into the dead connection, for a quarter of an hour and longer (`mobile/lib/secondLine.ts`). An answer
   that stops halfway is given up after 70 seconds; it used to be waited for without end (`mobile/lib/api.ts`).
 - **Signing out waits 8 seconds at most for the server.** On a weak connection the button could stay busy for minutes.
 - **A sign-out can't be undone by an answer that comes late.** A token renewal under way when you signed out, or signed

@@ -97,7 +97,7 @@ knocks the same way (`wakeServer`). Sign-up, log-in and Today say "This is takin
 **R01–R04, a connection that dies without a word (27 Dec 2026).** Android sends all of the app's requests over one open
 connection. After a tunnel or a lift it can be dead without anyone saying so, while new connections work. Giving up on a
 request doesn't close the connection under it, so every retry went into the same dead one, and by using it kept the phone
-from closing it: nothing worked until the app was closed. The line to the server (`ask` in `mobile/lib/secondLine.ts`): first
+from closing it: for a quarter of an hour and longer nothing worked. The line to the server (`ask` in `mobile/lib/secondLine.ts`): first
 line → no answer has begun after 15 seconds → second line (React Native's older `fetch`, with connections of its own) → the
 first has rested for 6.5 minutes → one request tries it again, on a new connection, while the others go on over the second →
 answered: first line. The silent request itself is not sent again: after 70 seconds the app says that TwoTickets isn't
