@@ -432,6 +432,8 @@ front() { adb shell dumpsys window displays 2>/dev/null | grep -m1 mCurrentFocus
 adb shell "echo '_ --disable-fre --no-first-run --no-default-browser-check' > /data/local/tmp/chrome-command-line"
 adb shell am set-debug-app --persistent com.android.chrome > /dev/null 2>&1
 adb shell pm grant com.android.chrome android.permission.POST_NOTIFICATIONS > /dev/null 2>&1
+# Older virtual phones have a second browser, made for testing: Android would ask each time which of the two to open.
+adb shell pm disable-user --user 0 org.chromium.webview_shell > /dev/null 2>&1
 adb logcat -c
 to_google() {  # from the Google button to Google's page in the browser
   for _ in $(seq 1 20); do front | grep -q "$PKG" || break; sleep 1; done
