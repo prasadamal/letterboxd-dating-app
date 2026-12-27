@@ -471,6 +471,8 @@ to_google() {  # from the Google button to Google's page in the browser
       how="on the next tap"; adb exec-out screencap -p > "$OUT/screens/16-google-closed.png"
       flow "After Google's window closed, the button works again" 16-google-again.yaml; sleep 6
     elif front | grep -q chrome; then sleep 4
+    # Google's window is closed already, only its message couldn't be read yet: one more Back would leave the app.
+    elif front | grep -q "$PKG.MainActivity"; then sleep 2
     else adb shell input keyevent KEYCODE_BACK; sleep 3; fi
   done
 }
