@@ -11,6 +11,7 @@
 #   ONLY="2.0:dating 1.0:dating" bash e2e/device-checks.sh app.apk results-folder   (only these pages, at this text size)
 #   ONLY=swipes bash e2e/device-checks.sh app.apk results-folder   (only how the film's card takes a finger, many times)
 #   ONLY=reopens bash e2e/device-checks.sh app.apk results-folder   (only opening the app after Android closed it, many times)
+#   ONLY=film-search bash e2e/device-checks.sh app.apk results-folder   (only the film search and the keyboard)
 #   ONLY=update OLD_APK=older.apk bash e2e/device-checks.sh app.apk results-folder   (only this app installed over an older one in use)
 set -u
 APK="$1"; OUT="$2"; UPDATES="${3:-}"; PKG=app.ariyoo.twotickets
@@ -94,6 +95,10 @@ keyboard() {  # what must be above the keyboard, text pattern, short name
   { adb shell dumpsys window windows; adb shell dumpsys window; adb shell dumpsys input_method; } > "$OUT/$3-window.txt" 2>&1
   adb exec-out screencap -p > "$OUT/screens/$3-keyboard.png"
   say "- $(python3 "$E2E/keyboard_check.py" "$OUT/$3-ui.xml" "$OUT/$3-window.txt" "$2" "$1")"
+}
+about_keyboard() {  # is it up, and how much of each window of the app Android takes away for it
+  adb shell dumpsys input_method | tr -d '\r' | grep -oE 'mInputShown=[a-z]+' | sort -u | paste -sd' ' -
+  adb shell dumpsys window windows | tr -d '\r' | awk -v p="$PKG" '/^  Window #/ {mine = index($0, p); if (mine) print "      " $0} mine && /[iI]nsets|mFrame=|frame=/ {print "        " $0}' | cut -c1-260 >> "$OUT/keyboard-windows.txt"
 }
 link() {  # address inside the app, picture name: opens a link the way another app would
   adb shell am start -W -a android.intent.action.VIEW -d "twotickets:///$1" $PKG > /dev/null 2>&1; sleep 4
@@ -240,6 +245,23 @@ if [ -n "${ONLY:-}" ]; then
       done
       say "    The notification opened its chat: $chats of 20; the icon opened the app again: $opened of $tried"
       [ "$opened" = "$tried" ] && [ "$chats" = 20 ] || { say "- Step $n, $step: FAIL"; continue; }
+    elif [ "$step" = film-search ]; then
+      # The window of the film search over Edit profile: with no keyboard yet, and while something is being typed there.
+      # Its "Cancel" has to be above the keyboard both times (on Android 10 and older it wasn't, the second time).
+      for typing in no yes; do
+        adb shell am force-stop $PKG; sleep 1; link edit-profile "film-search-$typing-page"; sleep 3
+        [ $typing = yes ] && { adb shell input tap $(where '^(One line about you and films|Rain and Kumbalangi)'); sleep 3; }
+        slot=""
+        for _ in 1 2 3 4 5; do
+          slot=$(where '^Add a film you love'); [ "${slot#* }" -gt 300 ] 2>/dev/null && [ "${slot#* }" -lt 1350 ] && break
+          adb shell input swipe 540 1150 540 750 500; sleep 1.5
+        done
+        say "    typing: $typing. Before: $(about_keyboard), the slot at ${slot:-(not on screen)}"
+        adb exec-out screencap -p > "$OUT/screens/film-search-$typing-before.png"
+        adb shell input tap $slot; sleep 5
+        say "    after: $(about_keyboard)"
+        keyboard "Cancel in the film search (typing before: $typing)" '^Cancel$' "film-search-$typing"
+      done
     elif [ "$step" = swipe ]; then
       adb shell input swipe 540 1700 540 600 300; sleep 2
       adb exec-out screencap -p > "$OUT/screens/look-$n-swipe.png"
