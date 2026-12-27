@@ -23,8 +23,17 @@ export MAESTRO_CLI_NO_ANALYTICS=1
 
 node "$E2E/fake-api.mjs" 4010 "$OUT" "$UPDATES" > "$OUT/fake-api.log" 2>&1 &
 API_PID=$!
-trap 'kill $API_PID $LIVE_PID 2>/dev/null' EXIT
 LIVE_PID=""
+
+# React Native itself can end inside the app: the screen goes blank and stays blank, and Android doesn't count that as a
+# crash. This message in its log is the only sign, so it is looked for from start to end. (One update breaks on purpose.)
+( while :; do adb wait-for-device; adb logcat -v time -T 1 -e handleHostException; sleep 1; done > "$OUT/went-blank.txt" 2> /dev/null ) & BLANK_PID=$!
+finish() {
+  local blank; blank=$(grep -aoE 'handleHostException\(message = ".*"\)' "$OUT/went-blank.txt" 2>/dev/null | grep -v "broken on purpose" | sed -E 's/^handleHostException\(message = "(.*)"\)$/\1/' | sort | uniq -c | sed -E 's/^ *([0-9]+) (.*)$/\1 x \2/' | paste -sd';' -)
+  if [ -z "$blank" ]; then say "- The app never went blank (React Native ended inside it): PASS"; else say "- The app went blank (React Native ended inside it): FAIL ($blank)"; fi
+  pkill -P "$BLANK_PID" 2>/dev/null; kill "$BLANK_PID" "$API_PID" $LIVE_PID 2>/dev/null
+}
+trap finish EXIT
 
 # The emulator says nothing when it dies: let Linux keep how it ended (emulator_crash.py reads it).
 for emulator in $(pgrep -f qemu-system); do
