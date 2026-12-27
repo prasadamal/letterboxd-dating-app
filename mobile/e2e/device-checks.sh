@@ -259,15 +259,18 @@ if [ -n "${ONLY:-}" ]; then
         link edit-profile "film-search-$typing-page"
         shows "One line about you|Rain and Kumbalangi" || { say "- Keyboard, Cancel in the film search (typing before: $typing): UNKNOWN (Edit profile didn't open)"; continue; }
         [ $typing = yes ] && { adb shell input tap $(where '^(One line about you and films|Rain and Kumbalangi)'); sleep 3; }
-        slot=""
+        # The slot has to be clear of "Save", which stays at the bottom and moves up with the keyboard.
+        slot=""; lowest=1900; [ $typing = yes ] && lowest=1150
         for _ in 1 2 3 4 5; do
-          slot=$(where '^Add a film you love'); [ "${slot#* }" -gt 300 ] 2>/dev/null && [ "${slot#* }" -lt 1350 ] && break
+          slot=$(where '^Add a film you love'); [ "${slot#* }" -gt 300 ] 2>/dev/null && [ "${slot#* }" -lt $lowest ] && break
           adb shell input swipe 540 1150 540 750 500; sleep 1.5
         done
         say "    typing: $typing. Before: $(about_keyboard), the slot at ${slot:-(not on screen)}"
         adb exec-out screencap -p > "$OUT/screens/film-search-$typing-before.png"
         adb shell input tap $slot; sleep 5
         say "    after: $(about_keyboard)"
+        if adb shell dumpsys input_method | grep -q "mInputShown=true"; then say "- The film search opens with its keyboard (typing before: $typing): PASS"
+        else say "- The film search opens with its keyboard (typing before: $typing): FAIL"; adb shell input tap $(where '^Search films$'); sleep 4; fi
         keyboard "Cancel in the film search (typing before: $typing)" '^Cancel$' "film-search-$typing"
       done
     elif [ "$step" = swipe ]; then

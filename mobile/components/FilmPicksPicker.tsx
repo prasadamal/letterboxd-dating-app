@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons'
 import { useEffect, useRef, useState } from 'react'
-import { Modal, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import { Modal, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { apiFetch } from '../lib/api'
 import { mergeAnswers, MIN_SEARCH, searchFilms } from '../lib/filmSearch'
@@ -8,7 +8,7 @@ import { colors, radii, type } from '../lib/theme'
 import type { FilmItem, TopFilm, User } from '../lib/types'
 import { FilmRow } from './FilmRow'
 import { FilmPicksRow, HATED_PICKS, LOVED_PICKS, type PickKind } from './FilmPicksRow'
-import { Button, KeyboardRoom, useKeyboardOpen } from './ui'
+import { Button, KeyboardRoom, onceKeyboardIsGone, useKeyboardOpen } from './ui'
 
 type Props = { user: User; onSaved: () => Promise<void> | void }
 type Picks = { loved: TopFilm[]; hated: TopFilm[] }
@@ -50,6 +50,7 @@ export function FilmPicksPicker({ user, onSaved }: Props) {
   const [saving, setSaving] = useState(false)
   // Same-tick double taps must not send two saves (React state updates too late to stop them).
   const busy = useRef(false)
+  const searchBox = useRef<TextInput>(null)
 
   useEffect(() => {
     if (editing === null || query.trim().length < MIN_SEARCH) {
@@ -84,6 +85,11 @@ export function FilmPicksPicker({ user, onSaved }: Props) {
       busy.current = false
       setSaving(false)
     }
+  }
+
+  // On Android `autoFocus` brings the cursor without its keyboard, because it asks for it before the window can have one.
+  function startTyping() {
+    if (Platform.OS === 'android') setTimeout(() => searchBox.current?.focus(), 250)
   }
 
   function closeSearch() {
@@ -127,7 +133,9 @@ export function FilmPicksPicker({ user, onSaved }: Props) {
         loved={picks.loved}
         hated={picks.hated}
         slots
-        onPressSlot={(kind, index) => setEditing({ kind, index: Math.min(index, (kind === 'loved' ? picks.loved : picks.hated).length) })}
+        onPressSlot={(kind, index) =>
+          onceKeyboardIsGone(() => setEditing({ kind, index: Math.min(index, (kind === 'loved' ? picks.loved : picks.hated).length) }))
+        }
         onRemove={remove}
         disabled={saving}
       />
@@ -138,7 +146,7 @@ export function FilmPicksPicker({ user, onSaved }: Props) {
       </Text>
       {!!error && editing === null && <Text style={styles.error}>{error}</Text>}
 
-      <Modal visible={editing !== null} animationType="slide" onRequestClose={closeSearch}>
+      <Modal visible={editing !== null} animationType="slide" onShow={startTyping} onRequestClose={closeSearch}>
         <KeyboardRoom offset={0} style={styles.modal}>
           <View style={[styles.modalBody, { paddingTop: insets.top + 16, paddingBottom: (typing ? 0 : insets.bottom) + 8 }]}>
             <View style={styles.modalHead}>
@@ -151,13 +159,14 @@ export function FilmPicksPicker({ user, onSaved }: Props) {
             <View style={styles.searchBox}>
               <Ionicons name="search" size={18} color={colors.muted} />
               <TextInput
+                ref={searchBox}
                 style={styles.search}
                 maxFontSizeMultiplier={1.5}
                 value={query}
                 onChangeText={setQuery}
                 placeholder="Film, director or actor"
                 placeholderTextColor={colors.faint}
-                autoFocus
+                autoFocus={Platform.OS !== 'android'}
                 autoCorrect={false}
                 accessibilityLabel="Search films"
               />

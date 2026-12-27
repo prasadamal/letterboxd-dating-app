@@ -42,76 +42,77 @@ test('sheets measure from the top of the screen, because a Modal covers the navi
   for (const file of files.filter((f) => /<Modal\b/.test(read(f)) && /<KeyboardRoom\b/.test(read(f)))) assert.match(read(file), /<KeyboardRoom offset=\{0\}/, file)
 })
 
-// The helper itself, with stand-ins for React and the phone. A window that opens while the keyboard is already up never
-// hears of it on Android 9: the film search, opened over a profile being typed in, had "Cancel" behind the keyboard.
-function keyboardHelper({ version, up }) {
+// The helper itself, with a stand-in for the phone. On Android 10 and older a window that takes over an open keyboard never
+// hears of it: the film search, opened over a profile being typed in, had "Cancel" behind the keyboard.
+function keyboardHelper({ os = 'android', up }) {
   const ts = require('typescript')
-  const heard = { keyboardDidShow: new Set(), keyboardDidHide: new Set() }
-  const memory = []
-  let at = 0
-  let undo = []
+  const waiting = new Set()
+  const phone = { dismissed: 0, says: (name) => name === 'keyboardDidHide' && [...waiting].forEach((tell) => tell()), waiting }
   const modules = {
-    react: {
-      useContext: () => undefined,
-      useState(first) {
-        const i = at++
-        if (!(i in memory)) memory[i] = typeof first === 'function' ? first() : first
-        return [memory[i], (next) => { memory[i] = typeof next === 'function' ? next(memory[i]) : next }]
-      },
-      useEffect: (run) => undo.push(run() || (() => {}))
-    },
-    'react/jsx-runtime': { jsx: (type, props) => ({ type, props }) },
+    react: {},
+    'react/jsx-runtime': {},
     'react-native': {
       Keyboard: {
-        metrics: () => up,
-        addListener: (name, tell) => (heard[name].add(tell), { remove: () => heard[name].delete(tell) })
+        isVisible: () => up,
+        dismiss: () => phone.dismissed++,
+        addListener: (name, tell) => (assert.equal(name, 'keyboardDidHide'), waiting.add(tell), { remove: () => waiting.delete(tell) })
       },
-      KeyboardAvoidingView: 'room',
-      Platform: { OS: 'android', Version: version },
-      ScrollView: 'scroll',
+      Platform: { OS: os },
       StyleSheet: { create: (styles) => styles }
     },
-    'expo-router/react-navigation': {},
-    '../../lib/keyboardRoom': {}
+    'expo-router/react-navigation': {}
   }
-  const load = (file) => {
-    const { outputText } = ts.transpileModule(read(file), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX } })
-    const module = { exports: {} }
-    new Function('module', 'exports', 'require', outputText)(module, module.exports, (name) => modules[name])
-    return module.exports
-  }
-  modules['../../lib/keyboardRoom'] = load(path.join('lib', 'keyboardRoom.ts'))
-  const helper = load(path.join('components', 'ui', 'Keyboard.tsx'))
-  return {
-    draw(name, props) {
-      undo.forEach((stop) => stop())
-      undo = []
-      at = 0
-      const { props: drawn } = helper[name](props)
-      return { room: Object.assign({}, ...[drawn.style].flat(9).filter(Boolean)).marginBottom || 0, laidOut: (y, height) => drawn.onLayout?.({ nativeEvent: { layout: { y, height } } }) }
-    },
-    phone: (name) => [...heard[name]].forEach((tell) => tell())
-  }
+  const { outputText } = ts.transpileModule(read(path.join('components', 'ui', 'Keyboard.tsx')), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX }
+  })
+  const module = { exports: {} }
+  new Function('module', 'exports', 'require', outputText)(module, module.exports, (name) => modules[name])
+  return { phone, onceKeyboardIsGone: module.exports.onceKeyboardIsGone }
 }
 
-test('a window that opens while the keyboard is already up ends above it, on Android 9 too', () => {
-  const up = { screenY: 584, screenX: 0, width: 411, height: 258 }
-  for (const [name, props, room] of [['KeyboardRoom', { offset: 0 }, 258], ['KeyboardRoom', { offset: 80 }, 338], ['FormScroll', {}, 258]]) {
-    const old = keyboardHelper({ version: 28, up })
-    old.draw(name, props).laidOut(0, 842)
-    assert.equal(old.draw(name, props).room, room, `${name}: room for the keyboard`)
-    // The page is shorter now, and says so: that must not make it longer again.
-    old.draw(name, props).laidOut(0, 842 - room)
-    assert.equal(old.draw(name, props).room, room)
-    // From the phone's next word on, React Native's own part makes the room, or needs none.
-    old.phone(name === 'FormScroll' ? 'keyboardDidHide' : 'keyboardDidShow')
-    assert.equal(old.draw(name, props).room, 0)
+test('a window with a text box waits until the page\'s keyboard is gone, and opens once', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const { phone, onceKeyboardIsGone } = keyboardHelper({ up: true })
+  let opened = 0
+  onceKeyboardIsGone(() => opened++)
+  assert.deepEqual([phone.dismissed, opened], [1, 0], 'the keyboard is sent away first')
+  phone.says('keyboardDidHide')
+  assert.equal(opened, 1)
+  // Neither the time limit nor the next keyboard opens it again.
+  t.mock.timers.tick(5000)
+  phone.says('keyboardDidHide')
+  assert.deepEqual([opened, phone.waiting.size], [1, 0])
+})
+
+test('the window opens all the same when the phone never says that the keyboard is gone', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const { phone, onceKeyboardIsGone } = keyboardHelper({ up: true })
+  let opened = 0
+  onceKeyboardIsGone(() => opened++)
+  t.mock.timers.tick(499)
+  assert.equal(opened, 0)
+  t.mock.timers.tick(1)
+  phone.says('keyboardDidHide')
+  assert.deepEqual([opened, phone.waiting.size], [1, 0])
+})
+
+test('with no keyboard, on an iPhone and in a browser, the window opens at once', () => {
+  for (const at of [{ up: false }, { up: true, os: 'ios' }, { up: true, os: 'web' }]) {
+    const { phone, onceKeyboardIsGone } = keyboardHelper(at)
+    let opened = 0
+    onceKeyboardIsGone(() => opened++)
+    assert.deepEqual([opened, phone.dismissed], [1, 0], JSON.stringify(at))
   }
-  // Nothing is added where the keyboard is closed, nor on a phone that reports it again by itself.
-  for (const phone of [{ version: 28, up: undefined }, { version: 34, up }]) {
-    const plain = keyboardHelper(phone)
-    plain.draw('KeyboardRoom', { offset: 0 }).laidOut(0, 842)
-    assert.equal(plain.draw('KeyboardRoom', { offset: 0 }).room, 0)
+})
+
+test('a window that starts with the cursor in its text box opens that way', () => {
+  const windows = files.filter((f) => /<Modal\b/.test(read(f)) && /\bautoFocus\b/.test(read(f)))
+  assert.deepEqual(windows, [path.join('components', 'FilmPicksPicker.tsx')])
+  for (const file of windows) {
+    assert.match(read(file), /onceKeyboardIsGone\(\(\) => setEditing\(/, file)
+    // Android's keyboard comes once the window is up; with `autoFocus` only the cursor came.
+    assert.match(read(file), /autoFocus=\{Platform\.OS !== 'android'\}/, file)
+    assert.match(read(file), /<Modal [^>]*onShow=\{startTyping\}/, file)
   }
 })
 

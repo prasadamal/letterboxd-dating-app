@@ -35,9 +35,10 @@ App (needs a new Play build, or an update over the air) and web version:
   sending into the dead connection, for a quarter of an hour and longer (`mobile/lib/secondLine.ts`). An answer
   that stops halfway is given up after 70 seconds; it used to be waited for without end (`mobile/lib/api.ts`).
 - **Signing out waits 8 seconds at most for the server.** On a weak connection the button could stay busy for minutes.
-- **The film search makes room for the keyboard on Android 10 and older too.** Opened while the keyboard was already up, its
-  "Cancel" and the lower half of the films stayed behind the keyboard, because those versions don't tell a new window
-  about a keyboard that is already there (`mobile/lib/keyboardRoom.ts`).
+- **The film search opens with its keyboard, and above it.** On Android 10 and older, "Cancel" and the lower half of the
+  films stayed behind a keyboard that was already up, because those versions don't tell a new window about it. The page's
+  keyboard now closes first (`onceKeyboardIsGone` in `mobile/components/ui/Keyboard.tsx`). And on every Android the cursor
+  stood in the box without a keyboard until you tapped it.
 - **A sign-out can't be undone by an answer that comes late.** A token renewal under way when you signed out, or signed
   in with another account, used to write the old session back, or end the new one (`mobile/lib/api.ts`).
 - **A saved sign-in the phone can't read shows the welcome screen**, not "Can't reach TwoTickets" at every start
