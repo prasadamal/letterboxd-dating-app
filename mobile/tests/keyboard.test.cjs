@@ -42,6 +42,79 @@ test('sheets measure from the top of the screen, because a Modal covers the navi
   for (const file of files.filter((f) => /<Modal\b/.test(read(f)) && /<KeyboardRoom\b/.test(read(f)))) assert.match(read(file), /<KeyboardRoom offset=\{0\}/, file)
 })
 
+// The helper itself, with stand-ins for React and the phone. A window that opens while the keyboard is already up never
+// hears of it on Android 9: the film search, opened over a profile being typed in, had "Cancel" behind the keyboard.
+function keyboardHelper({ version, up }) {
+  const ts = require('typescript')
+  const heard = { keyboardDidShow: new Set(), keyboardDidHide: new Set() }
+  const memory = []
+  let at = 0
+  let undo = []
+  const modules = {
+    react: {
+      useContext: () => undefined,
+      useState(first) {
+        const i = at++
+        if (!(i in memory)) memory[i] = typeof first === 'function' ? first() : first
+        return [memory[i], (next) => { memory[i] = typeof next === 'function' ? next(memory[i]) : next }]
+      },
+      useEffect: (run) => undo.push(run() || (() => {}))
+    },
+    'react/jsx-runtime': { jsx: (type, props) => ({ type, props }) },
+    'react-native': {
+      Keyboard: {
+        metrics: () => up,
+        addListener: (name, tell) => (heard[name].add(tell), { remove: () => heard[name].delete(tell) })
+      },
+      KeyboardAvoidingView: 'room',
+      Platform: { OS: 'android', Version: version },
+      ScrollView: 'scroll',
+      StyleSheet: { create: (styles) => styles }
+    },
+    'expo-router/react-navigation': {},
+    '../../lib/keyboardRoom': {}
+  }
+  const load = (file) => {
+    const { outputText } = ts.transpileModule(read(file), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX } })
+    const module = { exports: {} }
+    new Function('module', 'exports', 'require', outputText)(module, module.exports, (name) => modules[name])
+    return module.exports
+  }
+  modules['../../lib/keyboardRoom'] = load(path.join('lib', 'keyboardRoom.ts'))
+  const helper = load(path.join('components', 'ui', 'Keyboard.tsx'))
+  return {
+    draw(name, props) {
+      undo.forEach((stop) => stop())
+      undo = []
+      at = 0
+      const { props: drawn } = helper[name](props)
+      return { room: Object.assign({}, ...[drawn.style].flat(9).filter(Boolean)).marginBottom || 0, laidOut: (y, height) => drawn.onLayout?.({ nativeEvent: { layout: { y, height } } }) }
+    },
+    phone: (name) => [...heard[name]].forEach((tell) => tell())
+  }
+}
+
+test('a window that opens while the keyboard is already up ends above it, on Android 9 too', () => {
+  const up = { screenY: 584, screenX: 0, width: 411, height: 258 }
+  for (const [name, props, room] of [['KeyboardRoom', { offset: 0 }, 258], ['KeyboardRoom', { offset: 80 }, 338], ['FormScroll', {}, 258]]) {
+    const old = keyboardHelper({ version: 28, up })
+    old.draw(name, props).laidOut(0, 842)
+    assert.equal(old.draw(name, props).room, room, `${name}: room for the keyboard`)
+    // The page is shorter now, and says so: that must not make it longer again.
+    old.draw(name, props).laidOut(0, 842 - room)
+    assert.equal(old.draw(name, props).room, room)
+    // From the phone's next word on, React Native's own part makes the room, or needs none.
+    old.phone(name === 'FormScroll' ? 'keyboardDidHide' : 'keyboardDidShow')
+    assert.equal(old.draw(name, props).room, 0)
+  }
+  // Nothing is added where the keyboard is closed, nor on a phone that reports it again by itself.
+  for (const phone of [{ version: 28, up: undefined }, { version: 34, up }]) {
+    const plain = keyboardHelper(phone)
+    plain.draw('KeyboardRoom', { offset: 0 }).laidOut(0, 842)
+    assert.equal(plain.draw('KeyboardRoom', { offset: 0 }).room, 0)
+  }
+})
+
 // Android's dialog has three buttons; React Native drops the rest without a word. A fourth button in the
 // chat menu once cost "Cancel", which left Report and Block as the only ways out.
 test('no question offers more choices than Android can show', () => {

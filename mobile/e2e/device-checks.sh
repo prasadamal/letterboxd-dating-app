@@ -134,7 +134,10 @@ for node in nodes:
 PY
 }
 CARD=1080  # a height on the poster (of 2400)
+# Android 9 has no "input motionevent": there "input swipe" has to do after all.
+POINTS=yes; [ "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" -ge 30 ] || adb shell input 2>&1 | grep -q motionevent || POINTS=no
 finger() {  # each place (x) it passes: down at the first, lifted at the last
+  if [ $POINTS = no ]; then adb shell input swipe "$1" $CARD "${@: -1}" $CARD $(($# * 45)); return; fi
   local way="input motionevent DOWN $1 $CARD" x="$1"; shift
   for x in "$@"; do way="$way; input motionevent MOVE $x $CARD"; done
   adb shell "$way; input motionevent UP $x $CARD"
