@@ -26,7 +26,7 @@ Server (reaches every version of the app as soon as it is deployed):
   film by hand (`server/services/letterboxdImportService.js`).
 - An invite code counts once and from active members only; ending a friendship is one step; a deleted account keeps no
   badge or inviter; suspended members no longer count towards opening dating (with
-  `supabase/migrations/20261226190000_launch_counts_active_members.sql`, **not applied yet**); a password reset also
+  `supabase/migrations/20261226190000_launch_counts_active_members.sql`, applied on 27 December); a password reset also
   ends notifications on the phones it signs out.
 
 App (needs a new Play build, or an update over the air) and web version:
