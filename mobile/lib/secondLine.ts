@@ -46,5 +46,5 @@ export function withSecondLine(first: Fetch, second: Fetch, now = steadyNow): Fe
 
 const plain: Fetch = (input, init) => fetch(input, init)
 
-/** Asks the server. On Android the second line is React Native's older `fetch`: its connections are its own. iPhones notice a dead one by themselves. */
+/** Asks the server. On Android, where this was reproduced, the second line is React Native's older `fetch`: its connections are its own. */
 export const ask: Fetch = Platform.OS === 'android' ? withSecondLine(plain, fetchOverXhr) : plain

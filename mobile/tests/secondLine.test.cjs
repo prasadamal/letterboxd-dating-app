@@ -148,7 +148,7 @@ test('no signal, where requests fail at once, changes nothing', async (t) => {
   assert.equal(second.asked.length, 0)
 })
 
-test('an iPhone notices by itself: no second line there', async (t) => {
+test('on an iPhone there is no second line', async (t) => {
   const { first, second, ask } = phone(t, 'ios')
   await ask('/movies/daily')
   first.dies()

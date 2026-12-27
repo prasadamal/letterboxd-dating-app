@@ -103,6 +103,6 @@ first has rested for 6.5 minutes → one request tries it again, on a new connec
 answered: first line. The silent request itself is not sent again: after 70 seconds the app says that TwoTickets isn't
 answering, and a message never goes out twice. An open chat asks every few seconds, so it goes on after a quarter of a
 minute. Requests that fail at once (no signal) change nothing. An answer that stops halfway is given up after the same 70
-seconds; it used to be waited for without end. Android only: iPhones and browsers notice by themselves. Checked in
-`tests/secondLine.test.cjs` and `tests/api.test.cjs`; Wayfare has the same file, and its phone test cuts the connection for
+seconds; it used to be waited for without end. The second line is for Android, where this was reproduced; iPhones and
+browsers have not been checked for it. Checked in `tests/secondLine.test.cjs` and `tests/api.test.cjs`; Wayfare has the same file, and its phone test cuts the connection for
 real.
