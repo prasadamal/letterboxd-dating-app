@@ -20,7 +20,7 @@ import { freezeNote, streakExplainer } from '../../lib/streakFreeze'
 import { colors, fonts, radii, type } from '../../lib/theme'
 import { useScreenSize } from '../../lib/screenSize'
 import { SLOW_HINT, useSlowHint } from '../../lib/useSlowHint'
-import { createSaveTracker, shortDay, utcDayKey } from '../../lib/todayRollover'
+import { createNewDayCheck, createSaveTracker, shortDay, utcDayKey } from '../../lib/todayRollover'
 import { scoreKnown } from '../../lib/matchScore'
 import type { DailyResults, Friend, FriendRequest, FriendsAnswer, Movie, Reaction, Streak } from '../../lib/types'
 
@@ -51,6 +51,7 @@ export default function TodayScreen() {
   // Stops a double tap from undoing twice (React state alone doesn't lock same-tick taps).
   const undoing = useRef(false)
   const loadedDay = useRef('')
+  const newDayCheck = useRef(createNewDayCheck(loadedDay)).current
   // Ratings still saving: every reload waits for them, so a just-rated film never comes back.
   const saves = useRef(createSaveTracker()).current
   // Only the newest load may change the screen (Retry, pull to refresh and the new day can overlap).
@@ -99,20 +100,11 @@ export default function TodayScreen() {
 
   /** Loads the new day's films if 00:00 UTC (5:30 a.m. in India) has passed since the last load. */
   const pickUpNewDay = useCallback(async () => {
-    const before = loadedDay.current
-    if (!before || before === utcDayKey()) return
     const savedFirst = saves.pending() > 0
-    const numberBefore = shownNumber.current
-    loadedDay.current = utcDayKey() // one reload per new day, even if the check fires again while it runs
-    if (!(await load())) return
-    if (shownNumber.current === numberBefore) {
-      // This phone's clock is ahead of the server's: same films, so look again on the next check.
-      loadedDay.current = before
-      return
-    }
+    if (!(await newDayCheck(load, () => shownNumber.current))) return
     setLater(false)
     setNewDay({ label: shortDay(), savedFirst })
-  }, [load, saves])
+  }, [load, newDayCheck, saves])
 
   useEffect(() => {
     if (!newDay) return
@@ -319,6 +311,13 @@ export default function TodayScreen() {
         </View>
         {freezeLine ? <Text style={[styles.freezeLine, { marginHorizontal: 20 }]}>{freezeLine}</Text> : null}
         {newDayNote ? <View style={{ marginHorizontal: 20, marginBottom: 6 }}>{newDayNote}</View> : null}
+        {/* The new day's films didn't load: yesterday's stay on screen, so say so. The app tries again by itself too. */}
+        {error ? (
+          <Pressable onPress={load} style={styles.deckError} accessibilityRole="button" accessibilityLiveRegion="polite" accessibilityLabel="Couldn’t refresh today’s films. Try again">
+            <Text style={[type.small, { flex: 1 }]} numberOfLines={2}>Couldn’t refresh today’s films.</Text>
+            <Text style={styles.deckErrorRetry}>Retry</Text>
+          </Pressable>
+        ) : null}
         <FilmSwipeDeck movies={movies} total={Math.max(deckTotal, 1)} onRate={rate} undoTitle={lastRated?.movie.title ?? null} onUndo={undoLast} />
         <Pressable onPress={() => setLater(true)} style={styles.laterBtn} accessibilityRole="button" hitSlop={8}>
           <Text style={styles.laterText}>Finish later</Text>
@@ -465,6 +464,8 @@ const styles = StyleSheet.create({
   newDay: { gap: 2, borderRadius: radii.lg, borderWidth: 1, borderColor: colors.green, backgroundColor: colors.card, paddingHorizontal: 14, paddingVertical: 10 },
   newDayTitle: { fontFamily: fonts.bold, color: colors.text, fontSize: 15 },
   refreshError: { gap: 8 },
+  deckError: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44, marginHorizontal: 20, marginBottom: 6, borderRadius: radii.lg, borderWidth: 1, borderColor: colors.borderStrong, backgroundColor: colors.card, paddingHorizontal: 14 },
+  deckErrorRetry: { fontFamily: fonts.bold, color: colors.lime, fontSize: 15 },
   content: { paddingHorizontal: 20, gap: 14 },
   playHeader: { flexDirection: 'row', alignItems: 'flex-end', paddingBottom: 6 },
   diaryRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 4, marginRight: 6 },

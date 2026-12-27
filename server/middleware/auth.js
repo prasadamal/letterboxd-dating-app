@@ -9,6 +9,10 @@ export function signToken(payload) {
   return jwt.sign(payload, env.JWT_SECRET, { expiresIn: '1h' })
 }
 
+/** Whether a verified token still signs in: its account is open, and hasn't ended its sessions since. */
+export const stillSignedIn = (claims, account) =>
+  Boolean(account && !account.deleted_at && account.is_active !== false && (claims.authVersion ?? 0) === (account.auth_version ?? 0))
+
 export async function authMiddleware(req, res, next) {
   const header = req.headers.authorization
   if (!header || !header.startsWith('Bearer ')) {
@@ -24,8 +28,7 @@ export async function authMiddleware(req, res, next) {
   }
   try {
     const account = await findUserById(req.user.id)
-    if (!account || account.deleted_at || account.is_active === false ||
-        (req.user.authVersion ?? 0) !== (account.auth_version ?? 0)) {
+    if (!stillSignedIn(req.user, account)) {
       return res.status(401).json({ message: 'Session ended', code: 'UNAUTHORIZED' })
     }
     touchLastActive(account)

@@ -68,6 +68,18 @@ test('deleting an account takes its network addresses out of the audit log', asy
   }
 })
 
+test('a deleted account keeps no badge, no inviter and nothing about the person', async () => {
+  const db = stubDatabase()
+  try {
+    await deleteUserAccount(member)
+    const { values } = db.writes.find((w) => w.table === 'users' && w.op === 'update' && w.values.deleted_at)
+    assert.deepEqual([values.verification_status, values.verified_at, values.verification_notes, values.referred_by], ['unverified', null, null, null])
+    assert.deepEqual([values.display_name, values.photo_url, values.age, values.country, values.google_sub, values.referral_code], ['Deleted user', null, null, '', null, null])
+  } finally {
+    db.restore()
+  }
+})
+
 test('the deletion itself is logged without a network address', async () => {
   const db = stubDatabase()
   const server = createApp().listen(0, '127.0.0.1')

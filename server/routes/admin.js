@@ -14,6 +14,16 @@ const router = express.Router()
 
 router.use(adminMiddleware)
 
+// Ids go into the database's filters: one that can't exist is "not found", not a server error.
+router.param('userId', (req, res, next, value) => {
+  if (!z.string().uuid().safeParse(value).success) return next(new AppError('User not found', 404, 'NOT_FOUND'))
+  next()
+})
+router.param('id', (req, res, next, value) => {
+  if (!/^[1-9]\d{0,14}$/.test(value)) return next(new AppError('Not found', 404, 'NOT_FOUND'))
+  next()
+})
+
 router.get(
   '/moderation/queue',
   asyncHandler(async (req, res) => {
@@ -38,9 +48,7 @@ router.patch(
 router.get(
   '/moderation/:id/chat',
   asyncHandler(async (req, res) => {
-    const id = Number(req.params.id)
-    if (!Number.isSafeInteger(id) || id < 1) throw new AppError('Report not found', 404, 'NOT_FOUND')
-    const chat = await getReportedChat(id)
+    const chat = await getReportedChat(Number(req.params.id))
     await writeAuditLog({ action: 'admin.report_chat_view', resourceType: 'report', resourceId: String(chat.reportId), requestId: req.requestId })
     return res.json({ chat })
   })
@@ -95,7 +103,6 @@ router.patch(
 router.delete(
   '/users/:userId/photo',
   asyncHandler(async (req, res) => {
-    if (!z.string().uuid().safeParse(req.params.userId).success) throw new AppError('User not found', 404, 'NOT_FOUND')
     const user = await removeUserPhoto(req.params.userId)
     if (!user) throw new AppError('User not found', 404, 'NOT_FOUND')
     await writeAuditLog({ action: 'admin.photo_remove', resourceType: 'user', resourceId: req.params.userId, requestId: req.requestId })
@@ -152,7 +159,6 @@ router.patch(
   '/users/:userId/plus',
   validateBody(z.object({ days: z.number().int().min(1).max(3650).nullable() })),
   asyncHandler(async (req, res) => {
-    if (!z.string().uuid().safeParse(req.params.userId).success) throw new AppError('User not found', 404, 'NOT_FOUND')
     const plusUntil = req.body.days ? new Date(Date.now() + req.body.days * 86_400_000).toISOString() : null
     const { data, error } = await supabase
       .from('users')

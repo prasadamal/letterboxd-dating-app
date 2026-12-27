@@ -1,5 +1,6 @@
 import { supabase } from '../supabaseClient.js'
 import { findUserById } from '../db.js'
+import { AppError } from '../middleware/errors.js'
 import { PERSON_COLUMNS, personCard } from './moderationService.js'
 
 /** People who asked for the "Verified" badge and are waiting for an answer, the longest-standing members first. */
@@ -20,7 +21,7 @@ export async function setUserVerification(userId, status, notes = '') {
   if (!allowed.includes(status)) throw new Error('Invalid verification status')
 
   const user = await findUserById(userId)
-  if (!user) throw new Error('User not found')
+  if (!user) throw new AppError('User not found', 404, 'NOT_FOUND')
 
   const patch = {
     verification_status: status,

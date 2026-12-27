@@ -6,6 +6,7 @@ import {
   findUserById,
   getMutualMatchRow,
   getRatingsForUsers,
+  isChatOpen,
   mapPublicUser,
   orderedMatchUsers
 } from './db.js'
@@ -19,7 +20,7 @@ import { rankByTaste } from './lib/tasteMatch.js'
 import { rankDeck } from './lib/deckRanking.js'
 import { getCommunityOdds } from './services/filmOddsService.js'
 import { selectAll, selectAllIn } from './lib/paging.js'
-import { genderQueryValues, isMutualInterest } from './lib/datingEligibility.js'
+import { genderQueryValues, isAdult, isMutualInterest } from './lib/datingEligibility.js'
 import { sameCountry } from './lib/regionLaunch.js'
 import { isPlusActive } from './lib/plus.js'
 import { publicPrompts } from './lib/profilePrompts.js'
@@ -34,6 +35,21 @@ function datingOff() {
   const error = new Error('Dating is switched off. Turn it on in Settings to meet people.')
   error.code = 'DATING_OFF'
   return error
+}
+
+function ageNeeded() {
+  const error = new Error('Add your age before meeting people. TwoTickets is 18+.')
+  error.code = 'PROFILE_INCOMPLETE'
+  error.details = { missing: ['age'] }
+  return error
+}
+
+/** Still a member, dating, with a finished profile and a known age, and each is someone the other wants to meet. */
+function canBeMet(status, self, other) {
+  return Boolean(
+    other && !other.deleted_at && other.is_active !== false && other.dating_enabled && other.matchmaking_enabled &&
+    isAdult(other) && isMutualInterest(self, other) && inDatingArea(status, self, other)
+  )
 }
 
 // Decks stay within one country: before the global launch for a country that opened on its own, and always
@@ -120,19 +136,17 @@ export async function recordSwipe(userId, targetId, action) {
 
   const self = await findUserById(userId)
   const target = await findUserById(targetId)
-  // Suspended and deleted members can't be liked into a match.
-  if (!self || !target || target.deleted_at || target.is_active === false) throw new Error('User not found')
+  if (!self) throw new Error('User not found')
 
   if (!self.dating_enabled) throw datingOff()
   const status = await assertDatingLaunched(self)
   await assertMatchmakingReady(userId)
+  if (!isAdult(self)) throw ageNeeded()
 
+  // Only people this member's own deck could show. One answer for all the others: a reason would tell anyone who has a
+  // member's id whether they are dating, who they want to meet, where they live, or that they blocked them.
   const blocked = await getBlockedUserIds(userId)
-  if (blocked.has(targetId)) throw new Error('User unavailable')
-
-  if (!target.dating_enabled) throw new Error('This person is not dating right now.')
-  if (!isMutualInterest(self, target)) throw new Error('This profile is not in your dating preferences.')
-  if (!inDatingArea(status, self, target)) throw new Error('You can only meet people in your own country for now.')
+  if (blocked.has(targetId) || !canBeMet(status, self, target)) throw new Error('This person isn’t available right now.')
 
   const kind = await saveSwipe(userId, targetId, action)
   if (shouldCountSwipe(kind)) await bumpSwipeStats(userId, action)
@@ -408,8 +422,8 @@ export async function getMutualMatches(userId) {
       return {
         ...tasteCardFields(candidate, stats),
         matchId: row.id,
-        chatUnlocked: row.chat_unlocked,
-        introPending: !row.chat_unlocked
+        chatUnlocked: isChatOpen(row),
+        introPending: !isChatOpen(row)
       }
     })
     .filter(Boolean)
@@ -433,14 +447,14 @@ export async function getLikesYou(userId) {
   const people = await selectAllIn(pendingIds, (ids) =>
     supabase
       .from('users')
-      .select(`${CARD_COLUMNS}, interested_in`)
+      .select(`${CARD_COLUMNS}, interested_in, dating_enabled, matchmaking_enabled`)
       .in('id', ids)
       .is('deleted_at', null)
       .eq('is_active', true)
-      .eq('dating_enabled', true)
       .order('id')
   )
-  const visible = people.filter((p) => isMutualInterest(self, p) && inDatingArea(status, self, p))
+  // The same people a like can go to: a like that can't be returned is not counted.
+  const visible = people.filter((p) => canBeMet(status, self, p))
   const plus = isPlusActive(self)
   if (!plus) return { count: visible.length, plus, profiles: [] }
 
@@ -527,13 +541,22 @@ export async function applyReferralCode(userId, code) {
     .from('users')
     .select('id')
     .eq('referral_code', normalized)
+    .eq('is_active', true)
+    .is('deleted_at', null)
     .maybeSingle()
 
   if (error) throw error
   if (!referrer) throw new Error('Invalid referral code')
   if (referrer.id === userId) throw new Error('You cannot use your own code')
 
-  const { error: updateError } = await supabase.from('users').update({ referred_by: referrer.id }).eq('id', userId)
+  // Whoever invited them did it once: a code typed later doesn't move the invitation to somebody else.
+  const { data: thanked, error: updateError } = await supabase
+    .from('users')
+    .update({ referred_by: referrer.id })
+    .eq('id', userId)
+    .is('referred_by', null)
+    .select('id')
   if (updateError) throw updateError
+  if (!thanked?.length) throw new Error('You already used an invite code.')
   return { ok: true }
 }

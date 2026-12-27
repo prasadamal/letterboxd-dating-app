@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
 import { apiFetch } from '../lib/api'
+import { inOrder } from '../lib/inOrder'
 import { mergeAnswers, MIN_SEARCH, searchFilms } from '../lib/filmSearch'
 import { isSaved, refreshWatchlist } from '../lib/watchlist'
 import { colors, radii, type } from '../lib/theme'
@@ -77,7 +78,7 @@ export function FilmExplorer() {
     const previous = film.myRating
     setFilms((list) => list.map((f) => (f.id === film.id ? { ...f, myRating: reaction } : f)))
     try {
-      await apiFetch(`/movies/${film.id}/rate`, { method: 'POST', body: JSON.stringify({ reaction }) })
+      await inOrder(`rate ${film.id}`, () => apiFetch(`/movies/${film.id}/rate`, { method: 'POST', body: JSON.stringify({ reaction }) }))
       // Seen it now: the server took it off the watchlist, so the bookmark follows.
       if (reaction !== 'skip' && isSaved(film.id)) refreshWatchlist().catch(() => null)
     } catch (err) {

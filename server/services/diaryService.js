@@ -22,9 +22,11 @@ function utcDay(now, days = 0) {
   return new Date(now.getTime() + days * 86400000).toISOString().slice(0, 10)
 }
 
+/** The last day a diary entry can have: tomorrow in UTC, because a member's own day can be ahead of the server's. */
+export const latestDiaryDay = (now = new Date()) => utcDay(now, 1)
+
 /**
  * Checks what a member typed. `partial` is for edits, where missing fields stay as they are.
- * The date may be "tomorrow" in UTC because the member's own day can be ahead of the server's.
  */
 export function parseDiaryInput(body, { now = new Date(), partial = false } = {}) {
   if (!body || typeof body !== 'object' || Array.isArray(body)) throw invalid('Invalid diary entry')
@@ -35,7 +37,7 @@ export function parseDiaryInput(body, { now = new Date(), partial = false } = {}
     if (typeof day !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(day)) throw invalid('Pick the day you watched it')
     const parsed = new Date(`${day}T00:00:00Z`)
     if (Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== day) throw invalid('Pick the day you watched it')
-    if (day > utcDay(now, 1)) throw invalid("That day hasn't happened yet")
+    if (day > latestDiaryDay(now)) throw invalid("That day hasn't happened yet")
     if (day < '1900-01-01') throw invalid('Pick the day you watched it')
     out.watched_on = day
   }

@@ -18,6 +18,8 @@ on:
         options: [daily-reminders, inactivity-cleanup]
         default: daily-reminders
 
+permissions: {}
+
 jobs:
   run:
     runs-on: ubuntu-latest

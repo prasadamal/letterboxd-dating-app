@@ -106,7 +106,7 @@
         {
           "backgroundColor": "#17151D",
           "image": "./assets/splash-icon.png",
-          "imageWidth": 220
+          "imageWidth": 196
         }
       ],
       "./plugins/text-widths.cjs",

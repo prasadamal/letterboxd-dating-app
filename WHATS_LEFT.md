@@ -1,12 +1,12 @@
 # What's left: TwoTickets
 
-Where things stand on 25 December 2026, and what is still to do before the public launch.
+Where things stand on 27 December 2026, and what is still to do before the public launch.
 
 ## Where we stand
 
 | Area | State |
 |---|---|
-| Code | `main` has the launch audit, friend requests, the Top 10 game, the new People tab, the server's move to Supabase and the corrections of 23 to 25 December (`CHANGELOG.md`). The server and the web version run it. All tests pass, and the screens are checked on Android 14 and 16 emulators (`twotickets-device-check.yml`). |
+| Code | `main` has the launch audit, friend requests, the Top 10 game, the new People tab, the server's move to Supabase, the corrections of 23 to 25 December and those of the final audit of 26 December (`CHANGELOG.md`). The server and the web version run it. All tests pass, and the screens are checked on Android 14 and 16 emulators (`twotickets-device-check.yml`). |
 | Server (Supabase function `api`) | Updates itself from `main` after each merge (`docs/supabase-function.md`). The web version and the admin page use it since 25 December. Installed Android versions still use the copy on Render until they get build 16; then Render's `reelmates-api-kshi` can go. |
 | Database (Supabase) | Every migration is applied. Free plan. |
 | Android app | Closed test on Google Play with build 15 (1.6.8, 23 December). Build 16 (1.6.9) is finished and waits to be uploaded (step 1). Builds up to 16 change only with a new Play build; from the next one on, most changes go out as quick updates (`docs/production/QUICK_UPDATES.md`). |
@@ -38,6 +38,9 @@ These need the owner's accounts. Best done in this order.
      now and then Today opened instead, and the app no longer closes while it opens on some virtual phones. If Google's
      pre-launch report shows a crash in `android_unsafe_frame_pointer_chase`, it is this one. From the engine's code it
      can't happen on ARM phones, and nearly all phones are.
+   - **Google wants it by 15 February 2027:** from then on, apps with much code have to be
+     [shrunk](https://support.google.com/googleplay/android-developer/answer/18852573), or Play may show them less or hold back
+     updates. Builds up to 16 aren't (45 MB of code); the next one is (17 MB).
 2. **Decide whether the server gets an address of ours**, before the next build. The app has the server's address inside it, and
    that is Supabase's now: `kounpkxjjkuoabbofgay.supabase.co`. If Supabase has to be left one day, or its address is
    blocked somewhere (Indian providers did that to `supabase.co` for about a week from 24 February 2026), every installed
@@ -95,7 +98,8 @@ These need the owner's accounts. Best done in this order.
    Pro has 2 million calls, 250 GB of traffic and 100 GB of files, never pauses a project, and makes
    [daily backups](https://supabase.com/docs/guides/platform/backups); the free plan makes none. ariyoo.app itself stays
    on Render, which has [5 GB of traffic](https://render.com/docs/outbound-bandwidth) free.
-11. **Remove your own test accounts.** The demo accounts are already gone. `npm run db:prelaunch-cleanup -- --emails
+11. **Remove your own test accounts.** The first demo accounts, whose password was once public, are gone. Four more test
+   accounts, with addresses at example.com, are still there (26 December). `npm run db:prelaunch-cleanup -- --emails
    a@example.com,b@example.com` shows what would go; adding `--yes` deletes them for good. Keep the reviewers' account:
    Google signs in with it before it lets the app out to everyone. Nobody had used it by 24 December, so try it once:
    log-in screen, **Tester login**, with the email and password that are in Play Console under App access. From the build
@@ -108,6 +112,17 @@ These need the owner's accounts. Best done in this order.
 13. **Film posters.** Posters fetched through OMDb come from IMDb. Check that the licence covers a commercial app, or
     set `OMDB_POSTERS=off` in Supabase (and in Render while it runs): the app then draws its own posters. Review TMDB's
     terms before charging money.
+
+14. **Change the Data safety form in Play Console** (Policy and programs, App content, Data safety): tick **Sexual
+    orientation** (optional, app functionality) and **In-app search history**, as in
+    `docs/store/google-play/data-safety.md`. The app asks who you'd like to meet, and Play has a type of its own for that.
+15. **Declare your trader status in Play Console, by 1 February 2027.** Once for the whole account, so it counts for Wayfare
+    too: Manage account, Account details, About you. A trader then confirms it for each app, under App content. Without it
+    Google can block updates and take the apps off Play, and a wrong answer can do that too. Whoever offers apps as part of
+    a business is a trader, and plans to earn money with them point that way:
+    [Google's page about it](https://support.google.com/googleplay/android-developer/answer/17594752).
+    From 1 March 2027, store pages in the EU and the UK then show the name, address and phone number; without a business,
+    only the email address and the country.
 
 ## Waiting for a yes
 

@@ -8,6 +8,7 @@ const { createApp } = await import('../createApp.js')
 const { supabase } = await import('../supabaseClient.js')
 const { signToken } = await import('../middleware/auth.js')
 const { verifyGoogleIdToken } = await import('../services/googleAuthService.js')
+const { anyOf } = await import('./memoryDatabase.js')
 
 const id = (n) => `00000000-0000-4000-8000-00000000000${n}`
 const ASHA = id(1), BEN = id(2), CARA = id(3)
@@ -29,9 +30,9 @@ async function withApp(run) {
       get(_target, step) {
         if (step === 'eq') return (key, value) => (filters.push((row) => row[key] === value), query)
         if (step === 'in') return (key, values) => (filters.push((row) => values.includes(row[key])), query)
-        if (step === 'or') return (text) => (filters.push((row) => text.split(',').some((part) => { const [key, , value] = part.split('.'); return row[key] === value })), query)
+        if (step === 'or') return (text) => (filters.push(anyOf(text)), query)
         if (step === 'maybeSingle' || step === 'single') return async () => ({ data: matching()[0] || null, error: null })
-        if (step === 'delete') return () => (removing = true, query)
+        if (step === 'delete') return () => (removing = true, db.deletes = (db.deletes || 0) + 1, query)
         if (step === 'upsert') return (added) => {
           result = added.filter((row) => !rows.some((r) => r.user_id === row.user_id && r.friend_id === row.friend_id))
           rows.push(...result)
@@ -120,8 +121,10 @@ test('a request can be turned down or taken back, and a friend removed, from eit
       assert.equal((await asha('POST', `/${BEN}/accept`)).status, 404)
       await ben('POST', '', { code: 'TTASHA2222' })
       await asha('POST', `/${BEN}/accept`)
+      const before = db.deletes
       await ender('DELETE', `/${ender === asha ? BEN : ASHA}`)
       assert.deepEqual(db.film_friends, [])
+      assert.equal(db.deletes - before, 1, 'both directions in one request: a lost second one left the other person asking')
     }
   }))
 

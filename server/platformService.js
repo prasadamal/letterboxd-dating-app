@@ -28,13 +28,14 @@ export async function ensurePlatformSettings() {
   if (error) throw error
 }
 
-// Launch counts are about the dating pool, so only people who switched dating on count.
+// Launch counts are about the dating pool, so only people who switched dating on and aren't suspended count.
 async function countUsers(gender, country) {
   let query = supabase
     .from('users')
     .select('id', { count: 'exact', head: true })
     .eq('gender', gender)
     .eq('dating_enabled', true)
+    .eq('is_active', true)
     .is('deleted_at', null)
   if (country !== undefined) query = query.ilike('country', ilikeExact(country))
   const { count, error } = await query
@@ -48,6 +49,7 @@ async function countOthers() {
     .select('id', { count: 'exact', head: true })
     .in('gender', ['nonbinary', 'other'])
     .eq('dating_enabled', true)
+    .eq('is_active', true)
     .is('deleted_at', null)
   if (error) throw error
   return count || 0

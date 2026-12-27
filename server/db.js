@@ -442,6 +442,14 @@ async function isChatClosed(userId, peerId) {
   return (data || []).length > 0
 }
 
+/**
+ * Open once both have said hello. The flag is written in a step of its own after the second hello; if that step was
+ * lost, both were told "you already sent your hello" for ever.
+ */
+export function isChatOpen(match) {
+  return Boolean(match && (match.chat_unlocked || (match.user_a_intro_sent && match.user_b_intro_sent)))
+}
+
 export async function getChatMeta(userId, peerId) {
   if (await isChatClosed(userId, peerId)) return null
   const match = await getMutualMatchRow(userId, peerId)
@@ -451,7 +459,7 @@ export async function getChatMeta(userId, peerId) {
   const viewerIsA = userId === userA
   const viewerIntroSent = Boolean(viewerIsA ? match.user_a_intro_sent : match.user_b_intro_sent)
   const peerIntroSent = Boolean(viewerIsA ? match.user_b_intro_sent : match.user_a_intro_sent)
-  const chatUnlocked = Boolean(match.chat_unlocked)
+  const chatUnlocked = isChatOpen(match)
   return {
     conversationId: conversation.id,
     realtimeChannel: chatChannelName(conversation.id),
@@ -543,7 +551,7 @@ export async function sendMessage(userId, peerId, text) {
   // While chat is locked each person gets one hello. Claim it with a conditional update before the
   // message is written, so two quick sends can't both pass a check made on an earlier read.
   let claimedHello = false
-  if (!match.chat_unlocked) {
+  if (!isChatOpen(match)) {
     const { data: claimed, error: claimError } = await supabase
       .from('matches')
       .update({ [introFlag]: true, updated_at: new Date().toISOString() })
@@ -556,7 +564,7 @@ export async function sendMessage(userId, peerId, text) {
     if (!claimedHello) {
       // Either the hello was already sent, or the other person's reply just unlocked the chat.
       const fresh = await getMutualMatchRow(userId, peerId)
-      if (!fresh?.chat_unlocked) {
+      if (!isChatOpen(fresh)) {
         const error = new Error('You already sent your hello. Chat unlocks after they reply once.')
         error.code = 'INTRO_LIMIT'
         throw error
@@ -618,7 +626,7 @@ export async function getConversationsForUser(userId) {
   const matches = await selectAll(() =>
     supabase
       .from('matches')
-      .select('id, user_a, user_b, compatibility, chat_unlocked, updated_at')
+      .select('id, user_a, user_b, compatibility, chat_unlocked, user_a_intro_sent, user_b_intro_sent, updated_at')
       .or(`user_a.eq.${userId},user_b.eq.${userId}`)
       .order('updated_at', { ascending: false })
       .order('id')
@@ -699,7 +707,7 @@ export async function getConversationsForUser(userId) {
           avatar_url: peer.photo_url
         },
         compatibility: match.compatibility,
-        chatUnlocked: match.chat_unlocked,
+        chatUnlocked: isChatOpen(match),
         unread,
         lastActivity: last?.created_at || match.updated_at,
         lastMessage: last ? { text: last.body, at: last.created_at, fromSelf: last.sender_id === userId } : null

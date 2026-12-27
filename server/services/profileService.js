@@ -47,6 +47,11 @@ export async function saveProfilePhotoRecord(userId, url, isPrimary = true) {
     await supabase.from('profile_photos').delete().eq('user_id', userId)
   }
   await supabase.from('profile_photos').insert({ user_id: userId, url, is_primary: isPrimary })
-  await updateUserProfile(userId, { photo_url: url })
+  // The Verified badge was given for the photo that was there: with a new one it waits to be looked at again.
+  const current = await findUserById(userId)
+  const badge = current?.verification_status === 'verified'
+    ? { verification_status: 'pending', verified_at: null, verification_notes: 'New photo since the badge was given.' }
+    : {}
+  await updateUserProfile(userId, { photo_url: url, ...badge })
   return syncProfileCompletion(userId)
 }

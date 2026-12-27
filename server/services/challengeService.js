@@ -13,7 +13,9 @@ import { getDailySet, slotInfo } from './dailySetService.js'
 import { filmDetails, posterUrl } from '../lib/films/filmFeatures.js'
 import { getCommunityOdds } from './filmOddsService.js'
 import { notifyUser } from './notificationService.js'
+import { getBlockedUserIds } from '../safetyService.js'
 import { runInBackground } from '../lib/host.js'
+import { selectAll } from '../lib/paging.js'
 import { dailyNumber } from './dailyService.js'
 import {
   RESPONSES_PER_CHALLENGE,
@@ -227,6 +229,16 @@ export async function answerChallenge(rawCode, { name, answers }, viewerId = nul
   }
 }
 
+/**
+ * The answers the owner sees: none from someone either side has blocked. Their answer is still taken, because a
+ * refusal would tell them about the block. (An answer given without signing in has no account to check.)
+ */
+async function withoutBlocked(ownerId, rows) {
+  if (!rows.some((r) => r.responder_id)) return rows
+  const blocked = await getBlockedUserIds(ownerId)
+  return rows.filter((r) => !blocked.has(r.responder_id))
+}
+
 /** The member's challenge for today (if any) and who has answered it, best match first. */
 export async function getMyChallenge(userId, now = new Date()) {
   const day = utcDay(now)
@@ -241,11 +253,12 @@ export async function getMyChallenge(userId, now = new Date()) {
   if (!challenge) return { challenge: null }
   const { data: rows, error: responsesError } = await supabase
     .from('challenge_responses')
-    .select('id, responder_name, score, same_count, created_at')
+    .select('id, responder_id, responder_name, score, same_count, created_at')
     .eq('code', challenge.code)
     .order('created_at', { ascending: false })
-    .limit(RESPONSES_SHOWN)
+    .limit(RESPONSES_PER_CHALLENGE)
   if (responsesError) throw responsesError
+  const shown = (await withoutBlocked(userId, rows || [])).slice(0, RESPONSES_SHOWN)
   const url = publicUrl(challenge.code)
   const number = dayNumberLabel(day)
   const { data: me } = await supabase.from('users').select('display_name').eq('id', userId).maybeSingle()
@@ -256,7 +269,7 @@ export async function getMyChallenge(userId, now = new Date()) {
       day,
       number,
       shareText: shareText(firstName(me?.display_name), number, url),
-      responses: (rows || [])
+      responses: shown
         .map((r) => ({ id: r.id, name: r.responder_name, score: r.score, same: r.same_count, at: r.created_at }))
         .sort((a, b) => b.score - a.score)
     }
@@ -342,19 +355,21 @@ export async function getMyThreeChallenges(userId) {
   const challenges = rows || []
   if (!challenges.length) return { challenges: [] }
   const ids = [...new Set(challenges.flatMap((c) => c.movie_ids || []))]
-  const [list, responsesResult] = await Promise.all([
+  const [list, answered] = await Promise.all([
     films(ids),
-    supabase
-      .from('challenge_responses')
-      .select('id, code, responder_name, answers, created_at')
-      .in('code', challenges.map((c) => c.code))
-      .order('created_at', { ascending: false })
-      .limit(RESPONSES_SHOWN * THREE_SHOWN)
+    // All of them, in pages: with one limit for the ten links together, a busy link hid the answers of an older one.
+    selectAll(() =>
+      supabase
+        .from('challenge_responses')
+        .select('id, code, responder_id, responder_name, answers, created_at')
+        .in('code', challenges.map((c) => c.code))
+        .order('created_at', { ascending: false })
+        .order('id')
+    )
   ])
-  if (responsesResult.error) throw responsesResult.error
   const filmById = new Map(list.map((f) => [f.id, f]))
   const byCode = new Map()
-  for (const r of responsesResult.data || []) {
+  for (const r of await withoutBlocked(userId, answered)) {
     const bucket = byCode.get(r.code) || []
     if (bucket.length < RESPONSES_SHOWN) bucket.push({ id: r.id, name: r.responder_name, answers: r.answers, at: r.created_at })
     byCode.set(r.code, bucket)

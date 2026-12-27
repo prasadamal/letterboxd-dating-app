@@ -10,6 +10,7 @@ import { useAuth } from '../lib/auth'
 import { chooserAlwaysAnswers } from '../lib/fileChooser'
 import type { ImportResult } from '../lib/importedFilms'
 import { lastImportNow, loadLastImport, saveLastImport } from '../lib/lastImport'
+import { forgetPickedCopy } from '../lib/pickedFile'
 import {
   IMPORT_PARTS,
   anyPartOn,
@@ -83,12 +84,14 @@ export default function ImportLetterboxdScreen() {
     if (picking.current) return
     picking.current = chooserAlwaysAnswers
     setReading(chooserAlwaysAnswers)
+    let copy = ''
     try {
       const picked = await DocumentPicker.getDocumentAsync({ type: ['application/zip', 'text/csv', 'text/comma-separated-values', 'application/octet-stream', '*/*'], copyToCacheDirectory: true })
       if (picked.canceled || !picked.assets?.[0]) return
       picking.current = true
       setReading(true)
       const asset = picked.assets[0]
+      copy = asset.uri
       if (asset.size && asset.size > 25 * 1024 * 1024) throw new Error('That file is too big to be a Letterboxd export.')
       // The web build has no file system: the picked file is a blob URL there.
       const bytes = Platform.OS === 'web' ? new Uint8Array(await (await fetch(asset.uri)).arrayBuffer()) : await new File(asset.uri).bytes()
@@ -97,6 +100,7 @@ export default function ImportLetterboxdScreen() {
     } catch (err) {
       setStep({ name: 'start', error: err instanceof Error ? err.message : 'Could not read that file.' })
     } finally {
+      if (copy) forgetPickedCopy(copy)
       picking.current = false
       setReading(false)
     }

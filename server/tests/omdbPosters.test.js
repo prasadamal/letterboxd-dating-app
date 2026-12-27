@@ -180,3 +180,15 @@ test('GET /api/v1/posters serves signed posters with long caching and rejects un
     globalThis.fetch = realFetch
   }
 })
+
+test('a stored link that is not on the picture host is never fetched', async () => {
+  const store = posters.memoryPosterStore()
+  const asked = []
+  for (const link of ['https://10.0.0.1/private.png', 'http://m.media-amazon.com/images/M/x.jpg']) {
+    posters.configureOmdbPosters({ apiKey: 'k', baseUrl: 'https://api.example.com', secret: 's', store, fetchImpl: async (url) => { asked.push(String(url)); return new Response('secret', { headers: { 'content-type': 'image/png' } }) } })
+    await store.put('tt0000077', link)
+    assert.equal(await posters.getOmdbPoster('tt0000077'), null)
+  }
+  assert.deepEqual(asked, [])
+  assert.equal(store.rows.get('tt0000077').source_url, null)
+})

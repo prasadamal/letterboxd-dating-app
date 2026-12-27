@@ -31,6 +31,11 @@ export function isMutualInterest(self, candidate) {
   return wants(self, candidate?.gender) && wants(candidate, self?.gender)
 }
 
+/** Meeting people is for adults whose age is known. */
+export function isAdult(person) {
+  return Number.isInteger(person?.age) && person.age >= 18
+}
+
 // Values for `.in('gender', …)` when loading the deck (includes the legacy 'other').
 export function genderQueryValues(self) {
   const list = normalizeInterestedIn(self?.interested_in, self?.gender)

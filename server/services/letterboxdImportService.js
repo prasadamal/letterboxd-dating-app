@@ -7,7 +7,7 @@ import { supabase } from '../supabaseClient.js'
 import { AppError } from '../middleware/errors.js'
 import { selectAll } from '../lib/paging.js'
 import { foldName } from '../lib/films/wikidataSearch.js'
-import { DIARY_LIMIT } from './diaryService.js'
+import { DIARY_LIMIT, latestDiaryDay } from './diaryService.js'
 import { WATCHLIST_LIMIT } from './watchlistService.js'
 import { posterUrl } from '../lib/films/filmFeatures.js'
 
@@ -43,8 +43,11 @@ function stars(value) {
   return Number.isFinite(n) && n >= 0.5 && n <= 5 ? Math.round(n * 2) : null
 }
 
-/** Checks and trims what the app sent. Unknown fields are ignored; bad rows are dropped, not fatal. */
-export function parseImport(body) {
+/**
+ * Checks and trims what the app sent. Unknown fields are ignored; bad rows are dropped, not fatal. A diary day
+ * that hasn't happened yet is a bad row, as it is when a member logs a film by hand.
+ */
+export function parseImport(body, now = new Date()) {
   if (!body || typeof body !== 'object' || Array.isArray(body)) throw invalid('Nothing to import')
   const list = (key) => {
     const value = body[key]
@@ -56,7 +59,7 @@ export function parseImport(body) {
   const ratings = list('ratings').map((r) => { const f = film(r); const s = stars(r?.rating); return f && s ? { ...f, stars: s, date: day(r.date) } : null }).filter(Boolean)
   const likes = list('likes').map((r) => { const f = film(r); return f ? { ...f, date: day(r.date) } : null }).filter(Boolean)
   const diary = list('diary')
-    .map((r) => { const f = film(r); const on = day(r?.watchedOn); return f && on ? { ...f, watchedOn: on, stars: stars(r.rating), rewatch: r.rewatch === true } : null })
+    .map((r) => { const f = film(r); const on = day(r?.watchedOn); return f && on && on <= latestDiaryDay(now) ? { ...f, watchedOn: on, stars: stars(r.rating), rewatch: r.rewatch === true } : null })
     .filter(Boolean)
   const watchlist = list('watchlist').map(film).filter(Boolean)
   if (!ratings.length && !likes.length && !diary.length && !watchlist.length) throw invalid('No films found in that file')

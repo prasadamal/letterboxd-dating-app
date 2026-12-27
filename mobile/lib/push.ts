@@ -1,6 +1,6 @@
 import * as Notifications from 'expo-notifications'
 import Constants from 'expo-constants'
-import { secureStorage } from './session'
+import { getAccessToken, secureStorage } from './session'
 import { Platform } from 'react-native'
 import { apiFetch } from './api'
 
@@ -48,12 +48,21 @@ export async function registerDevicePushToken(accessToken: string) {
 
   if (status !== 'granted') return
 
-  const tokenData = await Notifications.getExpoPushTokenAsync({ projectId })
+  const { data: pushToken } = await Notifications.getExpoPushTokenAsync({ projectId })
+
+  // The question about notifications can stay open for minutes. Someone who signed out meanwhile gets none here.
+  if (!(await getAccessToken())) return
+  // Noted before the server knows it, so that signing out in between can take it back.
+  await secureStorage.setItem(PUSH_TOKEN_KEY, pushToken)
 
   const platform = Platform.OS === 'ios' ? 'ios' : 'android'
   await apiFetch('/notifications/register', {
     method: 'POST',
-    body: JSON.stringify({ token: tokenData.data, platform })
+    body: JSON.stringify({ token: pushToken, platform })
   }, accessToken)
-  await secureStorage.setItem(PUSH_TOKEN_KEY, tokenData.data)
+
+  // Signed out while that was on its way: the server may have heard the sign-out first and then this.
+  if (await getAccessToken()) return
+  await clearRegisteredPushToken()
+  await apiFetch('/auth/logout', { method: 'POST', body: JSON.stringify({ pushToken }) }, accessToken)
 }

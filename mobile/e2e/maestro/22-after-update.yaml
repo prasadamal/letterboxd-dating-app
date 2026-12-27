@@ -1,0 +1,16 @@
+appId: app.ariyoo.twotickets
+name: The first start after an update
+---
+- launchApp:
+    stopApp: true
+- extendedWaitUntil:
+    visible: "Today.*"
+    timeout: 90000
+- assertNotVisible: "Continue with Google"
+- extendedWaitUntil:
+    visible: "Liked it"
+    timeout: 30000
+# The film rated with the older version is done: the next one is on top.
+- assertVisible: "Kumbalangi Nights.*"
+- assertVisible: "8 of 10 films rated"
+- takeScreenshot: 22-after-update

@@ -1,0 +1,31 @@
+appId: app.ariyoo.twotickets
+name: Tester login in the version people have
+---
+# Versions before 26 December 2026 have a page of its own behind "Log in"; since then it is under "Trouble signing in?".
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "Trouble signing in.*|Log in"
+    timeout: 90000
+- runFlow:
+    when:
+      visible: "Log in"
+    commands:
+      - tapOn: "Log in"
+- runFlow:
+    when:
+      visible: "Trouble signing in.*"
+    commands:
+      - tapOn: "Trouble signing in.*"
+- extendedWaitUntil:
+    visible: "Tester login"
+    timeout: 15000
+- tapOn: "Tester login"
+- extendedWaitUntil:
+    visible: "Email"
+    timeout: 15000
+- tapOn: "Email"
+- inputText: "tester@example.com"
+- tapOn: "Password"
+- inputText: "right-password"
+- takeScreenshot: 03-login-older-typing

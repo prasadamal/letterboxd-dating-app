@@ -27,23 +27,29 @@
     'error',
     function (event) {
       var script = event.target;
-      if (!script || script.tagName !== 'SCRIPT' || script.src.indexOf('/_expo/') < 0) return;
-      codeMissing = true;
-      var firstTime = false;
-      try {
-        firstTime = !sessionStorage.getItem(REOPENED);
-        sessionStorage.setItem(REOPENED, '1');
-      } catch (error) {}
-      if (firstTime) setTimeout(reload, 1000);
-      else sayItDidNotOpen();
+      if (script && script.tagName === 'SCRIPT' && script.src.indexOf('/_expo/') >= 0) codeDidNotArrive();
     },
     true
   );
   window.addEventListener('load', function () {
+    // Firefox reports a missing file at once, which can be before the line above listens. By now the app's code has
+    // run (then __r is there; scripts/build-web.mjs checks that it still sets it), or it never will.
+    if (!codeMissing && !window.__r) codeDidNotArrive();
     try {
       if (!codeMissing) sessionStorage.removeItem(REOPENED);
     } catch (error) {}
   });
+
+  function codeDidNotArrive() {
+    codeMissing = true;
+    var firstTime = false;
+    try {
+      firstTime = !sessionStorage.getItem(REOPENED);
+      sessionStorage.setItem(REOPENED, '1');
+    } catch (error) {}
+    if (firstTime) setTimeout(reload, 1000);
+    else sayItDidNotOpen();
+  }
 
   function reload() {
     location.reload();

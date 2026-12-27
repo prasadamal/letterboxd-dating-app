@@ -88,7 +88,7 @@ export default function CompareScreen() {
 
   useEffect(() => {
     let live = true
-    apiFetch<TasteComparison>(`/friends/compare/${userId}`)
+    apiFetch<TasteComparison>(`/friends/compare/${encodeURIComponent(userId)}`)
       .then((result) => live && setData(result))
       .catch((err) => live && setError(err instanceof Error ? err.message : 'Could not compare'))
     return () => {

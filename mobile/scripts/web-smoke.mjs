@@ -1,14 +1,14 @@
 #!/usr/bin/env node
-// Browser test of the web version (dist-web/), on an iPhone-sized Safari engine (WebKit) and an
-// Android-sized Chrome engine. The TwoTickets API is replaced by canned answers, so nothing reaches the
-// real server or the real Google. Screenshots go to web-smoke/.
+// Browser test of the web version (dist-web/), on an iPhone-sized Safari engine (WebKit), an Android-sized
+// Chrome engine, and Firefox on a phone and a computer. The TwoTickets API is replaced by canned answers, so
+// nothing reaches the real server or the real Google. Screenshots go to web-smoke/.
 //
 //   node scripts/serve-web.mjs &   then   node scripts/web-smoke.mjs
 // Needs Playwright (the web workflow installs it; it is not a project dependency).
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { strToU8, zipSync } from 'fflate'
-import { chromium, devices, webkit } from 'playwright'
+import { chromium, devices as playwrightDevices, firefox, webkit } from 'playwright'
 
 const BASE = (process.env.TWOTICKETS_WEB_BASE_URL || '/twotickets').replace(/\/$/, '')
 const ORIGIN = process.env.TWOTICKETS_WEB_ORIGIN || 'http://localhost:4173'
@@ -16,6 +16,18 @@ const APP = `${ORIGIN}${BASE}/`
 const API = 'https://kounpkxjjkuoabbofgay.supabase.co/functions/v1/api/v1'
 const OUT = 'web-smoke'
 mkdirSync(OUT, { recursive: true })
+// Playwright has no phone with Firefox: this is one, with touch, a phone's size and the name Firefox gives on Android.
+// The two settings make it say "finger", not "mouse", as it does on a phone (the app goes to Google in the same tab there).
+const devices = {
+  ...playwrightDevices,
+  'Firefox phone': {
+    ...playwrightDevices['Desktop Firefox'],
+    userAgent: 'Mozilla/5.0 (Android 15; Mobile; rv:145.0) Gecko/145.0 Firefox/145.0',
+    viewport: { width: 412, height: 839 }, screen: { width: 412, height: 915 }, deviceScaleFactor: 2.625, hasTouch: true
+  }
+}
+const FINGER = { 'ui.primaryPointerCapabilities': 1, 'ui.allPointerCapabilities': 1 }
+const firefoxPhone = { launch: (options) => firefox.launch({ ...options, firefoxUserPrefs: FINGER }) }
 // WEB_SMOKE_PART=2/3 runs every third flow, starting with the second, so three runs side by side cover them all
 // (scripts/check.mjs does this). A flow without the `mine()` line runs in every part.
 const [part, parts] = (process.env.WEB_SMOKE_PART || '1/1').split('/').map(Number)
@@ -53,18 +65,19 @@ function fakeIdToken(nonce) {
 // The fake API. Unknown calls answer an empty object so screens show their empty states.
 async function mockApi(context, state) {
   const unmocked = new Set()
+  const site = state.site ?? ORIGIN // the address the pages come from: the browser gives an answer to no other
 
   await context.route(`${API}/**`, async (route) => {
     const url = new URL(route.request().url())
     const path = url.pathname.replace(new URL(API).pathname, '')
-    const json = (status, body) => route.fulfill({ status, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': ORIGIN }, body: JSON.stringify(body) })
+    const json = (status, body) => route.fulfill({ status, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': site }, body: JSON.stringify(body) })
     // The host answers in the server's place this many times. It doesn't name our website, so the browser tells the app only
     // that the request failed.
     if (state.turnAway > 0) {
       state.turnAway -= 1
       return route.fulfill({ status: 503, contentType: 'application/json', headers: { 'sb-error-code': 'BOOT_ERROR' }, body: '{"code":"BOOT_ERROR","message":"Function failed to start (please check logs)"}' })
     }
-    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: { 'Access-Control-Allow-Origin': ORIGIN, 'Access-Control-Allow-Headers': 'authorization,content-type,x-region', 'Access-Control-Allow-Methods': 'GET,POST,PATCH,PUT,DELETE' } })
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: { 'Access-Control-Allow-Origin': site, 'Access-Control-Allow-Headers': 'authorization,content-type,x-region', 'Access-Control-Allow-Methods': 'GET,POST,PATCH,PUT,DELETE' } })
     if (path.startsWith('/health')) return json(200, { ok: true })
     // The four films picked at sign-up come back with the account, as from the real server.
     const pickOf = (id) => starterFilms.find((f) => f.id === id)
@@ -114,7 +127,7 @@ async function mockApi(context, state) {
       // Someone who left after their card had loaded: the server's own words for it.
       if (state.gone === targetId) {
         state.deck = state.deck.filter((p) => p.id !== targetId)
-        return json(400, { message: 'This person is not dating right now.' })
+        return json(400, { message: 'This person isn’t available right now.' })
       }
       state.swipes = [...(state.swipes || []), `${action} ${targetId}`]
       state.deck = state.deck.filter((p) => p.id !== targetId)
@@ -137,7 +150,7 @@ async function mockApi(context, state) {
     // Shared links: a challenge and a taste card that don't exist (the screens say so, no sign-in asked).
     if (path.startsWith('/public/challenges/') || path.startsWith('/public/taste/')) return json(404, { message: 'Not found' })
     // What the Today, Explore and You tabs load, in the shapes the app expects.
-    if (path === '/movies/daily') return json(200, { number: 1, movies: state.results ? [] : films.slice(0, 3) })
+    if (path === '/movies/daily') return state.away ? route.abort() : json(200, { number: state.number || 1, movies: state.results ? [] : films.slice(0, 3) })
     if (path === '/movies/daily/results') return state.results ? json(200, { results: state.results }) : json(404, { message: 'Nothing rated yet' })
     // Someone used this member's friend code: a request until it is accepted.
     if (path === '/friends' && route.request().method() === 'POST') return json(201, { friendId: 'u-cara', status: 'requested' })
@@ -1270,6 +1283,56 @@ async function runSearch(name, browserType, device) {
   await browser.close()
 }
 
+// The films change at 00:00 UTC, half past five in the morning in India, while Today is open and the phone has no
+// connection. The page's clock is Playwright's, so the night passes in a moment.
+async function runNewDay(name, browserType, device) {
+  if (!mine()) return
+  const browser = await browserType.launch()
+  const context = await browser.newContext({ ...devices[device], ...MOCKED })
+  await context.addInitScript(() => localStorage.setItem('twotickets_session', JSON.stringify({ accessToken: 'test-access', refreshToken: 'test-refresh' })))
+  const page = await context.newPage()
+  const errors = []
+  page.on('pageerror', crashed(errors))
+  const state = { signedIn: true }
+  await mockApi(context, state)
+  console.log(`${name} (${device})`)
+  const step = async (label, fn) => {
+    try {
+      await fn()
+      console.log(`  ✓ ${label}`)
+    } catch (e) {
+      await page.screenshot({ path: `${OUT}/${name}-FAILED-${label.replace(/\W+/g, '-')}.png` }).catch(() => undefined)
+      const text = await page.evaluate(() => document.body.innerText).catch(() => '')
+      throw new Error(`${name}: ${label}: ${e.message}\nAt ${page.url()}\nScreen text: ${text.replace(/\s+/g, ' ').slice(0, 1200)}\n${errors.join('\n')}`)
+    }
+  }
+  const sorry = page.getByText('Couldn’t refresh today’s films.')
+  await step('Today is open a minute before the films change', async () => {
+    await page.clock.install({ time: new Date('2026-12-20T23:59:00Z') })
+    await page.goto(APP)
+    await page.getByText('Daily #1', { exact: true }).waitFor({ timeout: 60_000 })
+  })
+  await step('without a connection the day before stays, and the screen says so', async () => {
+    Object.assign(state, { away: true, number: 2 })
+    await context.setOffline(true)
+    await page.clock.runFor(100_000)
+    await sorry.waitFor({ timeout: 10_000 })
+    if (!(await page.getByText('Daily #1', { exact: true }).count())) throw new Error('the films from before are gone')
+    await page.screenshot({ path: `${OUT}/${name}-1-no-connection.png` })
+  })
+  await step('with the connection back, the new ten come by themselves', async () => {
+    state.away = false
+    await context.setOffline(false)
+    await page.clock.runFor(31_000)
+    await page.getByText('Daily #2', { exact: true }).waitFor({ timeout: 10_000 })
+    await page.getByText(/^New ten for /).waitFor()
+    if (await sorry.count()) throw new Error('still says that the films could not be refreshed')
+    await page.screenshot({ path: `${OUT}/${name}-2-new-ten.png` })
+  })
+  if (errors.length) throw new Error(`${name}: ${errors.join('\n')}`)
+  await browser.close()
+}
+
 // Today's ten, all answered.
 const TEN = ['love', 'hate', 'love', 'skip', 'love', 'meh', 'hate', 'love', 'skip', 'love']
 const dailyResults = {
@@ -1652,13 +1715,22 @@ async function runComputer(name, browserType, viewport) {
 // After one visit the app opens with ariyoo.app out of reach, on any screen, links with an id included.
 async function runOffline(name, browserType, device) {
   if (!mine()) return
+  // The site at an address of its own, so that it can really go away: what the offline helper asks for goes past
+  // Playwright's routing in Firefox.
+  const site = createServer(async (req, res) => {
+    const from = await fetch(`${ORIGIN}${req.url}`)
+    res.writeHead(from.status, { 'content-type': from.headers.get('content-type') || 'application/octet-stream' })
+    res.end(Buffer.from(await from.arrayBuffer()))
+  })
+  await new Promise((resolve) => site.listen(0, resolve))
+  const app = `http://localhost:${site.address().port}${BASE}/`
   const browser = await browserType.launch()
   const context = await browser.newContext({ ...devices[device] })
   await context.addInitScript(() => localStorage.setItem('twotickets_session', JSON.stringify({ accessToken: 'test-access', refreshToken: 'test-refresh' })))
   const page = await context.newPage()
   const errors = []
   page.on('pageerror', crashed(errors))
-  const state = { signedIn: true }
+  const state = { signedIn: true, site: new URL(app).origin }
   await mockApi(context, state)
   const step = async (label, fn) => {
     try {
@@ -1672,19 +1744,20 @@ async function runOffline(name, browserType, device) {
   }
   console.log(`${name} (${device})`)
   await step('the first visit stores the app', async () => {
-    await page.goto(APP)
+    await page.goto(app)
     await page.getByText('Today').first().waitFor({ timeout: 60_000 })
     await page.evaluate(() => navigator.serviceWorker.ready)
     await until(page, async () => (await caches.keys()).some((k) => k.startsWith('twotickets-app-')))
   })
   await step('with the site out of reach, the app opens on Today and on a chat link', async () => {
-    await context.route(`${ORIGIN}/**`, (route) => route.abort('internetdisconnected'))
-    const opened = await page.goto(APP)
+    site.closeAllConnections()
+    site.close()
+    const opened = await page.goto(app)
     if (!opened?.fromServiceWorker()) throw new Error('the page did not come from the offline copy')
     if (await page.evaluate(() => fetch('manifest.json?not-stored').then(() => true, () => false))) throw new Error('the site is still reachable')
     await page.getByText('Today').first().waitFor({ timeout: 30_000 })
     await page.locator('#tt-splash').waitFor({ state: 'detached', timeout: 10_000 })
-    await page.goto(`${APP}chat/u-friend`)
+    await page.goto(`${app}chat/u-friend`)
     await page.getByText('See you at the 7pm show').waitFor({ timeout: 30_000 })
     await page.screenshot({ path: `${OUT}/${name}-chat.png` })
   })
@@ -1822,8 +1895,8 @@ async function runUpdate(name, browserType, device) {
   site.close()
 }
 
-// WEB_SMOKE_BROWSERS=chromium runs only the Chrome engine (for computers without WebKit installed).
-const only = (process.env.WEB_SMOKE_BROWSERS || 'webkit,chromium').split(',')
+// WEB_SMOKE_BROWSERS=chromium runs only the Chrome engine (for computers without WebKit and Firefox installed).
+const only = (process.env.WEB_SMOKE_BROWSERS || 'webkit,chromium,firefox').split(',')
 if (only.includes('webkit')) {
   await run('iphone-safari', webkit, 'iPhone 15')
   await runLinks('iphone-safari', webkit, 'iPhone 15')
@@ -1832,6 +1905,7 @@ if (only.includes('webkit')) {
   await runGoogleWindow('safari-google-window', webkit, 'Desktop Safari')
   await runFiles('iphone-files', webkit, 'iPhone 15')
   await runSearch('iphone-search', webkit, 'iPhone 15')
+  await runNewDay('iphone-new-day', webkit, 'iPhone 15')
   await runShare('iphone-share', webkit, 'iPhone 15')
   await runMeet('iphone-meet', webkit, 'iPhone 15')
   await runTopTen('iphone-top10', webkit, 'iPhone 15')
@@ -1846,6 +1920,7 @@ if (only.includes('chromium')) {
   await runGoogleWindow('chrome-google-window', chromium, 'Desktop Chrome')
   await runFiles('android-files', chromium, 'Pixel 7')
   await runSearch('android-chrome-search', chromium, 'Pixel 7')
+  await runNewDay('android-new-day', chromium, 'Pixel 7')
   await runShare('android-share', chromium, 'Pixel 7')
   await runMeet('android-meet', chromium, 'Pixel 7')
   await runTopTen('android-top10', chromium, 'Pixel 7')
@@ -1856,5 +1931,30 @@ if (only.includes('chromium')) {
   await runCodeMissing('android-code-missing', chromium, 'Pixel 7')
   await runComputer('computer', chromium, { width: 1440, height: 900 })
   await runComputer('tablet', chromium, { width: 768, height: 1024 })
+}
+if (only.includes('firefox')) {
+  const failed = []
+  // Each on its own, so that one that fails doesn't hide what the others find.
+  // Not runTopTenComputer: Playwright's Firefox shows no scrollbar, and that is what it is about.
+  for (const [test, ...where] of [
+    [run, 'firefox-phone', firefoxPhone, 'Firefox phone'],
+    [runLinks, 'firefox-links', firefoxPhone, 'Firefox phone'],
+    [runHomeScreen, 'firefox-home-screen', firefoxPhone, 'Firefox phone'],
+    [runGoogleWindow, 'firefox-google-window', firefox, 'Desktop Firefox'],
+    [runFiles, 'firefox-files', firefoxPhone, 'Firefox phone'],
+    [runSearch, 'firefox-search', firefoxPhone, 'Firefox phone'],
+    [runNewDay, 'firefox-new-day', firefoxPhone, 'Firefox phone'],
+    [runShare, 'firefox-share', firefoxPhone, 'Firefox phone'],
+    [runMeet, 'firefox-meet', firefoxPhone, 'Firefox phone'],
+    [runTopTen, 'firefox-top10', firefoxPhone, 'Firefox phone'],
+    [runOffline, 'firefox-offline', firefoxPhone, 'Firefox phone'],
+    [runUpdate, 'firefox-update', firefoxPhone, 'Firefox phone'],
+    [runCodeMissing, 'firefox-code-missing', firefoxPhone, 'Firefox phone'],
+    [runComputer, 'firefox-computer', firefox, { width: 1440, height: 900 }]
+  ]) await test(...where).catch((e) => failed.push(e.message))
+  if (failed.length) {
+    console.log(`\n${failed.length} of the Firefox tests failed:\n\n${failed.join('\n\n')}`)
+    process.exit(1)
+  }
 }
 console.log('Web smoke test passed')

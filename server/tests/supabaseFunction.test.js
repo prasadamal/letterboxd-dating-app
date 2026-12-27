@@ -5,6 +5,7 @@ import http from 'node:http'
 // The app as the Supabase function runs it (server/edge.js), against a stand-in for Supabase's HTTP APIs.
 const calls = []
 const counts = new Map()
+let friend = null
 const supabase = http.createServer((req, res) => {
   let body = ''
   req.on('data', (chunk) => (body += chunk)).on('end', () => {
@@ -17,6 +18,15 @@ const supabase = http.createServer((req, res) => {
       return res.end(JSON.stringify([{ total_hits: counts.get(p_key), resets_at: new Date(Date.now() + 900000).toISOString() }]))
     }
     if (path.startsWith('/realtime/v1/api/broadcast/')) return res.writeHead(202).end()
+    // One member who can be asked to be film friends, while a test needs them. maybeSingle() asks for one object.
+    if (friend && path === '/rest/v1/users') {
+      res.writeHead(200, { 'Content-Type': 'application/json' })
+      return res.end(JSON.stringify(String(req.headers.accept).includes('vnd.pgrst.object') ? friend : [friend]))
+    }
+    if (friend && path === '/rest/v1/film_friends' && req.method === 'POST') {
+      res.writeHead(201, { 'Content-Type': 'application/json' })
+      return res.end(JSON.stringify([{ friend_id: friend.id }]))
+    }
     res.writeHead(200, { 'Content-Type': 'application/json' })
     res.end('[]')
   })
@@ -114,6 +124,29 @@ test('people who reach the function through the same Supabase machine have their
     assert.equal((await attempt('49.36.10.4')).status, 401)
   } finally {
     await new Promise((resolve) => server.close(resolve))
+  }
+})
+
+test('the same person asking again rings a phone once a day, whichever worker answers', async () => {
+  const { databaseRateLimitStore } = await import('../lib/rateLimitStore.js')
+  const { addFriendByCode } = await import('../services/friendsService.js')
+  const rings = () => calls.filter((call) => call.path === '/rest/v1/push_tokens').length
+  const settled = async (work) => { await work; await new Promise((resolve) => setTimeout(resolve, 60)) }
+  const asker = '00000000-0000-4000-8000-00000000000a'
+  friend = { id: '00000000-0000-4000-8000-00000000000b', deleted_at: null, is_active: true }
+  try {
+    await settled(addFriendByCode(asker, 'TTBEN22222'))
+    assert.equal(rings(), 1)
+    await settled(addFriendByCode(asker, 'TTBEN22222'))
+    assert.equal(rings(), 1, 'the second time in a day stays quiet')
+    const counted = calls.filter((call) => call.path === '/rest/v1/rpc/rate_limit_hit').map((call) => JSON.parse(call.body)).filter((hit) => hit.p_window_ms === 86400000)
+    assert.equal(counted.length, 2)
+    // Another worker has an empty memory and reaches the same count.
+    const elsewhere = databaseRateLimitStore({ name: 'friend-request', secret: env.JWT_SECRET, database: (await import('../supabaseClient.js')).supabase })
+    elsewhere.init({ windowMs: 86400000 })
+    assert.equal((await elsewhere.increment(`${asker} ${friend.id}`)).totalHits, 3)
+  } finally {
+    friend = null
   }
 })
 

@@ -141,3 +141,40 @@ test('if the old phones can’t be cut off, Google isn’t connected yet and the
     assert.equal(db.member.google_sub, 'google-1')
   }, { broken })
 })
+
+test('a refused sign-in costs the same work for an unknown email, a Google account and a wrong password', async () => {
+  const real = bcrypt.compare
+  const costs = []
+  bcrypt.compare = (password, hash, ...rest) => { costs.push(bcrypt.getRounds(hash)); return real.call(bcrypt, password, hash, ...rest) }
+  try {
+    const attempt = async (row, email) => {
+      costs.length = 0
+      await withMember(row, async ({ call }) => {
+        const res = await call('/auth/login', { body: { email, password: 'a-wrong-password' } })
+        assert.equal(res.status, 401)
+        assert.equal(res.body.code, 'INVALID_CREDENTIALS')
+      })
+      return costs.filter((cost) => cost >= 10).length
+    }
+    assert.equal(await attempt({ password_hash: bcrypt.hashSync('the-real-password', 10) }, 'mia@gmail.com'), 1, 'a wrong password')
+    assert.equal(await attempt({ google_sub: 'google-1', password_hash: bcrypt.hashSync('random', 4) }, 'mia@gmail.com'), 1, 'an account made with Google')
+    assert.equal(await attempt({}, 'nobody@gmail.com'), 1, 'an email nobody uses')
+  } finally {
+    bcrypt.compare = real
+  }
+})
+
+test('connecting Google in Settings: a second Google account never replaces the first', async () => {
+  await withMember({ email: 'mia@gmail.com', email_verified_at: '2026-12-22T00:00:00Z' }, async ({ db, call }) => {
+    const token = signToken({ id: db.member.id, email: db.member.email, authVersion: 0 })
+    const connect = (sub) => call('/auth/google/connect', { token, body: { idToken: googleToken({ sub, email: `${sub}@gmail.com` }) } })
+    assert.equal((await connect('google-1')).status, 200)
+    assert.equal(db.member.google_sub, 'google-1')
+    assert.equal((await connect('google-1')).status, 200, 'the same one again changes nothing')
+
+    const other = await connect('google-2')
+    assert.deepEqual([other.status, other.body.code], [409, 'GOOGLE_ALREADY_CONNECTED'])
+    assert.equal(db.member.google_sub, 'google-1')
+    assert.deepEqual(db.audit, ['auth.google_connected'])
+  })
+})

@@ -28,7 +28,7 @@ Android AAB/APK or iOS IPA and does not prove native runtime behaviour.
 Run `npm ci`, `npm test`, `npm run typecheck`, `npm run lint` and `npx expo export --platform android --platform ios`
 from mobile. `npm run check:release` requires the values above and rejects missing or placeholder configuration.
 CI runs tests, type check, lint and both bundles; the web workflow runs the browser smoke test
-(`scripts/web-smoke.mjs`) on Safari's and Chrome's engines.
+(`scripts/web-smoke.mjs`) on the engines of Safari, Chrome and Firefox.
 
 ## Device acceptance gate
 - Fresh install, Google sign-up (Google, name and age, top four), log-in, restart with a saved session and token renewal.
