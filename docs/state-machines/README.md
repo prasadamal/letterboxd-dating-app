@@ -86,7 +86,8 @@ within the same few hundredths of a second. `NotificationRouting` (`app/_layout.
 `/`. On the phone: `only: reopens` in `mobile/e2e/device-checks.sh` opens twenty chats this way.
 
 **A new version while the app is open (28 Dec 2026).** An update has been downloaded → the app asks the update server
-once whether it can run here (one that crashed at its start on this phone can't, though the phone goes on reporting it) →
+once whether it can run here (one that crashed at its start on this phone can't, though the phone goes on reporting it; one
+made for another build, or running already, is left out before that) →
 "A new version is ready. Restart" on Today and on the welcome page → a tap waits for a rating that is still being saved,
 five seconds at most → the app's code starts again with the update, signed in, on Today. Never by itself. Android then
 hands over the link that first opened the app once more: for the first ten seconds it goes to the start page
