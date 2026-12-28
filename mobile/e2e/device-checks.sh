@@ -293,8 +293,8 @@ text_size() {
   local how i times empty tried=0 big before early seen
   adb logcat -G 16M
   # The last one is more than a person can: three changes in a second. That is when a page once stayed empty.
-  for how in "text in front" "text and display in front" "text while away" "screen, display and text at once"; do
-    empty=0; early=0; big=no; times=10; case "$how" in screen*) times=45 ;; esac
+  for how in "text in front" "text and display in front" "text while away" "screen, display and text at once" "six quick changes of the text"; do
+    empty=0; early=0; big=no; times=10; case "$how" in screen*) times=45 ;; six*) times=60 ;; esac
     for i in $(seq 1 $times); do
       tried=$((tried + 1)); adb logcat -c; before=$SECONDS; [ $big = no ] && big=yes || big=no
       case "$how" in
@@ -302,11 +302,17 @@ text_size() {
         "text while away") adb shell input keyevent KEYCODE_HOME; sleep 2 ;;
         screen*) if [ $big = yes ]; then adb shell wm size 720x1280; adb shell wm density 320; else adb shell wm size reset; adb shell wm density reset; fi ;;
       esac
-      adb shell settings put system font_scale $([ $big = yes ] && echo 1.3 || echo 1.0)
+      case "$how" in
+        six*) # The gaps differ, so that some change meets the window just while it starts.
+          adb shell "for s in 1.15 1.0 1.3 1.0 1.15; do settings put system font_scale \$s; sleep 0.$((RANDOM % 4))$((RANDOM % 10)); done; settings put system font_scale $([ $big = yes ] && echo 1.3 || echo 1.0)" ;;
+        *) adb shell settings put system font_scale $([ $big = yes ] && echo 1.3 || echo 1.0) ;;
+      esac
       [ "$how" = "text while away" ] && { sleep 2; icon > /dev/null; }
       sleep 2; shows "Explore"; seen=$?; before=$((SECONDS - before))
       # The moment itself: Android has closed a window that React Native has not started yet. It comes by chance.
       adb logcat -d | grep -q "Trying to stop surface that hasn't started yet" && early=$((early + 1))
+      # Six quick changes go on until the moment came ten times, or it was no real test.
+      [ $seen = 0 ] && [ $early = 10 ] && { times=$i; break; }
       [ $seen = 0 ] && continue
       empty=$((empty + 1)); adb exec-out screencap -p > "$OUT/screens/text-size-$tried.png"; adb logcat -d > "$OUT/logcat-text-size-$tried.txt"
       say "    $how, change $i: not on Today after $before s (the app runs: $(running && echo yes || echo no); on screen: $(texts | cut -c1-160))"
