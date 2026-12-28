@@ -22,5 +22,5 @@ jobs:
         run: |
           for e in production preview development; do
             echo "== $e"
-            npx --yes eas-cli@27.10.0 env:list --environment $e --non-interactive 2>&1 | sed 's/\x1b\[[0-9;]*m//g' | grep -viE 'value' || true
+            npx --yes eas-cli@27.10.0 env:list --environment $e 2>&1 | sed 's/\x1b\[[0-9;]*m//g' | grep -viE 'value' || true
           done
