@@ -13,6 +13,7 @@
 #   ONLY=reopens bash e2e/device-checks.sh app.apk results-folder   (only opening the app after Android closed it, many times)
 #   ONLY=new-version bash e2e/device-checks.sh app.apk results-folder updates-folder   (only the line "A new version is ready")
 #   ONLY=film-search bash e2e/device-checks.sh app.apk results-folder   (only the film search and the keyboard)
+#   ONLY=text-size bash e2e/device-checks.sh app.apk results-folder   (only the size of text and display changed while the app is open, many times)
 #   ONLY=update OLD_APK=older.apk bash e2e/device-checks.sh app.apk results-folder   (only this app installed over an older one in use)
 set -u
 APK="$1"; OUT="$2"; UPDATES="${3:-}"; PKG=app.ariyoo.twotickets
@@ -286,6 +287,34 @@ new_version() {
   rm -f "$OUT/offer"
 }
 
+# Text or display size changed in the phone's settings: Android then builds the app's window again while its code goes on,
+# and the app starts at its first page, which sends people on to Today (lib/newestWindow.tsx). Somebody is signed in.
+text_size() {
+  local how i times empty tried=0 big before
+  adb logcat -G 16M
+  # The last one is more than a person can: three changes in a second. That is when a page once stayed empty.
+  for how in "text in front" "text and display in front" "text while away" "screen, display and text at once"; do
+    empty=0; big=no; times=10; case "$how" in screen*) times=45 ;; esac
+    for i in $(seq 1 $times); do
+      tried=$((tried + 1)); adb logcat -c; before=$SECONDS; [ $big = no ] && big=yes || big=no
+      case "$how" in
+        "text and display in front") if [ $big = yes ]; then adb shell wm density 360; else adb shell wm density reset; fi ;;
+        "text while away") adb shell input keyevent KEYCODE_HOME; sleep 2 ;;
+        screen*) if [ $big = yes ]; then adb shell wm size 720x1280; adb shell wm density 320; else adb shell wm size reset; adb shell wm density reset; fi ;;
+      esac
+      adb shell settings put system font_scale $([ $big = yes ] && echo 1.3 || echo 1.0)
+      [ "$how" = "text while away" ] && { sleep 2; icon > /dev/null; }
+      sleep 2; shows "Explore" && continue
+      empty=$((empty + 1)); adb exec-out screencap -p > "$OUT/screens/text-size-$tried.png"; adb logcat -d > "$OUT/logcat-text-size-$tried.txt"
+      say "    $how, change $i: not on Today after $((SECONDS - before)) s (the app runs: $(running && echo yes || echo no); on screen: $(texts | cut -c1-160))"
+      # Seen often enough: the next ones only cost time.
+      [ $empty = 5 ] && { times=$i; break; }
+    done
+    adb shell wm size reset; adb shell wm density reset; adb shell settings put system font_scale 1.0; sleep 2
+    if [ $empty = 0 ]; then say "- Today is there again each time, $how: PASS ($times of $times)"; else say "- Today is there again each time, $how: FAIL (empty $empty of $times times)"; restart; shows "Explore"; fi
+  done
+}
+
 # The version people have, with somebody signed in and in the middle of today's films; then this one over it, as Play does.
 if [ "${ONLY:-}" = update ]; then
   adb uninstall $PKG > /dev/null 2>&1
@@ -386,6 +415,8 @@ if [ -n "${ONLY:-}" ]; then
       done
     elif [ "$step" = new-version ]; then
       new_version
+    elif [ "$step" = text-size ]; then
+      text_size
     elif [ "$step" = swipe ]; then
       adb shell input swipe 540 1700 540 600 300; sleep 2
       adb exec-out screencap -p > "$OUT/screens/look-$n-swipe.png"
