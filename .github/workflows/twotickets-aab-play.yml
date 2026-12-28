@@ -1,76 +1,62 @@
-name: TwoTickets AAB for Google Play (GitHub build, no EAS)
+name: TwoTickets Play build (GitHub, no Expo build credit)
 
-# Builds the signed Android App Bundle (.aab) you upload to Play Console. Runs only by hand from the Actions tab;
-# it uploads nothing to Play and changes nothing else. Download the AAB from the run's artifacts.
+# Makes the signed Android App Bundle (.aab) that you upload to Play Console, on GitHub's free machines instead of
+# Expo's build servers. It runs Expo's own build steps here (`eas build --local`), so it uses none of Expo's monthly
+# free builds. It runs only when you press Run workflow, uploads nothing to Play and changes nothing in the code.
 #
-# One-time setup (repository Settings → Secrets and variables → Actions → New repository secret):
-#   ANDROID_UPLOAD_KEYSTORE_BASE64    the upload keystore file, base64-encoded (base64 -w0 upload.jks)
-#   ANDROID_UPLOAD_KEYSTORE_PASSWORD  its store password
-#   ANDROID_UPLOAD_KEY_ALIAS          the key alias inside it
-#   ANDROID_UPLOAD_KEY_PASSWORD       the key password
-# Make the keystore once on your own computer and keep a copy somewhere safe (losing it means asking Google to reset
-# the upload key):
-#   keytool -genkeypair -v -keystore upload.jks -alias upload -keyalg RSA -keysize 2048 -validity 10000
-# Use Play App Signing (the default): Google keeps the app signing key, this key only signs uploads.
-# Google sign-in: add this run's upload-key SHA-1 (printed in the summary) and Play's app-signing SHA-1
-# (Play Console → Test and release → App integrity) to the Android OAuth client in Google Cloud.
-# Notifications: TWOTICKETS_GOOGLE_SERVICES_JSON, a repository secret holding the whole google-services.json that
-# Firebase gives for app.ariyoo.twotickets (docs/production/PUSH_NOTIFICATIONS.md). Without it Android phones get no
-# push token, so the run stops unless you tick "Build without notifications".
+# What it uses from Expo (through the EXPO_TOKEN repository secret):
+# - the upload key Expo keeps for app.ariyoo.twotickets, so Play accepts the file like every earlier build;
+# - the build number Expo keeps (remote version source, mobile/eas.json). Each run takes the next number, shared with
+#   Expo's own builds, so a number is never used twice;
+# - the production environment variables on expo.dev, including the GOOGLE_SERVICES_JSON file for notifications
+#   (docs/production/PUSH_NOTIFICATIONS.md). It must have the visibility Sensitive, not Secret: a build outside
+#   Expo's servers can't read Secret ones;
+# - the production channel, so the app gets quick updates like an Expo build (docs/production/QUICK_UPDATES.md).
+#
+# One-time setup: expo.dev → Account settings → Access tokens → Create token. Then in GitHub: Settings →
+# Secrets and variables → Actions → New repository secret, name EXPO_TOKEN, paste the token.
+#
+# Then: Actions → "TwoTickets Play build (GitHub, no Expo build credit)" → Run workflow (branch main). When it ends,
+# download "twotickets-play-aab" from the run's page and upload the .aab in Play Console.
 on:
   workflow_dispatch:
     inputs:
-      version_code:
-        description: 'Android version code (a whole number, higher than the last one uploaded to Play)'
-        required: true
-      without_push:
-        description: 'Build without notifications (only if the TWOTICKETS_GOOGLE_SERVICES_JSON secret is not set yet)'
+      test_only:
+        description: 'Test only: build with a throwaway key and no Expo token. Play will NOT accept this file.'
         type: boolean
         default: false
+  # TEMPORARY, for the first test run from the draft branch; removed before review.
+  push:
+    branches: [claude/github-play-build]
+    paths: [.github/workflows/twotickets-aab-play.yml]
 
 permissions:
   contents: read
 
+concurrency:
+  group: twotickets-play-aab
+  cancel-in-progress: false
+
 jobs:
   aab:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     defaults:
       run:
         working-directory: mobile
     env:
-      # Public values, the same as the production profile in mobile/eas.json.
-      EXPO_PUBLIC_SUPABASE_URL: https://kounpkxjjkuoabbofgay.supabase.co
-      EXPO_PUBLIC_SUPABASE_ANON_KEY: sb_publishable_mGGVjbDjEE9KET5IjaiUmw_nuk-I_gv
-      EXPO_PUBLIC_API_URL: https://kounpkxjjkuoabbofgay.supabase.co/functions/v1/api/v1
-      EXPO_PUBLIC_WEB_URL: https://ariyoo.app/twotickets
-      EXPO_PUBLIC_EAS_PROJECT_ID: a3bbbbc6-34c1-4388-b870-ef4c49eaad72
-      EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: ${{ vars.GOOGLE_WEB_CLIENT_ID || '637012456949-o0g6gcgmjh03aom7bjau323ob1e4omg9.apps.googleusercontent.com' }}
-      # Stops the build if any of the values above is missing or not a public https address.
-      TWOTICKETS_RELEASE_CHECK: '1'
-      TWOTICKETS_ANDROID_VERSION_CODE: ${{ inputs.version_code }}
-      # Stops the build without google-services.json (mobile/scripts/push-config.cjs), unless without_push is ticked.
-      TWOTICKETS_REQUIRE_PUSH: '1'
-      TWOTICKETS_ALLOW_NO_PUSH: ${{ inputs.without_push && '1' || '' }}
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+      TEST_ONLY: ${{ (inputs.test_only || github.event_name == 'push') && '1' || '' }}
+      # The SHA-1 of the upload key that signed TwoTickets builds up to 16 on Expo. Play only accepts files signed
+      # with this key. Change it only if you ask Google for a new upload key.
+      UPLOAD_KEY_SHA1: ''
       CI: '1'
     steps:
-      - name: Check the inputs and signing secrets
+      - name: Check the Expo token
         working-directory: .
-        env:
-          KEYSTORE: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 }}
-          STORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
-          GOOGLE_SERVICES: ${{ secrets.TWOTICKETS_GOOGLE_SERVICES_JSON }}
         run: |
-          if ! [[ "$TWOTICKETS_ANDROID_VERSION_CODE" =~ ^[1-9][0-9]{0,8}$ ]]; then
-            echo "::error::version_code must be a whole number above 0"; exit 1
-          fi
-          for name in KEYSTORE STORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
-            if [ -z "${!name}" ]; then echo "::error::The ANDROID_UPLOAD_* secrets are not all set (see the top of this file)"; exit 1; fi
-          done
-          if [ -z "$GOOGLE_SERVICES" ] && [ "$TWOTICKETS_ALLOW_NO_PUSH" != 1 ]; then
-            echo "::error::The TWOTICKETS_GOOGLE_SERVICES_JSON secret is not set, so this build would have no notifications (docs/production/PUSH_NOTIFICATIONS.md). Set it, or run again with \"Build without notifications\" ticked."
+          if [ -z "$EXPO_TOKEN" ] && [ "$TEST_ONLY" != 1 ]; then
+            echo "::error::Add the EXPO_TOKEN repository secret first (see the top of .github/workflows/twotickets-aab-play.yml)."
             exit 1
           fi
       - uses: actions/checkout@v4
@@ -86,50 +72,80 @@ jobs:
       - run: npm ci
       - name: Check the code first
         run: npm run typecheck && npm test
-      - name: Write google-services.json
-        env:
-          GOOGLE_SERVICES: ${{ secrets.TWOTICKETS_GOOGLE_SERVICES_JSON }}
-        run: if [ -n "$GOOGLE_SERVICES" ]; then printf '%s' "$GOOGLE_SERVICES" > google-services.json; fi
-      - name: Generate the Android project
-        run: npx expo prebuild --platform android --no-install
-      - name: Write the upload keystore
-        env:
-          KEYSTORE: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 }}
-        run: echo "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/upload.jks"
-      - name: Build the signed AAB
-        working-directory: mobile/android
-        env:
-          STORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
-        # The injected signing properties sign the bundle with the upload key without editing the generated project.
+
+      # The real build: Expo's build steps on this machine, with the production profile from mobile/eas.json.
+      - name: Build the Play file (Expo's steps, on GitHub)
+        if: ${{ env.TEST_ONLY != '1' }}
         run: |
+          npx --yes eas-cli@27.10.0 build --platform android --profile production --local \
+            --non-interactive --output "$RUNNER_TEMP/twotickets.aab"
+
+      # Test only: the same app compiled into an .aab, signed with a key made for this run and thrown away.
+      - name: Test only - build with a throwaway key
+        if: ${{ env.TEST_ONLY == '1' }}
+        env:
+          # Public values, the same as the production profile in mobile/eas.json.
+          EXPO_PUBLIC_SUPABASE_URL: https://kounpkxjjkuoabbofgay.supabase.co
+          EXPO_PUBLIC_SUPABASE_ANON_KEY: sb_publishable_mGGVjbDjEE9KET5IjaiUmw_nuk-I_gv
+          EXPO_PUBLIC_API_URL: https://kounpkxjjkuoabbofgay.supabase.co/functions/v1/api/v1
+          EXPO_PUBLIC_WEB_URL: https://ariyoo.app/twotickets
+          EXPO_PUBLIC_EAS_PROJECT_ID: a3bbbbc6-34c1-4388-b870-ef4c49eaad72
+          EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: 637012456949-o0g6gcgmjh03aom7bjau323ob1e4omg9.apps.googleusercontent.com
+          TWOTICKETS_RELEASE_CHECK: '1'
+          # No google-services.json without the Expo token, so this test file has no notifications.
+          TWOTICKETS_ALLOW_NO_PUSH: '1'
+        run: |
+          keytool -genkeypair -keystore "$RUNNER_TEMP/test.jks" -alias test -keyalg RSA -keysize 2048 -validity 1 \
+            -storepass testpass -keypass testpass -dname "CN=Throwaway test key, O=NOT FOR PLAY" > /dev/null 2>&1
+          npx expo prebuild --platform android --no-install
+          cd android
           ./gradlew bundleRelease --no-daemon -Dorg.gradle.jvmargs="-Xmx4g" \
-            -Pandroid.injected.signing.store.file="$RUNNER_TEMP/upload.jks" \
-            -Pandroid.injected.signing.store.password="$STORE_PASSWORD" \
-            -Pandroid.injected.signing.key.alias="$KEY_ALIAS" \
-            -Pandroid.injected.signing.key.password="$KEY_PASSWORD"
-      - name: Check the signature and name the file
-        env:
-          STORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
+            -Pandroid.injected.signing.store.file="$RUNNER_TEMP/test.jks" \
+            -Pandroid.injected.signing.store.password=testpass \
+            -Pandroid.injected.signing.key.alias=test \
+            -Pandroid.injected.signing.key.password=testpass
+          cp app/build/outputs/bundle/release/app-release.aab "$RUNNER_TEMP/twotickets.aab"
+          rm -f "$RUNNER_TEMP/test.jks"
+
+      - name: Check the file (signature, key, app ID, build number)
+        working-directory: .
         run: |
-          aab=android/app/build/outputs/bundle/release/app-release.aab
+          aab="$RUNNER_TEMP/twotickets.aab"
           jarsigner -verify "$aab" > /dev/null
-          out="twotickets-${TWOTICKETS_ANDROID_VERSION_CODE}-${GITHUB_SHA::7}.aab"
-          cp "$aab" "$out"
-          sha1=$(keytool -list -v -keystore "$RUNNER_TEMP/upload.jks" -storepass "$STORE_PASSWORD" -alias "$KEY_ALIAS" | grep -m1 'SHA1:' | sed 's/.*SHA1: //')
+          sha1=$(keytool -printcert -jarfile "$aab" | grep -m1 'SHA1:' | sed 's/.*SHA1: //')
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/bundletool.jar" \
+            https://github.com/google/bundletool/releases/download/1.18.1/bundletool-all-1.18.1.jar
+          bt() { java -jar "$RUNNER_TEMP/bundletool.jar" dump manifest --bundle "$aab" --xpath "$1"; }
+          app_id=$(bt /manifest/@package)
+          code=$(bt /manifest/@android:versionCode)
+          name=$(bt /manifest/@android:versionName)
+          if [ "$app_id" != app.ariyoo.twotickets ]; then echo "::error::App ID is $app_id, not app.ariyoo.twotickets"; exit 1; fi
+          out="twotickets-${name}-build${code}-${GITHUB_SHA::7}"
+          if [ "$TEST_ONLY" = 1 ]; then out="TEST-NOT-FOR-PLAY-$out"; fi
+          mkdir -p "$RUNNER_TEMP/out"
+          cp "$aab" "$RUNNER_TEMP/out/$out.aab"
           {
-            echo "### $out"
-            echo "Version code: $TWOTICKETS_ANDROID_VERSION_CODE"
-            echo "Upload key SHA-1 (for the Android OAuth client in Google Cloud): $sha1"
-            if [ -f google-services.json ]; then echo "Notifications: on"; else echo "Notifications: **off** (built without google-services.json)"; fi
+            echo "### $out.aab"
+            echo "- App ID: $app_id"
+            echo "- Version: $name, build number (version code) $code"
+            echo "- Signed with key SHA-1: $sha1"
+            if [ "$TEST_ONLY" = 1 ]; then echo "- **Test only:** throwaway key and no notifications, Play will not accept this file."; fi
           } >> "$GITHUB_STEP_SUMMARY"
-      - name: Remove the keystore
-        if: always()
-        run: rm -f "$RUNNER_TEMP/upload.jks"
+          if [ "$TEST_ONLY" != 1 ] && [ -n "$UPLOAD_KEY_SHA1" ] && [ "$sha1" != "$UPLOAD_KEY_SHA1" ]; then
+            echo "::error::This file is signed with $sha1, not TwoTickets' upload key $UPLOAD_KEY_SHA1. Play would refuse it."
+            exit 1
+          fi
       - uses: actions/upload-artifact@v4
         with:
-          name: twotickets-aab
-          path: mobile/twotickets-*.aab
+          name: ${{ env.TEST_ONLY == '1' && 'twotickets-test-aab-not-for-play' || 'twotickets-play-aab' }}
+          path: ${{ runner.temp }}/out/*.aab
           retention-days: 14
+
+  # TEMPORARY: reads the upload key of Expo build 16 (already in Play) so the check above can compare with it.
+  expo-key:
+    if: ${{ github.event_name == 'push' }}
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          curl -fsSL --retry 3 -o b16.aab https://expo.dev/artifacts/eas/knNL6FLv-Ftonc2TYvO73K9A_lkIh_O4Pl63O4Ni_Ak.aab
+          keytool -printcert -jarfile b16.aab | grep -E 'Owner|SHA1|SHA256' | tee -a "$GITHUB_STEP_SUMMARY"
