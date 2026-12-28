@@ -5,6 +5,19 @@ own code. A change in screens, wording or logic then reaches phones without a ne
 downloads it in the background and uses it from the start after. Opening the app never waits for it. Builds 16 and
 older can't receive any.
 
+**Nobody has to close the app for it.** Once an update has arrived, Today and the welcome page show one line, "A new
+version is ready. Restart", and one tap restarts into it (`components/NewVersionLine.tsx`, `lib/newVersion.ts`).
+
+- The app never restarts by itself, and the line is only on pages where no text can be half-written. A rating that is
+  still being saved goes first.
+- An app that stays open for days looks for an update when it comes back to the front, at most once an hour.
+- An update that crashed at its start on a phone is not offered there again, although the phone goes on reporting it as
+  downloaded.
+- The link that first opened the app is not opened a second time by the restart (`lib/oldLink.ts`).
+
+**A new Play build has everything that was in `main` when it was built,** and its own code is newer than every update sent
+before. So merge first and build last: whoever installs that build has the newest code from the first opening.
+
 ## What still needs a new build
 
 An update carries only JavaScript and pictures. These change the phone side of the app and need a build:
@@ -31,7 +44,7 @@ same one. If the fingerprint has changed since the last build, `scripts/publish-
 
 3. **check only** makes and checks everything and sends nothing. Then run it again with **send**. `rollout` 20 sends it to a
    fifth of the phones first; raise it on expo.dev under Updates.
-4. On a phone, open the app, wait a little, close it and open it again. Settings then shows `TwoTickets 1.6.9+1a2b3c4d`:
+4. On a phone, open the app, wait for the line "A new version is ready" and tap it. Settings then shows `TwoTickets 1.6.9+1a2b3c4d`:
    the letters after the plus are the start of the update's ID. Feedback and error reports carry the same.
 
 It refuses to send when no finished build on that channel has the same phone code, when tests fail, when the code
@@ -69,5 +82,7 @@ library ever breaks only in release builds, add a rule for it with `extraProguar
 ## How it is checked
 
 `twotickets-device-check.yml` builds the shrunk app and offers it three updates from a stand-in for Expo's server: a good
-one, one for another build, and one that crashes at start. It also checks that a build and an update work out the same
+one, one for another build, and one that crashes at start. Then it goes through the line "A new version is ready" (alone:
+`only` = `new-version`): signed in and before signing in, opened by a link, left open for two hours, and with an update
+that crashes after the tap. It also checks that a build and an update work out the same
 fingerprint, that the bundle has the mapping file, and that a push message shows up and opens its chat.

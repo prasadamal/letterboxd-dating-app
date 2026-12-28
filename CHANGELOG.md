@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased — "A new version is ready. Restart" (28 Dec 2026)
+
+In the next Play build (17):
+
+- **Nobody has to close the app for a quick update any more.** Once one has arrived, Today and the welcome page say so, and
+  one tap restarts into it, signed in and on Today (`mobile/components/NewVersionLine.tsx`). The app never restarts by
+  itself, and a rating that is still being saved goes first.
+- An app left open for days looks for an update when it comes back to the front, at most once an hour
+  (`mobile/lib/newVersion.ts`).
+- **The app can no longer come back as an empty page** after text and display size were changed almost at the same moment.
+  Android then closed a window that had not started yet; it was started all the same, unseen, and took every page change from
+  the one on the screen. Now only the newest window runs the app (`mobile/lib/newestWindow.tsx`, `mobile/entry.js`).
+- App version 1.6.10, so that feedback and error reports from Play build 17 can be told from build 16.
+
 ## Unreleased — Final audit (26 Dec 2026)
 
 Server (reaches every version of the app as soon as it is deployed):
@@ -125,7 +139,7 @@ App (needs a new Play build) and web version:
 
 ## Unreleased — Quick updates and shrunk code (25 Dec 2026)
 
-In the next Play build (17, not before January):
+In the next Play build (17):
 
 - **Most changes no longer need a Play build.** From that build on, the app picks up new screens, wording and fixes from
   Expo by itself (EAS Update). An update only reaches builds with the same phone code, and one that crashes at start is

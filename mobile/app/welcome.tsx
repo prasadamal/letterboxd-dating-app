@@ -2,9 +2,11 @@ import { useEffect, useState } from 'react'
 import { AccessibilityInfo, Animated, Easing, Image, Pressable, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { GoogleSignIn } from '../components/GoogleSignIn'
+import { NewVersionLine } from '../components/NewVersionLine'
 import { SignInHelp } from '../components/SignInHelp'
 import { FromAriyoo, Poster } from '../components/ui'
 import { googleEnabled } from '../lib/googleAuth'
+import { useNewVersion } from '../lib/newVersion'
 import { useScreenSize } from '../lib/screenSize'
 import { colors, fonts } from '../lib/theme'
 
@@ -101,12 +103,14 @@ export default function Welcome() {
   const scale = Math.min(width / BASE_W, area / BASE_H)
   const offsetX = (width - BASE_W * scale) / 2
   const [help, setHelp] = useState(false)
+  const newVersion = useNewVersion()
   const heroSize = Math.round(Math.min(44, width * 0.105))
 
   return (
-    <View style={styles.screen}>
+    <View style={[styles.screen, { paddingTop: insets.top }]}>
+      {newVersion ? <NewVersionLine style={styles.newVersion} /> : null}
       <View
-        style={[styles.stickers, { marginTop: insets.top }]}
+        style={styles.stickers}
         onLayout={event => setArea(Math.round(event.nativeEvent.layout.height))}
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
@@ -148,6 +152,7 @@ const CREAM = colors.text
 const styles = StyleSheet.create({
   // Posters lean past the edges: cut them there, so a browser page never gets wider than the screen.
   screen: { flex: 1, backgroundColor: colors.bg, overflow: 'hidden' },
+  newVersion: { marginHorizontal: 24, marginTop: 8 },
   stickers: { flex: 1, overflow: 'visible' },
   sticker: { position: 'absolute' },
   stickerEdge: {

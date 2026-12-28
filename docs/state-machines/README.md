@@ -85,6 +85,30 @@ page. Not at the same time: the start page asks for Today each time it is drawn,
 within the same few hundredths of a second. `NotificationRouting` (`app/_layout.tsx`) waits until the address is no longer
 `/`. On the phone: `only: reopens` in `mobile/e2e/device-checks.sh` opens twenty chats this way.
 
+**A new version while the app is open (28 Dec 2026).** An update has been downloaded → the app asks the update server
+once whether it can run here (one that crashed at its start on this phone can't, though the phone goes on reporting it; one
+made for another build, or running already, is left out before that) →
+"A new version is ready. Restart" on Today and on the welcome page → a tap waits for a rating that is still being saved,
+five seconds at most → the app's code starts again with the update, signed in, on Today. Never by itself. Android then
+hands over the link that first opened the app once more: for the first ten seconds it goes to the start page
+(`mobile/lib/oldLink.ts`). Back in front after an hour or more, the app looks for an update again. Checked in
+`mobile/tests/newVersion.test.cjs` and, on the phone, with `only: new-version`.
+
+**One window at a time (28 Dec 2026).** Text or display size, or the language, changes in the phone's settings → Android builds
+the app's window again while the app's code goes on → start page (`app/index.tsx`) → Today. After two changes right behind
+each other Android closes a window that React Native has not started yet, React Native starts it all the same, and two apps
+run, one of them unseen. expo-router keeps the page changes of both in one list; the older one took them, and the screen
+stayed on the empty start page until the app was closed. Now a newer window ends the app in the older one
+(`mobile/lib/newestWindow.tsx`, called in `mobile/entry.js`; Android only). Checked in `mobile/tests/newestWindow.test.cjs`
+and, on the phone, with `only: text-size`, which also says how often that moment came: without the repair it left the page
+empty for good each time, with it the page was there all ten times (Android 14 and 16). Not explained: in 1,140 ordinary
+changes of the text size, without that moment, a page went wrong twice, both on Android 14. Once it stayed grey, in the app
+without the repair; once the page was there but the screen reader could not see it (it had been given a width of 0).
+Known and not repaired: Wayfare, which has the same libraries, stood still three times in more than 1,300 far quicker changes,
+with and without this repair. That is a fault of `react-native-reanimated` 4.5.1
+([8579](https://github.com/software-mansion/react-native-reanimated/issues/8579)), repaired in 4.6.0; Expo SDK 58 comes with
+4.7.1. Not seen in TwoTickets.
+
 **R01–R04, the host in the server's place (25 Dec 2026).** When the server can't answer, its host does: Supabase in JSON with
 a header that names its own failure (`sb-error-code`; a browser may hide it, then the answer itself does) or a status only
 it uses, Render with a page (in a browser both can also look like a lost connection). Every request (`send` in `mobile/lib/api.ts`): sent → our server answers (`ourAnswer`) → done.

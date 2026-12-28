@@ -62,67 +62,67 @@
           "text": "import { useCallback, useEffect, useRef, useState } from 'react'"
         },
         {
-          "line": 38,
+          "line": 41,
           "text": "const [movies, setMovies] = useState<Movie[] | null>(null)"
         },
         {
-          "line": 39,
+          "line": 42,
           "text": "const [number, setNumber] = useState<number | null>(null)"
         },
         {
-          "line": 40,
+          "line": 43,
           "text": "const [results, setResults] = useState<DailyResults | null>(null)"
         },
         {
-          "line": 41,
+          "line": 44,
           "text": "const [friends, setFriends] = useState<Friend[]>([])"
         },
         {
-          "line": 42,
+          "line": 45,
           "text": "const [requests, setRequests] = useState<FriendRequest[]>([])"
         },
         {
-          "line": 43,
+          "line": 46,
           "text": "const [myCode, setMyCode] = useState('')"
         },
         {
-          "line": 44,
+          "line": 47,
           "text": "const [streak, setStreak] = useState<Streak | null>(null)"
         },
         {
-          "line": 45,
+          "line": 48,
           "text": "const [later, setLater] = useState(false)"
         },
         {
-          "line": 46,
+          "line": 49,
           "text": "const [refreshing, setRefreshing] = useState(false)"
         },
         {
-          "line": 47,
+          "line": 50,
           "text": "const [error, setError] = useState('')"
         },
         {
-          "line": 50,
+          "line": 53,
           "text": "const [lastRated, setLastRated] = useState<{ movie: Movie; answer: Reaction; previous?: Answer | null; wasSaved: boolean } | null>(null)"
         },
         {
-          "line": 61,
+          "line": 64,
           "text": "const [newDay, setNewDay] = useState<{ label: string; savedFirst: boolean } | null>(null)"
         },
         {
-          "line": 111,
+          "line": 114,
           "text": "const timer = setTimeout(() => setNewDay(null), 8_000)"
         },
         {
-          "line": 120,
+          "line": 123,
           "text": "const timer = setInterval(() => {"
         },
         {
-          "line": 141,
+          "line": 144,
           "text": "if (state === 'active') pickUpNewDay().catch(() => null)"
         },
         {
-          "line": 170,
+          "line": 178,
           "text": "const timer = setTimeout(() => setLastRated(null), UNDO_MS)"
         }
       ]
@@ -909,23 +909,23 @@
           "text": "import { useEffect, useState } from 'react'"
         },
         {
-          "line": 26,
+          "line": 28,
           "text": "const [reduce, setReduce] = useState(false)"
         },
         {
-          "line": 41,
+          "line": 43,
           "text": "const [t] = useState(() => new Animated.Value(0))"
         },
         {
-          "line": 54,
+          "line": 56,
           "text": "const timer = setTimeout(() => loop.start(), delay)"
         },
         {
-          "line": 100,
+          "line": 102,
           "text": "const [area, setArea] = useState(0)"
         },
         {
-          "line": 103,
+          "line": 105,
           "text": "const [help, setHelp] = useState(false)"
         }
       ]
@@ -1275,6 +1275,23 @@
         {
           "line": 29,
           "text": "const [saving, setSaving] = useState(false)"
+        }
+      ]
+    },
+    {
+      "path": "mobile/components/NewVersionLine.tsx",
+      "evidence": [
+        {
+          "line": 3,
+          "text": "import { useState } from 'react'"
+        },
+        {
+          "line": 17,
+          "text": "const [restarting, setRestarting] = useState(false)"
+        },
+        {
+          "line": 22,
+          "text": "await Promise.race([before?.(), new Promise((done) => setTimeout(done, WAIT_MS))]).catch(() => null)"
         }
       ]
     },
@@ -1785,6 +1802,32 @@
         {
           "line": 50,
           "text": "const [help, setHelp] = useState<InstallHelp | null>(() => currentHelp())"
+        }
+      ]
+    },
+    {
+      "path": "mobile/lib/newVersion.ts",
+      "evidence": [
+        {
+          "line": 2,
+          "text": "import { useEffect, useState } from 'react'"
+        },
+        {
+          "line": 16,
+          "text": "const [ready, setReady] = useState(false)"
+        },
+        {
+          "line": 18,
+          "text": "const pending = isUpdatePending && !runsAlready(id, Updates.updateId) && fitsBuild(downloadedUpdate?.manifest, Updates.runtimeVersion)"
+        }
+      ]
+    },
+    {
+      "path": "mobile/lib/oldLink.ts",
+      "evidence": [
+        {
+          "line": 7,
+          "text": "if (restarted) setTimeout(() => { restarted = false }, 10_000)"
         }
       ]
     },
