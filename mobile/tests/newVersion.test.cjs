@@ -37,6 +37,13 @@ test('a version made for a build with other phone code is not offered', () => {
   assert.equal(rules.fitsBuild({ runtimeVersion: 'aaa' }, null), true)
 })
 
+test('the version that is running already is not offered', () => {
+  assert.equal(rules.runsAlready('4BBAD411-ea0f', '4bbad411-ea0f'), true)
+  assert.equal(rules.runsAlready('8c2ef058-d57a', '4bbad411-ea0f'), false)
+  assert.equal(rules.runsAlready('8c2ef058-d57a', null), false)
+  assert.equal(rules.runsAlready(undefined, null), false)
+})
+
 test('the reason for a version that broke is still called that in expo-updates', () => {
   const types = fs.readFileSync(require.resolve('expo-updates/package.json').replace('package.json', 'build/Updates.types.d.ts'), 'utf8')
   assert.match(types, /UPDATE_PREVIOUSLY_FAILED = "updatePreviouslyFailed"/)

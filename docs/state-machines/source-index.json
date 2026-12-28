@@ -1818,7 +1818,7 @@
         },
         {
           "line": 18,
-          "text": "const pending = isUpdatePending && fitsBuild(downloadedUpdate?.manifest, Updates.runtimeVersion)"
+          "text": "const pending = isUpdatePending && !runsAlready(id, Updates.updateId) && fitsBuild(downloadedUpdate?.manifest, Updates.runtimeVersion)"
         }
       ]
     },
