@@ -1,7 +1,7 @@
 import * as Updates from 'expo-updates'
 import { useEffect, useState } from 'react'
 import { AppState, Platform } from 'react-native'
-import { runsHere, timeToAsk } from './newVersionRules'
+import { fitsBuild, runsHere, timeToAsk } from './newVersionRules'
 
 // The web version is always the newest one: a page load brings it.
 const onPhone = Platform.OS !== 'web' && Updates.isEnabled
@@ -15,9 +15,10 @@ export function useNewVersion(): boolean {
   const { isUpdatePending, downloadedUpdate } = Updates.useUpdates()
   const [ready, setReady] = useState(false)
   const id = downloadedUpdate?.updateId
+  const pending = isUpdatePending && fitsBuild(downloadedUpdate?.manifest, Updates.runtimeVersion)
 
   useEffect(() => {
-    if (!onPhone || !isUpdatePending) return
+    if (!onPhone || !pending) return
     let live = true
     Updates.checkForUpdateAsync()
       .then(runsHere, () => true)
@@ -25,7 +26,7 @@ export function useNewVersion(): boolean {
     return () => {
       live = false
     }
-  }, [isUpdatePending, id])
+  }, [pending, id])
 
   useEffect(() => {
     if (!onPhone) return

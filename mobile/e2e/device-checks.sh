@@ -204,8 +204,15 @@ runs() {  # what, offer: Settings must show that one
   local got; got=$(version)
   if echo "$got" | grep -qE "^TwoTickets [0-9.]+\+$(id "$2")$"; then say "- $1: PASS ($got)"; else say "- $1: FAIL (${got:-no version}, wanted +$(id "$2"))"; fi
 }
+never_offered() {  # Today is open, and an update for another build has been offered to the phone
+  local seen=no; line_within 30 && seen=yes
+  if [ $seen = no ] && [ "$(asked other-build)" -gt 0 ]; then say "- A version for another build is not offered to anybody: PASS (the server offered it $(asked other-build) times)"; else say "- A version for another build is not offered to anybody: FAIL (line: $seen, the server offered it $(asked other-build) times)"; fi
+}
 new_version() {
   local before tapped here TOP10='Choose your films'
+  # Made for a build with other phone code. In the whole check the app has newer ones by now, so there it is looked at sooner.
+  if [ -n "${ONLY:-}" ]; then echo other-build > "$OUT/offer"; restart; never_offered; fi
+
   # The app was opened by a link (Top 10: from closed, only shared pages open, everything else is Today). After the restart
   # it must be on Today, not on the link's page once more.
   echo better > "$OUT/offer"
@@ -520,6 +527,7 @@ if [ -n "$UPDATES" ]; then
   offer other-build; got=$(version)
   asked=$(grep -c 'offered other-build' "$OUT/updates.jsonl")
   if [ "$got" = "$own" ] && [ "$asked" -gt 0 ]; then say "- An update made for another build is never used: PASS (offered $asked times)"; else say "- An update made for another build is never used: FAIL (${got:-no version}, offered $asked times)"; fi
+  link home 19-other-build; never_offered
   offer good; got=$(version)
   if [ "$got" = "$own+$(id good)" ]; then say "- An update for this build is used from the next start: PASS ($got)"; else say "- An update for this build is used from the next start: FAIL (${got:-no version}, wanted $own+$(id good))"; fi
   adb exec-out screencap -p > "$OUT/screens/19-updated-settings.png"

@@ -17,6 +17,15 @@ export function runsHere(answer: { reason?: string }): boolean {
 }
 
 /**
+ * False for a version made for a build with other phone code. The phone never runs one, but reports it as downloaded.
+ * Expo's server doesn't send any; this is for the day it does.
+ */
+export function fitsBuild(made: object | undefined, build: string | null) {
+  const madeFor = made && 'runtimeVersion' in made ? made.runtimeVersion : null
+  return !madeFor || !build || madeFor === build
+}
+
+/**
  * Whether Today has room for the line above the film while the ten are being rated: a screen of that height, without
  * Android's bars, at that text size. Where it hasn't, the film's card would end up under the four answers (tried on 360 x
  * 640 with 130 % text), and the line takes the heading's place instead.

@@ -28,6 +28,15 @@ test('a version that broke at its start on this phone is not offered again; any 
   assert.equal(rules.runsHere({ isAvailable: false, reason: 'noUpdateAvailableOnServer' }), true)
 })
 
+test('a version made for a build with other phone code is not offered', () => {
+  assert.equal(rules.fitsBuild({ runtimeVersion: 'aaa' }, 'aaa'), true)
+  assert.equal(rules.fitsBuild({ runtimeVersion: 'bbb' }, 'aaa'), false)
+  // Not said by one side: the phone itself decides what it runs.
+  assert.equal(rules.fitsBuild({}, 'aaa'), true)
+  assert.equal(rules.fitsBuild(undefined, 'aaa'), true)
+  assert.equal(rules.fitsBuild({ runtimeVersion: 'aaa' }, null), true)
+})
+
 test('the reason for a version that broke is still called that in expo-updates', () => {
   const types = fs.readFileSync(require.resolve('expo-updates/package.json').replace('package.json', 'build/Updates.types.d.ts'), 'utf8')
   assert.match(types, /UPDATE_PREVIOUSLY_FAILED = "updatePreviouslyFailed"/)

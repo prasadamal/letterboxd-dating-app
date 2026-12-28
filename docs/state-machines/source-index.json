@@ -1815,6 +1815,10 @@
         {
           "line": 16,
           "text": "const [ready, setReady] = useState(false)"
+        },
+        {
+          "line": 18,
+          "text": "const pending = isUpdatePending && fitsBuild(downloadedUpdate?.manifest, Updates.runtimeVersion)"
         }
       ]
     },
