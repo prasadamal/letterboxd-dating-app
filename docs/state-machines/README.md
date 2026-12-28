@@ -104,6 +104,10 @@ and, on the phone, with `only: text-size`, which also says how often that moment
 empty for good each time, with it the page was there all ten times (Android 14 and 16). Not explained: in 1,140 ordinary
 changes of the text size, without that moment, a page went wrong twice, both on Android 14. Once it stayed grey, in the app
 without the repair; once the page was there but the screen reader could not see it (it had been given a width of 0).
+Known and not repaired: Wayfare, which has the same libraries, stood still three times in more than 1,300 far quicker changes,
+with and without this repair. That is a fault of `react-native-reanimated` 4.5.1
+([8579](https://github.com/software-mansion/react-native-reanimated/issues/8579)), repaired in 4.6.0; Expo SDK 58 comes with
+4.7.1. Not seen in TwoTickets.
 
 **R01–R04, the host in the server's place (25 Dec 2026).** When the server can't answer, its host does: Supabase in JSON with
 a header that names its own failure (`sb-error-code`; a browser may hide it, then the answer itself does) or a status only
