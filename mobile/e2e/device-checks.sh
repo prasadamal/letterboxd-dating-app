@@ -288,6 +288,9 @@ new_version() {
   rm -f "$OUT/offer"
 }
 
+plain() {  # picture: a page of one colour makes a small file. Once the page was there and only the screen reader could not see it.
+  if [ "$(wc -c < "$1")" -lt 60000 ]; then echo "the picture is plain"; else echo "the picture shows a page"; fi
+}
 # Text or display size changed in the phone's settings: Android then builds the app's window again while its code goes on,
 # and the app starts at its first page, which sends people on to Today (lib/newestWindow.tsx). Somebody is signed in.
 text_size() {  # how often each kind; without a number, all of them
@@ -315,7 +318,7 @@ text_size() {  # how often each kind; without a number, all of them
       [ $seen = 0 ] && [ $early = 10 ] && { times=$i; break; }
       [ $seen = 0 ] && continue
       empty=$((empty + 1)); adb exec-out screencap -p > "$OUT/screens/text-size-$tried.png"; adb logcat -d > "$OUT/logcat-text-size-$tried.txt"
-      say "    $how, change $i: not on Today after $before s (the app runs: $(running && echo yes || echo no); on screen: $(texts | cut -c1-160))"
+      say "    $how, change $i: not on Today after $before s (the app runs: $(running && echo yes || echo no); on screen: $(texts | cut -c1-160); $(plain "$OUT/screens/text-size-$tried.png"))"
       if [ $empty = 1 ]; then  # what the app is busy with, and what a person could do about it
         adb root > /dev/null 2>&1; sleep 2; adb wait-for-device
         adb shell "debuggerd -b \$(pidof $PKG)" > "$OUT/threads-$tried.txt" 2>&1; adb shell "debuggerd -j \$(pidof $PKG)" > "$OUT/threads-java-$tried.txt" 2>&1
