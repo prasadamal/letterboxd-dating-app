@@ -45,6 +45,8 @@ These need the owner's accounts. Best done in this order.
    - **Nobody has to close the app for a quick update:** "A new version is ready. Restart" on Today and on the welcome page,
      and one tap (`docs/production/QUICK_UPDATES.md`). The build itself has everything that was in `main` when it was made:
      merge first, build last.
+   - **The app no longer comes back as an empty page** after text and display size were changed almost at the same moment
+     (`CHANGELOG.md`, 28 December). Until then: close it and open it again.
    - **Google wants it by 15 February 2027:** from then on, apps with much code have to be
      [shrunk](https://support.google.com/googleplay/android-developer/answer/18852573), or Play may show them less or hold back
      updates. Builds up to 16 aren't (45 MB of code); the next one is (17 MB).

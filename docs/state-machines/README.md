@@ -94,6 +94,14 @@ hands over the link that first opened the app once more: for the first ten secon
 (`mobile/lib/oldLink.ts`). Back in front after an hour or more, the app looks for an update again. Checked in
 `mobile/tests/newVersion.test.cjs` and, on the phone, with `only: new-version`.
 
+**One window at a time (28 Dec 2026).** Text or display size, or the language, changes in the phone's settings → Android builds
+the app's window again while the app's code goes on → start page (`app/index.tsx`) → Today. After two changes right behind
+each other Android closes a window that React Native has not started yet, React Native starts it all the same, and two apps
+run, one of them unseen. expo-router keeps the page changes of both in one list; the older one took them, and the screen
+stayed on the empty start page until the app was closed. Now a newer window ends the app in the older one
+(`mobile/lib/newestWindow.tsx`, called in `mobile/entry.js`; Android only). Checked in `mobile/tests/newestWindow.test.cjs`
+and, on the phone, with `only: text-size`, which also says how often that moment came. The phone runs with the repair are under way.
+
 **R01–R04, the host in the server's place (25 Dec 2026).** When the server can't answer, its host does: Supabase in JSON with
 a header that names its own failure (`sb-error-code`; a browser may hide it, then the answer itself does) or a status only
 it uses, Render with a page (in a browser both can also look like a lost connection). Every request (`send` in `mobile/lib/api.ts`): sent → our server answers (`ourAnswer`) → done.

@@ -9,6 +9,9 @@ In the next Play build (17, not before January):
   itself, and a rating that is still being saved goes first.
 - An app left open for days looks for an update when it comes back to the front, at most once an hour
   (`mobile/lib/newVersion.ts`).
+- **The app can no longer come back as an empty page** after text and display size were changed almost at the same moment.
+  Android then closed a window that had not started yet; it was started all the same, unseen, and took every page change from
+  the one on the screen. Now only the newest window runs the app (`mobile/lib/newestWindow.tsx`, `mobile/entry.js`).
 
 ## Unreleased — Final audit (26 Dec 2026)
 
