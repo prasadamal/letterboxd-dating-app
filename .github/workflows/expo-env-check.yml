@@ -22,5 +22,5 @@ jobs:
         run: |
           for e in production preview development; do
             echo "== $e"
-            npx --yes eas-cli@27.10.0 env:list --environment $e --non-interactive 2>&1 | grep -E '^(Name|Visibility|Type|Scope|Environments)' || true
+            npx --yes eas-cli@27.10.0 env:list --environment $e --non-interactive 2>&1 | sed 's/\x1b\[[0-9;]*m//g' | grep -iE '^ *(name|visibility|type|scope|environments)|no environment|error' || true
           done
