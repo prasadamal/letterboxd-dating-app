@@ -13,6 +13,11 @@ name: TwoTickets Play build (GitHub, no Expo build credit)
 #   Expo's servers can't read Secret ones;
 # - the production channel, so the app gets quick updates like an Expo build (docs/production/QUICK_UPDATES.md).
 #
+# Notifications need Firebase's google-services.json. Either keep GOOGLE_SERVICES_JSON on expo.dev (Environment
+# variables, production) with the visibility Sensitive, not Secret (a build outside Expo's servers can't read Secret
+# ones), or paste the whole file into the repository secret TWOTICKETS_GOOGLE_SERVICES_JSON. The run stops if the file has no Firebase
+# settings, because the app would get no notifications.
+#
 # One-time setup: expo.dev → Account settings → Access tokens → Create token. Then in GitHub: Settings →
 # Secrets and variables → Actions → New repository secret, name EXPO_TOKEN, paste the token.
 #
@@ -68,6 +73,25 @@ jobs:
       - run: npm ci
       - name: Check the code first
         run: npm run typecheck && npm test
+
+      - name: Give Gradle enough memory
+        # Expo's project settings cap Gradle at 2 GB and 512 MB of class memory, which runs out on these machines.
+        # Settings in ~/.gradle win over the project's.
+        run: |
+          mkdir -p ~/.gradle
+          echo 'org.gradle.jvmargs=-Xmx6g -XX:MaxMetaspaceSize=2g -XX:+HeapDumpOnOutOfMemoryError -Dfile.encoding=UTF-8' >> ~/.gradle/gradle.properties
+      - name: Firebase file for notifications, from the repository secret if it is set
+        if: ${{ env.TEST_ONLY != '1' }}
+        env:
+          FIREBASE_FILE: ${{ secrets.TWOTICKETS_GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -n "$FIREBASE_FILE" ]; then
+            printf '%s' "$FIREBASE_FILE" > "$RUNNER_TEMP/google-services.json"
+            echo "GOOGLE_SERVICES_JSON=$RUNNER_TEMP/google-services.json" >> "$GITHUB_ENV"
+            echo "Using google-services.json from the TWOTICKETS_GOOGLE_SERVICES_JSON secret."
+          else
+            echo "No TWOTICKETS_GOOGLE_SERVICES_JSON secret: using GOOGLE_SERVICES_JSON from expo.dev, if it is Sensitive."
+          fi
 
       # The real build: Expo's build steps on this machine, with the production profile from mobile/eas.json.
       - name: Build the Play file (Expo's steps, on GitHub)
@@ -127,6 +151,12 @@ jobs:
             echo "- Signed with key SHA-1: $sha1"
             if [ "$TEST_ONLY" = 1 ]; then echo "- **Test only:** throwaway key and no notifications, Play will not accept this file."; fi
           } >> "$GITHUB_STEP_SUMMARY"
+          if unzip -p "$aab" base/resources.pb | grep -aq google_app_id; then push=on; else push=off; fi
+          echo "- Notifications (Firebase settings in the app): $push" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$TEST_ONLY" != 1 ] && [ "$push" = off ]; then
+            echo "::error::This file has no Firebase settings, so the app would get no notifications. Make GOOGLE_SERVICES_JSON on expo.dev Sensitive instead of Secret, or paste google-services.json into the TWOTICKETS_GOOGLE_SERVICES_JSON repository secret (see the top of this file)."
+            exit 1
+          fi
           if [ "$TEST_ONLY" != 1 ] && [ -n "$UPLOAD_KEY_SHA1" ] && [ "$sha1" != "$UPLOAD_KEY_SHA1" ]; then
             echo "::error::This file is signed with $sha1, not TwoTickets' upload key $UPLOAD_KEY_SHA1. Play would refuse it."
             exit 1
