@@ -17,6 +17,8 @@ name: Film picker, searching
 - extendedWaitUntil:
     visible: "Cancel"
     timeout: 10000
+# The keyboard comes a moment after the window.
+- waitForAnimationToEnd
 - inputText: "par"
 - extendedWaitUntil:
     visible: "Kumbalangi Nights.*"

@@ -10,7 +10,7 @@ function client(fetch, world = {}) {
   const session = { getAccessToken: async () => accessToken, getRefreshToken: async () => refreshToken, clearTokens: async () => { clears++ }, saveTokens: async (access, refresh) => { accessToken = access; refreshToken = refresh } }
   const exports = {}
   const code = ts.transpileModule(fs.readFileSync('lib/api.ts', 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText
-  vm.runInNewContext(code, { exports, require: name => name === 'expo-constants' ? { default: {} } : session, process: { env: { EXPO_PUBLIC_API_URL: 'https://api.test/api' } }, __DEV__: false, fetch, AbortController, setTimeout: hurry, clearTimeout, ...world })
+  vm.runInNewContext(code, { exports, require: name => name === 'expo-constants' ? { default: {} } : name === './secondLine' ? { ask: fetch } : session, process: { env: { EXPO_PUBLIC_API_URL: 'https://api.test/api' } }, __DEV__: false, AbortController, setTimeout: hurry, clearTimeout, ...world })
   return { ...exports, clears: () => clears, stored: () => [accessToken, refreshToken], signInAs: (access, refresh) => { accessToken = access; refreshToken = refresh } }
 }
 // The pauses between two knocks pass at once; the time limits of a request (over a minute) never run out.
@@ -89,7 +89,7 @@ test('a photo sent over a slow connection is not cut off after 20 seconds', asyn
   const exports = {}
   const code = ts.transpileModule(fs.readFileSync('lib/api.ts', 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText
   const session = { getAccessToken: async () => null, getRefreshToken: async () => null, clearTokens: async () => {}, saveTokens: async () => {} }
-  vm.runInNewContext(code, { exports, require: name => name === 'expo-constants' ? { default: {} } : session, process: { env: { EXPO_PUBLIC_API_URL: 'https://api.test/api' } }, __DEV__: false, fetch: async () => response(200, {}), AbortController, setTimeout: (fn, ms) => { timers.push(ms); return 0 }, clearTimeout })
+  vm.runInNewContext(code, { exports, require: name => name === 'expo-constants' ? { default: {} } : name === './secondLine' ? { ask: async () => response(200, {}) } : session, process: { env: { EXPO_PUBLIC_API_URL: 'https://api.test/api' } }, __DEV__: false, AbortController, setTimeout: (fn, ms) => { timers.push(ms); return 0 }, clearTimeout })
   await exports.apiFetch('/movies/daily')
   assert.ok(timers[0] >= 60000, `timeout was ${timers[0]}`)
 })
@@ -205,6 +205,22 @@ test('an answer that takes too long is not blamed on the connection', async () =
   const api = client(never, { setTimeout: (fn) => setTimeout(fn, 0) })
   await assert.rejects(api.apiFetch('/movies/daily'), /isn’t answering right now/)
   assert.equal(calls, 1, 'a minute is long enough')
+})
+test('an answer that stops halfway is given up as well, and asked for again when it was only reading', async () => {
+  const stops = () => {
+    const calls = []
+    const fetch = async (url, { method = 'GET', signal }) => {
+      calls.push(`${method} ${url.replace('https://api.test/api', '')}`)
+      return calls.length > 1 ? response(200, { ok: true }) : { ...response(200), json: () => new Promise((_, reject) => signal.addEventListener('abort', () => reject(new Error('aborted')))) }
+    }
+    return { calls, api: client(fetch, { setTimeout: (fn, ms) => setTimeout(fn, ms > 60_000 ? 20 : 0) }) }
+  }
+  const reading = stops()
+  assert.deepEqual(await reading.api.apiFetch('/movies/daily'), { ok: true })
+  assert.deepEqual(reading.calls, ['GET /movies/daily', 'GET /health', 'GET /movies/daily'])
+  const message = stops()
+  await assert.rejects(message.api.apiFetch('/messages', { method: 'POST', body: '{}' }), /isn’t answering right now/)
+  assert.deepEqual(message.calls, ['POST /messages'])
 })
 test('a page in place of a new token keeps the member signed in', async () => {
   for (const body of [async () => { throw new SyntaxError('<') }, async () => ({})]) {

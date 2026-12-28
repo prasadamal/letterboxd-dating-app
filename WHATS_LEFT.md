@@ -1,12 +1,12 @@
 # What's left: TwoTickets
 
-Where things stand on 27 December 2026, and what is still to do before the public launch.
+Where things stand on 28 December 2026, and what is still to do before the public launch.
 
 ## Where we stand
 
 | Area | State |
 |---|---|
-| Code | `main` has the launch audit, friend requests, the Top 10 game, the new People tab, the server's move to Supabase, the corrections of 23 to 25 December and those of the final audit of 26 December (`CHANGELOG.md`). The server and the web version run it. All tests pass, and the screens are checked on Android 14 and 16 emulators (`twotickets-device-check.yml`). |
+| Code | `main` has the launch audit, friend requests, the Top 10 game, the new People tab, the server's move to Supabase, the corrections of 23 to 25 December and those of the final audit of 26 December (`CHANGELOG.md`). The server and the web version run it. All tests pass, and the screens are checked on Android 9, 10, 14 and 16 emulators (`twotickets-device-check.yml`). |
 | Server (Supabase function `api`) | Updates itself from `main` after each merge (`docs/supabase-function.md`). The web version and the admin page use it since 25 December. Installed Android versions still use the copy on Render until they get build 16; then Render's `reelmates-api-kshi` can go. |
 | Database (Supabase) | Every migration is applied. Free plan. |
 | Android app | Closed test on Google Play with build 15 (1.6.8, 23 December). Build 16 (1.6.9) is finished and waits to be uploaded (step 1). Builds up to 16 change only with a new Play build; from the next one on, most changes go out as quick updates (`docs/production/QUICK_UPDATES.md`). |
@@ -38,6 +38,10 @@ These need the owner's accounts. Best done in this order.
      now and then Today opened instead, and the app no longer closes while it opens on some virtual phones. If Google's
      pre-launch report shows a crash in `android_unsafe_frame_pointer_chase`, it is this one. From the engine's code it
      can't happen on ARM phones, and nearly all phones are.
+   - **And the app gets through again when its connection has died without a word,** as after a tunnel or in a lift
+     (`CHANGELOG.md`, final audit). Builds up to 16 may then need to be closed and opened again.
+   - **On Android 10 and older, the film search makes room for the keyboard** (`CHANGELOG.md`, final audit). Until then: the
+     phone's Back button closes the keyboard, and "Cancel" and the rest of the films are there.
    - **Google wants it by 15 February 2027:** from then on, apps with much code have to be
      [shrunk](https://support.google.com/googleplay/android-developer/answer/18852573), or Play may show them less or hold back
      updates. Builds up to 16 aren't (45 MB of code); the next one is (17 MB).

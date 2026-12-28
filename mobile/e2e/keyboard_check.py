@@ -25,6 +25,9 @@ for match in re.finditer(r'(?:type=ime|ITYPE_IME|InputMethod)', dump):
         if frame:
             frames.append(tuple(map(int, frame.groups())))
             break
+# Android 9 and older: that window covers the whole screen, and the keyboard is where it takes touches.
+for region in re.finditer(r'InputMethod\}:(?:(?!\n  Window #).)*?touchable region=SkRegion\(\((\d+),(\d+),(\d+),(\d+)\)\)', dump, re.S):
+    frames.append(tuple(map(int, region.groups())))
 frames = [f for f in frames if f[3] > f[1] and f[1] > 300 and (f[3] - f[1]) < 2000]
 shown = 'mInputShown=true' in dump or 'isInputMethodShown=true' in dump
 if not found:

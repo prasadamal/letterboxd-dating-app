@@ -35,6 +35,24 @@ export function FormScroll({ children, ...props }: ScrollViewProps) {
   )
 }
 
+/**
+ * Opens a window with a text box of its own once the keyboard of the page below is gone. On Android 10 and older a window
+ * that takes over an open keyboard never hears of it and stays as tall as the screen: the film search, opened over a
+ * profile being typed in, had "Cancel" and half of its films behind the keyboard.
+ */
+export function onceKeyboardIsGone(open: () => void) {
+  if (Platform.OS !== 'android' || !Keyboard.isVisible()) return open()
+  const go = () => {
+    hidden.remove()
+    clearTimeout(timer)
+    open()
+  }
+  const hidden = Keyboard.addListener('keyboardDidHide', go)
+  // A phone that never says so mustn't keep the window shut.
+  const timer = setTimeout(go, 500)
+  Keyboard.dismiss()
+}
+
 /** True while the phone's keyboard is up: a bottom bar then needs no room for the system's navigation bar. */
 export function useKeyboardOpen(): boolean {
   const [open, setOpen] = useState(false)

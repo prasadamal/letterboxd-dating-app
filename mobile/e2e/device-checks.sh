@@ -11,6 +11,7 @@
 #   ONLY="2.0:dating 1.0:dating" bash e2e/device-checks.sh app.apk results-folder   (only these pages, at this text size)
 #   ONLY=swipes bash e2e/device-checks.sh app.apk results-folder   (only how the film's card takes a finger, many times)
 #   ONLY=reopens bash e2e/device-checks.sh app.apk results-folder   (only opening the app after Android closed it, many times)
+#   ONLY=film-search bash e2e/device-checks.sh app.apk results-folder   (only the film search and the keyboard)
 #   ONLY=update OLD_APK=older.apk bash e2e/device-checks.sh app.apk results-folder   (only this app installed over an older one in use)
 set -u
 APK="$1"; OUT="$2"; UPDATES="${3:-}"; PKG=app.ariyoo.twotickets
@@ -23,8 +24,17 @@ export MAESTRO_CLI_NO_ANALYTICS=1
 
 node "$E2E/fake-api.mjs" 4010 "$OUT" "$UPDATES" > "$OUT/fake-api.log" 2>&1 &
 API_PID=$!
-trap 'kill $API_PID $LIVE_PID 2>/dev/null' EXIT
 LIVE_PID=""
+
+# React Native itself can end inside the app: the screen goes blank and stays blank, and Android doesn't count that as a
+# crash. This message in its log is the only sign, so it is looked for from start to end. (One update breaks on purpose.)
+( while :; do adb wait-for-device; adb logcat -v time -T 1 -e handleHostException; sleep 1; done > "$OUT/went-blank.txt" 2> /dev/null ) & BLANK_PID=$!
+finish() {
+  local blank; blank=$(grep -aoE 'handleHostException\(message = ".*"\)' "$OUT/went-blank.txt" 2>/dev/null | grep -v "broken on purpose" | sed -E 's/^handleHostException\(message = "(.*)"\)$/\1/' | sort | uniq -c | sed -E 's/^ *([0-9]+) (.*)$/\1 x \2/' | paste -sd';' -)
+  if [ -z "$blank" ]; then say "- The app never went blank (React Native ended inside it): PASS"; else say "- The app went blank (React Native ended inside it): FAIL ($blank)"; fi
+  pkill -P "$BLANK_PID" 2>/dev/null; kill "$BLANK_PID" "$API_PID" $LIVE_PID 2>/dev/null
+}
+trap finish EXIT
 
 # The emulator says nothing when it dies: let Linux keep how it ended (emulator_crash.py reads it).
 for emulator in $(pgrep -f qemu-system); do
@@ -86,6 +96,10 @@ keyboard() {  # what must be above the keyboard, text pattern, short name
   adb exec-out screencap -p > "$OUT/screens/$3-keyboard.png"
   say "- $(python3 "$E2E/keyboard_check.py" "$OUT/$3-ui.xml" "$OUT/$3-window.txt" "$2" "$1")"
 }
+about_keyboard() {  # is it up, and how much of each window of the app Android takes away for it
+  adb shell dumpsys input_method | tr -d '\r' | grep -oE 'mInputShown=[a-z]+' | sort -u | paste -sd' ' -
+  adb shell dumpsys window windows | tr -d '\r' | awk -v p="$PKG" '/^  Window #/ {mine = index($0, p); if (mine) print "      " $0} mine && /[iI]nsets|mFrame=|frame=/ {print "        " $0}' | cut -c1-260 >> "$OUT/keyboard-windows.txt"
+}
 link() {  # address inside the app, picture name: opens a link the way another app would
   adb shell am start -W -a android.intent.action.VIEW -d "twotickets:///$1" $PKG > /dev/null 2>&1; sleep 4
   adb exec-out screencap -p > "$OUT/screens/$2.png"
@@ -134,15 +148,23 @@ for node in nodes:
 PY
 }
 CARD=1080  # a height on the poster (of 2400)
+# Android 9 has no "input motionevent": there the finger comes through the virtual phone's own touch screen.
+POINTS=yes; [ "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" -ge 30 ] || adb shell input 2>&1 | grep -q motionevent || POINTS=no
 finger() {  # each place (x) it passes: down at the first, lifted at the last
-  local way="input motionevent DOWN $1 $CARD" x="$1"; shift
+  local x
+  if [ $POINTS = no ]; then
+    for x in "$@"; do adb emu event mouse "$x" $CARD 0 1 >> "$OUT/finger.txt" 2>&1; done
+    adb emu event mouse "$x" $CARD 0 0 >> "$OUT/finger.txt" 2>&1; return
+  fi
+  local way="input motionevent DOWN $1 $CARD"; shift
   for x in "$@"; do way="$way; input motionevent MOVE $x $CARD"; done
   adb shell "$way; input motionevent UP $x $CARD"
 }
 IN_ONE_PIECE="324 1026"; STEP_BY_STEP="324 340 420 520 620 720 820 920 1026"
 last_touches() {  # what the phone sent the app last: action and place, the newest ten
   adb shell dumpsys input 2>/dev/null | sed -n '/RecentQueue/,/PendingEvent/p' | grep 'MotionEvent' |
-    sed -E 's/.*eventTime=([0-9]+).*action=([A-Z_]+).*pointers=\[[0-9]+: \(([0-9.]+), ([0-9.]+)\).*/\2 \3 at \1/' | paste -sd'|' - | cut -c1-900
+    sed -E -e 's/.*eventTime=([0-9]+).*action=([A-Z_]+).*pointers=\[[0-9]+: \(([0-9.]+), ([0-9.]+)\).*/\2 \3 at \1/' \
+      -e 's/.*action=([0-9]+),.*pointers=\[[0-9]+: \(([0-9.]+), ([0-9.]+)\).*age=([0-9.]+)ms.*/\1 \2 \4 ago/' | paste -sd'|' - | cut -c1-900
 }
 liked() { sent 'POST /movies/[0-9]*/rate","body":{"reaction":"love'; }
 swipe_counts() {  # what it is, how: the film's card must take it as "Liked it"
@@ -228,6 +250,29 @@ if [ -n "${ONLY:-}" ]; then
       done
       say "    The notification opened its chat: $chats of 20; the icon opened the app again: $opened of $tried"
       [ "$opened" = "$tried" ] && [ "$chats" = 20 ] || { say "- Step $n, $step: FAIL"; continue; }
+    elif [ "$step" = film-search ]; then
+      # The window of the film search over Edit profile: with no keyboard yet, and while something is being typed there.
+      # Its "Cancel" has to be above the keyboard both times (on Android 10 and older it wasn't, the second time).
+      for typing in no yes; do
+        # From closed, the app always opens on Today: the page itself is opened after that.
+        adb shell am force-stop $PKG; adb shell am start -W -n $PKG/.MainActivity > /dev/null 2>&1; shows "Today"; sleep 3
+        link edit-profile "film-search-$typing-page"
+        shows "One line about you|Rain and Kumbalangi" || { say "- Keyboard, Cancel in the film search (typing before: $typing): UNKNOWN (Edit profile didn't open)"; continue; }
+        [ $typing = yes ] && { adb shell input tap $(where '^(One line about you and films|Rain and Kumbalangi)'); sleep 3; }
+        # The slot has to be clear of "Save", which stays at the bottom and moves up with the keyboard.
+        slot=""; lowest=1900; [ $typing = yes ] && lowest=1150
+        for _ in 1 2 3 4 5; do
+          slot=$(where '^Add a film you love'); [ "${slot#* }" -gt 300 ] 2>/dev/null && [ "${slot#* }" -lt $lowest ] && break
+          adb shell input swipe 540 1150 540 750 500; sleep 1.5
+        done
+        say "    typing: $typing. Before: $(about_keyboard), the slot at ${slot:-(not on screen)}"
+        adb exec-out screencap -p > "$OUT/screens/film-search-$typing-before.png"
+        adb shell input tap $slot; sleep 5
+        say "    after: $(about_keyboard)"
+        if adb shell dumpsys input_method | grep -q "mInputShown=true"; then say "- The film search opens with its keyboard (typing before: $typing): PASS"
+        else say "- The film search opens with its keyboard (typing before: $typing): FAIL"; adb shell input tap $(where '^Search films$'); sleep 4; fi
+        keyboard "Cancel in the film search (typing before: $typing)" '^Cancel$' "film-search-$typing"
+      done
     elif [ "$step" = swipe ]; then
       adb shell input swipe 540 1700 540 600 300; sleep 2
       adb exec-out screencap -p > "$OUT/screens/look-$n-swipe.png"
@@ -358,7 +403,9 @@ shade() {  # pattern: taps the notification in the open notification list
   set -- $at; adb shell input tap $((($1 + $3) / 2)) $((($2 + $4) / 2))
 }
 adb logcat -c
-adb shell am start -W -n $PKG/.MainActivity > /dev/null 2>&1; sleep 6
+# A fresh start: a question that the random taps left open (say, "Delete this entry?") would cover the chat.
+adb shell am force-stop $PKG; sleep 1
+adb shell am start -W -n $PKG/.MainActivity > /dev/null 2>&1; sleep 8
 adb shell input keyevent KEYCODE_HOME; sleep 3
 adb shell "su 0 am broadcast -a com.google.android.c2dm.intent.RECEIVE -n $PKG/com.google.firebase.iid.FirebaseInstanceIdReceiver --es google.message_id device-check-push --es from 100000000001 --es title Meera --es message 'Popcorn at seven' --es channelId default --es body '{\"event\":\"new_message\",\"fromUserId\":\"u-friend\"}'" > "$OUT/push.txt" 2>&1
 posted=""
@@ -418,6 +465,8 @@ front() { adb shell dumpsys window displays 2>/dev/null | grep -m1 mCurrentFocus
 adb shell "echo '_ --disable-fre --no-first-run --no-default-browser-check' > /data/local/tmp/chrome-command-line"
 adb shell am set-debug-app --persistent com.android.chrome > /dev/null 2>&1
 adb shell pm grant com.android.chrome android.permission.POST_NOTIFICATIONS > /dev/null 2>&1
+# Older virtual phones have a second browser, made for testing: Android would ask each time which of the two to open.
+adb shell pm disable-user --user 0 org.chromium.webview_shell > /dev/null 2>&1
 adb logcat -c
 to_google() {  # from the Google button to Google's page in the browser
   for _ in $(seq 1 20); do front | grep -q "$PKG" || break; sleep 1; done
@@ -430,6 +479,8 @@ to_google() {  # from the Google button to Google's page in the browser
       how="on the next tap"; adb exec-out screencap -p > "$OUT/screens/16-google-closed.png"
       flow "After Google's window closed, the button works again" 16-google-again.yaml; sleep 6
     elif front | grep -q chrome; then sleep 4
+    # Google's window is closed already, only its message couldn't be read yet: one more Back would leave the app.
+    elif front | grep -q "$PKG.MainActivity"; then sleep 2
     else adb shell input keyevent KEYCODE_BACK; sleep 3; fi
   done
 }

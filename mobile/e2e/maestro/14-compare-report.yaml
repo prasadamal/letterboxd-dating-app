@@ -9,6 +9,9 @@ name: Report a film friend from the taste comparison
     element: "Report or block Meera"
     direction: DOWN
     timeout: 40000
+# "On screen" can still mean behind the phone's own three buttons: to the end of the page.
+- scroll
+- waitForAnimationToEnd
 - takeScreenshot: 14-compare-bottom
 - tapOn: "Report or block Meera"
 - extendedWaitUntil:

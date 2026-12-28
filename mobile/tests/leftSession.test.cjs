@@ -19,7 +19,7 @@ function phone(answer, store = new Map()) {
     return answer(...call)
   }
   const api = {}
-  vm.runInNewContext(code('lib/api.ts'), { exports: api, require: (name) => (name === 'expo-constants' ? { default: {} } : session), process: { env: { EXPO_PUBLIC_API_URL: 'https://api.test/api' } }, __DEV__: false, fetch, AbortController, setTimeout: (fn, ms) => (ms > 60_000 ? undefined : setTimeout(fn, 0)), clearTimeout })
+  vm.runInNewContext(code('lib/api.ts'), { exports: api, require: (name) => (name === 'expo-constants' ? { default: {} } : name === './secondLine' ? { ask: fetch } : session), process: { env: { EXPO_PUBLIC_API_URL: 'https://api.test/api' } }, __DEV__: false, AbortController, setTimeout: (fn, ms) => (ms > 60_000 ? undefined : setTimeout(fn, 0)), clearTimeout })
   const left = {}
   vm.runInNewContext(code('lib/leftSession.ts'), { exports: left, require: (name) => (name === './api' ? api : session), JSON })
   return { ...left, sent, store, kept: () => JSON.parse(store.get(KEY) ?? 'null') }
