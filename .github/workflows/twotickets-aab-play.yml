@@ -90,7 +90,17 @@ jobs:
             echo "GOOGLE_SERVICES_JSON=$RUNNER_TEMP/google-services.json" >> "$GITHUB_ENV"
             echo "Using google-services.json from the TWOTICKETS_GOOGLE_SERVICES_JSON secret."
           else
-            echo "No TWOTICKETS_GOOGLE_SERVICES_JSON secret: using GOOGLE_SERVICES_JSON from expo.dev, if it is Sensitive."
+            # Expo's local build skips file variables, so fetch the file ourselves (only a Sensitive one can be read).
+            npx --yes eas-cli@27.10.0 env:pull --environment production --path "$RUNNER_TEMP/eas.env" --non-interactive > /dev/null
+            rm -f "$RUNNER_TEMP/eas.env"
+            if [ -f .eas/.env/GOOGLE_SERVICES_JSON ]; then
+              mv .eas/.env/GOOGLE_SERVICES_JSON "$RUNNER_TEMP/google-services.json"
+              echo "GOOGLE_SERVICES_JSON=$RUNNER_TEMP/google-services.json" >> "$GITHUB_ENV"
+              echo "Using google-services.json from GOOGLE_SERVICES_JSON on expo.dev."
+            else
+              echo "::warning::No TWOTICKETS_GOOGLE_SERVICES_JSON secret, and GOOGLE_SERVICES_JSON on expo.dev can't be read here (it must be Sensitive, not Secret)."
+            fi
+            rm -rf .eas/.env
           fi
 
       # The real build: Expo's build steps on this machine, with the production profile from mobile/eas.json.
