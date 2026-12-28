@@ -70,8 +70,9 @@ small `rollout` first.
 
 ## Builds made on GitHub
 
-The GitHub workflows (`twotickets-aab-play.yml`, `twotickets-apk-github.yml`) set no channel, so apps built there get no
-quick updates. Use an Expo build for Play.
+The Play workflow (`twotickets-aab-play.yml`) runs Expo's own build steps on GitHub (`eas build --local`) with the
+production profile, so its builds are on the production channel and get quick updates like an Expo build. The APK
+workflow (`twotickets-apk-github.yml`) sets no channel, so apps built there get no quick updates.
 
 ## Shrunk code
 
