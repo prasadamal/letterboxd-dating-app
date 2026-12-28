@@ -13,6 +13,11 @@ name: TwoTickets Play build (GitHub, no Expo build credit)
 #   Expo's servers can't read Secret ones;
 # - the production channel, so the app gets quick updates like an Expo build (docs/production/QUICK_UPDATES.md).
 #
+# Notifications need Firebase's google-services.json. Either keep GOOGLE_SERVICES_JSON on expo.dev (Environment
+# variables, production) with the visibility Sensitive, not Secret (a build outside Expo's servers can't read Secret
+# ones), or paste the whole file into the repository secret TWOTICKETS_GOOGLE_SERVICES_JSON. The run stops if the file has no Firebase
+# settings, because the app would get no notifications.
+#
 # One-time setup: expo.dev → Account settings → Access tokens → Create token. Then in GitHub: Settings →
 # Secrets and variables → Actions → New repository secret, name EXPO_TOKEN, paste the token.
 #
@@ -25,6 +30,9 @@ on:
         description: 'Test only: build with a throwaway key and no Expo token. Play will NOT accept this file.'
         type: boolean
         default: false
+  # TEMPORARY, for one check from the fix branch; removed before merging.
+  push:
+    branches: [claude/play-build-memory]
 
 permissions:
   contents: read
@@ -35,6 +43,7 @@ concurrency:
 
 jobs:
   aab:
+    if: ${{ github.event_name != 'push' }}
     runs-on: ubuntu-latest
     timeout-minutes: 90
     defaults:
@@ -42,7 +51,7 @@ jobs:
         working-directory: mobile
     env:
       EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
-      TEST_ONLY: ${{ inputs.test_only && '1' || '' }}
+      TEST_ONLY: ${{ (inputs.test_only || github.event_name == 'push') && '1' || '' }}
       # The SHA-1 of the upload key that signed TwoTickets builds up to 16 on Expo. Play only accepts files signed
       # with this key. Change it only if you ask Google for a new upload key.
       UPLOAD_KEY_SHA1: '0C:6A:5A:74:7B:E2:F3:EF:15:B1:FD:EB:31:20:82:3E:FA:27:2B:98'
@@ -68,6 +77,25 @@ jobs:
       - run: npm ci
       - name: Check the code first
         run: npm run typecheck && npm test
+
+      - name: Give Gradle enough memory
+        # Expo's project settings cap Gradle at 2 GB and 512 MB of class memory, which runs out on these machines.
+        # Settings in ~/.gradle win over the project's.
+        run: |
+          mkdir -p ~/.gradle
+          echo 'org.gradle.jvmargs=-Xmx6g -XX:MaxMetaspaceSize=2g -XX:+HeapDumpOnOutOfMemoryError -Dfile.encoding=UTF-8' >> ~/.gradle/gradle.properties
+      - name: Firebase file for notifications, from the repository secret if it is set
+        if: ${{ env.TEST_ONLY != '1' }}
+        env:
+          FIREBASE_FILE: ${{ secrets.TWOTICKETS_GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -n "$FIREBASE_FILE" ]; then
+            printf '%s' "$FIREBASE_FILE" > "$RUNNER_TEMP/google-services.json"
+            echo "GOOGLE_SERVICES_JSON=$RUNNER_TEMP/google-services.json" >> "$GITHUB_ENV"
+            echo "Using google-services.json from the TWOTICKETS_GOOGLE_SERVICES_JSON secret."
+          else
+            echo "No TWOTICKETS_GOOGLE_SERVICES_JSON secret: using GOOGLE_SERVICES_JSON from expo.dev, if it is Sensitive."
+          fi
 
       # The real build: Expo's build steps on this machine, with the production profile from mobile/eas.json.
       - name: Build the Play file (Expo's steps, on GitHub)
@@ -127,6 +155,12 @@ jobs:
             echo "- Signed with key SHA-1: $sha1"
             if [ "$TEST_ONLY" = 1 ]; then echo "- **Test only:** throwaway key and no notifications, Play will not accept this file."; fi
           } >> "$GITHUB_STEP_SUMMARY"
+          if unzip -p "$aab" base/resources.pb | grep -aq google_app_id; then push=on; else push=off; fi
+          echo "- Notifications (Firebase settings in the app): $push" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$TEST_ONLY" != 1 ] && [ "$push" = off ]; then
+            echo "::error::This file has no Firebase settings, so the app would get no notifications. Make GOOGLE_SERVICES_JSON on expo.dev Sensitive instead of Secret, or paste google-services.json into the TWOTICKETS_GOOGLE_SERVICES_JSON repository secret (see the top of this file)."
+            exit 1
+          fi
           if [ "$TEST_ONLY" != 1 ] && [ -n "$UPLOAD_KEY_SHA1" ] && [ "$sha1" != "$UPLOAD_KEY_SHA1" ]; then
             echo "::error::This file is signed with $sha1, not TwoTickets' upload key $UPLOAD_KEY_SHA1. Play would refuse it."
             exit 1
@@ -136,3 +170,12 @@ jobs:
           name: ${{ env.TEST_ONLY == '1' && 'twotickets-test-aab-not-for-play' || 'twotickets-play-aab' }}
           path: ${{ runner.temp }}/out/*.aab
           retention-days: 14
+
+  # TEMPORARY: does Expo's build 16, already in Play, have Firebase settings?
+  expo-firebase:
+    if: ${{ github.event_name == 'push' }}
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          curl -fsSL --retry 3 -o b.aab https://expo.dev/artifacts/eas/knNL6FLv-Ftonc2TYvO73K9A_lkIh_O4Pl63O4Ni_Ak.aab
+          if unzip -p b.aab base/resources.pb | grep -aq google_app_id; then echo "build 16: Firebase ON"; else echo "build 16: Firebase OFF"; fi | tee -a "$GITHUB_STEP_SUMMARY"
