@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased — "A new version is ready. Restart" (28 Dec 2026)
+
+In the next Play build (17, not before January):
+
+- **Nobody has to close the app for a quick update any more.** Once one has arrived, Today and the welcome page say so, and
+  one tap restarts into it, signed in and on Today (`mobile/components/NewVersionLine.tsx`). The app never restarts by
+  itself, and a rating that is still being saved goes first.
+- An app left open for days looks for an update when it comes back to the front, at most once an hour
+  (`mobile/lib/newVersion.ts`).
+
 ## Unreleased — Final audit (26 Dec 2026)
 
 Server (reaches every version of the app as soon as it is deployed):

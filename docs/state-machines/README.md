@@ -85,6 +85,14 @@ page. Not at the same time: the start page asks for Today each time it is drawn,
 within the same few hundredths of a second. `NotificationRouting` (`app/_layout.tsx`) waits until the address is no longer
 `/`. On the phone: `only: reopens` in `mobile/e2e/device-checks.sh` opens twenty chats this way.
 
+**A new version while the app is open (28 Dec 2026).** An update has been downloaded → the app asks the update server
+once whether it can run here (one that crashed at its start on this phone can't, though the phone goes on reporting it) →
+"A new version is ready. Restart" on Today and on the welcome page → a tap waits for a rating that is still being saved,
+five seconds at most → the app's code starts again with the update, signed in, on Today. Never by itself. Android then
+hands over the link that first opened the app once more: for the first ten seconds it goes to the start page
+(`mobile/lib/oldLink.ts`). Back in front after an hour or more, the app looks for an update again. Checked in
+`mobile/tests/newVersion.test.cjs` and, on the phone, with `only: new-version`.
+
 **R01–R04, the host in the server's place (25 Dec 2026).** When the server can't answer, its host does: Supabase in JSON with
 a header that names its own failure (`sb-error-code`; a browser may hide it, then the answer itself does) or a status only
 it uses, Render with a page (in a browser both can also look like a lost connection). Every request (`send` in `mobile/lib/api.ts`): sent → our server answers (`ourAnswer`) → done.
