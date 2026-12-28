@@ -4,6 +4,8 @@
 //   good        the app's own code again, as an update: Settings then shows its ID after the version
 //   other-build the same, but made for a build with other phone code: the app must never run it
 //   broken      the same with an error before the first screen: the app must drop it by itself and open again
+//   better, later, last     the app's own code again, each newer than the one before, for the line "A new version is ready"
+//   broken-too  the broken one once more, for a tap on that line's "Restart"
 //
 //   node e2e/make-updates.mjs <export folder> <the same export as readable JavaScript> <fingerprint> <address the phone uses> <expo config, JSON> > ids
 import { createHash, randomUUID } from 'node:crypto'
@@ -35,7 +37,11 @@ writeFileSync(path.join(folder, 'broken.js'), `${code.slice(0, start)}\nthrow ne
 const offers = [
   ['other-build', asset(bundle, 'js'), '0'.repeat(40)],
   ['good', asset(bundle, 'js'), runtimeVersion],
-  ['broken', asset('broken.js', 'js'), runtimeVersion]
+  ['broken', asset('broken.js', 'js'), runtimeVersion],
+  ['better', asset(bundle, 'js'), runtimeVersion],
+  ['later', asset(bundle, 'js'), runtimeVersion],
+  ['broken-too', asset('broken.js', 'js'), runtimeVersion],
+  ['last', asset(bundle, 'js'), runtimeVersion]
 ]
 offers.forEach(([name, launchAsset, runtime], i) => {
   const id = randomUUID()

@@ -11,6 +11,7 @@
 #   ONLY="2.0:dating 1.0:dating" bash e2e/device-checks.sh app.apk results-folder   (only these pages, at this text size)
 #   ONLY=swipes bash e2e/device-checks.sh app.apk results-folder   (only how the film's card takes a finger, many times)
 #   ONLY=reopens bash e2e/device-checks.sh app.apk results-folder   (only opening the app after Android closed it, many times)
+#   ONLY=new-version bash e2e/device-checks.sh app.apk results-folder updates-folder   (only the line "A new version is ready")
 #   ONLY=film-search bash e2e/device-checks.sh app.apk results-folder   (only the film search and the keyboard)
 #   ONLY=update OLD_APK=older.apk bash e2e/device-checks.sh app.apk results-folder   (only this app installed over an older one in use)
 set -u
@@ -175,6 +176,90 @@ swipe_counts() {  # what it is, how: the film's card must take it as "Liked it"
   fi
 }
 
+version() {  # opens Settings and prints the version there
+  maestro test --test-output-dir "$OUT/screens" "$E2E/maestro/19-version.yaml" > "$OUT/19-version.log" 2>&1
+  texts | tr '|' '\n' | grep -oE '^TwoTickets [0-9]+\.[0-9]+\.[0-9]+(\+[0-9a-f]{8})?$' | head -1
+}
+restart() { adb shell am force-stop $PKG; sleep 1; adb shell am start -W -n $PKG/.MainActivity > /dev/null 2>&1; }
+id() { awk -v n="$1" '$1 == n { print $2 }' "$UPDATES/ids.txt"; }
+
+# "A new version is ready. Restart" (components/NewVersionLine.tsx), with quick updates (make-updates.mjs) from the
+# stand-in for Expo's update server. Somebody is signed in.
+LINE='^A new version is ready\. Restart$'
+line() { texts | tr '|' '\n' | grep -qE "$LINE"; }
+line_within() {  # seconds
+  local until=$((SECONDS + $1))
+  while [ $SECONDS -lt $until ]; do line && return 0; sleep 1; done
+  return 1
+}
+tap_line() {  # name of the pictures of the moments after the tap
+  local i; adb shell input tap $(where "$LINE")
+  for i in 1 2 3 4 5 6; do adb exec-out screencap -p > "$OUT/screens/$1-$i.png"; done
+}
+look_like() {  # width x height of the screen, density, size of the text
+  adb shell wm size "$1"; adb shell wm density "$2"; adb shell settings put system font_scale "$3"; sleep 2
+}
+asked() { grep -c "asked, offered $1\"" "$OUT/updates.jsonl"; }
+runs() {  # what, offer: Settings must show that one
+  local got; got=$(version)
+  if echo "$got" | grep -qE "^TwoTickets [0-9.]+\+$(id "$2")$"; then say "- $1: PASS ($got)"; else say "- $1: FAIL (${got:-no version}, wanted +$(id "$2"))"; fi
+}
+new_version() {
+  local before tapped here
+  # The app was opened by a link. After the restart it must be on Today, not on the link's page once more.
+  echo better > "$OUT/offer"
+  adb shell am force-stop $PKG; sleep 1; link friends 23-opened-by-link
+  texts | grep -q "Film friends" || say "    the link did not open its page (on screen: $(texts))"
+  link home 23-today
+  if line_within 90; then say "- A new version that has arrived is offered on Today: PASS"; else
+    say "- A new version that has arrived is offered on Today: FAIL (on screen: $(texts))"; crashlog new-version; rm -f "$OUT/offer"; return; fi
+  adb exec-out screencap -p > "$OUT/screens/23-new-version.png"
+  tapped=$SECONDS; tap_line 24-restarting
+  if shows "Explore"; then here=$(texts); fi
+  if [ -n "${here:-}" ] && ! echo "$here" | grep -q "Film friends"; then say "- Restart opens Today, still signed in, and not the old link again: PASS (within $((SECONDS - tapped)) s)"; else say "- Restart opens Today, still signed in, and not the old link again: FAIL (on screen: $(texts))"; crashlog restart; fi
+  if line; then say "- The line is gone after the restart: FAIL"; else say "- The line is gone after the restart: PASS"; fi
+  runs "One tap on Restart, and the new version runs" better
+
+  # Left open: it looks again when it comes back to the front, but not more than once an hour.
+  echo later > "$OUT/offer"; link home 25-left-open
+  adb root > /dev/null 2>&1; sleep 3; adb wait-for-device
+  before=$(asked later); adb shell input keyevent KEYCODE_HOME; sleep 3; icon > /dev/null; sleep 10
+  if [ "$(asked later)" = "$before" ]; then say "- Back after a moment, the app does not ask for a new version: PASS"; else say "- Back after a moment, the app does not ask for a new version: FAIL (asked $(($(asked later) - before)) times)"; fi
+  adb shell settings put global auto_time 0; adb shell input keyevent KEYCODE_HOME; sleep 2
+  adb shell date -u "@$(($(date +%s) + 7200))" > /dev/null 2>&1; sleep 2; icon > /dev/null
+  if line_within 60; then say "- Back after two hours, it finds the new version without being closed: PASS"; else say "- Back after two hours, it finds the new version without being closed: FAIL (asked $(($(asked later) - before)) times; the phone's clock: $(adb shell date | tr -d '\r'); on screen: $(texts))"; fi
+  adb shell date -u "@$(date +%s)" > /dev/null 2>&1; adb shell settings put global auto_time 1
+  line && tap_line 25-restarting; sleep 8
+  runs "... and one tap runs that one" later
+
+  # A version that breaks at its start, after a tap on Restart. On a small phone with larger text, for the picture.
+  echo broken-too > "$OUT/offer"; look_like 720x1280 320 1.3; restart
+  if line_within 90; then
+    adb exec-out screencap -p > "$OUT/screens/26-new-version-small.png"
+    tap_line 26-restarting; sleep 12
+    say "    12 seconds after restarting into a version that breaks: the app runs: $(running && echo yes || echo no); on screen: $(texts | cut -c1-160)"
+    adb exec-out screencap -p > "$OUT/screens/26-after-the-break.png"
+  else say "- The next new version is offered too: FAIL (on screen: $(texts))"; fi
+  adb shell wm size reset; adb shell wm density reset; adb shell settings put system font_scale 1.0
+  here=0
+  while [ $here -lt 3 ]; do here=$((here + 1)); restart; sleep 12; shows "Explore" && break; done
+  if shows "Explore"; then say "- A version that breaks at its start is dropped, and the app opens again: PASS (opened $here time(s))"; else say "- A version that breaks at its start is dropped, and the app opens again: FAIL (on screen: $(texts))"; crashlog broken-restart; fi
+  runs "... with the version from before" later
+  before=$(asked broken-too); restart
+  if line_within 40; then say "- The broken version is not offered again: FAIL"; adb exec-out screencap -p > "$OUT/screens/26-offered-again.png"; elif [ "$(asked broken-too)" -gt "$before" ]; then say "- The broken version is not offered again: PASS (the server offered it $(($(asked broken-too) - before)) more times)"; else say "- The broken version is not offered again: FAIL (the app did not ask)"; fi
+
+  # Before signing in: a freshly installed app gets it on its first page.
+  adb shell pm clear $PKG > /dev/null 2>&1; allow_notifications; echo last > "$OUT/offer"; look_like 720x1280 320 1.3; restart
+  if line_within 90; then say "- Somebody who is not signed in gets the new version on the first page: PASS"; adb exec-out screencap -p > "$OUT/screens/27-new-version-welcome-small.png"; else say "- Somebody who is not signed in gets the new version on the first page: FAIL (on screen: $(texts))"; fi
+  adb shell wm size reset; adb shell wm density reset; adb shell settings put system font_scale 1.0; sleep 4
+  if line_within 90; then
+    adb exec-out screencap -p > "$OUT/screens/27-new-version-welcome.png"
+    tap_line 27-restarting; sleep 8
+    if shows "Trouble signing in" && ! line; then say "- ... and one tap opens that page again, without the line: PASS"; else say "- ... and one tap opens that page again, without the line: FAIL (on screen: $(texts))"; fi
+  fi
+  rm -f "$OUT/offer"
+}
+
 # The version people have, with somebody signed in and in the middle of today's films; then this one over it, as Play does.
 if [ "${ONLY:-}" = update ]; then
   adb uninstall $PKG > /dev/null 2>&1
@@ -273,6 +358,8 @@ if [ -n "${ONLY:-}" ]; then
         else say "- The film search opens with its keyboard (typing before: $typing): FAIL"; adb shell input tap $(where '^Search films$'); sleep 4; fi
         keyboard "Cancel in the film search (typing before: $typing)" '^Cancel$' "film-search-$typing"
       done
+    elif [ "$step" = new-version ]; then
+      new_version
     elif [ "$step" = swipe ]; then
       adb shell input swipe 540 1700 540 600 300; sleep 2
       adb exec-out screencap -p > "$OUT/screens/look-$n-swipe.png"
@@ -422,16 +509,10 @@ fi
 
 # Quick updates: the app takes one made for its own phone code, never one made for other phone code, and drops one
 # that crashes at start. Settings shows which one runs: "TwoTickets 1.6.8+" and the start of the update's ID.
-version() {  # opens Settings and prints the version there
-  maestro test --test-output-dir "$OUT/screens" "$E2E/maestro/19-version.yaml" > "$OUT/19-version.log" 2>&1
-  texts | tr '|' '\n' | grep -oE '^TwoTickets [0-9]+\.[0-9]+\.[0-9]+(\+[0-9a-f]{8})?$' | head -1
-}
-restart() { adb shell am force-stop $PKG; sleep 1; adb shell am start -W -n $PKG/.MainActivity > /dev/null 2>&1; }
 offer() {  # name: offers it, opens the app so that it downloads, then opens the app again
   echo "$1" > "$OUT/offer"
   restart; sleep 25; restart; sleep 10
 }
-id() { awk -v n="$1" '$1 == n { print $2 }' "$UPDATES/ids.txt"; }
 if [ -n "$UPDATES" ]; then
   adb logcat -c
   own=$(version); say "- The app starts on its own code: $(echo "$own" | grep -qE '^TwoTickets [0-9.]+$' && echo PASS || echo FAIL) (${own:-no version on screen})"
@@ -452,7 +533,7 @@ if [ -n "$UPDATES" ]; then
   adb logcat -d -s dev.expo.updates:V > "$OUT/logcat-updates.txt" 2>/dev/null
   grep -oE '"message":"[^"]*(rror|falling back|launching|crash)[^"]*"' "$OUT/logcat-updates.txt" | awk '!seen[$0]++' | tail -12 | cut -c1-260 | sed 's/^/    | /' >> "$SUM"
   tail -4 "$OUT/updates.jsonl" | cut -c1-300 | sed 's/^/    | /' >> "$SUM"
-  echo good > "$OUT/offer"
+  new_version
 fi
 
 # Google is the only way to join, so its window must never be a dead end. Here it can't sign anyone in (the test build

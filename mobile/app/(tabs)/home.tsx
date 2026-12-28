@@ -8,11 +8,13 @@ import { FilmSwipeDeck } from '../../components/FilmSwipeDeck'
 import { FriendRequestsCard } from '../../components/FriendRequestsCard'
 import { PeopleComingSoon } from '../../components/PeopleComingSoon'
 import { InstallAppCard } from '../../components/InstallAppCard'
+import { NewVersionLine } from '../../components/NewVersionLine'
 import { Avatar, Button, Card, MatchPill, SectionTitle, TAB_BAR_SPACE } from '../../components/ui'
 import { apiFetch } from '../../lib/api'
 import { restoreFailed, undoPlan, type Answer } from '../../lib/deckQueue'
 import { useAuth } from '../../lib/auth'
 import { haptic } from '../../lib/haptics'
+import { useNewVersion } from '../../lib/newVersion'
 import { usePlatform } from '../../lib/platform'
 import { WEB_URL } from '../../lib/profileOptions'
 import { isSaved, refreshWatchlist } from '../../lib/watchlist'
@@ -146,6 +148,11 @@ export default function TodayScreen() {
   const remaining = movies?.length ?? 0
   const deckTotal = Math.max(results?.total ?? 0, remaining, DEFAULT_DAILY_COUNT)
 
+  /** A restart into a new version waits for a rating that is still being saved. */
+  function ratingsSaved() {
+    return saves.settled()
+  }
+
   // Tracked, so a reload waits for the save (see `saves`).
   function rate(movie: Movie, reaction: Reaction) {
     return saves.track(saveRating(movie, reaction))
@@ -252,6 +259,9 @@ export default function TodayScreen() {
     </View>
   )
 
+  const newVersion = useNewVersion()
+  const newVersionLine = newVersion ? <NewVersionLine before={ratingsSaved} /> : null
+
   // On a poor connection this can take a while: say so after 5 s.
   const slowFirstLoad = useSlowHint(movies === null && !error)
   if (movies === null) {
@@ -262,6 +272,8 @@ export default function TodayScreen() {
             <Text style={[type.h3, styles.centerText]}>Couldn’t load today’s films</Text>
             <Text style={[type.small, styles.centerText]}>Check your connection and try again. Ratings you already made are safe.</Text>
             <Button title="Retry" icon="refresh" onPress={load} />
+            {/* The new version may be the one that puts this right. */}
+            {newVersionLine}
           </View>
         ) : (
           <View style={styles.loadBox} accessibilityLiveRegion="polite">
@@ -310,6 +322,7 @@ export default function TodayScreen() {
           {streakPill}
         </View>
         {freezeLine ? <Text style={[styles.freezeLine, { marginHorizontal: 20 }]}>{freezeLine}</Text> : null}
+        {newVersionLine ? <View style={{ marginHorizontal: 20, marginBottom: 6 }}>{newVersionLine}</View> : null}
         {newDayNote ? <View style={{ marginHorizontal: 20, marginBottom: 6 }}>{newDayNote}</View> : null}
         {/* The new day's films didn't load: yesterday's stay on screen, so say so. The app tries again by itself too. */}
         {error ? (
@@ -352,6 +365,7 @@ export default function TodayScreen() {
       </View>
 
       {freezeLine ? <Text style={styles.freezeLine}>{freezeLine}</Text> : null}
+      {newVersionLine}
       {newDayNote}
       {refreshError}
 
