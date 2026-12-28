@@ -55,9 +55,15 @@ if adb install -r "$APK" > "$OUT/install.txt" 2>&1; then say "- Installs: PASS";
 allow_notifications() { adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS > /dev/null 2>&1; }
 allow_notifications
 
+screen() {  # name: Android's list of what is on screen now. It can't make one while a page keeps moving; then nothing, never the list from before
+  local i; for i in 1 2 3; do
+    if adb shell uiautomator dump "/sdcard/$1.xml" 2>&1 | grep -q 'dumped to'; then adb shell cat "/sdcard/$1.xml"; return; fi
+    sleep 1
+  done
+  return 1
+}
 texts() {  # what is on screen now, for the log when a step fails
-  adb shell uiautomator dump /sdcard/now.xml > /dev/null 2>&1
-  adb shell cat /sdcard/now.xml 2>/dev/null | grep -oE '(text|content-desc)="[^"]+"' | sed -E 's/^[a-z-]+="(.*)"$/\1/' | head -60 | paste -sd'|' -
+  screen now | grep -oE '(text|content-desc)="[^"]+"' | sed -E 's/^[a-z-]+="(.*)"$/\1/' | head -60 | paste -sd'|' -
 }
 phone_here() {  # what it was doing: the virtual phone itself can switch off; "adb logcat" then waits for it until the run's time is up
   [ "$(timeout 20 adb get-state 2>/dev/null | tr -d '\r')" = device ] && return
@@ -134,7 +140,7 @@ exactly() {  # what, call, how many
 # A finger on the film's card, point by point. "input swipe", which Maestro uses as well, can't stand in for one on
 # Android 14: it waits for the app after every step, and on a busy phone it lifts the finger far from where it last was.
 where() {  # label (regex): the middle of the first thing on screen that has it, as "x y"; with "start", just inside its left edge
-  adb shell uiautomator dump /sdcard/now.xml > /dev/null 2>&1; adb shell cat /sdcard/now.xml > "$OUT/now.xml" 2>/dev/null
+  screen now > "$OUT/now.xml"
   python3 - "$OUT/now.xml" "$1" "${2:-}" <<'PY'
 import re, sys, xml.etree.ElementTree as ET
 try:
@@ -186,14 +192,26 @@ id() { awk -v n="$1" '$1 == n { print $2 }' "$UPDATES/ids.txt"; }
 # "A new version is ready. Restart" (components/NewVersionLine.tsx), with quick updates (make-updates.mjs) from the
 # stand-in for Expo's update server. Somebody is signed in.
 LINE='^A new version is ready\. Restart$'
-line() { texts | tr '|' '\n' | grep -qE "$LINE"; }
+line() {  # 0: it shows, 1: it doesn't, 2: the screen could not be read
+  local now; now=$(texts); [ -n "$now" ] || return 2
+  tr '|' '\n' <<< "$now" | grep -qE "$LINE"
+}
+no_line() {  # seconds: it doesn't show in all that time, and the screen was really read
+  local until=$((SECONDS + $1)) seen read=no
+  while :; do
+    line; seen=$?; [ $seen = 0 ] && return 1; [ $seen = 1 ] && read=yes
+    [ $SECONDS -lt $until ] || break; sleep 1
+  done
+  [ $read = yes ]
+}
 line_within() {  # seconds
   local until=$((SECONDS + $1))
   while [ $SECONDS -lt $until ]; do line && return 0; sleep 1; done
   return 1
 }
 tap_line() {  # name of the pictures of the moments after the tap
-  local i; adb shell input tap $(where "$LINE")
+  local i at; for i in 1 2 3; do at=$(where "$LINE"); [ -n "$at" ] && break; sleep 2; done
+  if [ -n "$at" ]; then adb shell input tap $at; else say "    the check could not find where to tap the line"; fi
   for i in 1 2 3 4 5 6; do adb exec-out screencap -p > "$OUT/screens/$1-$i.png"; done
 }
 look_like() {  # width x height of the screen, density, size of the text
@@ -205,8 +223,8 @@ runs() {  # what, offer: Settings must show that one
   if echo "$got" | grep -qE "^TwoTickets [0-9.]+\+$(id "$2")$"; then say "- $1: PASS ($got)"; else say "- $1: FAIL (${got:-no version}, wanted +$(id "$2"))"; fi
 }
 never_offered() {  # Today is open, and an update for another build has been offered to the phone
-  local seen=no; line_within 30 && seen=yes
-  if [ $seen = no ] && [ "$(asked other-build)" -gt 0 ]; then say "- A version for another build is not offered to anybody: PASS (the server offered it $(asked other-build) times)"; else say "- A version for another build is not offered to anybody: FAIL (line: $seen, the server offered it $(asked other-build) times)"; fi
+  local hidden=no; no_line 30 && hidden=yes
+  if [ $hidden = yes ] && [ "$(asked other-build)" -gt 0 ]; then say "- A version for another build is not offered to anybody: PASS (the server offered it $(asked other-build) times)"; else say "- A version for another build is not offered to anybody: FAIL (hidden: $hidden, the server offered it $(asked other-build) times)"; fi
 }
 new_version() {
   local before tapped here TOP10='Choose your films|OF 2026'
@@ -225,7 +243,7 @@ new_version() {
   tapped=$SECONDS; tap_line 24-restarting
   if shows "Explore"; then here=$(texts); fi
   if [ -n "${here:-}" ] && ! echo "$here" | grep -qE "$TOP10"; then say "- Restart opens Today, still signed in, and not the old link again: PASS (within $((SECONDS - tapped)) s)"; else say "- Restart opens Today, still signed in, and not the old link again: FAIL (on screen: $(texts))"; crashlog restart; fi
-  if line; then say "- The line is gone after the restart: FAIL"; else say "- The line is gone after the restart: PASS"; fi
+  if ! no_line 2; then say "- The line is gone after the restart: FAIL"; else say "- The line is gone after the restart: PASS"; fi
   runs "One tap on Restart, and the new version runs" better
 
   # Left open: it looks again when it comes back to the front, but not more than once an hour.
@@ -254,7 +272,7 @@ new_version() {
   if shows "Explore"; then say "- A version that breaks at its start is dropped, and the app opens again: PASS (opened $here time(s))"; else say "- A version that breaks at its start is dropped, and the app opens again: FAIL (on screen: $(texts))"; crashlog broken-restart; fi
   runs "... with the version from before" later
   before=$(asked broken-too); restart
-  if line_within 40; then say "- The broken version is not offered again: FAIL"; adb exec-out screencap -p > "$OUT/screens/26-offered-again.png"; elif [ "$(asked broken-too)" -gt "$before" ]; then say "- The broken version is not offered again: PASS (the server offered it $(($(asked broken-too) - before)) more times)"; else say "- The broken version is not offered again: FAIL (the app did not ask)"; fi
+  if ! no_line 40; then say "- The broken version is not offered again: FAIL"; adb exec-out screencap -p > "$OUT/screens/26-offered-again.png"; elif [ "$(asked broken-too)" -gt "$before" ]; then say "- The broken version is not offered again: PASS (the server offered it $(($(asked broken-too) - before)) more times)"; else say "- The broken version is not offered again: FAIL (the app did not ask)"; fi
 
   # Before signing in: a freshly installed app gets it on its first page.
   adb shell pm clear $PKG > /dev/null 2>&1; allow_notifications; echo last > "$OUT/offer"; look_like 720x1280 320 1.3; restart
@@ -263,7 +281,7 @@ new_version() {
   if line_within 90; then
     adb exec-out screencap -p > "$OUT/screens/27-new-version-welcome.png"
     tap_line 27-restarting; sleep 8
-    if shows "Trouble signing in" && ! line; then say "- ... and one tap opens that page again, without the line: PASS"; else say "- ... and one tap opens that page again, without the line: FAIL (on screen: $(texts))"; fi
+    if shows "Trouble signing in" && no_line 2; then say "- ... and one tap opens that page again, without the line: PASS"; else say "- ... and one tap opens that page again, without the line: FAIL (on screen: $(texts))"; fi
   fi
   rm -f "$OUT/offer"
 }
