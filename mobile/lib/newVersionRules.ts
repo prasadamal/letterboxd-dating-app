@@ -15,3 +15,10 @@ export function timeToAsk(asked: number, now: number): boolean {
 export function runsHere(answer: { reason?: string }): boolean {
   return answer.reason !== 'updatePreviouslyFailed'
 }
+
+/**
+ * Whether Today has room for the line above the film while the ten are being rated: a screen of that height, without
+ * Android's bars, at that text size. Where it hasn't, the film's card would end up under the four answers (tried on 360 x
+ * 640 with 130 % text), and the line takes the heading's place instead.
+ */
+export const roomForLine = (height: number, fontScale: number) => height >= 470 + 180 * fontScale

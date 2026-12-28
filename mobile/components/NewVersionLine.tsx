@@ -3,16 +3,17 @@ import * as Updates from 'expo-updates'
 import { useState } from 'react'
 import { Pressable, StyleSheet, Text, type StyleProp, type ViewStyle } from 'react-native'
 import { haptic } from '../lib/haptics'
-import { colors, fonts, radii } from '../lib/theme'
+import { colors, fonts, radii, type } from '../lib/theme'
 
 /** How long a restart waits for what is still being saved. */
 const WAIT_MS = 5_000
 
 /**
  * "A new version is ready. Restart": one tap, and the app starts again with it (lib/newVersion.ts says when). Never by
- * itself, and only on pages where nothing half-written can be open. `before`: what has to be saved first.
+ * itself, and only on pages where nothing half-written can be open. `before`: what has to be saved first. `asHeading`: as
+ * tall as a page's heading and in its place, where the page has no room for a line of its own.
  */
-export function NewVersionLine({ before, style }: { before?: () => Promise<unknown>; style?: StyleProp<ViewStyle> }) {
+export function NewVersionLine({ before, style, asHeading = false }: { before?: () => Promise<unknown>; style?: StyleProp<ViewStyle>; asHeading?: boolean }) {
   const [restarting, setRestarting] = useState(false)
   async function restart() {
     if (restarting) return
@@ -26,14 +27,23 @@ export function NewVersionLine({ before, style }: { before?: () => Promise<unkno
     <Pressable
       onPress={restart}
       disabled={restarting}
-      style={[styles.line, style]}
+      style={[!asHeading && styles.line, style]}
       accessibilityRole="button"
       accessibilityLiveRegion="polite"
       accessibilityLabel="A new version is ready. Restart"
     >
-      <Ionicons name="sparkles-outline" size={18} color={colors.lime} />
-      <Text style={styles.text}>A new version is ready.</Text>
-      <Text style={styles.restart}>{restarting ? 'Restarting…' : 'Restart'}</Text>
+      {asHeading ? (
+        <>
+          <Text style={type.label} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>New version</Text>
+          <Text style={[type.h1, { color: colors.lime }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5}>{restarting ? 'Restarting…' : 'Restart'}</Text>
+        </>
+      ) : (
+        <>
+          <Ionicons name="sparkles-outline" size={18} color={colors.lime} />
+          <Text style={styles.text}>A new version is ready.</Text>
+          <Text style={styles.restart}>{restarting ? 'Restarting…' : 'Restart'}</Text>
+        </>
+      )}
     </Pressable>
   )
 }

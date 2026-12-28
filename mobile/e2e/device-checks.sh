@@ -205,18 +205,19 @@ runs() {  # what, offer: Settings must show that one
   if echo "$got" | grep -qE "^TwoTickets [0-9.]+\+$(id "$2")$"; then say "- $1: PASS ($got)"; else say "- $1: FAIL (${got:-no version}, wanted +$(id "$2"))"; fi
 }
 new_version() {
-  local before tapped here
-  # The app was opened by a link. After the restart it must be on Today, not on the link's page once more.
+  local before tapped here TOP10='Choose your films'
+  # The app was opened by a link (Top 10: from closed, only shared pages open, everything else is Today). After the restart
+  # it must be on Today, not on the link's page once more.
   echo better > "$OUT/offer"
-  adb shell am force-stop $PKG; sleep 1; link friends 23-opened-by-link
-  texts | grep -q "Film friends" || say "    the link did not open its page (on screen: $(texts))"
+  adb shell am force-stop $PKG; sleep 1; link top10 23-opened-by-link
+  if shows "$TOP10"; then say "- The link opened its page: PASS"; else say "- The link opened its page: FAIL (on screen: $(texts))"; fi
   link home 23-today
   if line_within 90; then say "- A new version that has arrived is offered on Today: PASS"; else
     say "- A new version that has arrived is offered on Today: FAIL (on screen: $(texts))"; crashlog new-version; rm -f "$OUT/offer"; return; fi
   adb exec-out screencap -p > "$OUT/screens/23-new-version.png"
   tapped=$SECONDS; tap_line 24-restarting
   if shows "Explore"; then here=$(texts); fi
-  if [ -n "${here:-}" ] && ! echo "$here" | grep -q "Film friends"; then say "- Restart opens Today, still signed in, and not the old link again: PASS (within $((SECONDS - tapped)) s)"; else say "- Restart opens Today, still signed in, and not the old link again: FAIL (on screen: $(texts))"; crashlog restart; fi
+  if [ -n "${here:-}" ] && ! echo "$here" | grep -qE "$TOP10"; then say "- Restart opens Today, still signed in, and not the old link again: PASS (within $((SECONDS - tapped)) s)"; else say "- Restart opens Today, still signed in, and not the old link again: FAIL (on screen: $(texts))"; crashlog restart; fi
   if line; then say "- The line is gone after the restart: FAIL"; else say "- The line is gone after the restart: PASS"; fi
   runs "One tap on Restart, and the new version runs" better
 
@@ -233,7 +234,7 @@ new_version() {
   runs "... and one tap runs that one" later
 
   # A version that breaks at its start, after a tap on Restart. On a small phone with larger text, for the picture.
-  echo broken-too > "$OUT/offer"; look_like 720x1280 320 1.3; restart
+  echo broken-too > "$OUT/offer"; look_like 720x1280 320 1.3; link home 26-small-before; restart
   if line_within 90; then
     adb exec-out screencap -p > "$OUT/screens/26-new-version-small.png"
     tap_line 26-restarting; sleep 12
