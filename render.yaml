@@ -39,6 +39,11 @@ services:
         sync: false
       - key: EMAIL_FROM
         sync: false
+      # A Telegram message for each new report (LAUNCH_GUIDE.md, 2.6). Without both, none is sent.
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: TELEGRAM_CHAT_ID
+        sync: false
       # OMDb API key (posters); OMDB_POSTERS=off turns posters off without a deploy of new code.
       - key: OMDB_API_KEY
         sync: false

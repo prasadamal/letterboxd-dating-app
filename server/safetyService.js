@@ -4,6 +4,7 @@ import { AppError } from './middleware/errors.js'
 import { env } from './config/env.js'
 import { runInBackground } from './lib/host.js'
 import { logger } from './lib/logger.js'
+import { sendTelegram } from './lib/telegram.js'
 import { forgetAuditAddresses, sendEmail } from './services/auditService.js'
 import { removeUserAvatars } from './services/storageService.js'
 import { chunk, selectAll } from './lib/paging.js'
@@ -68,24 +69,33 @@ export async function reportUser(reporterId, reportedId, reason, details = '') {
   })
   if (queueError) throw queueError
 
-  // Off the response path: the report is saved whether or not the email goes out.
+  // Off the response path: the report is saved whether or not the alert goes out.
   runInBackground(alertModerators(data.id, reason))
   return data
 }
 
 // The app promises a review within 24 hours, so someone has to hear about a report. No names, ids of people
-// or details in the email: they stay on the admin page.
+// or details in the alert: they stay on the admin page. It goes to Telegram and by email, whichever is set up.
 async function alertModerators(reportId, reason) {
   const urgent = reason === 'underage'
-  try {
-    await sendEmail({
+  const title = `${urgent ? 'URGENT: ' : ''}TwoTickets report ${reportId} (${String(reason || 'other').replace('_', ' ')})`
+  const deadline = `Review it within ${urgent ? '2' : '24'} hours`
+  const sends = {
+    Telegram: () => sendTelegram(`${title}\n${deadline}: ${env.ADMIN_PAGE_URL}`, { token: env.TELEGRAM_BOT_TOKEN, chatId: env.TELEGRAM_CHAT_ID }),
+    email: () => sendEmail({
       to: env.REPORTS_EMAIL,
-      subject: `${urgent ? 'URGENT: ' : ''}TwoTickets report ${reportId} (${String(reason || 'other').replace('_', ' ')})`,
-      html: `<p>Someone filed a report in TwoTickets. Review it within ${urgent ? '2' : '24'} hours.</p><p><a href="${env.ADMIN_PAGE_URL}">Open the admin page</a></p>`
+      subject: title,
+      html: `<p>Someone filed a report in TwoTickets. ${deadline}.</p><p><a href="${env.ADMIN_PAGE_URL}">Open the admin page</a></p>`
     })
-  } catch (error) {
-    logger.error('Report alert email failed', { reportId, error: error.message })
   }
+  // Each on its own, so one that fails doesn't stop the other.
+  await Promise.all(Object.entries(sends).map(async ([channel, send]) => {
+    try {
+      await send()
+    } catch (error) {
+      logger.error('Report alert failed', { channel, reportId, error: error.message })
+    }
+  }))
 }
 
 async function deleteWhere(table, column, values) {

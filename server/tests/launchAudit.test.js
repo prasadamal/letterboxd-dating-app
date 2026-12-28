@@ -38,6 +38,14 @@ test('a missing GOOGLE_CLIENT_IDS shows in the setup warnings', () => {
   assert.deepEqual(missingProductionConfig({ ...full, GOOGLE_CLIENT_IDS: 'id.apps.googleusercontent.com' }), [])
 })
 
+test('report alerts count as set up with a Telegram bot alone, and need both of its settings', () => {
+  const rest = { APP_PUBLIC_URL: 'x', ADMIN_API_KEY: 'x', CRON_SECRET: 'x', GOOGLE_CLIENT_IDS: 'x' }
+  const alerts = (more) => missingProductionConfig({ ...rest, ...more }).some((line) => line.startsWith('report alerts'))
+  assert.equal(alerts({}), true)
+  assert.equal(alerts({ TELEGRAM_BOT_TOKEN: 'x' }), true)
+  assert.equal(alerts({ TELEGRAM_BOT_TOKEN: 'x', TELEGRAM_CHAT_ID: 'x' }), false)
+})
+
 test('health is not ready while the three-film challenge migration is missing', async () => {
   const database = {
     from(table) {

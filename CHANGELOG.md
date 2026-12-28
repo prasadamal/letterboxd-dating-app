@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — Report alerts (28 Dec 2026)
+
+- **A new report can send you a Telegram message**, free and without an email service: the report's number, its reason
+  and the link to the admin page, never who or what. Off until `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` are set, on
+  Supabase and on Render (`server/lib/telegram.js`, `LAUNCH_GUIDE.md` 2.6). The email alert stays, off without Resend.
+
 ## Unreleased — Final audit (26 Dec 2026)
 
 Server (reaches every version of the app as soon as it is deployed):

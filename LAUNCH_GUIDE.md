@@ -187,6 +187,21 @@ It then runs daily (game reminder push) and weekly (pauses long-inactive profile
 between 10:00 and 16:30 UTC (15:30 to 22:00 in India); at other times the run is green but sends nothing (`outside_hours` or
 `already_sent` in its log). GitHub disables schedules in repos with no commits for 60 days — re-enable from the Actions tab if that happens.
 
+### 2.6 A Telegram message for each new report (free)
+1. In Telegram, open **@BotFather**, send `/newbot`, and give it a name and a username that ends in `bot`. It answers with
+   the bot's token. Whoever has the token controls the bot: never put it in the code or in a chat.
+2. Open your new bot, tap **Start** and send it any message. A bot can't write to you before that.
+3. In a browser, open `https://api.telegram.org/bot<token>/getUpdates`. The number after `"chat":{"id":` is your chat ID.
+   (`"result":[]`? Send the bot another message and reload.)
+4. Set `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` to the same values in two places, because a report is announced by the
+   server that receives it:
+   - Supabase → Edge Functions → Secrets (the website, and phones from build 16);
+   - Render → reelmates-api-kshi → Environment (phones with an older build).
+
+**Check:** `report alerts` is gone from `setup` in `/api/v1/health` on both. Then report a test account from another one:
+the message arrives within seconds. Dismiss that report on the admin page. If nothing arrives, the server's log says why
+(`Report alert failed`).
+
 ---
 
 ## Stage 3 — Installable builds

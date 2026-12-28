@@ -88,10 +88,9 @@ These need the owner's accounts. Best done in this order.
 8. **Switch on the reminders.** Make up a long random value and put the same one in two places: Supabase, Edge Functions,
    Secrets, as `CRON_SECRET`; and GitHub, this repository, Settings, Secrets and variables, Actions, as
    `TWOTICKETS_CRON_SECRET`. Until then the daily reminder and the weekly pause of inactive accounts do nothing.
-9. **Set up emails.** Without them nobody is told when a report comes in. In Supabase, Edge Functions, Secrets, add
-   `RESEND_API_KEY` and `EMAIL_FROM` (`LAUNCH_GUIDE.md`). Each new report then emails support@ariyoo.app. Password resets
-   use it too; new accounts use Google. `/api/v1/health` then says `"email":"configured"`. The pages that password-reset
-   links open are still on Render: move them before it goes.
+9. **Set up the Telegram alert.** Without it nobody is told when a report comes in. Make a free bot and add
+   `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` on Supabase and on Render (`LAUNCH_GUIDE.md`, 2.6). Emails (Resend) are left
+   out on purpose: new accounts use Google, so only older password accounts would need them, to reset a password.
 10. **Supabase Pro before many people come** ($25 a month, and about $10 for the second project). TwoTickets and Wayfare
    share one account, and the server runs there now, so the free plan's limits hold for everything together:
    - **500,000 calls of the server and 5 GB of traffic a month.** Every request and every film poster is a call, and a

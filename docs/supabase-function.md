@@ -22,7 +22,7 @@ and started by `server/edge.js`.
 - **No web pages.** The admin page is on ariyoo.app; password reset, email verification, `/privacy` and `/terms` stay on
   Render: a function has no files to serve them from, and Supabase sends web pages from functions as plain text. Email
   links still open Render's pages (`APP_PUBLIC_URL`).
-- **Work after the reply** (push notifications, chat signals, the last-seen time, the email about a report) is handed to
+- **Work after the reply** (push notifications, chat signals, the last-seen time, the alert about a report) is handed to
   `EdgeRuntime.waitUntil`, so a worker finishes it before it stops. New work of that kind goes through `runInBackground`
   (`server/lib/host.js`), or it may be lost without a trace.
 - **Poster links** point at the function (`API_PUBLIC_URL`).
@@ -53,6 +53,8 @@ Done on 25 Dec 2026, with the secrets `JWT_SECRET`, `JWT_REFRESH_SECRET`, `ADMIN
    - `ADMIN_API_KEY` (the admin page) and `OMDB_API_KEY` (film posters): Render has both, so the app needs them here
      before it switches.
    - `CRON_SECRET` (daily reminders; they also need `TWOTICKETS_CRON_SECRET` on GitHub, which isn't set yet).
+   - `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID`: a Telegram message for each new report (`LAUNCH_GUIDE.md`, 2.6).
+     Set them on both hosts: a report goes out from the one that receives it.
    - Only if Render has them: `RESEND_API_KEY` and `EMAIL_FROM` (emails), `POSTER_SIGNING_SECRET`,
      `WIKIDATA_USER_AGENT`, `CONTENT_BLOCKLIST`, `DATING_COUNTRIES`, `REVENUECAT_WEBHOOK_AUTH`, `SENTRY_DSN`, and
      anything else set there by hand. The deploy workflow says which of all these the function doesn't have yet (names

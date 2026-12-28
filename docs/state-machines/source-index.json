@@ -2191,6 +2191,15 @@
       ]
     },
     {
+      "path": "server/lib/telegram.js",
+      "evidence": [
+        {
+          "line": 6,
+          "text": "const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms))"
+        }
+      ]
+    },
+    {
       "path": "server/lib/visitorAddress.js",
       "evidence": [
         {
@@ -2351,19 +2360,19 @@
       "path": "server/safetyService.js",
       "evidence": [
         {
-          "line": 56,
+          "line": 57,
           "text": "status: 'open'"
         },
         {
-          "line": 67,
+          "line": 68,
           "text": "status: 'open'"
         },
         {
-          "line": 173,
+          "line": 183,
           "text": "verification_status: 'unverified',"
         },
         {
-          "line": 186,
+          "line": 196,
           "text": "is_active: false"
         }
       ]

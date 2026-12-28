@@ -11,6 +11,7 @@ delete process.env.REPORTS_EMAIL
 delete process.env.ADMIN_PAGE_URL
 const { supabase } = await import('../supabaseClient.js')
 const { reportUser } = await import('../safetyService.js')
+const { env } = await import('../config/env.js')
 
 const reporter = '00000000-0000-4000-8000-000000000001'
 const reported = '00000000-0000-4000-8000-000000000002'
@@ -90,3 +91,37 @@ test('a failed alert email never fails the report', () =>
     assert.equal((await reportUser(reporter, reported, 'spam')).id, 7)
     await settle()
   }))
+
+test('with a Telegram bot set up, the owner gets a message too, without saying who or what', async () => {
+  Object.assign(env, { TELEGRAM_BOT_TOKEN: '123456:TEST-token-not-real', TELEGRAM_CHAT_ID: '42' })
+  const ok = () => new Response('{"ok":true}', { status: 200 })
+  try {
+    await withStubs({ mail: ok }, async ({ emails: sent, settle }) => {
+      await reportUser(reporter, reported, 'underage', 'They sent me something private')
+      await settle()
+      const messages = sent.filter((one) => one.url.startsWith('https://api.telegram.org/'))
+      assert.equal(sent.length, 2)
+      assert.equal(messages.length, 1)
+      assert.equal(messages[0].chat_id, '42')
+      assert.equal(messages[0].text, 'URGENT: TwoTickets report 7 (underage)\nReview it within 2 hours: https://ariyoo.app/twotickets-admin/')
+      assert.doesNotMatch(JSON.stringify(messages[0]), new RegExp(`${reporter}|${reported}|private`))
+    })
+  } finally {
+    delete env.TELEGRAM_BOT_TOKEN
+    delete env.TELEGRAM_CHAT_ID
+  }
+})
+
+test('a refused email does not stop the Telegram message, and neither fails the report', async () => {
+  Object.assign(env, { TELEGRAM_BOT_TOKEN: '123456:TEST-token-not-real', TELEGRAM_CHAT_ID: '42' })
+  try {
+    await withStubs({ mail: () => new Response('{"ok":false}', { status: 400 }) }, async ({ emails: sent, settle }) => {
+      assert.equal((await reportUser(reporter, reported, 'spam')).id, 7)
+      await settle()
+      assert.deepEqual(sent.map((one) => new URL(one.url).host).sort(), ['api.resend.com', 'api.telegram.org'])
+    })
+  } finally {
+    delete env.TELEGRAM_BOT_TOKEN
+    delete env.TELEGRAM_CHAT_ID
+  }
+})
