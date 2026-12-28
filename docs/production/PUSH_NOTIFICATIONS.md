@@ -39,7 +39,10 @@ eas env:create --name GOOGLE_SERVICES_JSON --type file --value ./google-services
 
 On the build server the variable holds the file's path, and `app.config.js` uses it.
 
-**GitHub builds** (the "TwoTickets AAB for Google Play" and "TwoTickets APK" workflows). Under the repository's
+**The GitHub Play build** ("TwoTickets Play build" workflow) runs Expo's build steps and reads this same variable from
+expo.dev, so it needs nothing more. Keep the visibility Sensitive: a build outside Expo's servers can't read a Secret one.
+
+**The GitHub APK build** ("TwoTickets APK" workflow). Under the repository's
 Settings, open Secrets and variables, then Actions. Add a secret **`TWOTICKETS_GOOGLE_SERVICES_JSON`** and paste the
 whole file into it.
 

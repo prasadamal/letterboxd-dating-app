@@ -25,10 +25,6 @@ on:
         description: 'Test only: build with a throwaway key and no Expo token. Play will NOT accept this file.'
         type: boolean
         default: false
-  # TEMPORARY, for the first test run from the draft branch; removed before review.
-  push:
-    branches: [claude/github-play-build]
-    paths: [.github/workflows/twotickets-aab-play.yml]
 
 permissions:
   contents: read
@@ -46,10 +42,10 @@ jobs:
         working-directory: mobile
     env:
       EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
-      TEST_ONLY: ${{ (inputs.test_only || github.event_name == 'push') && '1' || '' }}
+      TEST_ONLY: ${{ inputs.test_only && '1' || '' }}
       # The SHA-1 of the upload key that signed TwoTickets builds up to 16 on Expo. Play only accepts files signed
       # with this key. Change it only if you ask Google for a new upload key.
-      UPLOAD_KEY_SHA1: ''
+      UPLOAD_KEY_SHA1: '0C:6A:5A:74:7B:E2:F3:EF:15:B1:FD:EB:31:20:82:3E:FA:27:2B:98'
       CI: '1'
     steps:
       - name: Check the Expo token
@@ -140,12 +136,3 @@ jobs:
           name: ${{ env.TEST_ONLY == '1' && 'twotickets-test-aab-not-for-play' || 'twotickets-play-aab' }}
           path: ${{ runner.temp }}/out/*.aab
           retention-days: 14
-
-  # TEMPORARY: reads the upload key of Expo build 16 (already in Play) so the check above can compare with it.
-  expo-key:
-    if: ${{ github.event_name == 'push' }}
-    runs-on: ubuntu-latest
-    steps:
-      - run: |
-          curl -fsSL --retry 3 -o b16.aab https://expo.dev/artifacts/eas/knNL6FLv-Ftonc2TYvO73K9A_lkIh_O4Pl63O4Ni_Ak.aab
-          keytool -printcert -jarfile b16.aab | grep -E 'Owner|SHA1|SHA256' | tee -a "$GITHUB_STEP_SUMMARY"
