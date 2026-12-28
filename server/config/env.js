@@ -43,7 +43,11 @@ const envSchema = z.object({
   AUTH_IP_RATE_LIMIT_MAX: optional(z.coerce.number().int().positive()).default(400),
   RESEND_API_KEY: optional(z.string()),
   EMAIL_FROM: optional(emailSender),
-  // Where a new report is announced (needs the two above). The admin page shows the report itself.
+  // A Telegram message to the owner for each new report (lib/telegram.js): the bot's token from @BotFather and the
+  // owner's chat with it. Without both, none is sent. Not checked here: a mistyped value must not stop the server.
+  TELEGRAM_BOT_TOKEN: optional(z.string().trim()),
+  TELEGRAM_CHAT_ID: optional(z.string().trim()),
+  // Where a new report is announced by email (needs the two email settings above). The admin page shows the report itself.
   REPORTS_EMAIL: optional(z.string().email()).default('support@ariyoo.app'),
   APP_PUBLIC_URL: optional(z.string().url()),
   // Where this API itself is reached, for links in its replies (posters). Unset: Render's address, then APP_PUBLIC_URL.
@@ -52,7 +56,7 @@ const envSchema = z.object({
   // Where shared links open (challenges, taste cards): the web version on ariyoo.app, which loads at once.
   // APP_PUBLIC_URL stays for email links (reset password, verify email), which only the API's own site serves.
   SHARE_PUBLIC_URL: optional(z.string().url()).default('https://ariyoo.app/twotickets'),
-  // The admin page, for the link in the email about a new report. It lies on the website, whichever host runs this server.
+  // The admin page, for the link in the alert about a new report. It lies on the website, whichever host runs this server.
   ADMIN_PAGE_URL: optional(z.string().url()).default('https://ariyoo.app/twotickets-admin/'),
   ADMIN_API_KEY: optional(z.string().min(16)),
   CRON_SECRET: optional(z.string().min(16)),
@@ -134,7 +138,9 @@ export function loadEnv() {
 // Features that silently do nothing without configuration; surfaced in /health and startup logs.
 export function missingProductionConfig(env) {
   const missing = []
-  if (!env.RESEND_API_KEY || !env.EMAIL_FROM) missing.push('email (RESEND_API_KEY, EMAIL_FROM): password reset and verification emails are not sent, and nobody is told about new reports')
+  const email = env.RESEND_API_KEY && env.EMAIL_FROM
+  if (!email) missing.push('email (RESEND_API_KEY, EMAIL_FROM): password reset and verification emails are not sent')
+  if (!email && !(env.TELEGRAM_BOT_TOKEN && env.TELEGRAM_CHAT_ID)) missing.push('report alerts (TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID): nobody is told about new reports')
   if (!env.APP_PUBLIC_URL) missing.push('APP_PUBLIC_URL: email links point to localhost')
   if (!env.ADMIN_API_KEY) missing.push('ADMIN_API_KEY: moderation and launch controls are disabled')
   if (!env.CRON_SECRET) missing.push('CRON_SECRET: daily reminders and inactivity cleanup cannot run')

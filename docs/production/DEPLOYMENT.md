@@ -7,6 +7,7 @@ Set on your host:
 - `JWT_SECRET` (32+ chars)
 - `SUPABASE_URL`
 - `SUPABASE_SERVICE_ROLE_KEY`
+- `TELEGRAM_BOT_TOKEN` + `TELEGRAM_CHAT_ID` (a Telegram message for each new report)
 - `RESEND_API_KEY` + `EMAIL_FROM` (for reset/verify emails, and an email to `REPORTS_EMAIL`, default support@ariyoo.app, for each new report)
 - `APP_PUBLIC_URL` (links in emails)
 
