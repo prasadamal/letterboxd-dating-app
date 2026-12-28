@@ -8,7 +8,7 @@ Where things stand on 28 December 2026, and what is still to do before the publi
 |---|---|
 | Code | `main` has the launch audit, friend requests, the Top 10 game, the new People tab, the server's move to Supabase, the corrections of 23 to 25 December and those of the final audit of 26 December (`CHANGELOG.md`). The server and the web version run it. All tests pass, and the screens are checked on Android 9, 10, 14 and 16 emulators (`twotickets-device-check.yml`). |
 | Server (Supabase function `api`) | Updates itself from `main` after each merge (`docs/supabase-function.md`). The web version and the admin page use it since 25 December. Installed Android versions still use the copy on Render until they get build 16; then Render's `reelmates-api-kshi` can go. |
-| Database (Supabase) | Every migration is applied. Free plan. |
+| Database (Supabase) | Every migration is applied. Pro plan since 28 December: a copy every day, kept for seven days, and no more pauses. |
 | Android app | Closed test on Google Play with build 15 (1.6.8, 23 December). Build 16 (1.6.9) is finished and waits to be uploaded (step 1). Builds up to 16 change only with a new Play build; from the next one on, most changes go out as quick updates (`docs/production/QUICK_UPDATES.md`). |
 | Web version | https://ariyoo.app/twotickets/, copied by hand into the `ariyoo-clone` repository. |
 | iPhone | No App Store app. iPhone users have the web version. |
@@ -55,7 +55,7 @@ These need the owner's accounts. Best done in this order.
    blocked somewhere (Indian providers did that to `supabase.co` for about a week from 24 February 2026), every installed
    app stops until it is updated. With `api.ariyoo.app` in the app, the address can be pointed elsewhere the same day.
    Supabase sells this as a [custom domain](https://supabase.com/docs/guides/platform/custom-domains): $10 a month, on the
-   paid plan only (step 10). From the next build on, a quick update can change the address too, as long as people still open the app.
+   paid plan only, which we have since 28 December. From the next build on, a quick update can change the address too, as long as people still open the app.
 3. **Google sign-in for everyone.** Google is the only way to join. Seen on the live site on 24 December: sign-up on
    https://ariyoo.app/twotickets/ reaches Google's own page on phones and computers, and Google accepts the address it
    comes back to (`https://ariyoo.app/twotickets/google-callback.html`), which the app uses too when it signs in through
@@ -97,16 +97,11 @@ These need the owner's accounts. Best done in this order.
    `RESEND_API_KEY` and `EMAIL_FROM` (`LAUNCH_GUIDE.md`). Each new report then emails support@ariyoo.app. Password resets
    use it too; new accounts use Google. `/api/v1/health` then says `"email":"configured"`. The pages that password-reset
    links open are still on Render: move them before it goes.
-10. **Supabase Pro before many people come** ($25 a month, and about $10 for the second project). TwoTickets and Wayfare
-   share one account, and the server runs there now, so the free plan's limits hold for everything together:
-   - **500,000 calls of the server and 5 GB of traffic a month.** Every request and every film poster is a call, and a
-     poster is about 60 KB. Posters alone can use 5 GB with roughly a thousand new people.
-   - **1 GB of files.** Wayfare backs up photos, so it can use that up with a few thousand of them.
-
-   After a warning Supabase can then [restrict both apps](https://supabase.com/docs/guides/platform/billing-faq#fair-use-policy).
-   Pro has 2 million calls, 250 GB of traffic and 100 GB of files, never pauses a project, and makes
-   [daily backups](https://supabase.com/docs/guides/platform/backups); the free plan makes none. ariyoo.app itself stays
-   on Render, which has [5 GB of traffic](https://render.com/docs/outbound-bandwidth) free.
+10. **Supabase Pro: done on 28 December** ($25 a month, and about $10 for the second project). TwoTickets and Wayfare share it:
+   2 million calls of the server, 250 GB of traffic and 100 GB of files a month. Supabase now makes a
+   [copy of the database every day](https://supabase.com/docs/guides/platform/backups) and keeps seven of them; files, such as
+   profile photos, aren't in it. Look once at Supabase, project moviematch, Database, Backups, whether the first copy is there.
+   ariyoo.app itself stays on Render, which has [5 GB of traffic](https://render.com/docs/outbound-bandwidth) free.
 11. **Remove your own test accounts.** The first demo accounts, whose password was once public, are gone. Four more test
    accounts, with addresses at example.com, are still there (26 December). `npm run db:prelaunch-cleanup -- --emails
    a@example.com,b@example.com` shows what would go; adding `--yes` deletes them for good. Keep the reviewers' account:
