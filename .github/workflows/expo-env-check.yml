@@ -1,0 +1,26 @@
+name: Expo env check (temporary)
+on:
+  push:
+    branches: [claude/expo-env-check]
+permissions:
+  contents: read
+jobs:
+  list:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts
+      - name: Names and visibility of the Expo variables (values stay hidden)
+        run: |
+          for e in production preview development; do
+            echo "== $e"
+            npx --yes eas-cli@27.10.0 env:list --environment $e --non-interactive 2>&1 | grep -E '^(Name|Visibility|Type|Scope|Environments)' || true
+          done
