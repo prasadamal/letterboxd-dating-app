@@ -29,7 +29,7 @@ jobs:
   iphone:
     # Expo SDK 57 needs Xcode 26.4 or newer; these machines have 26.6.
     runs-on: ${{ inputs.mac }}
-    timeout-minutes: 150
+    timeout-minutes: 300
     env:
       # The simulator shares the test machine's network, so "localhost" is the stand-in server.
       EXPO_PUBLIC_API_URL: http://localhost:4010/api/v1
@@ -42,13 +42,13 @@ jobs:
       CI: '1'
     steps:
       - uses: actions/checkout@v4
-      # When only the checks changed, the app built before is used again.
+      # When only the checks changed, the app built before is used again. Count the v up when the settings above change.
       - name: The app, if this very code was built before
         id: app
         uses: actions/cache/restore@v4
         with:
           path: ios-app
-          key: twotickets-ios-app-${{ runner.arch }}-${{ hashFiles('mobile/**', '!mobile/e2e/**', '!mobile/tests/**', '!mobile/store/**', '!mobile/**/*.md', '.github/workflows/twotickets-ios-check.yml') }}
+          key: twotickets-ios-app-v2-${{ runner.arch }}-${{ hashFiles('mobile/**', '!mobile/e2e/**', '!mobile/tests/**', '!mobile/store/**', '!mobile/**/*.md') }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -113,7 +113,7 @@ jobs:
       # Each part ends well before the job does: a job that runs out of time leaves no log and no results.
       - name: Run on an iPhone simulator
         if: inputs.what == 'checks'
-        timeout-minutes: 90
+        timeout-minutes: ${{ inputs.mac == 'macos-26' && 110 || 200 }}
         run: bash mobile/e2e/ios-checks.sh ios-app/TwoTickets.app ios-results
       - name: The App Store pictures
         if: inputs.what == 'pictures'
