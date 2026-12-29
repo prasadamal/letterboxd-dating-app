@@ -1,6 +1,6 @@
 import { router, useFocusEffect } from 'expo-router'
 import { useCallback, useMemo, useRef, useState } from 'react'
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native'
 import { Button, EmptyState, Poster, StatTile, Tag } from '../components/ui'
 import { RefreshControl } from '../components/ui/PullToRefresh'
 import { useAuth } from '../lib/auth'
@@ -9,7 +9,10 @@ import { dayLabel, diaryRows, diaryStats, groupRowsByMonth, starsSpoken, starsTe
 import { colors, fonts, radii, type } from '../lib/theme'
 
 // Your film diary: every film you watched, when, how much you liked it and what you thought. Films you rated in
-// Today or Explore show on the day you rated them, ready to get stars or a note.
+// Today or Explore show on the day you rated them, ready to get stars or a note. A diary brought in from Letterboxd can
+// hold thousands of films, so only the ones near the screen are drawn.
+type Line = { kind: 'month'; key: string; title: string } | { kind: 'row'; key: string; row: DiaryRow }
+
 export default function DiaryScreen() {
   const { user } = useAuth()
   const owner = user?.id
@@ -47,13 +50,24 @@ export default function DiaryScreen() {
     () => diaryStats([...entries, ...rows.flatMap((r) => (r.kind === 'rated' ? [{ id: '', watchedOn: r.day, stars: null, note: null, rewatch: false, loggedAt: '', film: r.rated.film }] : []))], new Date()),
     [entries, rows]
   )
-  const groups = useMemo(() => groupRowsByMonth(rows), [rows])
+  const lines = useMemo<Line[]>(
+    () =>
+      groupRowsByMonth(rows).flatMap((group) => [
+        { kind: 'month' as const, key: group.key, title: `${group.title} · ${group.rows.length}` },
+        ...group.rows.map((row) => ({ kind: 'row' as const, key: row.kind === 'entry' ? row.entry.id : `r${row.rated.film.id}`, row }))
+      ]),
+    [rows]
+  )
   const log = () => router.push('/diary-log')
 
   return (
-    <ScrollView
+    <FlatList
       style={styles.screen}
       contentContainerStyle={styles.content}
+      data={status === 'ready' ? lines : []}
+      keyExtractor={(line) => line.key}
+      initialNumToRender={12}
+      windowSize={9}
       refreshControl={
         <RefreshControl
           refreshing={refreshing}
@@ -65,42 +79,46 @@ export default function DiaryScreen() {
           }}
         />
       }
-    >
-      {status === 'loading' ? (
-        <ActivityIndicator color={colors.lime} style={{ marginTop: 40 }} accessibilityLabel="Loading your diary" />
-      ) : status === 'error' ? (
-        <EmptyState emoji="📡" title="Could not load your diary" body="Check your connection and try again.">
-          <Button title="Try again" onPress={() => { setStatus('loading'); void load() }} />
-        </EmptyState>
-      ) : rows.length === 0 ? (
-        <EmptyState
-          emoji="📓"
-          title="Start your film diary"
-          body="Log every film you watch: the day, a star rating and a few words. It's private to you, and it's yours even without a single match."
-        >
-          <Button title="Log a film" icon="add" onPress={log} />
-          <Button title="Import from Letterboxd" variant="ghost" icon="download-outline" onPress={() => router.push('/import-letterboxd')} />
-        </EmptyState>
-      ) : (
-        <>
-          <View style={styles.tiles}>
-            <StatTile value={stats.thisYear} label={`In ${today.getFullYear()}`} color={colors.lime} />
-            <StatTile value={stats.thisMonth} label="This month" />
-            <StatTile value={stats.films} label="Films" />
-            <StatTile value={stats.average == null ? '–' : `${stats.average}★`} label="Average" color={colors.gold} />
-          </View>
-          <Button title="Log a film" icon="add" onPress={log} style={{ marginBottom: 8 }} />
-          {groups.map((group) => (
-            <View key={group.key} style={{ gap: 10 }}>
-              <Text style={styles.month} accessibilityRole="header">
-                {group.title} · {group.rows.length}
-              </Text>
-              {group.rows.map((row) => (row.kind === 'entry' ? <EntryRow key={row.entry.id} entry={row.entry} today={today} /> : <RatedRow key={`r${row.rated.film.id}`} row={row} today={today} />))}
+      ListHeaderComponent={
+        status === 'loading' ? (
+          <ActivityIndicator color={colors.lime} style={{ marginTop: 40 }} accessibilityLabel="Loading your diary" />
+        ) : status === 'error' ? (
+          <EmptyState emoji="📡" title="Could not load your diary" body="Check your connection and try again.">
+            <Button title="Try again" onPress={() => { setStatus('loading'); void load() }} />
+          </EmptyState>
+        ) : rows.length === 0 ? (
+          <EmptyState
+            emoji="📓"
+            title="Start your film diary"
+            body="Log every film you watch: the day, a star rating and a few words. It's private to you, and it's yours even without a single match."
+          >
+            <Button title="Log a film" icon="add" onPress={log} />
+            <Button title="Import from Letterboxd" variant="ghost" icon="download-outline" onPress={() => router.push('/import-letterboxd')} />
+          </EmptyState>
+        ) : (
+          <View style={styles.top}>
+            <View style={styles.tiles}>
+              <StatTile value={stats.thisYear} label={`In ${today.getFullYear()}`} color={colors.lime} />
+              <StatTile value={stats.thisMonth} label="This month" />
+              <StatTile value={stats.films} label="Films" />
+              <StatTile value={stats.average == null ? '–' : `${stats.average}★`} label="Average" color={colors.gold} />
             </View>
-          ))}
-        </>
-      )}
-    </ScrollView>
+            <Button title="Log a film" icon="add" onPress={log} />
+          </View>
+        )
+      }
+      renderItem={({ item }) =>
+        item.kind === 'month' ? (
+          <Text style={styles.month} accessibilityRole="header">
+            {item.title}
+          </Text>
+        ) : (
+          <View style={styles.line}>
+            {item.row.kind === 'entry' ? <EntryRow entry={item.row.entry} today={today} /> : <RatedRow row={item.row} today={today} />}
+          </View>
+        )
+      }
+    />
   )
 }
 
@@ -173,9 +191,11 @@ function RatedRow({ row, today }: { row: Extract<DiaryRow, { kind: 'rated' }>; t
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
-  content: { padding: 16, paddingBottom: 48, gap: 12 },
+  content: { padding: 16, paddingBottom: 48 },
+  top: { gap: 12 },
   tiles: { flexDirection: 'row', gap: 8 },
-  month: { ...type.label, marginTop: 10 },
+  month: { ...type.label, marginTop: 30 },
+  line: { marginTop: 10 },
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, backgroundColor: colors.card, borderRadius: radii.lg, borderWidth: 1, borderColor: colors.border, padding: 12 },
   date: { width: 34, alignItems: 'center', paddingTop: 2 },
   dateDay: { fontFamily: fonts.display, fontSize: 22, color: colors.text, letterSpacing: -0.5 },

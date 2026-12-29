@@ -150,6 +150,8 @@ router.get(
   '/diary',
   authMiddleware,
   asyncHandler(async (req, res) => {
+    // The Perfect 5/5 shelf asks for just its films each time You opens, not for the whole diary.
+    if (req.query.only === 'perfect') return res.json({ entries: await listDiary(req.user.id, { perfect: true }), rated: [] })
     const entries = await listDiary(req.user.id)
     // Films rated in Today or Explore show in the diary too. If they can't be read, the diary still opens.
     const rated = await listRatedForDiary(req.user.id, new Set(entries.map((e) => e.film.id))).catch((error) => {

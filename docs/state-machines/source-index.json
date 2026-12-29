@@ -394,27 +394,31 @@
           "text": "import { useCallback, useMemo, useRef, useState } from 'react'"
         },
         {
-          "line": 16,
+          "line": 19,
           "text": "const [entries, setEntries] = useState<DiaryEntry[]>([])"
         },
         {
-          "line": 17,
+          "line": 20,
           "text": "const [rated, setRated] = useState<DiaryRated[]>([])"
         },
         {
-          "line": 18,
+          "line": 21,
           "text": "const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading')"
         },
         {
-          "line": 19,
+          "line": 22,
           "text": "const [refreshing, setRefreshing] = useState(false)"
         },
         {
-          "line": 69,
-          "text": "{status === 'loading' ? ("
+          "line": 67,
+          "text": "data={status === 'ready' ? lines : []}"
         },
         {
-          "line": 71,
+          "line": 83,
+          "text": "status === 'loading' ? ("
+        },
+        {
+          "line": 85,
           "text": ") : status === 'error' ? ("
         }
       ]
@@ -913,23 +917,19 @@
           "text": "import { useEffect, useState } from 'react'"
         },
         {
-          "line": 28,
-          "text": "const [reduce, setReduce] = useState(false)"
-        },
-        {
-          "line": 43,
+          "line": 30,
           "text": "const [t] = useState(() => new Animated.Value(0))"
         },
         {
-          "line": 56,
+          "line": 43,
           "text": "const timer = setTimeout(() => loop.start(), delay)"
         },
         {
-          "line": 102,
+          "line": 89,
           "text": "const [area, setArea] = useState(0)"
         },
         {
-          "line": 105,
+          "line": 92,
           "text": "const [help, setHelp] = useState(false)"
         }
       ]
@@ -1022,51 +1022,59 @@
       "evidence": [
         {
           "line": 3,
-          "text": "import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'"
-        },
-        {
-          "line": 26,
-          "text": "const [vanish, setVanish] = useState(true)"
-        },
-        {
-          "line": 28,
-          "text": "const [leaving, setLeaving] = useState<Set<number>>(new Set())"
+          "text": "import { Fragment, useCallback, useEffect, useReducer, useRef, useState, type ReactNode } from 'react'"
         },
         {
           "line": 31,
-          "text": "const [last, setLast] = useState<Rated | null>(null)"
-        },
-        {
-          "line": 32,
-          "text": "const [query, setQuery] = useState('')"
+          "text": "const [vanish, setVanish] = useState(true)"
         },
         {
           "line": 33,
-          "text": "const [films, setFilms] = useState<FilmItem[]>([])"
+          "text": "const [picks, change] = useReducer(picksReducer as (state: PicksState<FilmItem>, event: PicksEvent<FilmItem>) => PicksState<FilmItem>, undefined, noPicks<FilmItem>)"
         },
         {
           "line": 35,
+          "text": "const [batch, setBatch] = useState({ id: 0, size: 0 })"
+        },
+        {
+          "line": 38,
+          "text": "const [last, setLast] = useState<Rated | null>(null)"
+        },
+        {
+          "line": 44,
+          "text": "const [query, setQuery] = useState('')"
+        },
+        {
+          "line": 45,
+          "text": "const [results, setResults] = useState<FilmItem[]>([])"
+        },
+        {
+          "line": 47,
           "text": "const [answers, setAnswers] = useState<string | null>(null)"
         },
         {
-          "line": 36,
+          "line": 48,
           "text": "const [shuffle, setShuffle] = useState(0)"
         },
         {
-          "line": 37,
+          "line": 49,
           "text": "const [loading, setLoading] = useState(false)"
         },
         {
-          "line": 39,
+          "line": 51,
           "text": "const [looking, setLooking] = useState(false)"
         },
         {
-          "line": 40,
+          "line": 52,
           "text": "const [error, setError] = useState('')"
         },
         {
-          "line": 116,
-          "text": "setTimeout(() => {"
+          "line": 188,
+          "text": "if (vanish) setTimeout(() => change({ type: 'left', id: film.id }), LEAVE_MS)"
+        },
+        {
+          "line": 328,
+          "text": "const [shown] = useState(() => new Animated.Value(0))"
         }
       ]
     },
@@ -1102,7 +1110,7 @@
           "text": "const [suggested, setSuggested] = useState<{ kind: PickKind; films: FilmItem[] } | null>(null)"
         },
         {
-          "line": 118,
+          "line": 119,
           "text": "if (Platform.OS === 'android') setTimeout(() => searchBox.current?.focus(), 250)"
         }
       ]
@@ -2086,6 +2094,19 @@
       ]
     },
     {
+      "path": "mobile/lib/useReduceMotion.ts",
+      "evidence": [
+        {
+          "line": 1,
+          "text": "import { useEffect, useState } from 'react'"
+        },
+        {
+          "line": 6,
+          "text": "const [reduce, setReduce] = useState(false)"
+        }
+      ]
+    },
+    {
       "path": "mobile/lib/useSlowHint.ts",
       "evidence": [
         {
@@ -2099,6 +2120,15 @@
         {
           "line": 11,
           "text": "const timer = setTimeout(() => setSlow(true), after)"
+        }
+      ]
+    },
+    {
+      "path": "mobile/lib/vanish.ts",
+      "evidence": [
+        {
+          "line": 52,
+          "text": "export function picksReducer<T extends Pick>(state: PicksState<T>, event: PicksEvent<T>): PicksState<T> {"
         }
       ]
     },

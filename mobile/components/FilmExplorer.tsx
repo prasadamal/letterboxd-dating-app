@@ -1,14 +1,16 @@
 import { Ionicons } from '@expo/vector-icons'
 import { router } from 'expo-router'
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { Fragment, useCallback, useEffect, useReducer, useRef, useState, type ReactNode } from 'react'
 import { ActivityIndicator, Animated, Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
 import { apiFetch } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { logFilm } from '../lib/diary'
 import { localDay } from '../lib/diaryFormat'
-import { freshOnes, rememberVanish, vanishOn } from '../lib/vanish'
+import { undoPlan } from '../lib/deckQueue'
+import { noPicks, picksReducer, rememberVanish, SPARE_LOW, vanishOn, type PicksEvent, type PicksState } from '../lib/vanish'
 import { inOrder } from '../lib/inOrder'
 import { mergeAnswers, MIN_SEARCH, searchFilms } from '../lib/filmSearch'
+import { useReduceMotion } from '../lib/useReduceMotion'
 import { isSaved, refreshWatchlist } from '../lib/watchlist'
 import { colors, radii, type } from '../lib/theme'
 import type { FilmItem, Reaction } from '../lib/types'
@@ -18,20 +20,30 @@ import { Button } from './ui'
 // Explore: search any film, or rate the editorial picks: 15 films you haven't answered, a global mix of
 // every kind of film (modern and classic), with Shuffle for 15 more. Rate inline. With Vanish on (the default),
 // a pick you rate slides away, the ones below move up, and a new film joins at the bottom.
-type Rated = { film: FilmItem; reaction: Reaction; previous: Reaction | null | undefined; at: number; five: 'no' | 'busy' | 'done' }
+/** The pick answered last, for the line that offers Undo where the film was. `place`: where it stood in the list. */
+type Rated = { film: FilmItem; reaction: Reaction; previous: Reaction | null; place: number; wasSaved: boolean; at: number; five: 'no' | 'busy' | 'done' }
 const WORDS: Record<Reaction, string> = { love: 'Liked', hate: 'Didn’t like', meh: 'So-so for', skip: 'Not seen:' }
+/** How long a rated pick takes to fade before it leaves the list. */
+const LEAVE_MS = 320
 
 export function FilmExplorer() {
   const { user } = useAuth()
   const [vanish, setVanish] = useState(true)
-  // Picks leaving the list (fading out), the films waiting to join it, and the last rating, for Undo.
-  const [leaving, setLeaving] = useState<Set<number>>(new Set())
-  const spare = useRef<FilmItem[]>([])
+  // The picks shown, those waiting to join, and those fading out (lib/vanish.ts); a search has its own list.
+  const [picks, change] = useReducer(picksReducer as (state: PicksState<FilmItem>, event: PicksEvent<FilmItem>) => PicksState<FilmItem>, undefined, noPicks<FilmItem>)
+  // Which picks these are: the request that brought them (0 before the first), and how many it brought.
+  const [batch, setBatch] = useState({ id: 0, size: 0 })
   const refills = useRef(0)
+  const refilling = useRef(false)
   const [last, setLast] = useState<Rated | null>(null)
+  // The newest answer (or Undo) for each film, by number: an older one that fails must not change what a newer one says.
+  const newest = useRef(new Map<number, number>())
+  const turns = useRef(0)
+  // React state updates a frame late; this stops a double tap from logging the film twice.
+  const adding = useRef(false)
   const [query, setQuery] = useState('')
-  const [films, setFilms] = useState<FilmItem[]>([])
-  // What the list is an answer to: a search, or null for the picks. Never shown under the other one's heading.
+  const [results, setResults] = useState<FilmItem[]>([])
+  // The search the results are an answer to, or null: picks and results never show under each other's heading.
   const [answers, setAnswers] = useState<string | null>(null)
   const [shuffle, setShuffle] = useState(0)
   const [loading, setLoading] = useState(false)
@@ -43,41 +55,43 @@ export function FilmExplorer() {
   const q = query.trim()
   const searching = q.length >= MIN_SEARCH
 
-  // A new batch of picks for the bottom of the list. The server leaves out films already answered.
-  const refill = useCallback(async (have: FilmItem[]) => {
-    refills.current += 1
-    const seed = (shuffle + 500 + refills.current) % 1001
-    try {
-      const data = await apiFetch<{ films: FilmItem[] }>(`/movies/editorial?shuffle=${seed}`)
-      spare.current = [...spare.current, ...freshOnes(data.films || [], have, spare.current)]
-    } catch {
-      // No new films this time: the list just gets shorter.
-    }
-  }, [shuffle])
-
   const loadPicks = useCallback(async () => {
     const id = ++request.current
     setLoading(true)
+    setLooking(false)
     setError('')
     try {
       const data = await apiFetch<{ films: FilmItem[] }>(`/movies/editorial?shuffle=${shuffle}`)
       if (id !== request.current) return
-      setFilms(data.films || [])
+      change({ type: 'loaded', films: data.films || [] })
       setAnswers(null)
       setLast(null)
-      spare.current = []
-      // A few films in hand, so a rated pick is replaced at once.
-      void refill(data.films || [])
+      setBatch({ id, size: data.films?.length || 0 })
     } catch (err) {
       if (id === request.current) setError(err instanceof Error ? err.message : 'Could not load films')
     } finally {
       if (id === request.current) setLoading(false)
     }
-  }, [shuffle, refill])
+  }, [shuffle])
 
   useEffect(() => {
     if (!searching) loadPicks()
-  }, [searching, loadPicks])
+  }, [loadPicks, searching])
+
+  // A few films in hand, so a rated pick is replaced at once. Asked for again after each answer while there are too
+  // few; if no new ones come, the list just gets shorter.
+  const short = vanish && batch.size > 0 && !searching && picks.spare.length < SPARE_LOW
+  useEffect(() => {
+    if (!short || refilling.current) return
+    refilling.current = true
+    refills.current += 1
+    apiFetch<{ films: FilmItem[] }>(`/movies/editorial?shuffle=${(shuffle + 500 + refills.current) % 1001}`)
+      .then((data) => change({ type: 'refilled', films: data.films || [] }))
+      .catch(() => null)
+      .finally(() => {
+        refilling.current = false
+      })
+  }, [short, batch.id, picks.answered.length, shuffle])
 
   useEffect(() => {
     if (!searching) return
@@ -91,7 +105,7 @@ export function FilmExplorer() {
       q,
       (answer) => {
         if (id !== request.current) return
-        setFilms(first ? answer.films : (shown) => mergeAnswers(shown, answer.films))
+        setResults(first ? answer.films : (shown) => mergeAnswers(shown, answer.films))
         first = false
         setAnswers(q)
         setLoading(false)
@@ -110,26 +124,10 @@ export function FilmExplorer() {
     vanishOn().then(setVanish).catch(() => null)
   }, [])
 
-  // A rated pick slides away; the next film from the spare ones joins at the bottom.
-  function vanishFilm(film: FilmItem) {
-    setLeaving((set) => new Set(set).add(film.id))
-    setTimeout(() => {
-      setLeaving((set) => {
-        const next = new Set(set)
-        next.delete(film.id)
-        return next
-      })
-      setFilms((list) => {
-        const kept = list.filter((f) => f.id !== film.id)
-        const joining = spare.current.shift()
-        if (spare.current.length < 3) void refill([...kept, ...(joining ? [joining] : [])])
-        return joining ? [...kept, joining] : kept
-      })
-    }, 320)
-  }
-
   async function makePerfect(rated: Rated) {
-    if (!user || rated.five !== 'no') return
+    if (!user || rated.five !== 'no' || adding.current) return
+    adding.current = true
+    setError('')
     setLast((l) => (l?.at === rated.at ? { ...l, five: 'busy' } : l))
     try {
       await logFilm(user.id, rated.film.id, { watchedOn: localDay(new Date()), stars: 10, note: '', rewatch: false })
@@ -137,21 +135,35 @@ export function FilmExplorer() {
     } catch (err) {
       setLast((l) => (l?.at === rated.at ? { ...l, five: 'no' } : l))
       setError(err instanceof Error ? err.message : 'Could not add it to your diary')
+    } finally {
+      adding.current = false
     }
   }
 
-  // Undo puts the film back where it was, unrated, and takes the answer back on the server.
+  // Undo puts the film back where it was and takes the answer back on the server, with its place on the watchlist if
+  // the answer took that. If the server refuses, the film shows the answer it still has.
   async function undo(rated: Rated) {
+    const { film, reaction, previous, place } = rated
+    if (newest.current.get(film.id) !== rated.at) return
+    const at = ++turns.current
+    newest.current.set(film.id, at)
     setLast(null)
-    setFilms((list) => (list.some((f) => f.id === rated.film.id) ? list.map((f) => (f.id === rated.film.id ? { ...f, myRating: rated.previous ?? null } : f)) : [{ ...rated.film, myRating: rated.previous ?? null }, ...list]))
+    setError('')
+    change({ type: 'back', film, place, rating: previous })
+    const plan = undoPlan(film.id, reaction, previous, rated.wasSaved)
+    const send = plan.request
+    if (!send) return
     try {
-      await inOrder(`rate ${rated.film.id}`, () =>
-        rated.previous
-          ? apiFetch(`/movies/${rated.film.id}/rate`, { method: 'POST', body: JSON.stringify({ reaction: rated.previous }) })
-          : apiFetch(`/movies/${rated.film.id}/rate`, { method: 'DELETE' })
-      )
+      await inOrder(`rate ${film.id}`, () => apiFetch(send.path, { method: send.method, ...(send.body ? { body: JSON.stringify(send.body) } : {}) }))
     } catch (err) {
+      if (newest.current.get(film.id) !== at) return
+      change({ type: 'rated', id: film.id, rating: reaction, leaves: false })
       setError(err instanceof Error ? err.message : 'Could not undo')
+      return
+    }
+    if (plan.restoreWatchlist) {
+      await apiFetch(`/movies/${film.id}/watchlist`, { method: 'PUT' }).catch(() => null)
+      refreshWatchlist().catch(() => null)
     }
   }
 
@@ -161,28 +173,42 @@ export function FilmExplorer() {
   }
 
   async function rate(film: FilmItem, reaction: Reaction) {
-    const previous = film.myRating
-    if (leaving.has(film.id)) return
-    const away = vanish && !searching
-    setLast({ film, reaction, previous, at: Date.now(), five: 'no' })
-    if (away) vanishFilm(film)
-    setFilms((list) => list.map((f) => (f.id === film.id ? { ...f, myRating: reaction } : f)))
+    if (picks.leaving.includes(film.id)) return
+    const previous = film.myRating ?? null
+    const wasSaved = isSaved(film.id)
+    const place = picks.list.findIndex((f) => f.id === film.id)
+    const from = request.current
+    const at = ++turns.current
+    newest.current.set(film.id, at)
+    setError('')
+    change({ type: 'rated', id: film.id, rating: reaction, leaves: vanish && !searching })
+    if (searching) setResults((list) => list.map((f) => (f.id === film.id ? { ...f, myRating: reaction } : f)))
+    else {
+      setLast({ film, reaction, previous, place, wasSaved, at, five: 'no' })
+      if (vanish) setTimeout(() => change({ type: 'left', id: film.id }), LEAVE_MS)
+    }
     try {
       await inOrder(`rate ${film.id}`, () => apiFetch(`/movies/${film.id}/rate`, { method: 'POST', body: JSON.stringify({ reaction }) }))
       // Seen it now: the server took it off the watchlist, so the bookmark follows.
       if (reaction !== 'skip' && isSaved(film.id)) refreshWatchlist().catch(() => null)
     } catch (err) {
-      // Not saved: the film comes back (at the top if it had already left) with its old answer.
-      setFilms((list) => (list.some((f) => f.id === film.id) ? list.map((f) => (f.id === film.id ? { ...f, myRating: previous } : f)) : [{ ...film, myRating: previous }, ...list]))
-      setLast(null)
+      if (newest.current.get(film.id) !== at) return
+      // Not saved: the film comes back where it was, with its old answer, unless other films are shown by now.
+      change({ type: 'back', film, place: from === request.current ? place : -1, rating: previous })
+      setResults((list) => list.map((f) => (f.id === film.id ? { ...f, myRating: previous } : f)))
+      setLast((l) => (l?.at === at ? null : l))
       setError(err instanceof Error ? err.message : 'Could not save rating')
     }
   }
 
   const heading = searching ? 'Results' : 'Editorial picks'
   // While someone types on, the last search's films stay (they are close); the picks never pass for results.
-  const shown = searching === (answers !== null) ? films : []
+  const shown = searching ? (answers !== null ? results : []) : answers === null ? picks.list : []
   const settled = searching && answers === q && !loading
+  // The line with Undo stands where the film was, so it is in sight however far down the list that is.
+  const lastAt = last ? shown.findIndex((f) => f.id === last.film.id) : -1
+  const lineAt = !last || searching ? -1 : lastAt >= 0 ? lastAt + 1 : Math.min(Math.max(last.place, 0), shown.length)
+  const line = last ? <LastRated rated={last} onUndo={undo} onPerfect={makePerfect} /> : null
 
   return (
     <View style={styles.wrap}>
@@ -208,7 +234,7 @@ export function FilmExplorer() {
       <View style={styles.headRow}>
         <View style={{ flex: 1, gap: 2 }}>
           <Text style={type.h2}>{heading}</Text>
-          {!searching && <Text style={type.small}>{shown.length || 15} picks · a global mix, modern and classic</Text>}
+          {!searching && <Text style={type.small}>{shown.length ? `${shown.length} ${shown.length === 1 ? 'pick' : 'picks'} · ` : ''}a global mix, modern and classic</Text>}
         </View>
         {!searching && (
           <Pressable
@@ -243,35 +269,22 @@ export function FilmExplorer() {
       {!!error && <Text style={styles.error}>{error}</Text>}
       {loading && !shown.length ? <ActivityIndicator color={colors.lime} style={{ marginTop: 24 }} accessibilityLabel="Loading films" /> : null}
       {settled && !shown.length && !looking ? <Text style={type.small}>Nothing found for “{q}”. Tell us in Settings → Send feedback.</Text> : null}
-      {last && !searching ? (
-        <View style={styles.lastRow} accessibilityLiveRegion="polite">
-          <Text style={styles.lastText} numberOfLines={1}>
-            {last.five === 'done' ? `${last.film.title} is in your Perfect 5/5` : `${WORDS[last.reaction]} ${last.film.title}`}
-          </Text>
-          {last.reaction === 'love' && last.five !== 'done' ? (
-            <Pressable onPress={() => makePerfect(last)} disabled={last.five === 'busy'} hitSlop={8} accessibilityRole="button" accessibilityLabel={`Make ${last.film.title} a five-star film`}>
-              <Text style={styles.lastAction}>{last.five === 'busy' ? 'Adding…' : 'Make it 5/5'}</Text>
-            </Pressable>
-          ) : null}
-          {last.five !== 'done' ? (
-            <Pressable onPress={() => undo(last)} hitSlop={8} accessibilityRole="button" accessibilityLabel={`Undo your answer for ${last.film.title}`}>
-              <Text style={styles.lastAction}>Undo</Text>
-            </Pressable>
-          ) : null}
-        </View>
-      ) : null}
       <View style={{ gap: 10 }}>
-        {shown.map((film) => (
-          <Vanishing key={film.id} leaving={leaving.has(film.id)}>
-            <FilmRow film={film} onRate={rate} onLog={review} showSave editorial />
-          </Vanishing>
+        {shown.map((film, i) => (
+          <Fragment key={film.id}>
+            {i === lineAt ? line : null}
+            <Vanishing leaving={!searching && picks.leaving.includes(film.id)}>
+              <FilmRow film={film} onRate={rate} onLog={review} showSave editorial />
+            </Vanishing>
+          </Fragment>
         ))}
+        {lineAt === shown.length ? line : null}
       </View>
       {settled && looking ? <LookingFurther /> : null}
-      {!searching && shown.length > 0 ? (
+      {!searching && batch.size > 0 ? (
         <Button title="Shuffle for 15 more" icon="shuffle" variant="secondary" size="md" onPress={() => setShuffle((n) => n + 1)} loading={loading} />
       ) : null}
-      {!searching && !loading && !error && answers === null && !films.length ? <Text style={type.small}>You&apos;ve rated every film in the catalog. Search for any other film.</Text> : null}
+      {!searching && !loading && !error && batch.id > 0 && batch.size === 0 ? <Text style={type.small}>You&apos;ve rated every film in the catalog. Search for any other film.</Text> : null}
     </View>
   )
 }
@@ -286,13 +299,38 @@ export function LookingFurther() {
   )
 }
 
-// Fades and slides a rated pick away before it leaves the list; new picks fade in.
+// What you just answered, with Undo, and for a film you liked a way to make it a five-star one.
+function LastRated({ rated, onUndo, onPerfect }: { rated: Rated; onUndo: (rated: Rated) => void; onPerfect: (rated: Rated) => void }) {
+  const { film, reaction, five } = rated
+  return (
+    <View style={styles.lastRow} accessibilityLiveRegion="polite">
+      <Text style={styles.lastText} numberOfLines={1}>
+        {five === 'done' ? `${film.title} is in your Perfect 5/5` : `${WORDS[reaction]} ${film.title}`}
+      </Text>
+      {reaction === 'love' && five !== 'done' ? (
+        <Pressable onPress={() => onPerfect(rated)} disabled={five === 'busy'} hitSlop={8} accessibilityRole="button" accessibilityLabel={`Make ${film.title} a five-star film`}>
+          <Text style={styles.lastAction}>{five === 'busy' ? 'Adding…' : 'Make it 5/5'}</Text>
+        </Pressable>
+      ) : null}
+      {five === 'no' ? (
+        <Pressable onPress={() => onUndo(rated)} hitSlop={8} accessibilityRole="button" accessibilityLabel={`Undo your answer for ${film.title}`}>
+          <Text style={styles.lastAction}>Undo</Text>
+        </Pressable>
+      ) : null}
+    </View>
+  )
+}
+
+// Fades and slides a rated pick away before it leaves the list; new picks fade in. Neither for someone who asked for
+// less motion.
 function Vanishing({ leaving, children }: { leaving: boolean; children: ReactNode }) {
-  const shown = useRef(new Animated.Value(0)).current
+  const still = useReduceMotion()
+  const [shown] = useState(() => new Animated.Value(0))
   useEffect(() => {
-    Animated.timing(shown, { toValue: leaving ? 0 : 1, duration: leaving ? 280 : 220, useNativeDriver: false }).start()
-  }, [leaving, shown])
-  const style = { opacity: shown, transform: [{ translateX: shown.interpolate({ inputRange: [0, 1], outputRange: [leaving ? 40 : 0, 0] }) }] }
+    if (still) shown.setValue(leaving ? 0 : 1)
+    else Animated.timing(shown, { toValue: leaving ? 0 : 1, duration: leaving ? 280 : 220, useNativeDriver: false }).start()
+  }, [leaving, shown, still])
+  const style = { opacity: shown, transform: [{ translateX: shown.interpolate({ inputRange: [0, 1], outputRange: [leaving && !still ? 40 : 0, 0] }) }] }
   return <Animated.View style={style}>{children}</Animated.View>
 }
 

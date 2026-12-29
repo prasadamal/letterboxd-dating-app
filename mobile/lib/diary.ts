@@ -13,15 +13,16 @@ export function cachedEntry(owner: string | undefined, id: string): DiaryEntry |
   return cache.entries.find((e) => e.id === id) ?? null
 }
 
-export async function loadDiary(owner: string): Promise<DiaryEntry[]> {
-  return (await loadDiaryWithRatings(owner)).entries
-}
-
 /** Logged viewings, and films rated in Today or Explore without an entry (older servers send no `rated`). */
 export async function loadDiaryWithRatings(owner: string): Promise<{ entries: DiaryEntry[]; rated: DiaryRated[] }> {
   const { entries, rated } = await apiFetch<{ entries: DiaryEntry[]; rated?: DiaryRated[] }>('/movies/diary')
   cache = { owner, entries }
   return { entries, rated: rated || [] }
+}
+
+/** Viewings given five stars, newest first. An older server sends the whole diary; `perfectFilms` sorts them out. */
+export async function loadPerfect(): Promise<DiaryEntry[]> {
+  return (await apiFetch<{ entries: DiaryEntry[] }>('/movies/diary?only=perfect')).entries
 }
 
 export async function logFilm(owner: string, filmId: number, draft: DiaryDraft): Promise<DiaryEntry> {

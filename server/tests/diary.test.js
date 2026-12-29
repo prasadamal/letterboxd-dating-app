@@ -58,6 +58,7 @@ function fakeDatabase() {
     let payload = null
     let headCount = false
     let withMovie = false
+    let page = null
     const matching = () => db[table].filter((row) => filters.every(([key, value]) => (Array.isArray(value) ? value.includes(row[key]) : row[key] === value)))
     const shape = (row) => (row ? { ...row, ...(withMovie ? { movies: db.movies.find((m) => m.id === row.movie_id) || null } : {}) } : null)
     const run = () => {
@@ -92,13 +93,14 @@ function fakeDatabase() {
       eq(key, value) { filters.push([key, value]); return builder },
       in(key, values) { filters.push([key, values]); return builder },
       order() { return builder },
-      limit() { return builder },
+      range(first, last) { page = [first, last + 1]; return builder },
       maybeSingle: async () => ({ data: shape(run()[0]), error: null }),
       single: async () => ({ data: shape(run()[0]), error: null }),
       then(resolve, reject) {
         try {
           if (headCount) return resolve({ count: matching().length, error: null })
-          return resolve({ data: run().map(shape), error: null })
+          // Like Supabase: never more than 1000 rows in one answer, and not a word about the rest.
+          return resolve({ data: run().slice(...(page || [])).slice(0, 1000).map(shape), error: null })
         } catch (error) {
           return reject(error)
         }
@@ -163,6 +165,11 @@ test('diary routes: log, list newest viewing first, edit, delete, private per me
     assert.equal((await call('PATCH', `/diary/${id}`, {})).status, 400)
     assert.equal((await call('PATCH', '/diary/not-an-id', { stars: 3 })).status, 400)
 
+    // The Perfect 5/5 shelf gets its five-star films only.
+    await call('PATCH', `/diary/${id}`, { stars: 10 })
+    const perfect = (await call('GET', '/diary?only=perfect')).body
+    assert.deepEqual([perfect.entries.map((e) => [e.film.id, e.stars]), perfect.rated], [[[8, 10]], []])
+
     // Another member cannot see, edit or delete it, and learns nothing about it.
     assert.deepEqual((await call('GET', '/diary', undefined, 'u2')).body, { entries: [], rated: [] })
     assert.equal((await call('PATCH', `/diary/${id}`, { stars: 1 }, 'u2')).status, 404)
@@ -179,6 +186,11 @@ test('diary routes: log, list newest viewing first, edit, delete, private per me
     const full = await call('POST', '/8/diary', { watchedOn: '2026-11-01' }, 'u2')
     assert.equal(full.status, 409)
     assert.equal(full.body.code, 'DIARY_FULL')
+    // All of it opens, although the database gives at most 1000 rows in one answer; rated films too.
+    fake.db.movies.push(...Array.from({ length: 1200 }, (_, i) => ({ id: 1000 + i, title: `Film ${i}`, year: 2000, genres: [] })))
+    fake.db.user_ratings.push(...Array.from({ length: 1200 }, (_, i) => ({ user_id: 'u2', movie_id: 1000 + i, rating: 'love', rated_at: '2026-01-01T00:00:00Z' })))
+    const long = (await call('GET', '/diary', undefined, 'u2')).body
+    assert.deepEqual([long.entries.length, long.rated.length, new Set(long.rated.map((r) => r.film.id)).size], [DIARY_LIMIT, 1200, 1200])
   } finally {
     supabase.from = original
     await new Promise((resolve) => server.close(resolve))

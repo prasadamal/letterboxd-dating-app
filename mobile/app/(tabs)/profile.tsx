@@ -199,7 +199,7 @@ export default function YouScreen() {
           onAction={() => router.push('/edit-profile')}
         />
       )}
-      <PerfectShelf owner={user.id} />
+      <PerfectShelf key={user.id} />
 
       <SectionTitle title="Film prompts" action="Edit" onAction={() => router.push('/edit-profile')} />
       {user.prompts?.length ? (
