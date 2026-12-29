@@ -3,6 +3,7 @@ import Constants from 'expo-constants'
 import { getAccessToken, secureStorage } from './session'
 import { Platform } from 'react-native'
 import { apiFetch } from './api'
+import { endWebPush, webPushToken } from './webPush'
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
@@ -23,10 +24,17 @@ export async function getRegisteredPushToken() {
 
 export async function clearRegisteredPushToken() {
   await secureStorage.removeItem(PUSH_TOKEN_KEY)
+  // A browser's address can be ended here and now, also without a connection.
+  if (Platform.OS === 'web') await endWebPush()
 }
 
 export async function registerDevicePushToken(accessToken: string) {
-  if (Platform.OS === 'web') return
+  if (Platform.OS === 'web') {
+    // Only where someone switched them on (components/NotificationsCard.tsx).
+    const address = await webPushToken(async () => (await apiFetch<{ publicKey: string }>('/notifications/web-key', {}, accessToken)).publicKey)
+    if (address) await register(address, 'web', accessToken)
+    return
+  }
 
   // Push tokens are scoped to the EAS project; without one (before `eas init`) there is nothing to register.
   const projectId = Constants.expoConfig?.extra?.eas?.projectId ?? Constants.easConfig?.projectId
@@ -49,13 +57,15 @@ export async function registerDevicePushToken(accessToken: string) {
   if (status !== 'granted') return
 
   const { data: pushToken } = await Notifications.getExpoPushTokenAsync({ projectId })
+  await register(pushToken, Platform.OS === 'ios' ? 'ios' : 'android', accessToken)
+}
 
+async function register(pushToken: string, platform: 'ios' | 'android' | 'web', accessToken: string) {
   // The question about notifications can stay open for minutes. Someone who signed out meanwhile gets none here.
   if (!(await getAccessToken())) return
   // Noted before the server knows it, so that signing out in between can take it back.
   await secureStorage.setItem(PUSH_TOKEN_KEY, pushToken)
 
-  const platform = Platform.OS === 'ios' ? 'ios' : 'android'
   await apiFetch('/notifications/register', {
     method: 'POST',
     body: JSON.stringify({ token: pushToken, platform })

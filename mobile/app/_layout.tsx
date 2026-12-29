@@ -4,7 +4,7 @@ import { SpaceGrotesk_500Medium, SpaceGrotesk_600SemiBold, SpaceGrotesk_700Bold 
 import { Fredoka_600SemiBold, Fredoka_700Bold } from '@expo-google-fonts/fredoka'
 import { useFonts } from 'expo-font'
 import * as Notifications from 'expo-notifications'
-import { ErrorBoundary as RouterErrorBoundary, Stack, usePathname, useRouter, type ErrorBoundaryProps } from 'expo-router'
+import { ErrorBoundary as RouterErrorBoundary, Stack, usePathname, useRouter, type ErrorBoundaryProps, type Href } from 'expo-router'
 import * as SplashScreen from 'expo-splash-screen'
 import { StatusBar } from 'expo-status-bar'
 import { useEffect } from 'react'
@@ -15,7 +15,9 @@ import { installErrorReports, reportClientError } from '../lib/errorReports'
 import { AuthProvider, useAuth } from '../lib/auth'
 import { PlatformProvider } from '../lib/platform'
 import { installWebPolyfills } from '../lib/webPolyfills'
+import { onWebNotificationOpened } from '../lib/webPush'
 import { hideWebSplash } from '../lib/webSplash'
+import { notificationTarget } from '../lib/notificationTarget'
 import { firstOpening } from '../lib/openedNotification'
 import { rememberDestination } from '../lib/returnTo'
 import { colors, fonts } from '../lib/theme'
@@ -47,23 +49,17 @@ function useNotificationRouting(ready: boolean) {
   const router = useRouter()
   useEffect(() => {
     // Wait until the navigator is mounted: navigating earlier throws on a cold start from a notification.
-    if (!ready || Platform.OS === 'web') return
+    if (!ready) return
+    // Stays on a chat that is already on screen; push put a second copy of it on top.
+    const go = (data: Record<string, unknown>) => {
+      const target = notificationTarget(data)
+      if (target) router[target.startsWith('/chat/') ? 'navigate' : 'push'](target as Href)
+    }
+    if (Platform.OS === 'web') return onWebNotificationOpened(go)
     let live = true
     const open = async (response: Notifications.NotificationResponse | null) => {
       const data = response?.notification.request.content.data
-      if (!response || !data || !(await firstOpening(response)) || !live) return
-      if (data.event === 'new_message' && typeof data.fromUserId === 'string') {
-        // Stays on this chat if it is already on screen; push put a second copy of it on top.
-        router.navigate({ pathname: '/chat/[userId]', params: { userId: data.fromUserId } })
-      } else if (data.event === 'new_match') {
-        router.push('/(tabs)/messages')
-      } else if (data.event === 'challenge_answered' && data.kind === 'three') {
-        router.push('/friend-challenge')
-      } else if (data.event === 'friend_request' || data.event === 'friend_accepted') {
-        router.push('/friends')
-      } else if (data.event === 'daily_game') {
-        router.push('/(tabs)/home')
-      }
+      if (response && data && (await firstOpening(response)) && live) go(data)
     }
     Notifications.getLastNotificationResponseAsync().then(open).catch(() => null)
     const sub = Notifications.addNotificationResponseReceivedListener((response) => void open(response))

@@ -47,6 +47,7 @@ We use these service providers to run TwoTickets:
 
 - **Supabase** — our server, database and photo storage
 - **Expo** — delivering push notifications, and updates to the app's code (it sees the installation ID and your IP address)
+- **Apple, Google, Mozilla or Microsoft** — delivering notifications of the web version, if you turn them on there: whichever makes your browser. They are encrypted on the way, so these companies can't read them.
 - **Resend** — sending account emails (password reset, verification)
 - **Render** — hosting for the ariyoo.app website, and for our server when you use an older version of the app
 - **Cloudflare** — delivers the ariyoo.app website, where the web version and these pages are

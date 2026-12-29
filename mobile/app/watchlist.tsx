@@ -1,8 +1,9 @@
 import { router, useFocusEffect } from 'expo-router'
 import { useCallback, useState } from 'react'
-import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { FilmRow } from '../components/FilmRow'
 import { Button, EmptyState } from '../components/ui'
+import { RefreshControl } from '../components/ui/PullToRefresh'
 import { colors, type } from '../lib/theme'
 import { refreshWatchlist, useWatchlist, type WatchFilm } from '../lib/watchlist'
 

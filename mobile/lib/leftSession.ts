@@ -1,6 +1,7 @@
 // Someone signs out without a connection: the phone forgets the account at once, but the server doesn't know, and would go
 // on sending this phone the account's notifications for whoever holds it next. So what ends the session there is kept, in
-// the phone's key store, until the server has been told. Browsers get no notifications, so nothing is kept in them.
+// the phone's key store, until the server has been told. In a browser nothing is kept: its address for notifications ends
+// by itself at the sign-out (lib/webPush.web.ts).
 import { endLeftSession, type LeftSession } from './api'
 import { secureStorage } from './session'
 

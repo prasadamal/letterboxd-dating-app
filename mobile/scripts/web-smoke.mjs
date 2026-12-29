@@ -62,6 +62,20 @@ function fakeIdToken(nonce) {
   return `${part({ alg: 'RS256', kid: 'test' })}.${part({ nonce, email: user.email, sub: '123' })}.sig`
 }
 
+// The app's own question boxes (lib/webDialog.ts): hands over the words of each one that opens.
+async function onQuestion(page, heard) {
+  await page.exposeFunction('__question', heard)
+  await page.addInitScript(() => {
+    new MutationObserver((changes) => {
+      for (const { addedNodes } of changes) for (const node of addedNodes) {
+        const box = node.nodeType === 1 && node.querySelector('[role=alertdialog]')
+        if (box) window.__question(box.innerText)
+      }
+    }).observe(document, { childList: true, subtree: true })
+  })
+}
+const question = (page) => page.getByRole('alertdialog')
+
 // The fake API. Unknown calls answer an empty object so screens show their empty states.
 async function mockApi(context, state) {
   const unmocked = new Set()
@@ -79,6 +93,7 @@ async function mockApi(context, state) {
     }
     if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: { 'Access-Control-Allow-Origin': site, 'Access-Control-Allow-Headers': 'authorization,content-type,x-region', 'Access-Control-Allow-Methods': 'GET,POST,PATCH,PUT,DELETE' } })
     if (path.startsWith('/health')) return json(200, { ok: true })
+    if (path === '/notifications/web-key') return json(200, { publicKey: Buffer.concat([Buffer.from([4]), Buffer.alloc(64, 7)]).toString('base64url') })
     // The four films picked at sign-up come back with the account, as from the real server.
     const pickOf = (id) => starterFilms.find((f) => f.id === id)
     const me = { ...user, topFilms: (state.picks?.loved || []).map(pickOf), hatedFilms: (state.picks?.hated || []).map(pickOf), ...state.member }
@@ -575,7 +590,7 @@ async function run(name, browserType, device) {
     await shot('8-after-reload')
     console.log(`    ${before} → ${after}`)
   })
-  await step('settings open and alerts show as browser dialogs', async () => {
+  await step('settings open and questions show in the app’s own boxes', async () => {
     await page.goto(`${APP}settings/`)
     await page.getByText('Delete account').first().waitFor({ timeout: 30_000 })
     await shot('9-settings')
@@ -592,14 +607,18 @@ async function run(name, browserType, device) {
     // In a browser tab, Settings says how to put the app on the Home Screen.
     await page.getByText('Put TwoTickets on your Home Screen').waitFor()
     await page.getByText(device.startsWith('iPhone') ? 'Choose Add to Home Screen, then Add.' : 'Tap Add to Home screen or Install app.').waitFor()
-    let dialog = ''
-    page.once('dialog', async (d) => {
-      dialog = d.message()
-      await d.dismiss()
-    })
+    // On an iPhone notifications need the Home Screen; elsewhere they are switched on right here (runNotifications).
+    if (device.startsWith('iPhone')) await page.getByText('On an iPhone this works once TwoTickets is on your Home Screen.', { exact: false }).waitFor()
     await page.getByText('Delete account').first().click()
-    await page.waitForTimeout(1500)
-    if (!dialog.includes('permanently deletes')) throw new Error(`no confirm dialog (${dialog})`)
+    await question(page).getByText('permanently deletes', { exact: false }).waitFor()
+    await shot('10-question')
+    // The keyboard and a tap beside it put the question away, and nothing is deleted.
+    await page.keyboard.press('Escape')
+    await question(page).waitFor({ state: 'detached' })
+    await page.getByText('Delete account').first().click()
+    await question(page).waitFor()
+    await page.mouse.click(5, 5)
+    await question(page).waitFor({ state: 'detached' })
   })
 
   // Console lines (the fake API's "not found" answers, blocked posters) are only clues; a crash is a failure.
@@ -985,7 +1004,7 @@ async function runFiles(name, browserType, device) {
   const page = await context.newPage()
   const errors = []
   page.on('pageerror', crashed(errors))
-  page.on('dialog', (d) => { errors.push(`message: ${d.message()}`); d.dismiss().catch(() => undefined) })
+  await onQuestion(page, (text) => { errors.push(`message: ${text}`) })
   const state = { signedIn: true }
   await mockApi(context, state)
   console.log(`${name} (${device})`)
@@ -1062,9 +1081,7 @@ async function runMeet(name, browserType, device) {
   await context.addInitScript(() => localStorage.setItem('twotickets_session', JSON.stringify({ accessToken: 'test-access', refreshToken: 'test-refresh' })))
   const page = await context.newPage()
   const errors = []
-  let dialog = ''
   page.on('pageerror', crashed(errors))
-  page.on('dialog', (d) => { dialog = d.message(); d.dismiss().catch(() => undefined) })
   const state = { signedIn: true }
   await mockApi(context, state)
   console.log(`${name} (${device})`)
@@ -1114,8 +1131,8 @@ async function runMeet(name, browserType, device) {
     await shot('4-setup')
     state.saveFails = true
     await button('Count me in').click()
-    await page.waitForTimeout(1500)
-    if (!dialog.includes('Could not save')) throw new Error(`nothing said about the failed save (${dialog})`)
+    await question(page).getByText('Could not save', { exact: false }).first().waitFor()
+    await question(page).getByRole('button', { name: 'OK' }).click()
     await page.getByRole('radio', { name: 'Man', exact: true, checked: true }).waitFor()
     await button('Count me in').click()
     await page.getByText('You’re in', { exact: true }).waitFor({ timeout: 15_000 })
@@ -1362,7 +1379,7 @@ async function runShare(name, browserType, device) {
   const page = await context.newPage()
   const errors = []
   page.on('pageerror', crashed(errors))
-  page.on('dialog', (d) => { errors.push(`message: ${d.message()}`); d.dismiss().catch(() => undefined) })
+  await onQuestion(page, (text) => { errors.push(`message: ${text}`) })
   await mockApi(context, { signedIn: true, results: dailyResults })
   console.log(`${name} (${device})`)
   const step = async (label, fn) => {
@@ -1803,6 +1820,146 @@ async function runCodeMissing(name, browserType, device) {
   await browser.close()
 }
 
+// Notifications and pulling down to refresh: what someone on a phone expects of an app. Chrome only: the test plays the
+// push service and the finger through its own tools. The browser's address is made up, as a test browser has none.
+async function runNotifications(name, browserType, device) {
+  if (!mine()) return
+  // The whole Chrome engine: the smaller one Playwright takes otherwise turns every notification down.
+  const browser = await browserType.launch({ channel: 'chromium' })
+  // With the offline helper: it is what shows the notifications.
+  const context = await browser.newContext({ ...devices[device], permissions: ['notifications'] })
+  await context.addInitScript(() => {
+    localStorage.getItem('twotickets_session') || sessionStorage.getItem('left') || localStorage.setItem('twotickets_session', JSON.stringify({ accessToken: 'test-access', refreshToken: 'test-refresh' }))
+    localStorage.setItem('twotickets_install_card_dismissed', '1')
+    let signed = null
+    const text = (t) => Uint8Array.from(t, (c) => c.charCodeAt(0)).buffer
+    PushManager.prototype.getSubscription = async () => signed ?? (signed = JSON.parse(localStorage.getItem('__signed') || 'null') && make())
+    PushManager.prototype.subscribe = async (options) => {
+      window.__asked = options.userVisibleOnly
+      localStorage.setItem('__signed', JSON.stringify(Array.from(options.applicationServerKey)))
+      return (signed = make())
+    }
+    function make() {
+      return {
+        endpoint: 'https://fcm.googleapis.com/fcm/send/test',
+        options: { applicationServerKey: Uint8Array.from(JSON.parse(localStorage.getItem('__signed'))).buffer },
+        getKey: (which) => text(which === 'auth' ? 'sixteen bytes ok' : 'p'.repeat(65)),
+        unsubscribe: async () => { localStorage.removeItem('__signed'); signed = null; return true }
+      }
+    }
+  })
+  const page = await context.newPage()
+  const errors = []
+  page.on('pageerror', crashed(errors))
+  await onQuestion(page, (text) => { errors.push(`message: ${text}`) })
+  const calls = []
+  page.on('request', (r) => { if (r.method() === 'POST' && /notifications|logout/.test(r.url())) calls.push([r.url().slice(API.length), r.postDataJSON()]) })
+  const state = { signedIn: true, conversations: [{ user: { ...user, id: 'u-ravi', name: 'Ravi' }, lastMessage: { body: 'Kumbalangi Nights tonight?', created_at: new Date().toISOString() }, unread: 1 }] }
+  await mockApi(context, state)
+  console.log(`${name} (${device})`)
+  const shot = (n) => page.screenshot({ path: `${OUT}/${name}-${n}.png` })
+  const step = async (label, fn) => {
+    try {
+      await fn()
+      console.log(`  ✓ ${label}`)
+    } catch (e) {
+      await shot(`FAILED-${label.replace(/\W+/g, '-')}`).catch(() => undefined)
+      const text = await page.evaluate(() => document.body.innerText).catch(() => '')
+      throw new Error(`${name}: ${label}: ${e.message}\nAt ${page.url()}\nScreen text: ${text.replace(/\s+/g, ' ').slice(0, 1200)}\n${errors.join('\n')}\n${JSON.stringify(calls)}`)
+    }
+  }
+  const devtools = await context.newCDPSession(page)
+  const shown = () => page.evaluate(async () => (await (await navigator.serviceWorker.ready).getNotifications()).map((n) => [n.title, n.body, n.tag]))
+  let registrationId = null
+  devtools.on('ServiceWorker.workerRegistrationUpdated', ({ registrations }) => { registrationId = registrations.find((r) => !r.isDeleted)?.registrationId ?? registrationId })
+  await devtools.send('ServiceWorker.enable')
+  const push = async (message) => {
+    await devtools.send('ServiceWorker.deliverPushMessage', { origin: new URL(ORIGIN).origin, registrationId, data: JSON.stringify(message) })
+    for (let i = 0; i < 30 && !(await shown()).some(([title]) => title === message.title); i++) await page.waitForTimeout(100)
+  }
+  const tap = (title) => context.serviceWorkers()[0].evaluate(async (t) => {
+    const notification = (await self.registration.getNotifications()).find((n) => n.title === t)
+    self.dispatchEvent(new NotificationEvent('notificationclick', { notification }))
+  }, title)
+
+  await step('Today offers notifications; one tap switches them on and the server hears of this browser', async () => {
+    await page.goto(APP)
+    await page.getByText('Finish later').click({ timeout: 60_000 }) // today's films come first
+    const turnOn = page.getByRole('button', { name: 'Turn on notifications' })
+    await turnOn.waitFor({ timeout: 15_000 })
+    if (calls.length) throw new Error('asked for before anyone wanted it')
+    await turnOn.scrollIntoViewIfNeeded()
+    await shot('1-offer')
+    await turnOn.click()
+    await turnOn.waitFor({ state: 'detached', timeout: 15_000 })
+    const [path, body] = calls[0]
+    const { e, p, a } = JSON.parse(Buffer.from(body.token.slice('webpush:'.length), 'base64url').toString())
+    if (path !== '/notifications/register' || body.platform !== 'web' || e !== 'https://fcm.googleapis.com/fcm/send/test' || Buffer.from(p, 'base64url').length !== 65 || Buffer.from(a, 'base64url').length !== 16) throw new Error(JSON.stringify(calls))
+    if (!(await page.evaluate(() => window.__asked))) throw new Error('without userVisibleOnly browsers refuse')
+  })
+  await step('it is still on after opening the app again', async () => {
+    calls.length = 0
+    await page.goto(`${APP}settings/`)
+    await page.getByText('Notifications are on').waitFor({ timeout: 30_000 })
+    await page.getByText('Notifications are on').scrollIntoViewIfNeeded()
+    await shot('2-settings')
+    if (calls.length !== 1 || calls[0][0] !== '/notifications/register') throw new Error('registered again at each start')
+  })
+  await step('a message shows a notification; a second from the same person takes its place; a tap opens the chat', async () => {
+    const message = { title: 'New message', body: 'Someone sent you a message on TwoTickets.', data: { event: 'new_message', fromUserId: 'u-ravi' } }
+    await push(message)
+    await push(message)
+    const list = await shown()
+    if (list.length !== 1 || list[0][2] !== 'new_message:u-ravi') throw new Error(JSON.stringify(list))
+    await push({ title: 'It’s a match!', body: 'You both liked each other.', data: { event: 'new_match', peerId: 'u-2' } })
+    if ((await shown()).length !== 2) throw new Error(JSON.stringify(await shown()))
+    await tap('New message')
+    await page.waitForURL(/\/chat\/u-ravi/, { timeout: 15_000 })
+    if ((await shown()).length !== 1) throw new Error('the tapped one is still there')
+    await tap('It’s a match!')
+    await page.waitForURL(/\/messages/, { timeout: 15_000 })
+  })
+  await step('pulling the list down brings the newest; a short pull does nothing', async () => {
+    let loads = 0
+    page.on('request', (r) => { if (r.url().includes('/messages/conversations')) loads += 1 })
+    const pull = async (far) => {
+      const touch = (type, y) => devtools.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: 200, y }] })
+      await touch('touchStart', 260)
+      for (let y = 260; y <= 260 + far; y += 15) await touch('touchMove', y)
+      if (far > 100) await shot('3-pull')
+      await touch('touchEnd')
+      await page.waitForTimeout(700)
+    }
+    await page.getByText('Chats', { exact: true }).first().waitFor()
+    await page.waitForTimeout(800) // its own first load
+    loads = 0
+    await pull(60)
+    if (loads) throw new Error('a short pull refreshed')
+    await pull(260)
+    if (loads !== 1) throw new Error(`${loads} refreshes for one pull`)
+  })
+  await step('switching them off, and signing out, end this browser’s address', async () => {
+    await page.goto(`${APP}settings/`)
+    await page.getByRole('button', { name: 'Turn off here' }).waitFor({ timeout: 30_000 })
+    await page.waitForTimeout(500)
+    calls.length = 0
+    await page.getByRole('button', { name: 'Turn off here' }).click()
+    await page.getByRole('button', { name: 'Turn on notifications' }).waitFor()
+    if (calls.length !== 1 || calls[0][0] !== '/notifications/unregister' || !calls[0][1].token.startsWith('webpush:')) throw new Error('only the notifications end, not the sign-in')
+    if (await page.evaluate(() => localStorage.getItem('__signed'))) throw new Error('the address is still there')
+    await page.getByRole('button', { name: 'Turn on notifications' }).click()
+    await page.getByText('Notifications are on').waitFor()
+    await page.evaluate(() => sessionStorage.setItem('left', '1'))
+    await page.getByRole('button', { name: /Log out|Sign out/ }).first().click()
+    await question(page).getByRole('button', { name: /Log out|Sign out/ }).click({ timeout: 3000 }).catch(() => undefined)
+    await page.getByText('Find your people.').waitFor({ timeout: 15_000 })
+    if (await page.evaluate(() => localStorage.getItem('__signed') || localStorage.getItem('twotickets_push_token') || localStorage.getItem('twotickets_left_session'))) throw new Error('something of the account stayed')
+  })
+  const bad = errors.filter((e) => e.startsWith('pageerror'))
+  if (bad.length) throw new Error(`${name}: page errors\n${bad.join('\n')}`)
+  await browser.close()
+}
+
 // A new version of the site while someone has the app open, and for someone who comes back later. A small
 // server in front of the site plays the update: the same files, with a mark in the pages and another version in
 // the offline helper. Its pages may only talk to this site, so the real API is out of reach here too.
@@ -1923,6 +2080,7 @@ if (only.includes('chromium')) {
   await runNewDay('android-new-day', chromium, 'Pixel 7')
   await runShare('android-share', chromium, 'Pixel 7')
   await runMeet('android-meet', chromium, 'Pixel 7')
+  await runNotifications('android-notifications', chromium, 'Pixel 7')
   await runTopTen('android-top10', chromium, 'Pixel 7')
   await runTopTenComputer('computer-top10', chromium, { width: 1440, height: 900 })
   await runTopTenComputer('narrow-window-top10', chromium, { width: 500, height: 844 })

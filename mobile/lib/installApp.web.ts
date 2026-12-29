@@ -6,6 +6,7 @@
 // public/register-sw.js keeps Chrome's install prompt (beforeinstallprompt) as soon as the page loads, before
 // this code has arrived, and announces it with the 'twotickets-installprompt' event.
 import { useEffect, useState } from 'react'
+import { cardPutAway, putCardAway } from './webCards'
 
 export type InstallHelp = { kind: 'prompt' | 'ios' | 'ios-other-browser' | 'android' }
 
@@ -79,18 +80,5 @@ export async function promptInstall(): Promise<boolean> {
   }
 }
 
-export function installCardDismissed(): boolean {
-  try {
-    return localStorage.getItem(DISMISS_KEY) === '1'
-  } catch {
-    return false
-  }
-}
-
-export function dismissInstallCard() {
-  try {
-    localStorage.setItem(DISMISS_KEY, '1')
-  } catch {
-    // storage off: it shows again next time
-  }
-}
+export const installCardDismissed = () => cardPutAway(DISMISS_KEY)
+export const dismissInstallCard = () => putCardAway(DISMISS_KEY)

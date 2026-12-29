@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { readWebPushToken } from '../lib/webPushToken.js'
 
 // Country names are compared for the regional launch, so store them trimmed with single spaces.
 export const countryField = z.string().transform((value) => value.trim().replace(/\s+/g, ' ')).pipe(z.string().min(2).max(80))
@@ -142,9 +143,13 @@ export const verifyEmailSchema = z.object({
 })
 
 const refreshTokenField = z.string().regex(/^[a-f0-9]{96}$/)
-export const expoPushTokenField = z.string().max(256).regex(/^Expo(nent)?PushToken\[[A-Za-z0-9_-]+\]$/)
+// A phone's app gives Expo's token, the web version its browser's address and keys (lib/webPushToken.js).
+export const pushTokenField = z.union([
+  z.string().max(256).regex(/^Expo(nent)?PushToken\[[A-Za-z0-9_-]+\]$/),
+  z.string().max(2000).refine((token) => readWebPushToken(token) !== null, 'Not a push address')
+])
 export const refreshSchema = z.object({ refreshToken: refreshTokenField })
 export const logoutSchema = z.object({
   refreshToken: refreshTokenField.nullish(),
-  pushToken: expoPushTokenField.nullish()
+  pushToken: pushTokenField.nullish()
 })

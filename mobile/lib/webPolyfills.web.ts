@@ -2,36 +2,16 @@
 // nothing in a browser, so they get browser versions here, loaded once by app/_layout.tsx (and the iPhone
 // keyboard gets the phone app's behaviour, see fitAboveKeyboard):
 // - Alert.alert: react-native-web ignores it, so "Delete account?" and every error message would vanish.
-//   Browsers' own dialogs stand in: an OK message, or OK/Cancel for a question.
+//   lib/webDialog.ts draws them.
 // - Share.share: uses the browser's share sheet where there is one (Safari on iPhone), otherwise copies
 //   the text so it can be pasted.
 import { Alert, Share } from 'react-native'
 import { copyText } from './ownBrowser'
+import { showDialog, type DialogButton } from './webDialog'
 
-type AlertButton = { text?: string; style?: 'default' | 'cancel' | 'destructive'; onPress?: (value?: string) => void }
-
-function webAlert(title: string, message?: string, buttons?: AlertButton[]) {
-  const text = [title, message].filter(Boolean).join('\n\n')
-  const list = buttons && buttons.length ? buttons : [{ text: 'OK' }]
-  const cancel = list.find((b) => b.style === 'cancel')
-  const actions = list.filter((b) => b !== cancel)
-  // Let the tap that opened this finish drawing before the browser dialog freezes the page.
-  setTimeout(() => {
-    if (!cancel && actions.length <= 1) {
-      window.alert(text)
-      actions[0]?.onPress?.()
-      return
-    }
-    // One question per action: "Delete account? OK / Cancel". With several actions (rare), each is offered
-    // in turn and the first one confirmed runs.
-    for (const action of actions) {
-      if (window.confirm(action.text ? `${text}\n\nOK: ${action.text}` : text)) {
-        action.onPress?.()
-        return
-      }
-    }
-    cancel?.onPress?.()
-  }, 0)
+function webAlert(title: string, message?: string, buttons?: DialogButton[]) {
+  const shown = buttons?.length ? buttons : [{ text: 'OK' }]
+  void showDialog(title, message, shown).then((which) => shown[which]?.onPress?.())
 }
 
 type ShareContent = { message?: string; url?: string; title?: string }
@@ -49,7 +29,7 @@ async function webShare(content: ShareContent) {
     }
   }
   const all = [text, url].filter(Boolean).join(' ')
-  if (await copyText(all)) window.alert('Copied. Paste it into a message to share.')
+  if (await copyText(all)) webAlert('Copied', 'Paste it into a message to share it.')
   else window.prompt('Copy this to share it:', all)
   return { action: Share.sharedAction }
 }

@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons'
 import { useFocusEffect, useRouter } from 'expo-router'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ActivityIndicator, Alert, AppState, Pressable, RefreshControl, ScrollView, Share, StyleSheet, Text, View } from 'react-native'
+import { ActivityIndicator, Alert, AppState, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { DailyResultsCard } from '../../components/DailyResultsCard'
 import { FilmSwipeDeck } from '../../components/FilmSwipeDeck'
@@ -9,7 +9,9 @@ import { FriendRequestsCard } from '../../components/FriendRequestsCard'
 import { PeopleComingSoon } from '../../components/PeopleComingSoon'
 import { InstallAppCard } from '../../components/InstallAppCard'
 import { NewVersionLine } from '../../components/NewVersionLine'
+import { NotificationsCard } from '../../components/NotificationsCard'
 import { Avatar, Button, Card, MatchPill, SectionTitle, TAB_BAR_SPACE } from '../../components/ui'
+import { RefreshControl } from '../../components/ui/PullToRefresh'
 import { apiFetch } from '../../lib/api'
 import { restoreFailed, undoPlan, type Answer } from '../../lib/deckQueue'
 import { useAuth } from '../../lib/auth'
@@ -396,6 +398,7 @@ export default function TodayScreen() {
 
       {/* Web version in a browser tab: how to put it on the Home Screen (nothing on phones). */}
       <InstallAppCard place="today" />
+      <NotificationsCard place="today" />
 
       <SectionTitle title="Your film people" action={friends.length ? 'See all' : undefined} onAction={() => router.push('/friends')} />
       <FriendRequestsCard requests={requests} />

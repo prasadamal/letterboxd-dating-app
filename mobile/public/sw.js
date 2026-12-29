@@ -5,6 +5,8 @@
  * stored here: the TwoTickets API, Google and photos are on other sites and never pass through it, and
  * nothing the app shows (films, people, chats) is kept.
  *
+ * It also shows notifications, for someone who switched them on (lib/webPush.web.ts), and opens what they are about.
+ *
  * - Every address inside the app (/twotickets/, /twotickets/settings, /twotickets/chat/…) opens the saved page, so the app
  *   starts without waiting for the network, and links with an id work without help from the host.
  * - Code, fonts and pictures: the saved copy first; their names change with their content. A page of its own
@@ -85,3 +87,67 @@ self.addEventListener('fetch', event => {
     ),
   );
 });
+
+// Every push must show something: Safari takes the permission away from an app that stays silent.
+self.addEventListener('push', event => {
+  let message = {};
+  try {
+    message = event.data.json();
+  } catch {
+    // Unreadable: it still says that something is new.
+  }
+  const data = message.data || {};
+  const show = self.registration.showNotification(message.title || 'TwoTickets', {
+    body: message.body || 'Something new is waiting for you.',
+    icon: SCOPE + 'icons/icon-192.png',
+    badge: SCOPE + 'icons/badge-96.png',
+    // A second message from the same person takes the place of the first, and makes itself heard again.
+    tag: [data.event || 'news', data.fromUserId || data.peerId || ''].join(':'),
+    renotify: true,
+    data,
+  });
+  event.waitUntil(show.then(countOnIcon, countOnIcon));
+});
+
+// The number on the Home Screen icon. The app takes it away when someone looks (lib/webPush.web.ts).
+async function countOnIcon() {
+  if (!self.navigator.setAppBadge) return;
+  const waiting = await self.registration.getNotifications();
+  await self.navigator.setAppBadge(waiting.length || 1).catch(() => undefined);
+}
+
+// The screen it is about; the same list as lib/notificationTarget.ts.
+function targetOf(data) {
+  if (data.event === 'new_message' && typeof data.fromUserId === 'string') return 'chat/' + encodeURIComponent(data.fromUserId);
+  if (data.event === 'new_match') return 'messages';
+  if (data.event === 'challenge_answered' && data.kind === 'three') return 'friend-challenge';
+  if (data.event === 'friend_request' || data.event === 'friend_accepted') return 'friends';
+  if (data.event === 'daily_game') return 'home';
+  return '';
+}
+
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  event.waitUntil(openFrom(event.notification.data || {}));
+});
+
+async function openFrom(data) {
+  const address = new URL(SCOPE + targetOf(data), self.location.origin).href;
+  const pages = (await self.clients.matchAll({ type: 'window', includeUncontrolled: true })).filter(page => new URL(page.url).pathname.startsWith(SCOPE));
+  const page = pages.find(p => p.focused) || pages.find(p => p.visibilityState === 'visible') || pages[0];
+  if (!page) return self.clients.openWindow(address);
+  await page.focus().catch(() => undefined);
+  if (await told(page, data)) return;
+  // The page didn't answer (still starting, or signed out): it opens at the address itself.
+  return page.navigate(address).catch(() => self.clients.openWindow(address));
+}
+
+/** Asks the open app to go there, which keeps what is on screen. False without an answer. */
+function told(page, data) {
+  return new Promise(resolve => {
+    const line = new MessageChannel();
+    line.port1.onmessage = () => resolve(true);
+    setTimeout(() => resolve(false), 1500);
+    page.postMessage({ type: 'twotickets-open', data }, [line.port2]);
+  });
+}

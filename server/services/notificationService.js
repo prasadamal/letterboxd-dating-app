@@ -1,6 +1,8 @@
 import { supabase } from '../supabaseClient.js'
 import { logger } from '../lib/logger.js'
 import { chunk, mapLimit } from '../lib/paging.js'
+import { isWebPushToken } from '../lib/webPushToken.js'
+import { sendWebPush } from './webPushService.js'
 
 const EXPO_PUSH_URL = 'https://exp.host/--/api/v2/push/send'
 // Expo takes at most 100 messages in one request.
@@ -46,14 +48,21 @@ async function sendExpoPush(tokens, title, body, data = {}) {
   return sendPushMessages(tokens.map((to) => ({ to, title, body, data })))
 }
 
-/** Sends any number of messages ({ to, title, body, data }), a few batches at a time. One failed batch doesn't stop the rest. */
+/**
+ * Sends any number of messages ({ to, title, body, data }), a few batches at a time. One failed batch doesn't stop the rest.
+ * Phones' apps get theirs through Expo, browsers from their own push service.
+ */
 export async function sendPushMessages(messages) {
-  const results = await mapLimit(chunk(messages, PUSH_BATCH), 3, (batch) =>
-    sendPushBatch(batch).catch((error) => {
-      logger.warn('Expo push failed', { messages: batch.length, error: error.message })
-      return { delivered: 0, failed: batch.length, errors: { RequestFailed: batch.length } }
-    })
-  )
+  const [results, browsers] = await Promise.all([
+    mapLimit(chunk(messages.filter(({ to }) => !isWebPushToken(to)), PUSH_BATCH), 3, (batch) =>
+      sendPushBatch(batch).catch((error) => {
+        logger.warn('Expo push failed', { messages: batch.length, error: error.message })
+        return { delivered: 0, failed: batch.length, errors: { RequestFailed: batch.length } }
+      })
+    ),
+    sendToBrowsers(messages.filter(({ to }) => isWebPushToken(to)))
+  ])
+  results.push(browsers)
   const total = { delivered: 0, failed: 0, errors: {} }
   for (const result of results) {
     total.delivered += result.delivered
@@ -61,6 +70,14 @@ export async function sendPushMessages(messages) {
     for (const [code, count] of Object.entries(result.errors)) total.errors[code] = (total.errors[code] || 0) + count
   }
   return total
+}
+
+async function sendToBrowsers(messages) {
+  if (!messages.length) return { delivered: 0, failed: 0, errors: {} }
+  const { dead, ...summary } = await sendWebPush(messages)
+  if (summary.failed) logger.warn('Web push rejected', { failed: summary.failed, errors: summary.errors })
+  await pruneDeadTokens(dead)
+  return summary
 }
 
 async function sendPushBatch(messages) {
@@ -121,9 +138,11 @@ export function summarisePushTickets(tokens, reply) {
 }
 
 async function pruneDeadTokens(dead) {
-  if (!dead.length) return
-  const { error } = await supabase.from('push_tokens').delete().in('token', dead)
-  if (error) logger.warn('Pruning dead push tokens failed', { error: error.message })
+  // A few at a time: they go in the address of the request, and a browser's is long.
+  for (const some of chunk(dead, 5)) {
+    const { error } = await supabase.from('push_tokens').delete().in('token', some)
+    if (error) logger.warn('Pruning dead push tokens failed', { error: error.message })
+  }
 }
 
 export async function unregisterPushToken(token, userId) {
@@ -147,7 +166,22 @@ export async function registerPushToken(userId, token, platform) {
     { onConflict: 'user_id,token' }
   )
   if (error) throw error
+  if (isWebPushToken(token)) await keepNewestBrowsers(userId)
   return { ok: true }
+}
+
+// A browser gets a new address each time its data is cleared, and nobody uses this many at once.
+export const BROWSERS_KEPT = 8
+async function keepNewestBrowsers(userId) {
+  const { data, error } = await supabase
+    .from('push_tokens')
+    .select('token')
+    .eq('user_id', userId)
+    .eq('platform', 'web')
+    .order('created_at', { ascending: false })
+    .range(BROWSERS_KEPT, BROWSERS_KEPT + 50)
+  if (error) return logger.warn('Old browsers not forgotten', { error: error.message })
+  for (const some of chunk((data || []).map((row) => row.token), 5)) await supabase.from('push_tokens').delete().eq('user_id', userId).in('token', some)
 }
 
 export async function notifyUser(userId, event, payload = {}) {
