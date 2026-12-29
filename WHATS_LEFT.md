@@ -1,6 +1,6 @@
 # What's left: TwoTickets
 
-Where things stand on 28 December 2026, and what is still to do before the public launch.
+Where things stand on 29 December 2026, and what is still to do before the public launch.
 
 ## Where we stand
 
@@ -10,7 +10,7 @@ Where things stand on 28 December 2026, and what is still to do before the publi
 | Server (Supabase function `api`) | Updates itself from `main` after each merge (`docs/supabase-function.md`). The web version and the admin page use it since 25 December. Installed Android versions still use the copy on Render until they get build 16; then Render's `reelmates-api-kshi` can go. |
 | Database (Supabase) | Every migration is applied. Pro plan since 28 December: a copy every day, kept for seven days, and no more pauses. |
 | Android app | Closed test on Google Play with build 15 (1.6.8, 23 December). Build 16 (1.6.9) is finished and waits to be uploaded (step 1). Builds up to 16 change only with a new Play build; from the next one on, most changes go out as quick updates (`docs/production/QUICK_UPDATES.md`). |
-| Web version | https://ariyoo.app/twotickets/, copied by hand into the `ariyoo-clone` repository. |
+| Web version | https://ariyoo.app/twotickets/, copied by hand into the `ariyoo-clone` repository. **A new one is finished and waits for the owner's yes** (branch `claude/sweet-thompson-9h9enz` in both repositories): notifications in browsers and on an iPhone's Home Screen, pull to refresh, questions in the app's own look. Merge this repository first (its server learns to send to browsers), then `ariyoo-clone`, and put that day's date into both copies of the privacy policy. Then try a notification on a real iPhone. |
 | iPhone | No App Store app. iPhone users have the web version. |
 
 ## Before the public launch
