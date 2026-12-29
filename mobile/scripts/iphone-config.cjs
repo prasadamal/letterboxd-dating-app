@@ -15,6 +15,11 @@ const PLUGIN_OPTIONS = {
   'expo-secure-store': { faceIDPermission: 'TwoTickets keeps you logged in with the iPhone’s secure storage, which Face ID can protect.' }
 }
 
+// "Save Image" in Apple's share sheet, under a result picture: iOS closes an app at once that saves one without a reason.
+const INFO = {
+  NSPhotoLibraryAddUsageDescription: 'TwoTickets saves a picture to your photos when you choose Save Image.'
+}
+
 /** The config with the iPhone's own settings. */
 function iphoneConfig(config) {
   return {
@@ -22,6 +27,7 @@ function iphoneConfig(config) {
     ios: {
       ...config.ios,
       usesAppleSignIn: true,
+      infoPlist: { ...config.ios.infoPlist, ...INFO },
       privacyManifests: {
         ...config.ios.privacyManifests,
         NSPrivacyAccessedAPITypes: Object.entries(ACCESSED).map(([kind, reasons]) => ({

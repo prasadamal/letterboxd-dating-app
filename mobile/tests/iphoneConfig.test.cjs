@@ -29,6 +29,9 @@ test('every iPhone build gets the iPhone’s settings, and no Android build does
   assert.equal(iphone.ios.usesAppleSignIn, true)
   assert.match(iphone.plugins.find((p) => p[0] === 'expo-secure-store')[1].faceIDPermission, /^TwoTickets keeps you logged in/)
   assert.equal(iphone.plugins.length, appJson.plugins.length)
+  // Without it iOS closes the app when someone saves their result picture from the share sheet.
+  assert.match(iphone.ios.infoPlist.NSPhotoLibraryAddUsageDescription, /photos/)
+  assert.deepEqual({ ...iphone.ios.infoPlist, ...appJson.ios.infoPlist }, iphone.ios.infoPlist)
 })
 
 // Android's fingerprint covers all of the app config, also the part for iPhones.

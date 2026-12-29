@@ -1,0 +1,49 @@
+appId: app.ariyoo.twotickets
+name: The shortest Top 10, then "Save Image" in Apple's share sheet
+---
+# iOS closes an app that saves a picture without having said why (scripts/iphone-config.cjs).
+- openLink: "twotickets://top10"
+- extendedWaitUntil:
+    visible: "Start"
+    timeout: 20000
+- tapOn: "Start"
+- extendedWaitUntil:
+    visible: "WHICH ONES COULD MAKE YOUR TOP 10\\?"
+    timeout: 20000
+- waitForAnimationToEnd
+# A ticket is called "Title, director"; the films are in no order, so any two will do.
+- tapOn:
+    text: "[^0-9]+, [^.]+"
+    index: 0
+- tapOn:
+    text: "[^0-9]+, [^.]+"
+    index: 1
+- takeScreenshot: 11-top-ten-chosen
+- tapOn: "Put my 2 in order"
+- extendedWaitUntil:
+    visible: "WHICH DID YOU LIKE MORE\\?"
+    timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot: 11-top-ten-pair
+- tapOn:
+    text: "[^0-9]+, [^.]+"
+    index: 0
+- scrollUntilVisible:
+    element: "Share the picture"
+    direction: DOWN
+    timeout: 20000
+- takeScreenshot: 11-top-ten-done
+- tapOn: "Share the picture"
+- extendedWaitUntil:
+    visible: "Save Image"
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: 11-share-sheet
+- tapOn: "Save Image"
+- tapOn:
+    text: "Allow"
+    optional: true
+- extendedWaitUntil:
+    visible: "Share the picture"
+    timeout: 20000
+- takeScreenshot: 11-saved
