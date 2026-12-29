@@ -22,7 +22,7 @@ touch "$OUT/start"
 
 node "$E2E/fake-api.mjs" 4010 "$OUT" > "$OUT/fake-api.log" 2>&1 &
 API_PID=$!
-trap 'kill $API_PID 2>/dev/null' EXIT
+trap 'kill $API_PID 2>/dev/null; bash "$E2E/ios/pictures-in-log.sh" "$OUT/screens"' EXIT
 
 # What Apple looks at in the upload itself.
 inside() {  # what it shows, command that must succeed

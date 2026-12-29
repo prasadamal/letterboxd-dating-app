@@ -10,7 +10,7 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 export PATH="$PATH:$HOME/.maestro/bin" MAESTRO_CLI_NO_ANALYTICS=1 MAESTRO_DRIVER_STARTUP_TIMEOUT=240000
 node "$HERE/sample-api.mjs" 4010 > "$OUT/sample-api.log" 2>&1 &
 API_PID=$!
-trap 'kill $API_PID 2>/dev/null' EXIT
+trap 'kill $API_PID 2>/dev/null; bash "$HERE/pictures-in-log.sh" "$OUT"' EXIT
 
 RUNTIME=$(xcrun simctl list runtimes -j | python3 -c '
 import json, sys
