@@ -1282,8 +1282,9 @@ async function runSearch(name, browserType, device) {
   })
   await step('Review opens Log a film for that film', async () => {
     await page.getByRole('button', { name: 'Review Spirited Away: log it in your diary' }).click()
-    await page.getByText('Spirited Away').first().waitFor()
+    // The Explore screen stays underneath (hidden), so look for what only Log a film shows.
     await page.getByRole('button', { name: /Log it/ }).waitFor({ timeout: 15_000 })
+    await page.getByText('Spirited Away').filter({ visible: true }).first().waitFor()
     await page.screenshot({ path: `${OUT}/${name}-0-review.png` })
     await page.goto(`${APP}taste/`)
     await page.getByText('Editorial picks').waitFor({ timeout: 60_000 })
