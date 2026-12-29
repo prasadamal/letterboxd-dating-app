@@ -152,6 +152,8 @@ export function FilmPicksPicker({ user, onSaved }: Props) {
   }
 
   const copy = editing ? COPY[editing.kind] : null
+  // Before typing: the suggestions for the slot being picked.
+  const offered = query.trim().length < MIN_SEARCH && suggested && editing && suggested.kind === editing.kind ? suggested.films : null
   const missing = LOVED_PICKS - picks.loved.length + (HATED_PICKS - picks.hated.length)
 
   return (
@@ -200,10 +202,10 @@ export function FilmPicksPicker({ user, onSaved }: Props) {
             </View>
             {!!error && <Text style={styles.error}>{error}</Text>}
             <ScrollView contentContainerStyle={{ gap: 10, paddingBottom: 24 }} keyboardShouldPersistTaps="handled">
-              {query.trim().length < MIN_SEARCH && suggested?.kind === editing?.kind ? (
+              {offered ? (
                 <>
-                  {suggested.films.length ? <Text style={type.label}>Suggestions</Text> : null}
-                  {suggested.films.map((film) => (
+                  {offered.length ? <Text style={type.label}>Suggestions</Text> : null}
+                  {offered.map((film) => (
                     <FilmRow key={film.id} film={film} onPick={saving ? undefined : pick} pickLabel={copy?.pickLabel ?? 'This one'} />
                   ))}
                 </>
