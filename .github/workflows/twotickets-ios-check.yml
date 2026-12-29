@@ -11,19 +11,24 @@ on:
         description: Also make the App Store pictures (artifact ios-results, folder store)
         type: boolean
         default: false
+      mac:
+        description: Which Mac. The Intel one is slower, but has a queue of its own when GitHub is short of the others
+        type: choice
+        options: [macos-26, macos-26-intel]
+        default: macos-26
 
 permissions:
   contents: read
 
 concurrency:
-  group: twotickets-ios-check-${{ github.ref }}
+  group: twotickets-ios-check-${{ inputs.mac }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   iphone:
-    # Expo SDK 57 needs Xcode 26.4 or newer; this machine has 26.6.
-    runs-on: macos-26
-    timeout-minutes: 90
+    # Expo SDK 57 needs Xcode 26.4 or newer; these machines have 26.6.
+    runs-on: ${{ inputs.mac }}
+    timeout-minutes: 150
     env:
       # The simulator shares the test machine's network, so "localhost" is the stand-in server.
       EXPO_PUBLIC_API_URL: http://localhost:4010/api/v1
@@ -42,7 +47,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: ios-app
-          key: twotickets-ios-app-${{ hashFiles('mobile/**', '!mobile/e2e/**', '!mobile/tests/**', '!mobile/store/**', '!mobile/**/*.md', '.github/workflows/twotickets-ios-check.yml') }}
+          key: twotickets-ios-app-${{ runner.arch }}-${{ hashFiles('mobile/**', '!mobile/e2e/**', '!mobile/tests/**', '!mobile/store/**', '!mobile/**/*.md', '.github/workflows/twotickets-ios-check.yml') }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -75,7 +80,7 @@ jobs:
         run: |
           set -o pipefail
           if ! xcodebuild -workspace TwoTickets.xcworkspace -scheme TwoTickets -configuration Release -sdk iphonesimulator \
-              -destination 'generic/platform=iOS Simulator' -derivedDataPath build ARCHS=arm64 COMPILER_INDEX_STORE_ENABLE=NO \
+              -destination 'generic/platform=iOS Simulator' -derivedDataPath build ARCHS="$(uname -m)" COMPILER_INDEX_STORE_ENABLE=NO \
               > "$RUNNER_TEMP/xcodebuild.log" 2>&1; then
             grep -nE "error:|fatal error|BUILD FAILED|failed with" "$RUNNER_TEMP/xcodebuild.log" | head -40
             tail -60 "$RUNNER_TEMP/xcodebuild.log"
