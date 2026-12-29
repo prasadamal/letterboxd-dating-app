@@ -1411,6 +1411,14 @@ async function runShare(name, browserType, device) {
     if (given.length !== times) throw new Error(`the share sheet opened ${given.length} times, not ${times}`)
     return given.at(-1)
   }
+  await step('the finished day is a ticket stub, and how everyone voted folds out of it', async () => {
+    await page.goto(`${APP}home/`)
+    await page.getByRole('button', { name: 'See how everyone voted' }).waitFor({ timeout: 60_000 })
+    await page.screenshot({ path: `${OUT}/${name}-0-ticket.png` })
+    await page.getByRole('button', { name: 'See how everyone voted' }).click()
+    await page.getByText('Bars show how many people liked each film').waitFor()
+    await page.screenshot({ path: `${OUT}/${name}-0-ticket-open.png` })
+  })
   await step('the daily ten is shared as a picture', async () => {
     await page.goto(`${APP}home/`)
     await page.getByRole('button', { name: 'Share my results' }).click({ timeout: 60_000 })

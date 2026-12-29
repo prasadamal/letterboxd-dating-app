@@ -1078,27 +1078,31 @@
           "text": "import { useEffect, useRef, useState } from 'react'"
         },
         {
-          "line": 46,
+          "line": 51,
           "text": "const [editing, setEditing] = useState<{ kind: PickKind; index: number } | null>(null)"
         },
         {
-          "line": 47,
+          "line": 52,
           "text": "const [query, setQuery] = useState('')"
         },
         {
-          "line": 48,
+          "line": 53,
           "text": "const [results, setResults] = useState<FilmItem[]>([])"
         },
         {
-          "line": 49,
+          "line": 54,
           "text": "const [error, setError] = useState('')"
         },
         {
-          "line": 50,
+          "line": 55,
           "text": "const [saving, setSaving] = useState(false)"
         },
         {
-          "line": 92,
+          "line": 60,
+          "text": "const [suggested, setSuggested] = useState<{ kind: PickKind; films: FilmItem[] } | null>(null)"
+        },
+        {
+          "line": 118,
           "text": "if (Platform.OS === 'android') setTimeout(() => searchBox.current?.focus(), 250)"
         }
       ]
