@@ -96,5 +96,5 @@ iPhone only (the app doesn't offer iPad). App Store Connect shows which sizes it
 version: today's ten, how everyone voted, your taste profile, compare with a friend, Explore, your top 10, the film
 diary. Leave out the eighth, "People: coming soon": Apple wants pictures of what works.
 
-`TwoTickets iPhone check (simulator)` takes them at 1320 × 2868 when "pictures" is ticked (`mobile/e2e/ios/store-pictures.sh`),
+`TwoTickets iPhone check (simulator)` takes them at 1320 × 2868 when started for "pictures" (`mobile/e2e/ios/store-pictures.sh`),
 with made-up people; they are in the folder `store` of its results.

@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 # The App Store pictures: the real iPhone app on the largest iPhone's simulator, with made-up people (sample-api.mjs), so
-# 1320 x 2868 as App Store Connect wants them. Run by twotickets-ios-check.yml when "pictures" is ticked, after the checks
-# (their stand-in server has ended by then). Look at every picture before uploading it.
+# 1320 x 2868 as App Store Connect wants them. Run by twotickets-ios-check.yml when started for "pictures". Look at every picture before uploading it.
 #
 #   bash e2e/ios/store-pictures.sh TwoTickets.app folder
 set -u

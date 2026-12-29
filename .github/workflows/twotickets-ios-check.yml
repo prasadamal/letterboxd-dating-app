@@ -7,10 +7,11 @@ name: TwoTickets iPhone check (simulator)
 on:
   workflow_dispatch:
     inputs:
-      pictures:
-        description: Also make the App Store pictures (artifact ios-results, folder store)
-        type: boolean
-        default: false
+      what:
+        description: The checks (about an hour), or the App Store pictures (in the results, folder store)
+        type: choice
+        options: [checks, pictures]
+        default: checks
       mac:
         description: Which Mac. The Intel one is slower, but has a queue of its own when GitHub is short of the others
         type: choice
@@ -21,7 +22,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: twotickets-ios-check-${{ inputs.mac }}-${{ github.ref }}
+  group: twotickets-ios-check-${{ inputs.what }}-${{ inputs.mac }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -109,13 +110,17 @@ jobs:
           done
           echo "::error::The tool that taps (Maestro) could not be downloaded, so the app was not checked. Run this again."
           exit 1
+      # Each part ends well before the job does: a job that runs out of time leaves no log and no results.
       - name: Run on an iPhone simulator
+        if: inputs.what == 'checks'
+        timeout-minutes: 90
         run: bash mobile/e2e/ios-checks.sh ios-app/TwoTickets.app ios-results
       - name: The App Store pictures
-        if: always() && inputs.pictures
+        if: inputs.what == 'pictures'
+        timeout-minutes: 60
         run: bash mobile/e2e/ios/store-pictures.sh ios-app/TwoTickets.app ios-results
       - name: Report
-        if: always()
+        if: always() && inputs.what == 'checks'
         run: |
           test -s ios-results/summary.md || { echo "::error title=iPhone check::The checks did not run"; exit 1; }
           cat ios-results/summary.md | tee -a "$GITHUB_STEP_SUMMARY"
