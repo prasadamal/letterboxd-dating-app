@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Alert, Linking, Pressable, Share, StyleSheet, Text, View } from 'react-native'
 import { FeedbackSheet } from '../components/FeedbackSheet'
 import { InstallAppCard } from '../components/InstallAppCard'
+import { NotificationsCard } from '../components/NotificationsCard'
 import { MeetPreferences } from '../components/MeetPreferences'
 import { Button, Card, FormScroll, FromAriyoo, SectionTitle, Tag, Toggle } from '../components/ui'
 import { apiFetch } from '../lib/api'
@@ -234,8 +235,9 @@ function SettingsForm() {
         />
       </Card>
 
-      {/* Web version in a browser tab only. */}
+      {/* Web version only: in a browser tab, how to put it on the Home Screen; and its notifications. */}
       <InstallAppCard place="settings" />
+      <NotificationsCard place="settings" />
 
       <SectionTitle title="Your films" />
       <Card style={styles.group}>

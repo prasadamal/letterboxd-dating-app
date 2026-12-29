@@ -59,5 +59,10 @@ As a Home Screen app:
   (`lib/googleAuth.web.ts`, `public/google-callback.js`). Google signs nobody in inside other apps' own browsers (a link
   tapped in Instagram): log-in and sign-up lead out to the phone's browser there (`lib/inAppBrowser.ts`,
   `components/OpenInBrowser.tsx`).
+- Notifications (`lib/webPush.web.ts`, `components/NotificationsCard.tsx`): a browser may ask only at a tap, so there is a
+  button on Today and in Settings. `public/sw.js` shows them and opens what they are about; its list of screens and the one in
+  `lib/notificationTarget.ts` are the same (`tests/webNotifications.test.cjs`). iPhones: on the Home Screen only.
+- React Native's `Alert` and pull-to-refresh do nothing in browsers: `lib/webDialog.ts` and
+  `components/ui/PullToRefresh.web.tsx` take their place.
 - Fonts are trimmed to Latin letters, punctuation and symbols and stored as WOFF2 at build time (`subset-font`).
 

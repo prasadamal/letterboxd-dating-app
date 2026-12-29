@@ -1,5 +1,21 @@
 # Changelog
 
+## Unreleased — Web version on a par with Android (29 Dec 2026)
+
+- **Notifications in the web version,** also when it is closed: new matches, messages, friend requests and today's films.
+  In Android's and computers' browsers, and on an iPhone once TwoTickets is on the Home Screen (iOS 16.4 or later). Today
+  offers them after the films, Settings switches them on and off. They never show what a message says. Nothing to set up:
+  the signing key comes from `JWT_SECRET` (`server/services/webPushService.js`, `mobile/lib/webPush.web.ts`,
+  `mobile/public/sw.js`).
+- **The Home Screen icon shows how many new things wait,** where the phone can (iPhone, Android, computers).
+- **Pull a list down to refresh it,** as in the Android app. Home Screen apps have no reload button
+  (`mobile/components/ui/PullToRefresh.web.tsx`).
+- **Questions look like the app.** Browsers' grey boxes said only OK and Cancel and asked about one thing at a time, so a
+  chat's Report and Block came one after the other (`mobile/lib/webDialog.ts`).
+- A short buzz on likes and matches in Android's browsers. An iPhone's browser has none.
+- Server: `GET /notifications/web-key`, `POST /notifications/unregister`, and `POST /notifications/register` takes a
+  browser's address too. Only addresses of the browsers' own push services are taken.
+
 ## Unreleased — "A new version is ready. Restart" (28 Dec 2026)
 
 In the next Play build (17):

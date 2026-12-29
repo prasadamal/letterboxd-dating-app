@@ -1,5 +1,7 @@
 # Android push notifications: one-time setup
 
+(The web version's notifications need no setup: `server/services/webPushService.js`.)
+
 Build 10 on Google Play has no Firebase file (`google-services.json`). Without it an Android phone can't get a push
 token, so match, message and daily-reminder notifications never arrive. Nothing in the app or the server logs said so.
 

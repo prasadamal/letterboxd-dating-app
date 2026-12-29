@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { Platform } from 'react-native'
 import { ApiError, apiFetch, endSession, onSessionExpired } from './api'
 import { forgetAccountOnPhone } from './accountOnPhone'
 import { googleCredentials } from './googleAuth'
@@ -113,7 +114,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const left = { accessToken: await getAccessToken(), refreshToken: await getRefreshToken(), pushToken: await getRegisteredPushToken() }
         const told = !(left.refreshToken || left.pushToken) || (await endSession(left.refreshToken, left.pushToken))
         // No answer: the phone's notifications would go on, so the server is told when the app opens next.
-        if (!told && left.pushToken) await keepLeftSession(left).catch(() => null)
+        // (A browser's end at once, below, so no sign-in is kept there for it.)
+        if (!told && left.pushToken && Platform.OS !== 'web') await keepLeftSession(left).catch(() => null)
         await clearTokens()
         await forgetAccountOnPhone()
         setToken(null)

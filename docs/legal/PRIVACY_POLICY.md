@@ -1,6 +1,6 @@
 # Privacy Policy — TwoTickets
 
-**Effective date:** December 27, 2026  
+**Effective date:** December 29, 2026  
 **Contact and Grievance Officer:** Amal Prasad, support@ariyoo.app
 
 TwoTickets is an app from Ariyoo, made and run by **Amal Prasad**, India (“we”, “us”). Amal Prasad operates the TwoTickets mobile app and related services (formerly called ReelMates) and is responsible for your data. (Ariyoo is the name the apps are published under, not a registered company.) This policy explains what we collect, why, and your choices.
@@ -47,6 +47,7 @@ We use these service providers to run TwoTickets:
 
 - **Supabase** — our server, database and photo storage
 - **Expo** — delivering push notifications, and updates to the app's code (it sees the installation ID and your IP address)
+- **Apple, Google, Mozilla or Microsoft** — delivering notifications of the web version, if you turn them on there: whichever makes your browser. They are encrypted on the way, so these companies can't read them.
 - **Resend** — sending account emails (password reset, verification)
 - **Render** — hosting for the ariyoo.app website, and for our server when you use an older version of the app
 - **Cloudflare** — delivers the ariyoo.app website, where the web version and these pages are
