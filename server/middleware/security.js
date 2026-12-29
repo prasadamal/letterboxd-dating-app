@@ -59,9 +59,9 @@ export function applySecurityMiddleware(app) {
 
 const authMessage = { message: 'Too many attempts. Try again in a few minutes.', code: 'AUTH_RATE_LIMITED' }
 
-// Which Google account a sign-in names, read from Google's token before its signature is checked. Only for
+// Which Google or Apple account a sign-in names, read from its token before the signature is checked. Only for
 // counting: who someone is always comes from the checked token.
-function googleAccount(idToken) {
+function tokenAccount(idToken) {
   try {
     return typeof idToken === 'string' ? String(jwt.decode(idToken)?.sub || '').slice(0, 64) : ''
   } catch {
@@ -75,13 +75,13 @@ function googleAccount(idToken) {
  * address stops one machine from trying many accounts, while still letting many people who share
  * a mobile carrier's address, or a college's Wi-Fi, sign in.
  *
- * google: the route takes Google's token instead of an email, so people are told apart by the Google
+ * idToken: the route takes Google's or Apple's token instead of an email, so people are told apart by the
  * account in it. Joining takes two calls and nobody gets in by guessing, so an address has more room there.
  *
  * name: each route's limits are its own. As a Supabase function the counts are kept in the database, under this
  * name, because a worker's memory doesn't last (lib/rateLimitStore.js); on Render they stay in memory.
  */
-export function authRateLimiter({ google = false, name = google ? 'google' : 'sign-in' } = {}) {
+export function authRateLimiter({ idToken = false, name = 'sign-in' } = {}) {
   const store = (part) =>
     onSupabase()
       ? databaseRateLimitStore({ name: `${name}:${part}`, secret: env.JWT_SECRET, database: loadDatabase })
@@ -90,7 +90,7 @@ export function authRateLimiter({ google = false, name = google ? 'google' : 'si
     windowMs: env.RATE_LIMIT_WINDOW_MS,
     limit: env.AUTH_RATE_LIMIT_MAX,
     keyGenerator: (req) => {
-      if (google) return `ip:${ipKeyGenerator(req.ip || '')}|google:${googleAccount(req.body?.idToken)}`
+      if (idToken) return `ip:${ipKeyGenerator(req.ip || '')}|${name}:${tokenAccount(req.body?.idToken)}`
       const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase().slice(0, 254) : ''
       return email ? `ip:${ipKeyGenerator(req.ip || '')}|email:${email}` : rateLimitKey(req)
     },
@@ -101,7 +101,7 @@ export function authRateLimiter({ google = false, name = google ? 'google' : 'si
   })
   const perAddress = rateLimit({
     windowMs: env.RATE_LIMIT_WINDOW_MS,
-    limit: env.AUTH_IP_RATE_LIMIT_MAX * (google ? 5 : 1),
+    limit: env.AUTH_IP_RATE_LIMIT_MAX * (idToken ? 5 : 1),
     keyGenerator: (req) => `ip:${ipKeyGenerator(req.ip || '')}`,
     store: store('address'),
     standardHeaders: false,

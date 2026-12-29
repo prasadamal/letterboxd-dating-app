@@ -1,0 +1,19 @@
+appId: app.ariyoo.twotickets
+name: The Terms, and the first question about films
+---
+- tapOn:
+    point: ${TERMS}
+- takeScreenshot: 02-sign-up-ready
+- tapOn: "Continue"
+- extendedWaitUntil:
+    visible: "What do you watch.*"
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: 02-sign-up-watch
+- tapOn: "Malayalam"
+- tapOn: "Show my top 10"
+- extendedWaitUntil:
+    visible: "Pick my four"
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: 02-sign-up-top-ten

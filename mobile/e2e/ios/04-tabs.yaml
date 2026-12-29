@@ -1,0 +1,16 @@
+appId: app.ariyoo.twotickets
+name: Every tab opens
+---
+- tapOn: "Explore"
+- waitForAnimationToEnd
+- takeScreenshot: 04-explore
+- tapOn: "People"
+- waitForAnimationToEnd
+- takeScreenshot: 04-people
+- tapOn: "You"
+- waitForAnimationToEnd
+- takeScreenshot: 04-you
+- tapOn: "Today"
+- extendedWaitUntil:
+    visible: "Tap an answer, or swipe the poster"
+    timeout: 15000

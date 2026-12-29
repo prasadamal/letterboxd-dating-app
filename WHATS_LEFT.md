@@ -11,7 +11,7 @@ Where things stand on 29 December 2026, and what is still to do before the publi
 | Database (Supabase) | Every migration is applied. Pro plan since 28 December: a copy every day, kept for seven days, and no more pauses. |
 | Android app | Closed test on Google Play with build 15 (1.6.8, 23 December). Build 16 (1.6.9) is finished and waits to be uploaded (step 1). Builds up to 16 change only with a new Play build; from the next one on, most changes go out as quick updates (`docs/production/QUICK_UPDATES.md`). |
 | Web version | https://ariyoo.app/twotickets/, copied by hand into the `ariyoo-clone` repository. New on 29 December: notifications in browsers and on an iPhone's Home Screen, pull to refresh, questions in the app's own look. Still to do: try a notification on a real iPhone. |
-| iPhone | No App Store app. iPhone users have the web version. |
+| iPhone | Written and tried on a simulated iPhone, not in the App Store ("The iPhone app" below). iPhone users have the web version until then. |
 
 ## Before the public launch
 
@@ -127,6 +127,24 @@ These need the owner's accounts. Best done in this order.
     [Google's page about it](https://support.google.com/googleplay/android-developer/answer/17594752).
     From 1 March 2027, store pages in the EU and the UK then show the name, address and phone number; without a business,
     only the email address and the country.
+
+## The iPhone app
+
+Written, with tests: Sign in with Apple (app, server and deleting an account), iPhone words, Apple's privacy file, and the
+App Store texts and review notes. Nothing of it is in the App Store. In order:
+
+1. **Join the Apple Developer Program** ($99 a year, once for TwoTickets and Wayfare).
+2. **A yes to the new column in the database** (`supabase/migrations/20261225140000_apple_sign_in.sql`). Until it exists, the
+   server answers that Apple sign-in isn't set up yet; everything else works.
+3. **The owner's steps in `docs/store/app-store/IPHONE_LAUNCH.md`:** certificates, the App Store entry, Apple's key,
+   pictures. A build for the iPhone costs credits at Expo, so it is made only after a yes.
+
+What was seen, and where: `twotickets-ios-check.yml` builds the app for a simulated iPhone and goes through its screens; start
+it from the Actions page. Not seen yet: Apple's own sign-in sheet to the end, notifications, and speed. They need a real
+iPhone and the finished Apple account.
+
+Good to know: Apple's button is only in the iPhone app. Whoever joins with it has to connect Google in Settings to get in
+on another phone or the web. And "Meet people: coming soon" could make Apple's reviewer ask for a finished app.
 
 ## Waiting for a yes
 

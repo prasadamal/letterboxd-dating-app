@@ -1,0 +1,13 @@
+appId: app.ariyoo.twotickets
+name: The welcome screen on a small iPhone
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+- extendedWaitUntil:
+    visible: "Continue with Google"
+    timeout: 90000
+- assertVisible: ".* with Apple"
+- assertVisible: "Trouble signing in.*"
+- waitForAnimationToEnd
+- takeScreenshot: 10-small-welcome

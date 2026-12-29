@@ -1,0 +1,33 @@
+appId: app.ariyoo.twotickets
+name: Send a message with the keyboard open, then report from the menu
+---
+- tapOn: "Send"
+- extendedWaitUntil:
+    visible: "Hello from the device test"
+    timeout: 10000
+- tapOn: "More options"
+- extendedWaitUntil:
+    visible: "Report"
+    timeout: 10000
+- assertVisible: "Block"
+- assertVisible: "Cancel"
+- takeScreenshot: 05-chat-menu
+- tapOn: "Report"
+- extendedWaitUntil:
+    visible: "Report Meera"
+    timeout: 10000
+- takeScreenshot: 05-report-sheet
+- tapOn: "Spam or scam"
+- tapOn: "Anything else we should know.*"
+- inputText: "Typed in the iPhone test"
+- waitForAnimationToEnd
+- takeScreenshot: 05-report-typing
+- scrollUntilVisible:
+    element: "Send report"
+    direction: DOWN
+    timeout: 15000
+- doubleTapOn: "Send report"
+- extendedWaitUntil:
+    notVisible: "Report Meera"
+    timeout: 15000
+- takeScreenshot: 05-report-sent

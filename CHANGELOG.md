@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased — TwoTickets on the iPhone: Sign in with Apple, and a check on a simulated iPhone (25 and 29 Dec 2026)
+
+- **Continue with Apple** on the welcome screen, above Google (the App Store requires it), and Connect in Settings. New
+  members are asked by Apple only once, and their name is filled in. Deleting the account ends the sign-in with Apple too.
+- **Needs, before the first iPhone build:** `supabase/migrations/20261225140000_apple_sign_in.sql` on the live database, and
+  `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY` as Supabase secrets. What the owner does, step by step:
+  `docs/store/app-store/IPHONE_LAUNCH.md`. Android and the web are unchanged, and the server works without them.
+- Google on the iPhone opens in Apple's secure sign-in sheet; Google's library is no longer in that app.
+- **The iPhone's own settings** are in `mobile/scripts/iphone-config.cjs` and join only iPhone builds. In `app.json` they
+  would have changed Android's fingerprint, and quick updates would have stopped reaching the Android versions people have.
+- The App Store text and the notes for Apple's reviewers tell today's film-first story (`docs/store/app-store/`).
+- **`TwoTickets iPhone check (simulator)`** builds the app on a Mac at GitHub and goes through it: both ways in, sign-up,
+  today's films, every tab, chat, the diary, Settings, deleting the account, a small iPhone and large text.
+
 ## Unreleased — Corrections to the ticket stub, vanish mode and the diary (29 Dec 2026)
 
 - **Vanish mode in Explore** (`lib/vanish.ts`, `components/FilmExplorer.tsx`):
