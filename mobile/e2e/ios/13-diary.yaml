@@ -1,0 +1,18 @@
+appId: app.ariyoo.twotickets
+name: Diary entry with a long note, closed with its button
+---
+- openLink: "twotickets://diary-log?filmId=1&title=Drishyam&year=2013"
+- extendedWaitUntil:
+    visible: "Your rating"
+    timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot: 13-diary
+# The iPhone reads an empty box's name and its hint together.
+- tapOn: "(Note )?What stayed with you.*"
+- inputText: "The alibi, told so often that the whole town remembers it. Then the last scene in the new police station. I watched it with my parents, and nobody said a word on the way home."
+- waitForAnimationToEnd
+- takeScreenshot: 13-diary-typing
+- tapOn: "Close"
+- extendedWaitUntil:
+    notVisible: "Your rating"
+    timeout: 10000

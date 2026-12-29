@@ -1,10 +1,10 @@
 import { Ionicons } from '@expo/vector-icons'
 import { useRef, useState } from 'react'
-import { ActivityIndicator, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import { ActivityIndicator, Modal, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { apiFetch } from '../lib/api'
 import { colors, fonts } from '../lib/theme'
-import { KeyboardRoom } from './ui'
+import { KeyboardRoom, RoomScroll } from './ui'
 
 // Must match the reasons the API (and the reports table) accept.
 const REASONS = [
@@ -77,7 +77,7 @@ export function ReportSheet({ visible, userId, userName, onClose, onReported }: 
   return (
     <Modal visible={visible && !gone} transparent animationType="slide" onRequestClose={close}>
       <KeyboardRoom offset={0} style={[styles.backdrop, { paddingTop: insets.top + 12 }]}>
-        <ScrollView style={styles.sheet} contentContainerStyle={[styles.sheetBody, { paddingBottom: insets.bottom + 16 }]} keyboardShouldPersistTaps="handled" bounces={false}>
+        <RoomScroll style={styles.sheet} contentContainerStyle={[styles.sheetBody, { paddingBottom: insets.bottom + 16 }]} bounces={false}>
           <Text style={styles.title}>Report {userName || 'this person'}</Text>
           <Text style={styles.sub}>Reports are confidential. Our team reviews every report within 24 hours.</Text>
           {REASONS.map((item) => (
@@ -111,7 +111,7 @@ export function ReportSheet({ visible, userId, userName, onClose, onReported }: 
           <Pressable style={styles.cancel} onPress={close} accessibilityRole="button">
             <Text style={styles.cancelText}>Cancel</Text>
           </Pressable>
-        </ScrollView>
+        </RoomScroll>
       </KeyboardRoom>
     </Modal>
   )

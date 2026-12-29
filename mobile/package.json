@@ -73,5 +73,12 @@
     "subset-font": "^2.10.0",
     "typescript": "~6.0.3"
   },
+  "expo": {
+    "autolinking": {
+      "ios": {
+        "exclude": ["@react-native-google-signin/google-signin"]
+      }
+    }
+  },
   "private": true
 }

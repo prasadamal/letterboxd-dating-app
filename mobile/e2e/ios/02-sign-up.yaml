@@ -16,7 +16,10 @@ name: Someone new, with Google in the browser sheet, up to the Terms
 - assertVisible: "Asha"
 - waitForAnimationToEnd
 - takeScreenshot: 02-sign-up
-- tapOn: "Your age"
+# The box, not the words above it.
+- tapOn:
+    text: "Your age"
+    index: 1
 - inputText: "27"
 - takeScreenshot: 02-sign-up-age
 # The keyboard is still open here: if it covered the button, this tap would land on a key.

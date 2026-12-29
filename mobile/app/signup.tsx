@@ -2,10 +2,10 @@ import { Ionicons } from '@expo/vector-icons'
 import Constants from 'expo-constants'
 import { Redirect, useFocusEffect, useRouter } from 'expo-router'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { BackHandler, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import { BackHandler, Linking, Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { AppleButton } from '../components/AppleButton'
-import { Button, KeyboardRoom, ProgressBar, useKeyboardOpen } from '../components/ui'
+import { Button, KeyboardRoom, ProgressBar, RoomScroll, useKeyboardOpen } from '../components/ui'
 import { TopFourPicker } from '../components/TopFourPicker'
 import { ApiError } from '../lib/api'
 import { askApple, stillGood } from '../lib/appleAuth'
@@ -182,7 +182,7 @@ export default function SignupScreen() {
         </View>
       ) : (
         <>
-          <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled" bounces={false}>
+          <RoomScroll contentContainerStyle={styles.body} bounces={false}>
             <Text style={type.h1}>What should we call you?</Text>
             <TextInput style={styles.bigInput} maxFontSizeMultiplier={1.15} value={form.name} onChangeText={(name) => set({ name })} placeholder="Your first name" placeholderTextColor={colors.faint} autoFocus={askName} autoCapitalize="words" returnKeyType="next" onSubmitEditing={() => ageInput.current?.focus()} maxLength={80} accessibilityLabel="Your first name" />
             {/* The same line as the name above it, so the two boxes start and end together on every phone. */}
@@ -206,7 +206,7 @@ export default function SignupScreen() {
                 <Text style={styles.codeLink}>Have a friend&apos;s code?</Text>
               </Pressable>
             )}
-          </ScrollView>
+          </RoomScroll>
           <View style={[styles.footer, { paddingBottom: (typing ? 0 : insets.bottom) + 16 }]}>
             {!!error && <Text style={styles.error} accessibilityRole="alert">{error}</Text>}
             {slow && <Text style={type.small} accessibilityLiveRegion="polite">{SLOW_HINT}</Text>}

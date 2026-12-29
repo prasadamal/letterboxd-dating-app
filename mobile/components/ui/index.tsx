@@ -15,7 +15,7 @@ export { Poster } from './Poster'
 export { PersonalityBadge, PersonalityCard } from './Personality'
 export { FloatingTabBar, TAB_BAR_SPACE } from './FloatingTabBar'
 export { Sheet } from './Sheet'
-export { FormScroll, KeyboardRoom, onceKeyboardIsGone, useKeyboardOpen } from './Keyboard'
+export { FormScroll, KeyboardRoom, RoomScroll, onceKeyboardIsGone, useKeyboardOpen } from './Keyboard'
 export { Toggle } from './Toggle'
 
 type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'love' | 'danger'

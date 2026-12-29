@@ -54,3 +54,12 @@ test('the privacy manifest covers what the libraries declare', () => {
     }
   }
 })
+
+// react-native.config.js alone left it in: Expo finds the libraries that come with a part for Expo by itself.
+test('Google’s library stays out of the iPhone app, and in Android’s', () => {
+  const { execFileSync } = require('node:child_process')
+  const google = '@react-native-google-signin/google-signin'
+  const linked = (command, platform) => execFileSync('node', ['node_modules/expo-modules-autolinking/bin/expo-modules-autolinking.js', command, '-p', platform, '--json'], { encoding: 'utf8' })
+  for (const command of ['resolve', 'react-native-config']) assert.ok(!linked(command, 'ios').includes(`"${google}"`), command)
+  assert.ok(linked('react-native-config', 'android').includes(`"${google}"`))
+})

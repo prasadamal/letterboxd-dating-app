@@ -1654,14 +1654,14 @@
       "evidence": [
         {
           "line": 2,
-          "text": "import { useContext, useEffect, useState, type ReactNode } from 'react'"
+          "text": "import { useCallback, useContext, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'"
         },
         {
-          "line": 52,
+          "line": 115,
           "text": "const timer = setTimeout(go, 500)"
         },
         {
-          "line": 58,
+          "line": 121,
           "text": "const [open, setOpen] = useState(false)"
         }
       ]

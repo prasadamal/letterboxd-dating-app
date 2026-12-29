@@ -8,6 +8,10 @@
   `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY` as Supabase secrets. What the owner does, step by step:
   `docs/store/app-store/IPHONE_LAUNCH.md`. Android and the web are unchanged, and the server works without them.
 - Google on the iPhone opens in Apple's secure sign-in sheet; Google's library is no longer in that app.
+- **Typing on the iPhone:** the box being typed in comes into sight above the keyboard, and stays there while a text grows
+  (`RoomScroll` in `mobile/components/ui/Keyboard.tsx`): under Report, half of it lay behind the keyboard. Also in Feedback,
+  the profile and sign-up. Android always did this by itself.
+- **"Log a film" on the iPhone has a Close button.** Only a swipe down closed it, and nothing said so.
 - **The iPhone's own settings** are in `mobile/scripts/iphone-config.cjs` and join only iPhone builds. In `app.json` they
   would have changed Android's fingerprint, and quick updates would have stopped reaching the Android versions people have.
 - The App Store text and the notes for Apple's reviewers tell today's film-first story (`docs/store/app-store/`).

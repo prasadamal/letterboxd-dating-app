@@ -2,11 +2,11 @@ import { Ionicons } from '@expo/vector-icons'
 import * as ImagePicker from 'expo-image-picker'
 import { useRouter } from 'expo-router'
 import { useRef, useState } from 'react'
-import { Alert, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import { Alert, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { FilmPicksPicker } from '../components/FilmPicksPicker'
 import { PromptsEditor } from '../components/PromptsEditor'
-import { Avatar, Button, KeyboardRoom, SectionTitle, useKeyboardOpen } from '../components/ui'
+import { Avatar, Button, KeyboardRoom, RoomScroll, SectionTitle, useKeyboardOpen } from '../components/ui'
 import { apiFetch } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { chooserAlwaysAnswers } from '../lib/fileChooser'
@@ -88,7 +88,7 @@ function EditProfileForm() {
 
   return (
     <KeyboardRoom style={styles.screen}>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <RoomScroll contentContainerStyle={styles.content}>
         <Pressable onPress={pickPhoto} disabled={uploading} style={styles.photo} accessibilityRole="button" accessibilityLabel={uploading ? 'Uploading your photo' : 'Change photo'} aria-busy={uploading}>
           <Avatar uri={user.photo_url} name={user.name} size={124} ring />
           <View style={styles.photoBadge}>
@@ -109,7 +109,7 @@ function EditProfileForm() {
 
         <SectionTitle title="Film prompts" />
         <PromptsEditor prompts={prompts} onChange={setPrompts} />
-      </ScrollView>
+      </RoomScroll>
       <View style={[styles.footer, { paddingBottom: (typing ? 0 : insets.bottom) + 12 }]}>
         <Button title="Save" icon="checkmark" loading={saving} onPress={save} />
       </View>

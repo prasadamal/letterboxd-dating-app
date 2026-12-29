@@ -88,6 +88,8 @@ flow() {  # what it shows, file (in e2e/)
   picture "FAILED-$name"
   maestro --device "$UDID" hierarchy 2>/dev/null | grep -oE '"(accessibilityText|text)" *: *"[^"]+"' | sed -E 's/.*: *"(.*)"/\1/' | awk '!seen[$0]++' | head -50 | paste -sd'|' - | cut -c1-900 | sed 's/^/    on screen: /' >> "$SUM"
   crashed "$1"
+  # From a fresh start (still logged in), so that a panel left open doesn't fail everything after it.
+  xcrun simctl terminate "$UDID" "$PKG" 2>/dev/null; xcrun simctl launch "$UDID" "$PKG" > /dev/null 2>&1; sleep 8
   return 1
 }
 sent() { grep -c "\"call\":\"$1\"" "$OUT/requests.jsonl" 2>/dev/null; }
@@ -113,7 +115,10 @@ exactly "One report arrived" "POST /safety/report" 1
 flow "Film friends, typing a code" maestro/12-friends.yaml
 flow "Top 10 opens" ios/06-top-ten.yaml
 flow "A Top 10 of two films, saved to Photos from the share sheet" ios/11-save-picture.yaml
-flow "Logging a film: the note is above the keyboard" maestro/13-diary.yaml
+flow "Logging a film: a long note stays above the keyboard, and Close leads back" ios/13-diary.yaml
+flow "Profile, typing: the box is above the keyboard" maestro/10-edit-profile.yaml
+flow "Feedback, typing" maestro/08-feedback.yaml
+flow "Feedback goes out with the keyboard open" maestro/09-feedback-send.yaml
 flow "Settings, and deleting the account" ios/07-delete-account.yaml
 exactly "The account was deleted once" "DELETE /safety/account" 1
 flow "Google in the browser, and back into the app" ios/08-google.yaml

@@ -12,5 +12,5 @@ name: Every tab opens
 - takeScreenshot: 04-you
 - tapOn: "Today"
 - extendedWaitUntil:
-    visible: "Tap an answer, or swipe the poster"
+    visible: "Finish later"
     timeout: 15000
