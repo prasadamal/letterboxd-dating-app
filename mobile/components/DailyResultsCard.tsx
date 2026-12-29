@@ -2,9 +2,9 @@ import { Ionicons } from '@expo/vector-icons'
 import { WatchlistButton } from './WatchlistButton'
 import { ChallengeFriend } from './ChallengeFriend'
 import { useEffect, useMemo, useState } from 'react'
-import { StyleSheet, Text, View } from 'react-native'
+import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { haptic } from '../lib/haptics'
-import { colors, fonts, radii, type } from '../lib/theme'
+import { brand, colors, fonts, radii, type } from '../lib/theme'
 import type { DailyResults, DebateFilm } from '../lib/types'
 import { ReactionPill } from './ReactionPill'
 import { Button, Poster } from './ui'
@@ -57,7 +57,19 @@ function DebateCard({ label, color, debate, film }: { label: string; color: stri
   )
 }
 
-// Today's films as a receipt: your verdict, the film, and how many people liked it.
+const ANSWERS = [
+  { key: 'love', label: 'Liked' },
+  { key: 'meh', label: 'So-so' },
+  { key: 'hate', label: 'Didn’t like' },
+  { key: 'skip', label: 'Not seen' }
+] as const
+
+/** Your answers today in numbers. So-so shows only when you gave one, so the stub keeps to three. */
+export function countAnswers(films: { myRating: string | null }[]) {
+  return ANSWERS.map((a) => ({ label: a.label, key: a.key, value: films.filter((f) => f.myRating === a.key).length })).filter((c) => c.key !== 'meh' || c.value > 0)
+}
+
+// Today as a ticket stub: what you answered and your liked posters. How everyone voted folds away below it.
 export function DailyResultsCard({ results }: { results: DailyResults }) {
   const [countdown, setCountdown] = useState(untilNextDrop())
   useEffect(() => {
@@ -69,9 +81,59 @@ export function DailyResultsCard({ results }: { results: DailyResults }) {
   const [sharing, setSharing] = useState(false)
   const story = useMemo(() => dailyStory(results), [results])
 
+  const counts = useMemo(() => countAnswers(results.films), [results.films])
+  const liked = results.films.filter((f) => f.myRating === 'love').slice(0, 3)
+  const [open, setOpen] = useState(false)
+
   return (
+    <View style={styles.wrap}>
+      {/* The day as a ticket stub: what you answered, in three numbers. Everyone's votes fold away below. */}
+      <View style={styles.ticket} accessible accessibilityLabel={`Daily number ${results.number}, ${results.complete ? 'done' : `${results.played} of ${results.total} so far`}. ${counts.map((c) => `${c.value} ${c.label}`).join(', ')}. New films in ${countdown}.`}>
+        <View style={[styles.notch, styles.notchLeft]} />
+        <View style={[styles.notch, styles.notchRight]} />
+        <View style={styles.ticketTop}>
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text style={styles.ticketTitle} numberOfLines={1}>
+              Daily #{results.number} · {results.complete ? 'done' : `${results.played} of ${results.total}`}
+            </Text>
+            <Text style={styles.ticketSmall}>Admit one · new films in {countdown}</Text>
+          </View>
+          {liked.length ? (
+            <View style={styles.posters}>
+              {liked.map((film) => (
+                <Poster key={film.id} film={film} width={34} height={48} variant="thumb" />
+              ))}
+            </View>
+          ) : null}
+        </View>
+        <View style={styles.perforation} />
+        <View style={styles.counts}>
+          {counts.map((c) => (
+            <View key={c.label} style={styles.count}>
+              <Text style={styles.countValue} maxFontSizeMultiplier={1.3}>{c.value}</Text>
+              <Text style={styles.countLabel} numberOfLines={1} maxFontSizeMultiplier={1.3}>{c.label}</Text>
+            </View>
+          ))}
+        </View>
+      </View>
+
+      <Pressable
+        onPress={() => {
+          haptic.tap()
+          setOpen((o) => !o)
+        }}
+        style={styles.toggle}
+        accessibilityRole="button"
+        aria-expanded={open}
+        accessibilityLabel={open ? 'Hide how everyone voted' : 'See how everyone voted'}
+        hitSlop={6}
+      >
+        <Text style={styles.toggleText}>{open ? 'Hide how everyone voted' : 'See how everyone voted'}</Text>
+        <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={16} color={colors.lime} />
+      </Pressable>
+
+      {open ? (
     <View style={styles.card}>
-      <Text style={type.h2}>{results.complete ? "Today's verdicts are in" : 'Your verdicts so far'}</Text>
 
       {/* Lead with what sparked the debate; with too few votes, say so instead of forcing a verdict. */}
       {results.debate && results.played > 0 ? (
@@ -148,10 +210,14 @@ export function DailyResultsCard({ results }: { results: DailyResults }) {
       )}
 
       {results.complete && <ChallengeFriend total={results.total} />}
+    </View>
+      ) : null}
 
       <Button
         title="Share my results"
         icon="share-social"
+        variant="secondary"
+        size="md"
         onPress={() => {
           haptic.tap()
           setSharing(true)
@@ -164,12 +230,28 @@ export function DailyResultsCard({ results }: { results: DailyResults }) {
         text={dailyStoryText(story, results.shareText, WEB_URL)}
         renderCard={(ref) => <DailyStoryCard ref={ref} story={story} />}
       />
-      <Text style={styles.next}>New films in {countdown}</Text>
     </View>
   )
 }
 
+const TICKET = brand.cream
 const styles = StyleSheet.create({
+  wrap: { gap: 12 },
+  ticket: { backgroundColor: TICKET, borderRadius: radii.xl, paddingHorizontal: 18, paddingVertical: 16, gap: 12, overflow: 'hidden' },
+  notch: { position: 'absolute', top: '58%', width: 22, height: 22, borderRadius: 11, backgroundColor: colors.bg },
+  notchLeft: { left: -11 },
+  notchRight: { right: -11 },
+  ticketTop: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  ticketTitle: { fontFamily: fonts.display, fontSize: 20, color: colors.onLime, letterSpacing: -0.4 },
+  ticketSmall: { fontFamily: fonts.medium, fontSize: 13, color: '#4D4448' },
+  posters: { flexDirection: 'row', gap: 4 },
+  perforation: { borderTopWidth: 2, borderStyle: 'dashed', borderColor: 'rgba(23, 21, 29, 0.22)' },
+  counts: { flexDirection: 'row', gap: 8 },
+  count: { flex: 1, alignItems: 'center', backgroundColor: 'rgba(23, 21, 29, 0.07)', borderRadius: radii.md, paddingVertical: 8 },
+  countValue: { fontFamily: fonts.display, fontSize: 26, color: colors.onLime },
+  countLabel: { fontFamily: fonts.medium, fontSize: 12, color: '#4D4448' },
+  toggle: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 6, minHeight: 40 },
+  toggleText: { fontFamily: fonts.semi, color: colors.lime, fontSize: 14 },
   card: { backgroundColor: colors.card, borderRadius: radii.xl, borderWidth: 1, borderColor: colors.border, padding: 18, gap: 14 },
   agreeRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   agreeValue: { fontFamily: fonts.display, fontSize: 40, color: colors.lime, letterSpacing: -1.5 },
@@ -185,7 +267,6 @@ const styles = StyleSheet.create({
   facts: { gap: 6 },
   fact: { color: colors.muted, fontSize: 14, lineHeight: 20 },
   factStrong: { color: colors.text, fontFamily: fonts.bodyBold },
-  next: { color: colors.faint, fontSize: 12, textAlign: 'center', marginTop: -4 },
   debate: { backgroundColor: colors.cardHigh, borderRadius: radii.lg, padding: 14, gap: 8 },
   debateLabel: { fontFamily: fonts.bold, fontSize: 11, letterSpacing: 1.3 },
   debateRow: { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },

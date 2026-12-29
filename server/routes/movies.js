@@ -9,7 +9,7 @@ import { editorialPicks, starterPicks, tastePicks, TASTE_GENRES, TASTE_LANGUAGES
 import { recordDailyActivity } from '../services/growthService.js'
 import { dailyNumber, getDailyMoviesWithCommunity, getDailyResults } from '../services/dailyService.js'
 import { addToWatchlist, listWatchlist, parseMovieId, removeFromWatchlist } from '../services/watchlistService.js'
-import { addDiaryEntry, deleteDiaryEntry, listDiary, updateDiaryEntry } from '../services/diaryService.js'
+import { addDiaryEntry, deleteDiaryEntry, listDiary, listRatedForDiary, updateDiaryEntry } from '../services/diaryService.js'
 
 const router = express.Router()
 
@@ -149,7 +149,15 @@ router.delete(
 router.get(
   '/diary',
   authMiddleware,
-  asyncHandler(async (req, res) => res.json({ entries: await listDiary(req.user.id) }))
+  asyncHandler(async (req, res) => {
+    const entries = await listDiary(req.user.id)
+    // Films rated in Today or Explore show in the diary too. If they can't be read, the diary still opens.
+    const rated = await listRatedForDiary(req.user.id, new Set(entries.map((e) => e.film.id))).catch((error) => {
+      console.error(error)
+      return []
+    })
+    return res.json({ entries, rated })
+  })
 )
 
 router.post(

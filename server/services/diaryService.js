@@ -99,6 +99,37 @@ export async function listDiary(userId) {
   return (data || []).filter((row) => row.movies).map(toEntry)
 }
 
+const RATED_SELECT = 'movie_id, rating, rated_at, movies(id, title, year, genres, origin_language, imdb_id)'
+
+/**
+ * Films rated in Today or Explore (liked, so-so or didn't like) that have no diary entry, newest first, so the
+ * diary shows them too. "Haven't seen it" stays out. Ratings and diary entries stay in their own tables.
+ */
+export async function listRatedForDiary(userId, loggedFilmIds = new Set()) {
+  const { data, error } = await supabase
+    .from('user_ratings')
+    .select(RATED_SELECT)
+    .eq('user_id', userId)
+    .in('rating', ['love', 'meh', 'hate'])
+    .order('rated_at', { ascending: false })
+    .limit(DIARY_LIMIT)
+  if (error) throw error
+  return (data || [])
+    .filter((row) => row.movies && !loggedFilmIds.has(row.movie_id))
+    .map((row) => ({
+      rating: row.rating,
+      ratedAt: row.rated_at,
+      film: {
+        id: row.movies.id,
+        title: row.movies.title,
+        year: row.movies.year,
+        genres: canonicalGenres(row.movies.genres),
+        origin_language: row.movies.origin_language,
+        poster_url: posterUrl(row.movies)
+      }
+    }))
+}
+
 export async function addDiaryEntry(userId, movieIdValue, body) {
   const movieId = parseMovieId(movieIdValue)
   const fields = parseDiaryInput(body)

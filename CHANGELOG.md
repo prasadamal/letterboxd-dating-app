@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased — A ticket stub for Today, vanish mode in Explore, and a diary that shows your ratings (29 Dec 2026)
+
+- **Today is calmer** (`components/DailyResultsCard.tsx`): the day is a ticket stub with three numbers (Liked, Didn’t
+  like, Not seen; So-so only when given), posters of up to three films you liked, and when the next films come.
+  "Today's verdicts are in" and the list of ten fold away under "See how everyone voted". Share stays below.
+- **Vanish mode in Explore** (`components/FilmExplorer.tsx`, `lib/vanish.ts`), on by default with a switch next to
+  Shuffle: a pick you rate slides away, the films below move up and a new one joins at the bottom. A line above the
+  list offers Undo, and "Make it 5/5" after Liked it. Search results stay put.
+- **The film diary shows films you rated** in Today or Explore (liked, so-so, didn't like) on the day you rated them,
+  with "Add stars or a note" (`GET /movies/diary` now also sends `rated`; no database change). A film with a diary
+  entry shows once, as the entry.
+- **Perfect 5/5 on You** (`components/PerfectShelf.tsx`): every film you gave five stars in your diary, under your top
+  four. "Make it 5/5" logs the film today with five stars.
+- Phones get these with the next build or quick update; the website with its next update.
+
 ## Unreleased — Web version on a par with Android (29 Dec 2026)
 
 - **Notifications in the web version,** also when it is closed: new matches, messages, friend requests and today's films.

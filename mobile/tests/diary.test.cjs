@@ -47,3 +47,24 @@ test('star taps go full, then half, then clear', () => {
   assert.equal(starsSpoken(2), '1 star')
   assert.equal(starsSpoken(null), 'No rating')
 })
+
+test('rated films join the diary on the day they were rated, and five-star films make the perfect list', () => {
+  const { diaryRows, groupRowsByMonth, perfectFilms } = mod
+  const rated = (filmId, ratedAt, rating = 'love') => ({ rating, ratedAt, film: { id: filmId, title: `Film ${filmId}` } })
+  const local = (y, m, d, h = 12) => new Date(y, m - 1, d, h).toISOString()
+  const rows = diaryRows(
+    [entry('a', '2026-12-26', 1, 10), entry('b', '2026-11-30', 2, 6)],
+    [rated(5, local(2026, 12, 27)), rated(6, local(2026, 12, 26), 'meh'), rated(7, local(2026, 11, 1), 'hate')]
+  )
+  assert.deepEqual(JSON.parse(JSON.stringify(rows.map((r) => [r.kind, r.day]))), [
+    ['rated', '2026-12-27'],
+    ['entry', '2026-12-26'],
+    ['rated', '2026-12-26'],
+    ['entry', '2026-11-30'],
+    ['rated', '2026-11-01']
+  ])
+  assert.deepEqual(JSON.parse(JSON.stringify(groupRowsByMonth(rows).map((g) => [g.title, g.rows.length]))), [['December 2026', 3], ['November 2026', 2]])
+  assert.equal(diaryRows([], []).length, 0)
+  const perfect = perfectFilms([entry('a', '2026-12-26', 1, 10), entry('b', '2026-12-20', 2, 9), entry('c', '2026-12-01', 1, 10), entry('d', '2026-11-01', 3, 10)])
+  assert.deepEqual(JSON.parse(JSON.stringify(perfect.map((f) => f.id))), [1, 3])
+})

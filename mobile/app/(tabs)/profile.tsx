@@ -5,6 +5,7 @@ import { Alert, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'rea
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { TasteStatsCard } from '../../components/TasteStatsCard'
 import { HotTakesCard } from '../../components/HotTakesCard'
+import { PerfectShelf } from '../../components/PerfectShelf'
 import { currentPicks } from '../../components/FilmPicksPicker'
 import { FilmPicksRow, HATED_PICKS, LOVED_PICKS } from '../../components/FilmPicksRow'
 import { Avatar, Button, Card, IconButton, Notice, PersonalityCard, SectionTitle, StatTile, TAB_BAR_SPACE } from '../../components/ui'
@@ -198,6 +199,7 @@ export default function YouScreen() {
           onAction={() => router.push('/edit-profile')}
         />
       )}
+      <PerfectShelf owner={user.id} />
 
       <SectionTitle title="Film prompts" action="Edit" onAction={() => router.push('/edit-profile')} />
       {user.prompts?.length ? (
