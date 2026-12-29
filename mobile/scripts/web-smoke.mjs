@@ -1272,6 +1272,23 @@ async function runSearch(name, browserType, device) {
     await page.getByText('Editorial picks').waitFor({ timeout: 60_000 })
     await page.getByText('Spirited Away').first().waitFor()
   })
+  await step('vanish mode: a rated pick leaves the list, and Undo brings it back', async () => {
+    await page.getByRole('button', { name: 'Liked it: Spirited Away' }).click()
+    await page.getByText('Liked Spirited Away').waitFor()
+    await page.getByRole('button', { name: 'Liked it: Spirited Away' }).waitFor({ state: 'detached', timeout: 5_000 })
+    await page.screenshot({ path: `${OUT}/${name}-0-vanished.png` })
+    await page.getByRole('button', { name: 'Undo your answer for Spirited Away' }).click()
+    await page.getByRole('button', { name: 'Liked it: Spirited Away' }).waitFor()
+  })
+  await step('Review opens Log a film for that film', async () => {
+    await page.getByRole('button', { name: 'Review Spirited Away: log it in your diary' }).click()
+    // The Explore screen stays underneath (hidden), so look for what only Log a film shows.
+    await page.getByRole('button', { name: /Log it/ }).waitFor({ timeout: 15_000 })
+    await page.getByText('Spirited Away').filter({ visible: true }).first().waitFor()
+    await page.screenshot({ path: `${OUT}/${name}-0-review.png` })
+    await page.goto(`${APP}taste/`)
+    await page.getByText('Editorial picks').waitFor({ timeout: 60_000 })
+  })
   await step('while a search is on its way the picks are gone, and only the finished words were sent', async () => {
     await box.pressSequentially('Thugs of Hindustan', { delay: 60 })
     await page.getByText('Results', { exact: true }).waitFor()
@@ -1403,6 +1420,14 @@ async function runShare(name, browserType, device) {
     if (given.length !== times) throw new Error(`the share sheet opened ${given.length} times, not ${times}`)
     return given.at(-1)
   }
+  await step('the finished day is a ticket stub, and how everyone voted folds out of it', async () => {
+    await page.goto(`${APP}home/`)
+    await page.getByRole('button', { name: 'See how everyone voted' }).waitFor({ timeout: 60_000 })
+    await page.screenshot({ path: `${OUT}/${name}-0-ticket.png` })
+    await page.getByRole('button', { name: 'See how everyone voted' }).click()
+    await page.getByText('Bars show how many people liked each film').waitFor()
+    await page.screenshot({ path: `${OUT}/${name}-0-ticket-open.png` })
+  })
   await step('the daily ten is shared as a picture', async () => {
     await page.goto(`${APP}home/`)
     await page.getByRole('button', { name: 'Share my results' }).click({ timeout: 60_000 })

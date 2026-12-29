@@ -95,3 +95,50 @@ export function starsSpoken(value: number | null): string {
   const n = value / 2
   return n === 1 ? '1 star' : `${n} stars`
 }
+
+/** A film rated in Today or Explore that has no diary entry yet: shown in the diary on the day it was rated. */
+export type DiaryRated = { rating: 'love' | 'meh' | 'hate'; ratedAt: string; film: DiaryFilm & { poster_url?: string | null } }
+
+/** One line of the diary: a logged viewing, or a film you rated. `day` is YYYY-MM-DD on the phone's calendar. */
+export type DiaryRow = { kind: 'entry'; day: string; entry: DiaryEntry } | { kind: 'rated'; day: string; rated: DiaryRated }
+
+/**
+ * Logged viewings and rated films in one list, newest day first. On the same day a logged viewing comes first;
+ * otherwise each keeps the order the server sent (newest first).
+ */
+export function diaryRows(entries: DiaryEntry[], rated: DiaryRated[]): DiaryRow[] {
+  const rows: DiaryRow[] = [
+    ...entries.map((entry) => ({ kind: 'entry' as const, day: entry.watchedOn, entry })),
+    ...rated.map((r) => ({ kind: 'rated' as const, day: localDay(new Date(r.ratedAt)), rated: r }))
+  ]
+  const order = new Map(rows.map((row, i) => [row, i]))
+  return rows.sort((a, b) => b.day.localeCompare(a.day) || (a.kind === b.kind ? (order.get(a) as number) - (order.get(b) as number) : a.kind === 'entry' ? -1 : 1))
+}
+
+/** Rows grouped by month, newest month first. */
+export function groupRowsByMonth(rows: DiaryRow[]): { key: string; title: string; rows: DiaryRow[] }[] {
+  const groups: { key: string; title: string; rows: DiaryRow[] }[] = []
+  for (const row of rows) {
+    const key = row.day.slice(0, 7)
+    let group = groups[groups.length - 1]
+    if (!group || group.key !== key) {
+      const [y, m] = key.split('-').map(Number)
+      group = { key, title: `${MONTHS[m - 1]} ${y}`, rows: [] }
+      groups.push(group)
+    }
+    group.rows.push(row)
+  }
+  return groups
+}
+
+/** Perfect 5/5: every film you gave five stars, once each, most recent viewing first. */
+export function perfectFilms(entries: DiaryEntry[]): DiaryFilm[] {
+  const seen = new Set<number>()
+  const films: DiaryFilm[] = []
+  for (const entry of entries) {
+    if (entry.stars !== 10 || seen.has(entry.film.id)) continue
+    seen.add(entry.film.id)
+    films.push(entry.film)
+  }
+  return films
+}

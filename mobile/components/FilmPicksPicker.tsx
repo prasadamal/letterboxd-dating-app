@@ -3,7 +3,10 @@ import { useEffect, useRef, useState } from 'react'
 import { Modal, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { apiFetch } from '../lib/api'
+import { loadDiaryWithRatings } from '../lib/diary'
+import { EVERYTHING, tastePath } from '../lib/filmTaste'
 import { mergeAnswers, MIN_SEARCH, searchFilms } from '../lib/filmSearch'
+import { pickSuggestions } from '../lib/pickSuggestions'
 import { colors, radii, type } from '../lib/theme'
 import type { FilmItem, TopFilm, User } from '../lib/types'
 import { FilmRow } from './FilmRow'
@@ -23,6 +26,8 @@ export function currentTopFilms(user: User): TopFilm[] {
 export function currentPicks(user: User): Picks {
   return { loved: currentTopFilms(user), hated: (user.hatedFilms || []).slice(0, HATED_PICKS) }
 }
+
+const asItem = (film: TopFilm): FilmItem => ({ ...film, year: film.year ?? 0, genres: film.genres ?? [], origin_language: film.origin_language ?? undefined, tags: [], myRating: null })
 
 const COPY: Record<PickKind, { title: (index: number) => string; body: string; pickLabel: string }> = {
   loved: {
@@ -51,6 +56,27 @@ export function FilmPicksPicker({ user, onSaved }: Props) {
   // Same-tick double taps must not send two saves (React state updates too late to stop them).
   const busy = useRef(false)
   const searchBox = useRef<TextInput>(null)
+  // Films to choose from before typing: ones you rated that way, then well-known films.
+  const [suggested, setSuggested] = useState<{ kind: PickKind; films: FilmItem[] } | null>(null)
+  const slot = editing ? `${editing.kind}:${editing.index}` : null
+
+  useEffect(() => {
+    if (editing === null) return
+    const kind = editing.kind
+    const taken = (kind === 'loved' ? picks.loved : picks.hated).map((f) => f.id)
+    let live = true
+    Promise.all([
+      loadDiaryWithRatings(user.id).then((d) => d.rated).catch(() => []),
+      apiFetch<{ films: TopFilm[] }>(tastePath(EVERYTHING, 0)).then((d) => d.films || []).catch(() => [])
+    ]).then(([rated, starter]) => {
+      if (live) setSuggested({ kind, films: pickSuggestions(kind, rated, starter, taken).map(asItem) })
+    })
+    return () => {
+      live = false
+    }
+    // Loaded each time the picker opens for a slot; the picks themselves change only by saving, which closes it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [slot, user.id])
 
   useEffect(() => {
     if (editing === null || query.trim().length < MIN_SEARCH) {
@@ -96,6 +122,7 @@ export function FilmPicksPicker({ user, onSaved }: Props) {
     setEditing(null)
     setQuery('')
     setResults([])
+    setSuggested(null)
   }
 
   const ids = (films: TopFilm[]) => films.map((f) => f.id)
@@ -125,6 +152,8 @@ export function FilmPicksPicker({ user, onSaved }: Props) {
   }
 
   const copy = editing ? COPY[editing.kind] : null
+  // Before typing: the suggestions for the slot being picked.
+  const offered = query.trim().length < MIN_SEARCH && suggested && editing && suggested.kind === editing.kind ? suggested.films : null
   const missing = LOVED_PICKS - picks.loved.length + (HATED_PICKS - picks.hated.length)
 
   return (
@@ -173,6 +202,14 @@ export function FilmPicksPicker({ user, onSaved }: Props) {
             </View>
             {!!error && <Text style={styles.error}>{error}</Text>}
             <ScrollView contentContainerStyle={{ gap: 10, paddingBottom: 24 }} keyboardShouldPersistTaps="handled">
+              {offered ? (
+                <>
+                  {offered.length ? <Text style={type.label}>Suggestions</Text> : null}
+                  {offered.map((film) => (
+                    <FilmRow key={film.id} film={film} onPick={saving ? undefined : pick} pickLabel={copy?.pickLabel ?? 'This one'} />
+                  ))}
+                </>
+              ) : null}
               {results.map((film) => (
                 <FilmRow key={film.id} film={film} onPick={saving ? undefined : pick} pickLabel={copy?.pickLabel ?? 'This one'} />
               ))}

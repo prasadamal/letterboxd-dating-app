@@ -1,7 +1,7 @@
 import { apiFetch } from './api'
-import type { DiaryEntry } from './diaryFormat'
+import type { DiaryEntry, DiaryRated } from './diaryFormat'
 
-export type { DiaryEntry } from './diaryFormat'
+export type { DiaryEntry, DiaryRated } from './diaryFormat'
 export type DiaryDraft = { watchedOn: string; stars: number | null; note: string; rewatch: boolean }
 
 // The last list loaded, tagged with whose it is, so the edit screen can open an entry instantly and a
@@ -14,9 +14,14 @@ export function cachedEntry(owner: string | undefined, id: string): DiaryEntry |
 }
 
 export async function loadDiary(owner: string): Promise<DiaryEntry[]> {
-  const { entries } = await apiFetch<{ entries: DiaryEntry[] }>('/movies/diary')
+  return (await loadDiaryWithRatings(owner)).entries
+}
+
+/** Logged viewings, and films rated in Today or Explore without an entry (older servers send no `rated`). */
+export async function loadDiaryWithRatings(owner: string): Promise<{ entries: DiaryEntry[]; rated: DiaryRated[] }> {
+  const { entries, rated } = await apiFetch<{ entries: DiaryEntry[]; rated?: DiaryRated[] }>('/movies/diary')
   cache = { owner, entries }
-  return entries
+  return { entries, rated: rated || [] }
 }
 
 export async function logFilm(owner: string, filmId: number, draft: DiaryDraft): Promise<DiaryEntry> {

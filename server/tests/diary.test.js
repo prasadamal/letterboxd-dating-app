@@ -43,7 +43,12 @@ function fakeDatabase() {
       { id: 8, title: 'Memories of Murder', year: 2003, genres: ['Crime'], origin_language: 'ko' }
     ],
     watchlist: [{ user_id: 'u1', movie_id: 8, created_at: '2026-11-01T00:00:00.000Z' }],
-    diary_entries: []
+    diary_entries: [],
+    user_ratings: [
+      { user_id: 'u1', movie_id: 7, rating: 'love', rated_at: '2026-11-19T10:00:00.000Z' },
+      { user_id: 'u1', movie_id: 8, rating: 'meh', rated_at: '2026-11-18T10:00:00.000Z' },
+      { user_id: 'u1', movie_id: 9, rating: 'skip', rated_at: '2026-11-17T10:00:00.000Z' }
+    ]
   }
   let clock = 0
   let seq = 0
@@ -53,7 +58,7 @@ function fakeDatabase() {
     let payload = null
     let headCount = false
     let withMovie = false
-    const matching = () => db[table].filter((row) => filters.every(([key, value]) => row[key] === value))
+    const matching = () => db[table].filter((row) => filters.every(([key, value]) => (Array.isArray(value) ? value.includes(row[key]) : row[key] === value)))
     const shape = (row) => (row ? { ...row, ...(withMovie ? { movies: db.movies.find((m) => m.id === row.movie_id) || null } : {}) } : null)
     const run = () => {
       if (op === 'insert') {
@@ -85,6 +90,7 @@ function fakeDatabase() {
       update(row) { op = 'update'; payload = row; return builder },
       delete() { op = 'delete'; return builder },
       eq(key, value) { filters.push([key, value]); return builder },
+      in(key, values) { filters.push([key, values]); return builder },
       order() { return builder },
       limit() { return builder },
       maybeSingle: async () => ({ data: shape(run()[0]), error: null }),
@@ -120,7 +126,10 @@ test('diary routes: log, list newest viewing first, edit, delete, private per me
   }
   try {
     assert.equal((await fetch(`${base}/diary`)).status, 401)
-    assert.deepEqual((await call('GET', '/diary')).body, { entries: [] })
+    // Films rated in Today or Explore show too (liked, so-so, didn't like), not "haven't seen it".
+    const before = (await call('GET', '/diary')).body
+    assert.deepEqual(before.entries, [])
+    assert.deepEqual(before.rated.map((r) => [r.film.id, r.rating, r.ratedAt]), [[7, 'love', '2026-11-19T10:00:00.000Z'], [8, 'meh', '2026-11-18T10:00:00.000Z']])
 
     const first = await call('POST', '/8/diary', { watchedOn: '2026-11-10', stars: 9, note: 'The last shot.' })
     assert.equal(first.status, 201)
@@ -132,7 +141,10 @@ test('diary routes: log, list newest viewing first, edit, delete, private per me
     // A rewatch is its own entry; an older viewing logged later still sorts by the day watched.
     await call('POST', '/8/diary', { watchedOn: '2026-11-18', rewatch: true })
     await call('POST', '/7/diary', { watchedOn: '2026-10-02', stars: 8 })
-    const list = (await call('GET', '/diary')).body.entries
+    const listed = (await call('GET', '/diary')).body
+    const list = listed.entries
+    // A film with a diary entry is shown once, as the entry.
+    assert.deepEqual(listed.rated, [])
     assert.deepEqual(list.map((e) => [e.film.id, e.watchedOn, e.rewatch]), [[8, '2026-11-18', true], [8, '2026-11-10', false], [7, '2026-10-02', false]])
 
     // Bad input is refused without writing anything.
@@ -152,7 +164,7 @@ test('diary routes: log, list newest viewing first, edit, delete, private per me
     assert.equal((await call('PATCH', '/diary/not-an-id', { stars: 3 })).status, 400)
 
     // Another member cannot see, edit or delete it, and learns nothing about it.
-    assert.deepEqual((await call('GET', '/diary', undefined, 'u2')).body, { entries: [] })
+    assert.deepEqual((await call('GET', '/diary', undefined, 'u2')).body, { entries: [], rated: [] })
     assert.equal((await call('PATCH', `/diary/${id}`, { stars: 1 }, 'u2')).status, 404)
     await call('DELETE', `/diary/${id}`, undefined, 'u2')
     assert.equal(fake.db.diary_entries.length, 3)

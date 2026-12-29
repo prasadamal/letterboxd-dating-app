@@ -4,15 +4,17 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from
 import { Button, EmptyState, Poster, StatTile, Tag } from '../components/ui'
 import { RefreshControl } from '../components/ui/PullToRefresh'
 import { useAuth } from '../lib/auth'
-import { loadDiary, type DiaryEntry } from '../lib/diary'
-import { dayLabel, diaryStats, groupByMonth, starsSpoken, starsText, weekdayShort } from '../lib/diaryFormat'
+import { loadDiaryWithRatings, type DiaryEntry, type DiaryRated } from '../lib/diary'
+import { dayLabel, diaryRows, diaryStats, groupRowsByMonth, starsSpoken, starsText, weekdayShort, type DiaryRow } from '../lib/diaryFormat'
 import { colors, fonts, radii, type } from '../lib/theme'
 
-// Your film diary: every film you watched, when, how much you liked it and what you thought.
+// Your film diary: every film you watched, when, how much you liked it and what you thought. Films you rated in
+// Today or Explore show on the day you rated them, ready to get stars or a note.
 export default function DiaryScreen() {
   const { user } = useAuth()
   const owner = user?.id
   const [entries, setEntries] = useState<DiaryEntry[]>([])
+  const [rated, setRated] = useState<DiaryRated[]>([])
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading')
   const [refreshing, setRefreshing] = useState(false)
   const request = useRef(0)
@@ -22,9 +24,10 @@ export default function DiaryScreen() {
     // Only the newest request for the current account may update the screen.
     const id = ++request.current
     try {
-      const list = await loadDiary(owner)
+      const list = await loadDiaryWithRatings(owner)
       if (id !== request.current) return
-      setEntries(list)
+      setEntries(list.entries)
+      setRated(list.rated)
       setStatus('ready')
     } catch {
       if (id === request.current) setStatus((current) => (current === 'ready' ? 'ready' : 'error'))
@@ -38,8 +41,13 @@ export default function DiaryScreen() {
   )
 
   const today = new Date()
-  const stats = useMemo(() => diaryStats(entries, new Date()), [entries])
-  const groups = useMemo(() => groupByMonth(entries), [entries])
+  const rows = useMemo(() => diaryRows(entries, rated), [entries, rated])
+  // Rated films count as films seen, with no stars, so the average stays the one for your star ratings.
+  const stats = useMemo(
+    () => diaryStats([...entries, ...rows.flatMap((r) => (r.kind === 'rated' ? [{ id: '', watchedOn: r.day, stars: null, note: null, rewatch: false, loggedAt: '', film: r.rated.film }] : []))], new Date()),
+    [entries, rows]
+  )
+  const groups = useMemo(() => groupRowsByMonth(rows), [rows])
   const log = () => router.push('/diary-log')
 
   return (
@@ -64,7 +72,7 @@ export default function DiaryScreen() {
         <EmptyState emoji="📡" title="Could not load your diary" body="Check your connection and try again.">
           <Button title="Try again" onPress={() => { setStatus('loading'); void load() }} />
         </EmptyState>
-      ) : entries.length === 0 ? (
+      ) : rows.length === 0 ? (
         <EmptyState
           emoji="📓"
           title="Start your film diary"
@@ -85,38 +93,81 @@ export default function DiaryScreen() {
           {groups.map((group) => (
             <View key={group.key} style={{ gap: 10 }}>
               <Text style={styles.month} accessibilityRole="header">
-                {group.title} · {group.entries.length}
+                {group.title} · {group.rows.length}
               </Text>
-              {group.entries.map((entry) => (
-                <Pressable
-                  key={entry.id}
-                  onPress={() => router.push({ pathname: '/diary-log', params: { entryId: entry.id } })}
-                  accessibilityRole="button"
-                  accessibilityLabel={`${entry.film.title}, watched ${dayLabel(entry.watchedOn, today)}, ${starsSpoken(entry.stars)}${entry.rewatch ? ', rewatch' : ''}. Edit`}
-                  style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.cardHigh }]}
-                >
-                  <View style={styles.date}>
-                    <Text style={styles.dateDay} numberOfLines={1} maxFontSizeMultiplier={1.2}>{Number(entry.watchedOn.slice(8, 10))}</Text>
-                    <Text style={styles.dateWeek} numberOfLines={1} maxFontSizeMultiplier={1.2}>{weekdayShort(entry.watchedOn)}</Text>
-                  </View>
-                  <Poster film={entry.film} width={44} height={62} variant="thumb" />
-                  <View style={{ flex: 1, gap: 3 }}>
-                    <Text style={styles.title} numberOfLines={2}>
-                      {entry.film.title} <Text style={styles.year}>{entry.film.year}</Text>
-                    </Text>
-                    <View style={styles.meta}>
-                      {entry.stars ? <Text style={styles.stars}>{starsText(entry.stars)}</Text> : null}
-                      {entry.rewatch ? <Tag label="Rewatch" tone="cyan" icon="repeat" /> : null}
-                    </View>
-                    {entry.note ? <Text style={styles.note} numberOfLines={3}>{entry.note}</Text> : null}
-                  </View>
-                </Pressable>
-              ))}
+              {group.rows.map((row) => (row.kind === 'entry' ? <EntryRow key={row.entry.id} entry={row.entry} today={today} /> : <RatedRow key={`r${row.rated.film.id}`} row={row} today={today} />))}
             </View>
           ))}
         </>
       )}
     </ScrollView>
+  )
+}
+
+function DateBox({ day }: { day: string }) {
+  return (
+    <View style={styles.date}>
+      <Text style={styles.dateDay} numberOfLines={1} maxFontSizeMultiplier={1.2}>{Number(day.slice(8, 10))}</Text>
+      <Text style={styles.dateWeek} numberOfLines={1} maxFontSizeMultiplier={1.2}>{weekdayShort(day)}</Text>
+    </View>
+  )
+}
+
+function EntryRow({ entry, today }: { entry: DiaryEntry; today: Date }) {
+  return (
+    <Pressable
+      onPress={() => router.push({ pathname: '/diary-log', params: { entryId: entry.id } })}
+      accessibilityRole="button"
+      accessibilityLabel={`${entry.film.title}, watched ${dayLabel(entry.watchedOn, today)}, ${starsSpoken(entry.stars)}${entry.rewatch ? ', rewatch' : ''}. Edit`}
+      style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.cardHigh }]}
+    >
+      <DateBox day={entry.watchedOn} />
+      <Poster film={entry.film} width={44} height={62} variant="thumb" />
+      <View style={{ flex: 1, gap: 3 }}>
+        <Text style={styles.title} numberOfLines={2}>
+          {entry.film.title} <Text style={styles.year}>{entry.film.year}</Text>
+        </Text>
+        <View style={styles.meta}>
+          {entry.stars ? <Text style={styles.stars}>{starsText(entry.stars)}</Text> : null}
+          {entry.rewatch ? <Tag label="Rewatch" tone="cyan" icon="repeat" /> : null}
+        </View>
+        {entry.note ? <Text style={styles.note} numberOfLines={3}>{entry.note}</Text> : null}
+      </View>
+    </Pressable>
+  )
+}
+
+const RATED = {
+  love: { label: 'Liked it', tone: 'pink', icon: 'heart' },
+  meh: { label: 'So-so', tone: 'orange', icon: 'remove' },
+  hate: { label: 'Didn’t like', tone: 'red', icon: 'close' }
+} as const
+
+// A film you rated in Today or Explore: tapping it logs it with stars or a note, which then takes its place.
+function RatedRow({ row, today }: { row: Extract<DiaryRow, { kind: 'rated' }>; today: Date }) {
+  const { film, rating } = row.rated
+  const look = RATED[rating] ?? RATED.love
+  return (
+    <Pressable
+      onPress={() =>
+        router.push({ pathname: '/diary-log', params: { filmId: String(film.id), title: film.title, ...(film.year ? { year: String(film.year) } : {}) } })
+      }
+      accessibilityRole="button"
+      accessibilityLabel={`${film.title}, rated ${look.label} ${dayLabel(row.day, today)}. Add stars or a note`}
+      style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.cardHigh }]}
+    >
+      <DateBox day={row.day} />
+      <Poster film={film} width={44} height={62} variant="thumb" />
+      <View style={{ flex: 1, gap: 4 }}>
+        <Text style={styles.title} numberOfLines={2}>
+          {film.title} <Text style={styles.year}>{film.year}</Text>
+        </Text>
+        <View style={styles.meta}>
+          <Tag label={look.label} tone={look.tone} icon={look.icon} />
+        </View>
+        <Text style={styles.add}>Add stars or a note</Text>
+      </View>
+    </Pressable>
   )
 }
 
@@ -133,5 +184,6 @@ const styles = StyleSheet.create({
   year: { fontFamily: fonts.medium, color: colors.faint, fontSize: 14 },
   meta: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
   stars: { color: colors.gold, fontSize: 15, letterSpacing: 1 },
-  note: { ...type.small, color: colors.soft }
+  note: { ...type.small, color: colors.soft },
+  add: { fontFamily: fonts.semi, color: colors.lime, fontSize: 13 }
 })

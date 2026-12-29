@@ -48,7 +48,12 @@ export function FilmRow({ film, onRate, onPick, pickLabel = 'Pick', showSave = f
             {crowd?.kind === 'few' ? <Text style={editorialStyles.meta}>{crowd.votes} {crowd.votes === 1 ? 'rating' : 'ratings'} so far</Text> : null}
             {crowd && crowd.kind !== 'none' && crowd.kind !== 'few' ? <Text style={editorialStyles.meta}>{crowd.percent}% liked</Text> : null}
           </View>
-          {showSave ? <WatchlistButton filmId={film.id} title={film.title} /> : null}
+          <View style={editorialStyles.side}>
+            {onLog ? (
+              <IconButton icon="create-outline" size={34} color={colors.text} background={colors.card} border={colors.border} accessibilityLabel={`Review ${film.title}: log it in your diary`} onPress={() => onLog(film)} />
+            ) : null}
+            {showSave ? <WatchlistButton filmId={film.id} title={film.title} /> : null}
+          </View>
         </View>
         {onRate ? <View style={editorialStyles.reactions}>
           {[CHOICES[0], CHOICES[1], CHOICES[3], CHOICES[2]].map(({ reaction, icon, label }, i) => {
@@ -155,6 +160,7 @@ const editorialStyles = StyleSheet.create({
   card: { backgroundColor: '#FFFCF8', borderColor: '#E1D7CE', borderWidth: 1, borderRadius: 16 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12 },
   info: { flex: 1, gap: 6 },
+  side: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   title: { fontFamily: Platform.select({ ios: 'Georgia', default: 'serif' }), color: '#272021', fontSize: 24, lineHeight: 29 },
   meta: { fontFamily: fonts.medium, color: '#675B55', fontSize: 12, lineHeight: 17 },
   reactions: { flexDirection: 'row', flexWrap: 'wrap', borderTopWidth: 1, borderTopColor: '#E1D7CE', padding: 4 },
