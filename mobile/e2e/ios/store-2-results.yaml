@@ -1,5 +1,5 @@
 appId: app.ariyoo.twotickets
-name: App Store picture: how everyone voted
+name: App Store picture, how everyone voted
 ---
 - launchApp:
     stopApp: true

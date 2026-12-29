@@ -1,5 +1,5 @@
 appId: app.ariyoo.twotickets
-name: App Store picture: the Top 10 of 2026
+name: App Store picture, the Top 10 of 2026
 ---
 - openLink: "twotickets://top10"
 - extendedWaitUntil:

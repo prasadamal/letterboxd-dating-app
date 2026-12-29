@@ -1,5 +1,5 @@
 appId: app.ariyoo.twotickets
-name: App Store picture: Explore
+name: App Store picture, Explore
 ---
 - launchApp:
     stopApp: true

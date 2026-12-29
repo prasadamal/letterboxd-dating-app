@@ -1,5 +1,5 @@
 appId: app.ariyoo.twotickets
-name: App Store picture: the taste profile
+name: App Store picture, the taste profile
 ---
 - tapOn: "You"
 - extendedWaitUntil:

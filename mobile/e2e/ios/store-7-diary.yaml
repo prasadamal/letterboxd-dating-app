@@ -1,5 +1,5 @@
 appId: app.ariyoo.twotickets
-name: App Store picture: the film diary
+name: App Store picture, the film diary
 ---
 - launchApp:
     stopApp: true

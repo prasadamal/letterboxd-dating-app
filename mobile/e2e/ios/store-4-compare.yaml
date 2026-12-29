@@ -1,5 +1,5 @@
 appId: app.ariyoo.twotickets
-name: App Store picture: compared with a friend
+name: App Store picture, compared with a friend
 ---
 - openLink: "twotickets://friends"
 - extendedWaitUntil:
