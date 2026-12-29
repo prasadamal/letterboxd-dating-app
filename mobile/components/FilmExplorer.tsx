@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons'
+import { router } from 'expo-router'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { ActivityIndicator, Animated, Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
 import { apiFetch } from '../lib/api'
@@ -154,6 +155,11 @@ export function FilmExplorer() {
     }
   }
 
+  // Review: opens Log a film for this film, to give it stars, a date and a note.
+  function review(film: FilmItem) {
+    router.push({ pathname: '/diary-log', params: { filmId: String(film.id), title: film.title, ...(film.year ? { year: String(film.year) } : {}) } })
+  }
+
   async function rate(film: FilmItem, reaction: Reaction) {
     const previous = film.myRating
     if (leaving.has(film.id)) return
@@ -257,7 +263,7 @@ export function FilmExplorer() {
       <View style={{ gap: 10 }}>
         {shown.map((film) => (
           <Vanishing key={film.id} leaving={leaving.has(film.id)}>
-            <FilmRow film={film} onRate={rate} showSave editorial />
+            <FilmRow film={film} onRate={rate} onLog={review} showSave editorial />
           </Vanishing>
         ))}
       </View>

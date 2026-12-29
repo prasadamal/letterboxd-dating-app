@@ -1280,6 +1280,14 @@ async function runSearch(name, browserType, device) {
     await page.getByRole('button', { name: 'Undo your answer for Spirited Away' }).click()
     await page.getByRole('button', { name: 'Liked it: Spirited Away' }).waitFor()
   })
+  await step('Review opens Log a film for that film', async () => {
+    await page.getByRole('button', { name: 'Review Spirited Away: log it in your diary' }).click()
+    await page.getByText('Spirited Away').first().waitFor()
+    await page.getByRole('button', { name: /Log it/ }).waitFor({ timeout: 15_000 })
+    await page.screenshot({ path: `${OUT}/${name}-0-review.png` })
+    await page.goto(`${APP}taste/`)
+    await page.getByText('Editorial picks').waitFor({ timeout: 60_000 })
+  })
   await step('while a search is on its way the picks are gone, and only the finished words were sent', async () => {
     await box.pressSequentially('Thugs of Hindustan', { delay: 60 })
     await page.getByText('Results', { exact: true }).waitFor()

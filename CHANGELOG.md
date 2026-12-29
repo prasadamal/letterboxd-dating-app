@@ -13,6 +13,7 @@
   entry shows once, as the entry.
 - **Perfect 5/5 on You** (`components/PerfectShelf.tsx`): every film you gave five stars in your diary, under your top
   four. "Make it 5/5" logs the film today with five stars.
+- **Review in Explore**: a button next to each film's bookmark opens Log a film for it (stars, day, note).
 - **Choosing your top four shows films before you type** (`components/FilmPicksPicker.tsx`, `lib/pickSuggestions.ts`):
   first the films you rated that way, then well-known ones. It used to show an empty page until you searched.
 - Phones get these with the next build or quick update; the website with its next update.

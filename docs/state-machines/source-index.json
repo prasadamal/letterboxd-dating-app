@@ -1021,51 +1021,51 @@
       "path": "mobile/components/FilmExplorer.tsx",
       "evidence": [
         {
-          "line": 2,
+          "line": 3,
           "text": "import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'"
         },
         {
-          "line": 25,
+          "line": 26,
           "text": "const [vanish, setVanish] = useState(true)"
         },
         {
-          "line": 27,
+          "line": 28,
           "text": "const [leaving, setLeaving] = useState<Set<number>>(new Set())"
         },
         {
-          "line": 30,
+          "line": 31,
           "text": "const [last, setLast] = useState<Rated | null>(null)"
         },
         {
-          "line": 31,
+          "line": 32,
           "text": "const [query, setQuery] = useState('')"
         },
         {
-          "line": 32,
+          "line": 33,
           "text": "const [films, setFilms] = useState<FilmItem[]>([])"
         },
         {
-          "line": 34,
+          "line": 35,
           "text": "const [answers, setAnswers] = useState<string | null>(null)"
         },
         {
-          "line": 35,
+          "line": 36,
           "text": "const [shuffle, setShuffle] = useState(0)"
         },
         {
-          "line": 36,
+          "line": 37,
           "text": "const [loading, setLoading] = useState(false)"
         },
         {
-          "line": 38,
+          "line": 39,
           "text": "const [looking, setLooking] = useState(false)"
         },
         {
-          "line": 39,
+          "line": 40,
           "text": "const [error, setError] = useState('')"
         },
         {
-          "line": 115,
+          "line": 116,
           "text": "setTimeout(() => {"
         }
       ]
@@ -1111,15 +1111,15 @@
       "path": "mobile/components/FilmRow.tsx",
       "evidence": [
         {
-          "line": 55,
+          "line": 60,
           "text": "const active = film.myRating === reaction"
         },
         {
-          "line": 106,
+          "line": 111,
           "text": "const active = film.myRating === reaction"
         },
         {
-          "line": 163,
+          "line": 169,
           "text": "active: { backgroundColor: '#F5E5E9', borderBottomColor: '#782B46' },"
         }
       ]
