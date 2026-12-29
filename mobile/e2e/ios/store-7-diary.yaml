@@ -1,0 +1,10 @@
+appId: app.ariyoo.twotickets
+name: App Store picture: the film diary
+---
+- launchApp:
+    stopApp: true
+- openLink: "twotickets://diary"
+- extendedWaitUntil:
+    visible: ".*Perfect Days.*"
+    timeout: 60000
+- waitForAnimationToEnd

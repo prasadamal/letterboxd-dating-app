@@ -85,6 +85,7 @@ are no ads.
 | Sensitive info: whom someone would like to meet (only if they turn on dates) | Yes | App functionality |
 | Other data: age, gender and country, if given | Yes | App functionality |
 | Usage data: product interaction (ratings, likes) | Yes | App functionality, Analytics (totals only) |
+| Search history: the words of a film search (remembered without who searched) | No | App functionality |
 | Diagnostics: crash data (error reports without account details) | No | App functionality |
 
 Not collected: location, contacts, health, financial info, browsing history, advertising data.
@@ -94,3 +95,6 @@ iPhone only (the app doesn't offer iPad). App Store Connect shows which sizes it
 (6.9") is the large size, 1206 × 2622 (6.3") the medium one. The scenes are the ones on Google Play, from the iPhone
 version: today's ten, how everyone voted, your taste profile, compare with a friend, Explore, your top 10, the film
 diary. Leave out the eighth, "People: coming soon": Apple wants pictures of what works.
+
+`TwoTickets iPhone check (simulator)` takes them at 1320 × 2868 when "pictures" is ticked (`mobile/e2e/ios/store-pictures.sh`),
+with made-up people; they are in the folder `store` of its results.

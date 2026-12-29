@@ -108,6 +108,7 @@ that person's iPhone would keep showing TwoTickets. Apple's reviewers do look fo
    - [ ] **Continue with Google**, then Settings → Apple → **Connect**.
    - [ ] A notification, and tapping it (allow them when the app asks).
    - [ ] A profile photo from your library.
+   - [ ] Share a picture (the Top 10 of 2026, or "Share my results" after the ten films) and choose **Save Image**.
    - [ ] **Delete account** on a test account made with Apple: Apple asks you to confirm. Afterwards TwoTickets is gone
          from the iPhone's Settings → your name → **Sign in with Apple**.
 

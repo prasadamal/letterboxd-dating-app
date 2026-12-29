@@ -6,6 +6,11 @@ name: TwoTickets iPhone check (simulator)
 # own sign-in sheet, notifications and speed need a real iPhone (docs/store/app-store/IPHONE_LAUNCH.md).
 on:
   workflow_dispatch:
+    inputs:
+      pictures:
+        description: Also make the App Store pictures (artifact ios-results, folder store)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -101,6 +106,9 @@ jobs:
           exit 1
       - name: Run on an iPhone simulator
         run: bash mobile/e2e/ios-checks.sh ios-app/TwoTickets.app ios-results
+      - name: The App Store pictures
+        if: always() && inputs.pictures
+        run: bash mobile/e2e/ios/store-pictures.sh ios-app/TwoTickets.app ios-results
       - name: Report
         if: always()
         run: |

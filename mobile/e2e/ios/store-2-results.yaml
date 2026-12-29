@@ -1,0 +1,9 @@
+appId: app.ariyoo.twotickets
+name: App Store picture: how everyone voted
+---
+- launchApp:
+    stopApp: true
+- extendedWaitUntil:
+    visible: "THE ROOM DISAGREED"
+    timeout: 60000
+- waitForAnimationToEnd
