@@ -5,6 +5,13 @@ name: The Terms, and the first question about films
     point: ${MAESTRO_TERMS}
 - takeScreenshot: 02-sign-up-ready
 - tapOn: "Continue"
+# iOS asks about notifications now, over the next page.
+- extendedWaitUntil:
+    visible: "(What do you watch.*|Allow)"
+    timeout: 30000
+- tapOn:
+    text: "Allow"
+    optional: true
 - extendedWaitUntil:
     visible: "What do you watch.*"
     timeout: 30000
