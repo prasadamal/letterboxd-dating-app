@@ -72,7 +72,7 @@ export function StampShelf({ stamps, shown, nextStamp }: { stamps?: Stamp[]; sho
             </View>
           </View>
         ) : null}
-        <Text style={type.small}>Others see {shown?.length ? 'these three' : 'your best three'}. Pick which in the stamp book.</Text>
+        <Text style={type.small}>Others see {shown?.length ? 'these' : 'your best three'}. Choose which in the stamp book.</Text>
       </Card>
     </>
   )
