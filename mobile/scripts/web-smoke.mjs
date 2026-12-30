@@ -473,7 +473,7 @@ async function run(name, browserType, device) {
     await page.getByText('Save my four', { exact: true }).click()
     await page.getByText('Today').first().waitFor({ timeout: 30_000 })
     // Ten a day is said before the first answer.
-    await page.getByText('10 films a day.', { exact: false }).waitFor()
+    await page.getByText(/^10 films a day/).first().waitFor()
     const sent = JSON.stringify(state.picks)
     if (sent !== JSON.stringify({ loved: [14, 13], hated: [11, 15] })) throw new Error(`saved picks ${sent}`)
     await page.waitForTimeout(2500)
@@ -526,11 +526,12 @@ async function run(name, browserType, device) {
   await step('a quick swipe counts, also when a busy phone reports it in one piece', async () => {
     await page.getByText('Undo · Kumbalangi Nights').click()
     await page.getByText('Undo · Kumbalangi Nights').waitFor({ state: 'detached' })
-    const card = await page.getByText('Kumbalangi Nights', { exact: true }).last().boundingBox()
+    await page.waitForTimeout(500) // back in its place
+    const card = await page.getByLabel(/^Kumbalangi Nights.*Swipe right for liked it/).last().boundingBox()
     // It ends on the card: a mouse that jumps off in one go never reaches it, unlike a finger, which stays with the card.
-    await page.mouse.move(card.x, card.y - 60)
+    await page.mouse.move(card.x + 12, card.y + card.height / 2)
     await page.mouse.down()
-    await page.mouse.move(card.x + 165, card.y - 60)
+    await page.mouse.move(card.x + card.width - 8, card.y + card.height / 2)
     await page.mouse.up()
     await page.getByText('Undo · Kumbalangi Nights').waitFor({ timeout: 10_000 })
   })
@@ -1627,7 +1628,7 @@ async function runNewDay(name, browserType, device) {
   const page = await context.newPage()
   const errors = []
   page.on('pageerror', crashed(errors))
-  const state = { signedIn: true }
+  const state = { signedIn: true, member: { streak: { current: 2, best: 3 } } } // not their first day
   await mockApi(context, state)
   console.log(`${name} (${device})`)
   const step = async (label, fn) => {
