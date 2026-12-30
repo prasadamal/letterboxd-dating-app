@@ -21,6 +21,12 @@ name: Tester login, the way Apple's reviewers get in
 - inputText: "right-password"
 - takeScreenshot: 03-tester-typing
 - pressKey: Enter
+# The simulator sometimes loses the key: the keyboard then stays open, which it can't when the box has heard Enter.
+- runFlow:
+    when:
+      visible: "Log in"
+    commands:
+      - tapOn: "Log in"
 # iOS may offer to keep the password, and asks about notifications.
 - tapOn:
     text: "Not Now"
