@@ -53,24 +53,38 @@ export async function readGuestAnswers(): Promise<GuestAnswers | null> {
   return parseGuestAnswers(await secureStorage.getItem(KEY).catch(() => null))
 }
 
-export async function keepGuestAnswer(answer: GuestAnswer): Promise<void> {
-  await secureStorage.setItem(KEY, JSON.stringify(withAnswer(await readGuestAnswers(), answer)))
+// One change at a time: each reads what is stored and writes it back, so two quick swipes would lose the first.
+let changes: Promise<unknown> = Promise.resolve()
+function change(next: (saved: GuestAnswers | null) => GuestAnswers | null): Promise<void> {
+  const done = changes.then(async () => {
+    const value = next(await readGuestAnswers())
+    if (value?.answers.length) await secureStorage.setItem(KEY, JSON.stringify(value))
+    else if (value) await secureStorage.removeItem(KEY)
+  })
+  changes = done.catch(() => undefined)
+  return done
 }
 
-export async function dropGuestAnswer(movieId: number): Promise<void> {
-  const next = withoutAnswer(await readGuestAnswers(), movieId)
-  if (next) await secureStorage.setItem(KEY, JSON.stringify(next))
-}
+export const keepGuestAnswer = (answer: GuestAnswer): Promise<void> => change((saved) => withAnswer(saved, answer))
+
+export const dropGuestAnswer = (movieId: number): Promise<void> => change((saved) => withoutAnswer(saved, movieId))
+
+/** Films already answered on this phone before signing in, among those the account still has to answer. */
+export const guestAnsweredIds = async (pendingIds: readonly number[]): Promise<number[]> =>
+  answersToSend(await readGuestAnswers(), pendingIds).map((a) => a.movieId)
 
 export const clearGuestAnswers = () => secureStorage.removeItem(KEY).catch(() => undefined)
+
+// How many films are saved side by side after the first one: ten in a row took a quarter of a minute on a slow line.
+const AT_ONCE = 3
 
 // One send at a time: Today can load twice at once (pull to refresh, the new day), and both must not post.
 let sending: Promise<number[]> | null = null
 
 /**
- * Saves the answers given before sign-in with `post`, one film at a time, and answers the ids it saved. A
- * failure stops there and keeps the rest for the next load; once everything worth sending is saved, or the
- * answers are a day old, they are forgotten. Never throws.
+ * Saves the answers given before sign-in with `post` and answers the ids it saved: the first alone (it starts
+ * the day's streak), then a few side by side. A failure starts no more and keeps what isn't saved for the next
+ * load; once everything worth sending is saved, or the answers are a day old, they are forgotten. Never throws.
  */
 export function sendGuestAnswers(pendingIds: readonly number[], post: (movieId: number, reaction: Reaction) => Promise<unknown>): Promise<number[]> {
   if (sending) return sending
@@ -79,14 +93,22 @@ export function sendGuestAnswers(pendingIds: readonly number[], post: (movieId: 
     if (!saved) return []
     const toSend = answersToSend(saved, pendingIds)
     const sent: number[] = []
-    for (const a of toSend) {
-      try {
-        await post(a.movieId, a.reaction)
-        sent.push(a.movieId)
-      } catch {
-        break
+    const waiting = [...toSend]
+    let failed = false
+    const work = async (most: number) => {
+      for (let n = 0; n < most && !failed; n++) {
+        const a = waiting.shift()
+        if (!a) return
+        try {
+          await post(a.movieId, a.reaction)
+          sent.push(a.movieId)
+        } catch {
+          failed = true
+        }
       }
     }
+    await work(1)
+    await Promise.all(Array.from({ length: AT_ONCE }, () => work(toSend.length)))
     if (sent.length === toSend.length) await clearGuestAnswers()
     else await secureStorage.setItem(KEY, JSON.stringify({ day: saved.day, answers: toSend.filter((a) => !sent.includes(a.movieId)) })).catch(() => undefined)
     return sent

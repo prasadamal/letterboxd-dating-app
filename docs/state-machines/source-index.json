@@ -107,22 +107,26 @@
         },
         {
           "line": 67,
+          "text": "const [savingEarlier, setSavingEarlier] = useState(false)"
+        },
+        {
+          "line": 72,
           "text": "const [newDay, setNewDay] = useState<{ label: string; savedFirst: boolean } | null>(null)"
         },
         {
-          "line": 124,
+          "line": 151,
           "text": "const timer = setTimeout(() => setNewDay(null), 8_000)"
         },
         {
-          "line": 133,
+          "line": 160,
           "text": "const timer = setInterval(() => {"
         },
         {
-          "line": 154,
+          "line": 181,
           "text": "if (state === 'active') pickUpNewDay().catch(() => null)"
         },
         {
-          "line": 188,
+          "line": 217,
           "text": "const timer = setTimeout(() => setLastRated(null), UNDO_MS)"
         }
       ]
@@ -1925,6 +1929,14 @@
         {
           "line": 48,
           "text": "const pending = new Set(pendingIds)"
+        },
+        {
+          "line": 97,
+          "text": "let failed = false"
+        },
+        {
+          "line": 106,
+          "text": "failed = true"
         }
       ]
     },

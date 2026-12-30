@@ -89,3 +89,49 @@ test('the teaser counts only opinions on films enough people have voted on', () 
   const answers = new Map([[1, 'love'], [2, 'love'], [3, 'hate'], [4, 'love'], [5, 'love'], [6, 'skip']])
   assert.deepEqual(plain(g.crowdMatch(films, answers)), { agreed: 1, compared: 3 })
 })
+
+test('two quick swipes are both kept, also when storage is slow', async () => {
+  const g = load()
+  await Promise.all([1, 2, 3].map((movieId) => g.keepGuestAnswer({ movieId, reaction: 'love' })))
+  await Promise.all([g.dropGuestAnswer(2), g.keepGuestAnswer({ movieId: 4, reaction: 'skip' })])
+  assert.deepEqual(plain((await g.readGuestAnswers()).answers.map((a) => a.movieId)), [1, 3, 4])
+  assert.deepEqual(plain(await g.guestAnsweredIds([1, 4, 9])), [1, 4], 'those the account still has to answer')
+})
+
+test('the first answer is saved alone, the others three at a time, each once', async () => {
+  const g = load()
+  for (let id = 1; id <= 10; id++) await g.keepGuestAnswer({ movieId: id, reaction: 'love' })
+  let now = 0
+  let most = 0
+  const posted = []
+  const post = async (id) => {
+    now++
+    if (posted.length === 0) assert.equal(now, 1, 'the first goes alone')
+    most = Math.max(most, now)
+    await new Promise((r) => setTimeout(r, 10))
+    posted.push(id)
+    now--
+  }
+  const sent = await g.sendGuestAnswers([1, 2, 3, 4, 5, 6, 7, 8, 9, 10], post)
+  assert.equal(most, 3)
+  assert.deepEqual([...posted].sort((a, b) => a - b), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
+  assert.equal(sent.length, 10)
+  assert.equal(await g.readGuestAnswers(), null)
+})
+
+test('a failure among several keeps every answer that was not saved', async () => {
+  const g = load()
+  for (let id = 1; id <= 6; id++) await g.keepGuestAnswer({ movieId: id, reaction: 'hate' })
+  const post = async (id) => { await new Promise((r) => setTimeout(r, id)); if (id === 3) throw new Error('offline') }
+  const sent = plain(await g.sendGuestAnswers([1, 2, 3, 4, 5, 6], post))
+  const kept = plain((await g.readGuestAnswers()).answers.map((a) => a.movieId))
+  assert.ok(kept.includes(3))
+  assert.deepEqual([...sent, ...kept].sort(), [1, 2, 3, 4, 5, 6], 'nothing lost, nothing twice')
+})
+
+test('taking back the only answer leaves nothing on the phone', async () => {
+  const g = load()
+  await g.keepGuestAnswer({ movieId: 7, reaction: 'love' })
+  await g.dropGuestAnswer(7)
+  assert.equal(await g.readGuestAnswers(), null)
+})
