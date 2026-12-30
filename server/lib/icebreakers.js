@@ -35,7 +35,7 @@ export function buildIcebreakers(
   if (favorite?.relation === 'same' && !sharedTop.length) add(`We have the same all-time favourite! What got you hooked on ${shortTitle(favorite.title)}?`)
   // A film you both saved to watch is the easiest movie-night invite there is.
   if (bothWatchlist[0]) add(`We both have ${shortTitle(bothWatchlist[0])} on our watchlists. Movie night?`)
-  if (sharedPersonality) add(`Apparently we're both ${sharedPersonality}s. Which film made you one?`)
+  if (sharedPersonality) add(`We got the same film personality: ${sharedPersonality}. Which film did that to you?`)
   if (sharedLoved[0]) add(`We both loved ${shortTitle(sharedLoved[0])}. Favourite scene?`)
   if (favorite?.relation === 'you_liked') add(`${shortTitle(favorite.title)} is your favourite and I liked it too. When did you first see it?`)
   if (sharedHated[0]) add(`Neither of us liked ${shortTitle(sharedHated[0])}. What went wrong for you?`)

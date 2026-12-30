@@ -7,7 +7,7 @@ const exports_ = {}
 vm.runInNewContext(ts.transpileModule(fs.readFileSync('lib/topFour.ts', 'utf8'), {
   compilerOptions: { module: ts.ModuleKind.CommonJS }
 }).outputText, { exports: exports_ })
-const { togglePick, removePick, nextKind, nextQuestion, undoLast, topFourComplete, pickedAs, topFourBody, needsTopFour, rowsLayout, EMPTY_TOP_FOUR } = exports_
+const { togglePick, removePick, nextKind, nextQuestion, undoLast, topFourComplete, pickedAs, topFourBody, needsTopFour, replacePick, rowsLayout, EMPTY_TOP_FOUR } = exports_
 
 const film = (id) => ({ id, title: `Film ${id}` })
 
@@ -81,4 +81,13 @@ test('the four fit the space they get: no page scroll, on a small phone or a big
   assert.equal(rowsLayout(342, 700).stacked, true)
   assert.ok(rowsLayout(2000, 2000).poster <= 140)
   assert.equal(rowsLayout(0, 0).poster, 0)
+})
+
+test('one of the four can be changed in its place, never into a film that is already there', () => {
+  const four = { loved: [film(1), film(2)], hated: [film(3), film(4)] }
+  const changed = replacePick(four, 'loved', 0, film(9))
+  assert.deepEqual(JSON.parse(JSON.stringify(topFourBody(changed))), { loved: [9, 2], hated: [3, 4] })
+  assert.equal(topFourComplete(changed), true)
+  assert.equal(replacePick(four, 'loved', 0, film(4)), four)
+  assert.equal(replacePick(four, 'hated', 5, film(9)), four)
 })

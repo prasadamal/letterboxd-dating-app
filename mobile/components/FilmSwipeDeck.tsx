@@ -15,6 +15,8 @@ import { Poster } from './ui'
 type Props = {
   movies: Movie[]
   total: number
+  // Someone's very first day: the first film's line says that ten films come every day.
+  firstDay?: boolean
   onRate: (movie: Movie, reaction: Reaction) => Promise<void>
   // The film just answered, while it can still be taken back (a mis-swipe): shows "Undo · title".
   undoTitle?: string | null
@@ -31,8 +33,11 @@ const SWIPE_X = 110
 const SWIPE_Y = 120
 // The ticket stub under the artwork: the film's name, its language and year, and "Admit two". Nothing covers it.
 const STUB_H = 56
+// The screen the first day's line needs at the normal text size, with some to spare (its words take about 302): larger
+// text stops growing where it would be cut, and a narrower screen gets it one size smaller.
+const FIRST_DAY_W = 330
 
-export function FilmSwipeDeck({ movies, total, onRate, undoTitle, onUndo }: Props) {
+export function FilmSwipeDeck({ movies, total, firstDay, onRate, undoTitle, onUndo }: Props) {
   const { width, height } = useScreenSize()
   const fullWidth = Math.min(width - 40, 420)
   // The poster is the hero: it takes most of the screen, and gives way on short screens (below).
@@ -47,6 +52,7 @@ export function FilmSwipeDeck({ movies, total, onRate, undoTitle, onUndo }: Prop
 
   const [queue, setQueue] = useState<Movie[]>(movies)
   const [error, setError] = useState('')
+  const [answered, setAnswered] = useState(false)
   // One drag position per film: the card that flies off keeps its own until it is removed, so it never
   // snaps back to the centre for a frame before the next film shows (see lib/deckPositions).
   const [positions] = useState(() => createPositionStore(() => new Animated.ValueXY()))
@@ -103,6 +109,7 @@ export function FilmSwipeDeck({ movies, total, onRate, undoTitle, onUndo }: Prop
     // This film's own position: it stays off-screen until the card is removed (no reset to the centre).
     Animated.timing(positions.get(movie.id), { toValue: to, duration: 230, useNativeDriver: true }).start(() => {
       setQueue((list) => list.filter((m) => m.id !== movie.id))
+      setAnswered(true)
       busy.current = false
       setError('')
       onRateRef.current(movie, reaction)
@@ -153,6 +160,9 @@ export function FilmSwipeDeck({ movies, total, onRate, undoTitle, onUndo }: Prop
 
   const done = total - queue.length
   const visible = queue.slice(0, 3)
+  const slot = visible[0]?.slot
+  // It takes the place of the first film's label, so the poster keeps its full size; the labels start with the second film.
+  const sayTen = !!firstDay && !answered
 
   return (
     <View style={styles.wrap}>
@@ -166,15 +176,19 @@ export function FilmSwipeDeck({ movies, total, onRate, undoTitle, onUndo }: Prop
       </View>
 
       {/* The film's slot in today's ten; always takes one line so the card doesn't jump. */}
-      <View style={styles.slotRow} accessible accessibilityLabel={visible[0]?.slot ? `${visible[0].slot.label}. ${visible[0].slot.note || ''}` : undefined}>
-        {visible[0]?.slot ? (
+      <View style={styles.slotRow} accessible accessibilityLabel={slot && !sayTen ? `${slot.label}. ${slot.note || ''}` : undefined}>
+        {sayTen ? (
+          <Text style={[styles.firstDay, width < FIRST_DAY_W && styles.firstDaySmall]} numberOfLines={1} maxFontSizeMultiplier={Math.max(1, Math.min(1.3, width / FIRST_DAY_W))}>
+            <Text style={styles.firstDayStrong}>{total} films a day.</Text> Tomorrow brings {total} new ones.
+          </Text>
+        ) : slot ? (
           <>
             <Text style={styles.slotLabel} numberOfLines={1} maxFontSizeMultiplier={1.3}>
-              {visible[0].slot.label}
+              {slot.label}
             </Text>
-            {visible[0].slot.note ? (
+            {slot.note ? (
               <Text style={styles.slotNote} numberOfLines={1} maxFontSizeMultiplier={1.3}>
-                {visible[0].slot.note}
+                {slot.note}
               </Text>
             ) : null}
           </>
@@ -317,9 +331,13 @@ const styles = StyleSheet.create({
   feedback: { position: 'absolute', top: 0, left: 0, right: 0, borderTopLeftRadius: 28, borderTopRightRadius: 28, alignItems: 'center', justifyContent: 'center' },
   feedbackLabel: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, paddingVertical: 7, borderRadius: radii.pill, backgroundColor: 'rgba(0,0,0,0.45)' },
   feedbackText: { fontFamily: fonts.semi, color: colors.text, fontSize: 15 },
-  slotRow: { height: 22, flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'stretch', justifyContent: 'center', paddingHorizontal: 8 },
+  // The poster gets the room: this line and the answers stand closer to it than the other rows do to each other.
+  slotRow: { height: 22, marginTop: -6, marginBottom: -8, flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'stretch', justifyContent: 'center', paddingHorizontal: 8 },
   slotLabel: { fontFamily: fonts.bold, fontSize: 12, letterSpacing: 1, textTransform: 'uppercase', color: colors.lime, flexShrink: 0, maxWidth: '60%' },
   slotNote: { color: colors.muted, fontSize: 12, flexShrink: 1 },
+  firstDay: { fontFamily: fonts.body, fontSize: 14, lineHeight: 20, color: colors.soft },
+  firstDaySmall: { fontSize: 13 },
+  firstDayStrong: { fontFamily: fonts.bodySemi, color: colors.text },
   wrap: { alignItems: 'center', gap: 16, flexShrink: 1 },
   cardRoom: { flexShrink: 1 },
   measuring: { opacity: 0 },
@@ -330,15 +348,15 @@ const styles = StyleSheet.create({
   progressDotNow: { backgroundColor: 'rgba(255,113,91,0.45)' },
   progressText: { fontFamily: fonts.semi, color: colors.muted, fontSize: 13 },
   card: { position: 'absolute', top: 0, left: 0, right: 0, borderRadius: 28, shadowColor: '#000', shadowOpacity: 0.45, shadowRadius: 18, shadowOffset: { width: 0, height: 12 }, elevation: 8 },
-  actions: { flexDirection: 'row', alignSelf: 'stretch', justifyContent: 'center', paddingHorizontal: 12 },
+  actions: { marginTop: -8, flexDirection: 'row', alignSelf: 'stretch', justifyContent: 'center', paddingHorizontal: 12 },
   // Four equal columns, never wider than the poster row, so the words don't run into each other on small phones.
   answer: { flex: 1, maxWidth: 92, alignItems: 'center', gap: 6 },
   answerPressed: { opacity: 0.7, transform: [{ scale: 0.96 }] },
   answerCircle: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.cardHigh, borderWidth: 1, borderColor: colors.borderStrong },
   answerLove: { backgroundColor: colors.pink, borderColor: colors.pink },
   answerText: { fontFamily: fonts.semi, color: colors.text, fontSize: 13 },
-  hint: { color: colors.muted, fontSize: 13, lineHeight: 18, textAlign: 'center', paddingHorizontal: 24, paddingVertical: 8 },
-  undo: { flexDirection: 'row', alignItems: 'center', gap: 6, maxWidth: '80%', paddingHorizontal: 14, paddingVertical: 7, borderRadius: radii.pill, borderWidth: 1, borderColor: colors.borderStrong, backgroundColor: colors.card },
+  hint: { marginTop: -6, color: colors.muted, fontSize: 13, lineHeight: 18, textAlign: 'center', paddingHorizontal: 24, paddingVertical: 8 },
+  undo: { marginTop: -6, flexDirection: 'row', alignItems: 'center', gap: 6, maxWidth: '80%', paddingHorizontal: 14, paddingVertical: 7, borderRadius: radii.pill, borderWidth: 1, borderColor: colors.borderStrong, backgroundColor: colors.card },
   undoText: { fontFamily: fonts.semi, color: colors.text, fontSize: 13, lineHeight: 18, flexShrink: 1 },
   error: { color: colors.red, textAlign: 'center' }
 })

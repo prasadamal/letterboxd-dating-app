@@ -21,7 +21,7 @@ test('icebreakers speak to the other person about their prompt and a shared pers
     prompts: [{ key: 'comfort', answer: 'Paddington 2', question: 'My comfort rewatch' }],
     sharedPersonality: 'Hopeless Romantic'
   })
-  assert.equal(ideas[0], "Apparently we're both Hopeless Romantics. Which film made you one?")
+  assert.equal(ideas[0], 'We got the same film personality: Hopeless Romantic. Which film did that to you?')
   assert.equal(ideas[1], 'Paddington 2 as a comfort rewatch is elite. How many times so far?')
   assert.ok(!ideas.some((i) => /\bmy comfort\b/i.test(i)))
 })

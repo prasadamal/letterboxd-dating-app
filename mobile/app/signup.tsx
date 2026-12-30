@@ -14,7 +14,7 @@ import { GOOGLE_CLOSED_MESSAGE, getGoogleIdToken, googleRedirectDraft, googleRed
 import { haptic } from '../lib/haptics'
 import { forgetNewMember, newMember } from '../lib/newMember'
 import { takeDestination } from '../lib/returnTo'
-import { markTopFourPending, clearTopFourPending } from '../lib/topFourPending'
+import { clearTopFourPending, keepPicks, markTopFourPending } from '../lib/topFourPending'
 import { EMPTY_TOP_FOUR, type TopFour } from '../lib/topFour'
 import { ageProblem } from '../lib/signupAge'
 import { colors, fonts, radii, type } from '../lib/theme'
@@ -37,7 +37,7 @@ export default function SignupScreen() {
   const router = useRouter()
   const insets = useSafeAreaInsets()
   const typing = useKeyboardOpen()
-  const { setSession, refreshUser } = useAuth()
+  const { user, setSession, refreshUser } = useAuth()
   // Back from Google's page after a fresh start (web version on a phone), signed in there or not: the same answers.
   const [resumed] = useState(() => {
     const draft = googleRedirectDraft('signup')
@@ -143,6 +143,12 @@ export default function SignupScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the screen opens
   }, [])
 
+  // Kept on the phone as they are picked: an app closed before "Save my four" comes back with them (app/pick-four.tsx).
+  function pick(next: TopFour) {
+    setPicks(next)
+    if (user) keepPicks(user.id, next).catch(() => null)
+  }
+
   async function finished() {
     await clearTopFourPending().catch(() => null)
     await refreshUser().catch(() => null)
@@ -178,7 +184,7 @@ export default function SignupScreen() {
       {step === 'picks' ? (
         // The top four fills the screen and never scrolls as a page; only its list of films scrolls.
         <View style={[styles.picks, { paddingBottom: insets.bottom + 16 }]}>
-          <TopFourPicker picks={picks} onChange={setPicks} onSaved={finished} />
+          <TopFourPicker picks={picks} onChange={pick} onSaved={finished} />
         </View>
       ) : (
         <>

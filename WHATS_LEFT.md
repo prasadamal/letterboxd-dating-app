@@ -1,12 +1,12 @@
 # What's left: TwoTickets
 
-Where things stand on 29 December 2026, and what is still to do before the public launch.
+Where things stand on 30 December 2026, and what is still to do before the public launch.
 
 ## Where we stand
 
 | Area | State |
 |---|---|
-| Code | `main` has the launch audit, friend requests, the Top 10 game, the new People tab, the server's move to Supabase, the corrections of 23 to 25 December and those of the final audit of 26 December (`CHANGELOG.md`). The server and the web version run it. All tests pass, and the screens are checked on Android 9, 10, 14 and 16 emulators (`twotickets-device-check.yml`). |
+| Code | `main` has the launch audit, friend requests, the Top 10 game, the new People tab, the server's move to Supabase, the corrections of 23 to 25 December, those of the final audit of 26 December and of the full test of 29 December, and, since 30 December truer film personalities, film levels and a clear "ten a day" (`CHANGELOG.md`). Android phones got the new names with the server; levels, the bigger poster and the clearer first day reach them with the next Play build. The server and the web version run it. All tests pass, and the screens are checked on Android 9, 10, 14 and 16 emulators (`twotickets-device-check.yml`). |
 | Server (Supabase function `api`) | Updates itself from `main` after each merge (`docs/supabase-function.md`). The web version and the admin page use it since 25 December. Installed Android versions still use the copy on Render until they get build 16; then Render's `reelmates-api-kshi` can go. |
 | Database (Supabase) | Every migration is applied. Pro plan since 28 December: a copy every day, kept for seven days, and no more pauses. |
 | Android app | Closed test on Google Play with build 15 (1.6.8, 23 December). Build 16 (1.6.9) is finished and waits to be uploaded (step 1). Builds up to 16 change only with a new Play build; from the next one on, most changes go out as quick updates (`docs/production/QUICK_UPDATES.md`). |

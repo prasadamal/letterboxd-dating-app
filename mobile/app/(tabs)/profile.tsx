@@ -3,6 +3,7 @@ import { useFocusEffect, useRouter } from 'expo-router'
 import { useCallback, useRef, useState } from 'react'
 import { Alert, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { LevelCard } from '../../components/FilmLevel'
 import { TasteStatsCard } from '../../components/TasteStatsCard'
 import { HotTakesCard } from '../../components/HotTakesCard'
 import { PerfectShelf } from '../../components/PerfectShelf'
@@ -47,7 +48,7 @@ export default function YouScreen() {
 
   async function openShareSheet(code: string) {
     const url = `${WEB_URL}/card/?code=${code}`
-    const label = stats?.personality?.ready ? `I'm a ${stats.personality.emoji} ${stats.personality.name} on TwoTickets.` : "Here's my film taste on TwoTickets."
+    const label = stats?.personality?.ready ? `My film personality on TwoTickets: ${stats.personality.emoji} ${stats.personality.name}.` : "Here's my film taste on TwoTickets."
     // The link is in the text; passing it again as `url` made iPhones send it twice.
     await Share.share({ message: `${label} How well does yours match? ${url}` })
   }
@@ -140,7 +141,9 @@ export default function YouScreen() {
         {!!place && <Text style={type.small}>{place}</Text>}
       </View>
 
-      {personality && <PersonalityCard personality={personality} />}
+      {personality && <PersonalityCard personality={personality} level={stats?.level} favourites={stats?.favourites} />}
+      {/* One goal at a time: first the personality, then the levels. */}
+      {personality?.ready && stats?.level ? <LevelCard level={stats.level} /> : null}
 
       <Card style={styles.tasteCard}>
         <View style={styles.tasteHead}>

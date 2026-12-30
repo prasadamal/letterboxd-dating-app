@@ -61,26 +61,52 @@ To keep it fresh for long-term players, grow the catalog (`npm run db:seed` load
 
 ## Film personality
 
-A shareable identity from what someone liked, compared with the catalog as a whole
-(`server/lib/filmPersonality.js`, tests: `server/tests/personality.test.js`).
+A shareable identity from what someone liked, compared with **the average film fan**
+(`server/lib/filmPersonality.js`, the words in `server/lib/personalityNames.js`; tests: `server/tests/personality.test.js`).
 
-- Revealed after **8 likes + dislikes** (until then: *Fresh Reel* with progress dots). *Haven't seen* doesn't count.
-- Each signal (romance, thrillers, horror, sci-fi/fantasy, animation, feel-good, action, drama, documentaries, the
-  canon, underseen gems) gets `share² / baseline`: *share* is the fraction of
-  your liked films that match it, *baseline* the fraction of the catalog that does (floor 3%). That rewards both how
-  much of your taste it is and how unusual that is: lots of romance (7% of the catalog) says more than lots of drama.
-- **Focus signals** compete on the same scale: one cinema (≥ 50% of your likes in one non-English language →
-  "Korean Cinema Loyalist", "Malayalam Cinema Loyalist"; every language the same), one franchise (≥ 30% →
-  "Marvel Faithful"), one director (≥ 25% → "Nolan Devotee") or one lead star (≥ 30% → "Rajinikanth Fan Club"), each
-  with at least 3 liked films. *World Cinema Nomad* needs liked films in at least three non-English languages, none
-  of them most of it.
-- The best signal with **≥ 30%** of your likes and **≥ 1.5×** its catalog share wins. Nothing qualifies → **Genre
-  Hopper**. Without the lift rule, a mixed taste in a catalog that is 36% non-English always came out *World Cinema
-  Nomad*.
-- **Traits** (up to three): *Easy to please* (like rate ≥ 80%) or *Tough critic* (≤ 40%), the runner-up signal
-  (≥ 25% share, ≥ 1.3× lift), and *Film buff* at 100 rated films.
-- Lists and cards get a compact badge (`personalityBadge`). Two matches with the same personality get a starter:
-  "Apparently we're both Hopeless Romantics. Which film made you one?"
+- Revealed after **8 likes + dislikes** (until then: *Fresh Reel* with progress dots). The four sign-up picks count
+  towards the eight, and each weighs as much as three answers. *Not seen* doesn't count.
+- For every signal: *share* is the part of your liked films that match it, *baseline* the part of the average fan's. Films
+  answered in the daily ten are compared with what an average fan would have answered to **the same films** (everyone
+  gets the same ten); films someone chose to rate, and the picks, with the catalog, each film counted for how likely a fan
+  is to have seen and liked it.
+- A name needs all of these: enough of your likes (25% for a genre, up to 50% for one cinema), **≥ 1.5×** the average
+  fan's share, **enough evidence that it isn't luck** (2.5 standard deviations; 3 for an era or a kind of film), at least
+  3 liked films behind it, and no equal pile of disliked ones. The strongest one wins (`share × log(share / baseline)`).
+- **Signals:** the genres (with narrower ones: crime, anime, musicals, war, westerns), eras (before 1965, the 80s, 90s, 2000s,
+  2020s), kinds of film (superheroes, mass action, art-house, three-hour films, films people argue about, classics,
+  underseen gems), one cinema, one region, several cinemas, one franchise, one director, one star. No cinema is the home one.
+- **Pairs:** when two genres are about equally strong, the name is for both ("Rom-Com Regular", "Mind-Bender"). The second
+  one counts only the films the first doesn't cover.
+- **Nothing stands out** → a name for how you watch, which is simply true ("Popcorn Optimist", "Strict but Fair", "Voice of
+  the Crowd", "Seen It Already", "Genre Hopper").
+- **Traits** (up to three): a second signal held to the same evidence as a name, or something that is simply true ("Films
+  in 5 languages 🌍", "6 decades of films ⏳", "Easy to please 🍿"). A trait never repeats the name.
+- Lists and cards get a compact badge (`personalityBadge`) with the film level. Two matches with the same personality get a
+  starter: "We got the same film personality: Nolan Devotee. Which film did that to you?"
+
+**How often is it true?** `node server/scripts/evaluatePersonality.js 1500` makes up fans whose real taste is known, lets them
+answer daily tens and compares. With 1,500 of them a special name (not one for how you watch) was true for about 60% after
+10 films, 65% after 30 and 74% after 60; before December 2026 it was 8%, 18% and 21%. About half get a special name. These
+are made-up fans, not members: use it to compare two versions, not as a promise.
+
+### Film levels
+
+The more films you've seen and rated, the better your profile (`server/lib/filmLevel.js`, tests:
+`server/tests/filmLevel.test.js`). Liked, didn't like and so-so count; *not seen* doesn't, so hurrying through a day wins nothing.
+
+| From | Level | It adds |
+| --- | --- | --- |
+| 0 | First Reel 🎞️ | – |
+| 25 | Regular 🍿 | your favourite decade |
+| 50 | Front Row 🎟️ | your rarest favourite, a silver card |
+| 100 | Film Buff 🎓 | your favourite actor, a gold card |
+| 250 | Cinephile 🏆 | your favourite director, a platinum card |
+| 500 | Living Archive 👑 | the rainbow card |
+
+- **You** shows the personality card with the level's edge and the favourites it opened, how many films to the next level
+  and what that gives. **Today** says it in one line once the day is done, and says so on the day a level is reached.
+- **Others** see the level's name and edge from Regular up, never how many films. The public Taste Card shows none of it.
 
 ## Daily results
 

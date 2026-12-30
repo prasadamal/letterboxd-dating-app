@@ -88,13 +88,13 @@ export function DailyResultsCard({ results }: { results: DailyResults }) {
   return (
     <View style={styles.wrap}>
       {/* The day as a ticket stub: what you answered, in three numbers. Everyone's votes fold away below. */}
-      <View style={styles.ticket} accessible accessibilityLabel={`Daily number ${results.number}, ${results.complete ? 'done' : `${results.played} of ${results.total} so far`}. ${counts.map((c) => `${c.value} ${c.label}`).join(', ')}. New films in ${countdown}.`}>
+      <View style={styles.ticket} accessible accessibilityLabel={`Daily number ${results.number}, ${results.complete ? 'done' : `${results.played} of ${results.total} so far`}. ${counts.map((c) => `${c.value} ${c.label}`).join(', ')}. ${results.total} new films in ${countdown}.`}>
         <View style={styles.ticketTop}>
           <View style={{ flex: 1, gap: 2 }}>
             <Text style={styles.ticketTitle} numberOfLines={2}>
               Daily #{results.number} · {results.complete ? 'done' : `${results.played} of ${results.total}`}
             </Text>
-            <Text style={styles.ticketSmall}>Admit one · new films in {countdown}</Text>
+            <Text style={styles.ticketSmall}>{results.total} new films in {countdown}</Text>
           </View>
           {liked.length ? (
             <View style={styles.posters}>

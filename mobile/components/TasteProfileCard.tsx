@@ -6,7 +6,7 @@ import { colors, fonts, radii, type } from '../lib/theme'
 import { scoreKnown } from '../lib/matchScore'
 import { useScreenSize } from '../lib/screenSize'
 import type { DatingProfile } from '../lib/types'
-import { Avatar, DrawnText, FavouritesChip, MatchPill, PersonalityBadge, Tag } from './ui'
+import { Avatar, DrawnText, FavouritesChip, LevelBadge, MatchPill, PersonalityBadge, Tag } from './ui'
 import { FilmPicksRow } from './FilmPicksRow'
 import { WhyYouMatch } from './WhyYouMatch'
 import { HotTakeBadge } from './HotTakesCard'
@@ -146,6 +146,7 @@ export function TasteProfileCard({ profile, compact = false, actions }: Props) {
         </View>
         <View style={styles.badges}>
           <PersonalityBadge personality={profile.personality} size="sm" />
+          <LevelBadge level={profile.personality?.level} size="sm" />
           <HotTakeBadge badge={profile.hotTake} />
         </View>
         <TasteDetails profile={profile} compact />
@@ -175,6 +176,7 @@ export function TasteProfileCard({ profile, compact = false, actions }: Props) {
           <View style={styles.badges}>
             {profile.wildcard && <Tag label="Wildcard: a different taste" tone="violet" icon="shuffle" />}
             <PersonalityBadge personality={profile.personality} />
+            <LevelBadge level={profile.personality?.level} />
             <HotTakeBadge badge={profile.hotTake} onPhoto />
           </View>
           <Text style={styles.name} numberOfLines={1}>

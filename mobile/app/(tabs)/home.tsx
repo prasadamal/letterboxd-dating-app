@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { ActivityIndicator, Alert, AppState, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { DailyResultsCard } from '../../components/DailyResultsCard'
+import { LevelLine } from '../../components/FilmLevel'
 import { FilmSwipeDeck } from '../../components/FilmSwipeDeck'
 import { FriendRequestsCard } from '../../components/FriendRequestsCard'
 import { PeopleComingSoon } from '../../components/PeopleComingSoon'
@@ -13,6 +14,7 @@ import { NotificationsCard } from '../../components/NotificationsCard'
 import { Avatar, Button, Card, MatchPill, SectionTitle, TAB_BAR_SPACE } from '../../components/ui'
 import { RefreshControl } from '../../components/ui/PullToRefresh'
 import { apiFetch } from '../../lib/api'
+import { reachedToday } from '../../lib/filmLevel'
 import { clearGuestAnswers, dropGuestAnswer, guestAnsweredIds, sendGuestAnswers } from '../../lib/guestAnswers'
 import { restoreFailed, undoPlan, type Answer } from '../../lib/deckQueue'
 import { useAuth } from '../../lib/auth'
@@ -285,6 +287,9 @@ export default function TodayScreen() {
     </Pressable>
   )
   const freezeLine = freezeNote(shownStreak)
+  // The very first day, until the first answer: people came here from picking four films, and four more looked like the
+  // same question again.
+  const firstDay = !results?.played && !(shownStreak?.best ?? 0)
 
   // Film diary from the top of Today: open it, or log a film straight away.
   const diaryShortcut = (
@@ -376,9 +381,9 @@ export default function TodayScreen() {
             <Text style={styles.deckErrorRetry}>Retry</Text>
           </Pressable>
         ) : null}
-        <FilmSwipeDeck movies={movies} total={Math.max(deckTotal, 1)} onRate={rate} undoTitle={lastRated?.movie.title ?? null} onUndo={undoLast} />
+        <FilmSwipeDeck movies={movies} total={Math.max(deckTotal, 1)} firstDay={firstDay} onRate={rate} undoTitle={lastRated?.movie.title ?? null} onUndo={undoLast} />
         <Pressable onPress={() => setLater(true)} style={styles.laterBtn} accessibilityRole="button" hitSlop={8}>
-          <Text style={styles.laterText}>Finish later</Text>
+          <Text style={styles.laterText}>{remaining < deckTotal ? `Finish later · ${remaining} left today` : 'Finish later'}</Text>
         </Pressable>
       </View>
     )
@@ -425,7 +430,7 @@ export default function TodayScreen() {
 
       {remaining > 0 && (
         <Card style={styles.leftCard}>
-          <Text style={type.h3}>{remaining} {remaining === 1 ? 'film' : 'films'} left today</Text>
+          <Text style={type.h3}>{remaining} of today’s {deckTotal} films left</Text>
           <Text style={type.small}>Finish them to keep your streak and see how everyone voted.</Text>
           <Button title="Keep swiping" icon="play" size="md" onPress={() => setLater(false)} />
         </Card>
@@ -438,6 +443,7 @@ export default function TodayScreen() {
         </Card>
       ) : null}
       {results && results.played > 0 && !(savingEarlier && remaining === 0) && <DailyResultsCard results={results} />}
+      {results?.level && remaining === 0 && !savingEarlier ? <LevelLine level={results.level} isNew={reachedToday(results.level, results.films)} /> : null}
 
       {/* Web version in a browser tab: how to put it on the Home Screen (nothing on phones). */}
       <InstallAppCard place="today" />

@@ -30,9 +30,9 @@ export function TasteCardView({ card, signedIn, onOpen }: { card: TasteCard; sig
   return (
     <>
       <LinearGradient colors={[from, to]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.persona}>
-        <Text style={styles.kicker}>{persona ? 'Film personality' : 'Film taste'}</Text>
+        <Text style={styles.kicker}>{persona ? `${card.name}’s film personality` : 'Film taste'}</Text>
         <Text style={styles.emoji}>{persona?.emoji || '🎬'}</Text>
-        <Text style={styles.lead}>{persona ? `${card.name} is a` : `${card.name}'s`}</Text>
+        {!persona && <Text style={styles.lead}>{`${card.name}’s`}</Text>}
         <Text style={styles.personaName} accessibilityRole="header">
           {persona ? persona.name : 'taste card'}
         </Text>

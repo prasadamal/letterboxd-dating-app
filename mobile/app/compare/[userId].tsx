@@ -6,7 +6,7 @@ import { ReactionPill } from '../../components/ReactionPill'
 import { ReportSheet } from '../../components/ReportSheet'
 import { WatchlistButton } from '../../components/WatchlistButton'
 import { WhyYouMatch } from '../../components/WhyYouMatch'
-import { Avatar, Button, Card, FavouritesChip, PersonalityBadge, Poster, SectionTitle, Tag } from '../../components/ui'
+import { Avatar, Button, Card, FavouritesChip, LevelBadge, PersonalityBadge, Poster, SectionTitle, Tag } from '../../components/ui'
 import { apiFetch } from '../../lib/api'
 import { useAuth } from '../../lib/auth'
 import { colors, fonts, radii, type } from '../../lib/theme'
@@ -210,11 +210,13 @@ export default function CompareScreen() {
                 <View style={styles.personality}>
                   <Text style={type.small}>{data.person.name}</Text>
                   <PersonalityBadge personality={data.person.personality} size="sm" />
+                  <LevelBadge level={data.person.personality?.level} size="sm" />
                   {!data.person.personality && <Text style={type.small}>Still a Fresh Reel</Text>}
                 </View>
                 <View style={styles.personality}>
                   <Text style={type.small}>You</Text>
                   <PersonalityBadge personality={data.myPersonality} size="sm" />
+                  <LevelBadge level={data.myPersonality?.level} size="sm" />
                   {!data.myPersonality && <Text style={type.small}>Still a Fresh Reel</Text>}
                 </View>
               </View>
@@ -353,8 +355,8 @@ const styles = StyleSheet.create({
   faces: { flexDirection: 'row', marginBottom: 6 },
   score: { fontFamily: fonts.display, color: colors.lime, fontSize: 48, lineHeight: 54, letterSpacing: -2 },
   unknown: { fontSize: 56, lineHeight: 70 },
-  personalities: { flexDirection: 'row', gap: 12 },
-  personality: { flex: 1, gap: 6 },
+  personalities: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
+  personality: { flexGrow: 1, maxWidth: '100%', gap: 6 },
   favLine: { color: colors.text, fontSize: 15, lineHeight: 21 },
   favWho: { color: colors.muted },
   clash: { gap: 4, paddingTop: 12, borderTopWidth: 1, borderTopColor: colors.border },

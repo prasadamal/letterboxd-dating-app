@@ -7,7 +7,7 @@ import { buildIcebreakers } from '../lib/icebreakers.js'
 import { publicPrompts } from '../lib/profilePrompts.js'
 import { getTasteStats } from './filmService.js'
 import { logger } from '../lib/logger.js'
-import { getPersonalities } from './personalityService.js'
+import { getPersonalityBadges } from './personalityService.js'
 import { getCommunityOdds } from './filmOddsService.js'
 import { canonicalGenres } from '../lib/genres.js'
 import { posterUrl } from '../lib/films/filmFeatures.js'
@@ -124,7 +124,7 @@ export async function getIcebreakers(userId, peerId) {
   const [peer, ratings, personalities, odds, bothIds] = await Promise.all([
     findUserById(peerId),
     getRatingsForUsers([userId, peerId]),
-    getPersonalities([userId, peerId]),
+    getPersonalityBadges([userId, peerId]),
     getCommunityOdds(),
     sharedWatchlistIds(userId, peerId, 3)
   ])
@@ -144,6 +144,6 @@ export async function getIcebreakers(userId, peerId) {
     myFavorite: mine?.favorite != null ? mine.titles.get(mine.favorite) : null,
     bothWatchlist: bothIds.map((id) => bothFilms.get(id)?.title).filter(Boolean),
     prompts: publicPrompts(peer?.prompts),
-    sharedPersonality: myType?.ready && theirType?.ready && myType.key === theirType.key ? myType.name : null
+    sharedPersonality: myType && theirType && myType.key === theirType.key ? myType.name : null
   })
 }

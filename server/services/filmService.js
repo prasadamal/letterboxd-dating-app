@@ -3,7 +3,8 @@ import { selectAll, selectAllIn } from '../lib/paging.js'
 import { CINEMA_COLLECTIONS, COLLECTIONS } from '../data/curatedFilmsMeta.js'
 import wikidataFile from '../data/wikidataFacts.json' with { type: 'json' }
 import { canonicalGenres, GENRE_ALIASES } from '../lib/genres.js'
-import { filmPersonality } from '../lib/filmPersonality.js'
+import { filmFavourites, filmPersonality } from '../lib/filmPersonality.js'
+import { filmLevel, openFavourites, seenCount } from '../lib/filmLevel.js'
 import { languageGroup, posterUrl } from '../lib/films/filmFeatures.js'
 import { filmOdds, informativeness } from '../lib/films/filmStats.js'
 import { hotTakes } from '../lib/hotTakes.js'
@@ -18,6 +19,7 @@ import { createFilmIndex } from './filmIndexService.js'
 import { createFilmLookup } from './filmLookupService.js'
 import { runInBackground } from '../lib/host.js'
 import { filmRowsById, getFilmCatalogue } from './filmCatalogueService.js'
+import { getAnswers } from './answersService.js'
 
 let chartCache = { catalogue: null, films: null }
 let orderCache = { source: null, lists: new Map() }
@@ -376,12 +378,16 @@ export async function chartFilmsById() {
 
 export async function getTasteStats(userId) {
   const filmsById = chartFilmsById().catch(() => new Map())
-  const answers = await selectAll(() => supabase.from('user_ratings').select('movie_id, rating').eq('user_id', userId).order('movie_id'))
-  const films = await filmRowsById(answers.map((row) => row.movie_id))
-  const rows = answers.map((row) => ({ ...row, movies: films.get(row.movie_id) || null }))
+  const { rows, films, picks } = (await getAnswers([userId])).get(userId)
+  const level = filmLevel(seenCount(rows))
+  const open = openFavourites(level)
+  const favourites = open.length ? filmFavourites(films, { picks }) : {}
   return {
     ...tasteNumbers(rows),
-    personality: filmPersonality(rows.filter((r) => r.movies).map((r) => ({ rating: r.rating, ...r.movies }))),
+    personality: filmPersonality(films, { picks }),
+    // The member's own: others only get the level's name and look (lib/filmLevel.js levelBadge).
+    level,
+    favourites: open.filter((key) => favourites[key]).map((key) => ({ key, value: favourites[key] })),
     hotTakes: hotTakes(rows.map((r) => ({ movieId: r.movie_id, rating: r.rating })), await filmsById)
   }
 }

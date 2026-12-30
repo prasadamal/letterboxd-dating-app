@@ -1,5 +1,22 @@
 # Changelog
 
+## Unreleased — Truer film personalities, film levels, and a clear "ten a day" (30 Dec 2026)
+
+- **Film personalities:** far more of them (pairs of genres, eras, kinds of film, more ways of watching), and a name is given
+  only when the answers show it clearly. Tried on 1,500 made-up fans whose taste was known: a special name was true for about
+  60% after ten films (8% before) and 74% after sixty (21% before). **Some members' personality will change its name.**
+- **Film levels:** Regular (25 films seen and rated), Front Row (50), Film Buff (100), Cinephile (250), Living Archive (500).
+  Each one adds something to the profile: favourite decade, rarest favourite, actor, director, and a silver, gold, platinum or
+  rainbow card. You shows the way to the next one, and so does Today once the day is done. Others see the level, never how many films.
+- **"I did four, then four again":** the four sign-up picks were lost when the app closed before the last button, or with "Start
+  again", and nothing said that ten films follow. The picks now stay on the phone until they are saved, a tap changes just one of them, the
+  button says "Save my four", and the first day says "10 films a day. Tomorrow brings 10 new ones."
+  It stands above the very first film, where the later ones have their label ("Hidden gem"), so it takes no room from the poster.
+- **A bigger poster on Today,** also when trying it without an account: the empty space around it is smaller. An iPhone in
+  Safari (390 x 664) shows it 214 x 268 instead of 192 x 240, a tall phone over its full width. It keeps its size when an
+  answer is given or taken back.
+- No database change. The new names come from the server, so they reach every version of the app; levels need the new app.
+
 ## Unreleased — TwoTickets on the iPhone: Sign in with Apple, and a check on a simulated iPhone (25 and 29 Dec 2026)
 
 - **Continue with Apple** on the welcome screen, above Google (the App Store requires it), and Connect in Settings. New

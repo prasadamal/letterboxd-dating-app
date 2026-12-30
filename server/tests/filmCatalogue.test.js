@@ -10,7 +10,7 @@ const { getRatingsForUsers } = await import('../db.js')
 const { filmRowsById, getFilmCatalogue } = await import('../services/filmCatalogueService.js')
 const { getCommunityOdds } = await import('../services/filmOddsService.js')
 const { getCollections, getTopFilms } = await import('../services/filmService.js')
-const { getPersonalities } = await import('../services/personalityService.js')
+const { getPersonalityBadges } = await import('../services/personalityService.js')
 const { filmOdds } = await import('../lib/films/filmStats.js')
 const { enrichFilm } = await import('../lib/films/filmFeatures.js')
 
@@ -26,6 +26,7 @@ const db = {
     { user_id: 'u2', movie_id: 3, rating: 'meh', movies: movies[2] }
   ],
   diary_entries: [],
+  daily_sets: [{ day: '2026-12-01', movie_ids: [1, 3] }],
   users: [{ id: 'u1', top_movie_ids: [1], hated_movie_ids: [], favorite_movie_id: 1 }, { id: 'u2', top_movie_ids: [], hated_movie_ids: [1], favorite_movie_id: null }]
 }
 
@@ -54,7 +55,7 @@ supabase.from = (table) => {
 const wholeLists = (table) => asked.filter((q) => q.table === table && q.whole).length
 
 test('matching, charts, collections and personalities share one reading of the film list', async () => {
-  const [ratings, odds] = await Promise.all([getRatingsForUsers(['u1', 'u2']), getCommunityOdds(), getTopFilms(null), getCollections(), getPersonalities(['u1', 'u2'])])
+  const [ratings, odds] = await Promise.all([getRatingsForUsers(['u1', 'u2']), getCommunityOdds(), getTopFilms(null), getCollections(), getPersonalityBadges(['u1', 'u2'])])
   assert.equal(wholeLists('movies'), 1)
   assert.equal(wholeLists('movie_rating_stats'), 1)
   assert.equal(await getFilmCatalogue(), await getFilmCatalogue())

@@ -82,3 +82,24 @@ export async function getDailySet(day = new Date().toISOString().slice(0, 10)) {
 export function slotInfo(set) {
   return new Map((set?.slots || []).map((s) => [s.id, { slot: s.slot, label: s.label, ...(s.note ? { note: s.note } : {}), ...(s.faceOff ? { faceOff: s.faceOff } : {}) }]))
 }
+
+// Which films the daily ten showed on which day, for the film personalities: one small read, kept for a while.
+const SHOWN_TTL_MS = 10 * 60_000
+let shown = null
+let reading = null
+
+async function readShown() {
+  const rows = await selectAll(() => supabase.from('daily_sets').select('day, movie_ids').order('day'))
+  return { byDay: new Map(rows.map((r) => [r.day, new Set(r.movie_ids)])), readAt: Date.now() }
+}
+
+/** Map<'YYYY-MM-DD', Set<film id>>. Empty when it can't be read: personalities then do without. */
+export async function dailySetsByDay() {
+  if (shown && Date.now() - shown.readAt < SHOWN_TTL_MS) return shown.byDay
+  reading ||= readShown()
+    .then((value) => (shown = value))
+    .finally(() => {
+      reading = null
+    })
+  return (await reading.catch(() => null))?.byDay || shown?.byDay || new Map()
+}

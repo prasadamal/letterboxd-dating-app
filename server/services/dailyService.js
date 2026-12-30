@@ -1,4 +1,5 @@
 import { supabase } from '../supabaseClient.js'
+import { filmLevel } from '../lib/filmLevel.js'
 import { env } from '../config/env.js'
 import { getDailyMovies, getPublicDailyMovies } from '../db.js'
 import { selectAllIn } from '../lib/paging.js'
@@ -103,6 +104,16 @@ export function summarizeDay({ films, number, streak = 0 }) {
   }
 }
 
+// Their film level, from a count alone; null when it can't be read, as the day's results matter more.
+async function levelOf(userId) {
+  const { count, error } = await supabase
+    .from('user_ratings')
+    .select('movie_id', { count: 'exact', head: true })
+    .eq('user_id', userId)
+    .in('rating', ['love', 'hate', 'meh'])
+  return error ? null : filmLevel(count)
+}
+
 // Today's ten films with your verdicts and everyone's, plus a shareable result line.
 export async function getDailyResults(userId, now = new Date()) {
   const day = utcDay(now)
@@ -118,7 +129,7 @@ export async function getDailyResults(userId, now = new Date()) {
   }
   const ids = batch?.movie_ids || []
 
-  const [movies, mine, counts, userRow] = await Promise.all([
+  const [movies, mine, counts, userRow, level] = await Promise.all([
     selectAllIn(ids, (part) => supabase.from('movies').select('id, title, year, genres, origin_language, imdb_id').in('id', part).order('id')),
     selectAllIn(ids, (part) =>
       supabase
@@ -130,7 +141,8 @@ export async function getDailyResults(userId, now = new Date()) {
         .order('movie_id')
     ),
     communityCounts(ids),
-    supabase.from('users').select('streak_current, streak_best, streak_last_day, streak_freeze_day').eq('id', userId).maybeSingle()
+    supabase.from('users').select('streak_current, streak_best, streak_last_day, streak_freeze_day').eq('id', userId).maybeSingle(),
+    levelOf(userId)
   ])
   if (userRow.error) throw userRow.error
 
@@ -160,5 +172,5 @@ export async function getDailyResults(userId, now = new Date()) {
     { current: userRow.data?.streak_current, best: userRow.data?.streak_best, lastDay: userRow.data?.streak_last_day, freezeDay: userRow.data?.streak_freeze_day },
     day
   )
-  return { day, ...summarizeDay({ films, number: dailyNumber(now), streak: streak.current }), streak, films }
+  return { day, ...summarizeDay({ films, number: dailyNumber(now), streak: streak.current }), streak, level, films }
 }

@@ -7,7 +7,7 @@ import { mergeAnswers, MIN_SEARCH, searchFilms } from '../lib/filmSearch'
 import { haptic } from '../lib/haptics'
 import { useScreenSize } from '../lib/screenSize'
 import { colors, fonts, radii, type } from '../lib/theme'
-import { EMPTY_TOP_FOUR, nextQuestion, rowsLayout, togglePick, topFourBody, topFourComplete, undoLast, type PickKind, type TopFour } from '../lib/topFour'
+import { nextQuestion, replacePick, rowsLayout, togglePick, topFourBody, topFourComplete, undoLast, type PickKind, type TopFour } from '../lib/topFour'
 import type { FilmItem, TopFilm } from '../lib/types'
 import { TasteChooser } from './TasteChooser'
 import { Button, Poster } from './ui'
@@ -68,7 +68,9 @@ export function TopFourPicker({ picks, onChange, onSaved }: Props) {
   const results = searching && found?.q === q ? found.films : []
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
-  // A double tap on Finish must not save twice.
+  // The film being changed from the check screen; the four stay as they are until another one is picked.
+  const [changing, setChanging] = useState<{ kind: PickKind; index: number } | null>(null)
+  // A double tap on Save must not save twice.
   const busy = useRef(false)
 
   useEffect(() => {
@@ -96,7 +98,8 @@ export function TopFourPicker({ picks, onChange, onSaved }: Props) {
     )
   }, [q])
 
-  const question = nextQuestion(picks)
+  const change = changing && picks[changing.kind][changing.index] ? changing : null
+  const question = change ? { kind: change.kind, title: change.kind === 'loved' ? 'A film you love' : 'A film you can’t stand', step: 0 } : nextQuestion(picks)
   const taken = new Set([...picks.loved, ...picks.hated].map((f) => f.id))
   const fresh = films.filter((f) => !taken.has(f.id))
 
@@ -105,11 +108,12 @@ export function TopFourPicker({ picks, onChange, onSaved }: Props) {
 
   function choose(film: TopFilm) {
     if (!question || saving) return
-    const { picks: next, result } = togglePick(picks, question.kind, film)
+    const { picks: next, result } = change ? { picks: replacePick(picks, change.kind, change.index, film), result: 'added' } : togglePick(picks, question.kind, film)
     if (result !== 'added') return
     haptic.select()
     setError('')
     setQuery('')
+    setChanging(null)
     onChange(next)
   }
 
@@ -125,14 +129,9 @@ export function TopFourPicker({ picks, onChange, onSaved }: Props) {
   function back() {
     setError('')
     setQuery('')
-    if (picks.loved.length + picks.hated.length === 0) setIntro(true)
+    if (change) setChanging(null)
+    else if (picks.loved.length + picks.hated.length === 0) setIntro(true)
     else onChange(undoLast(picks))
-  }
-
-  function startAgain() {
-    setError('')
-    onChange(EMPTY_TOP_FOUR)
-    setIntro(true)
   }
 
   async function save() {
@@ -159,10 +158,11 @@ export function TopFourPicker({ picks, onChange, onSaved }: Props) {
     setRowsBox((box) => (Math.abs(box.w - w) < 1 && Math.abs(box.h - h) < 1 ? box : { w, h }))
   }
 
-  const row = (kind: PickKind, list: TopFilm[], poster: number, short: boolean) => {
+  // On the check screen (`editable`) each poster is a button that changes that film.
+  const row = (kind: PickKind, list: TopFilm[], poster: number, short: boolean, editable: boolean) => {
     const copy = KIND_COPY[kind]
     return (
-      <View style={styles.row} accessible accessibilityLabel={`${copy.row}: ${list.map((f) => f.title).join(' and ')}`}>
+      <View style={styles.row} accessible={!editable} accessibilityLabel={editable ? undefined : `${copy.row}: ${list.map((f) => f.title).join(' and ')}`}>
         <View style={styles.rowHead}>
           <Ionicons name={copy.icon} size={16} color={copy.color} />
           <Text style={[styles.rowLabel, { color: copy.color }]} numberOfLines={1} maxFontSizeMultiplier={1.15}>
@@ -170,28 +170,57 @@ export function TopFourPicker({ picks, onChange, onSaved }: Props) {
           </Text>
         </View>
         <View style={styles.rowPosters}>
-          {list.map((film) => (
-            <View key={film.id} style={{ width: poster }}>
-              <Poster film={posterFilm(film)} width={poster} />
-              <Text style={styles.filmTitle} numberOfLines={2} maxFontSizeMultiplier={1.2}>
-                {film.title}
-              </Text>
-            </View>
-          ))}
+          {list.map((film, index) => {
+            const picture = (
+              <>
+                <Poster film={posterFilm(film)} width={poster} />
+                <Text style={styles.filmTitle} numberOfLines={2} maxFontSizeMultiplier={1.2}>
+                  {film.title}
+                </Text>
+              </>
+            )
+            if (!editable) {
+              return (
+                <View key={film.id} style={{ width: poster }}>
+                  {picture}
+                </View>
+              )
+            }
+            return (
+              <Pressable
+                key={film.id}
+                onPress={() => {
+                  haptic.tap()
+                  setError('')
+                  setQuery('')
+                  setChanging({ kind, index })
+                }}
+                disabled={saving}
+                accessibilityRole="button"
+                accessibilityLabel={`${copy.short}: ${film.title}. Change`}
+                style={({ pressed }) => [{ width: poster }, pressed && { opacity: 0.8 }]}
+              >
+                {picture}
+                <View style={[styles.changeBadge, poster < 80 && styles.changeBadgeSmall]}>
+                  <Ionicons name="pencil" size={poster < 80 ? 10 : 13} color={colors.onLime} />
+                </View>
+              </Pressable>
+            )
+          })}
         </View>
       </View>
     )
   }
 
   // Both rows in the space left on the screen (flex: 1), posters as big as fits.
-  const rows = (loved: TopFilm[], hated: TopFilm[]) => {
+  const rows = (loved: TopFilm[], hated: TopFilm[], editable = false) => {
     const { stacked, poster } = rowsLayout(rowsBox.w, rowsBox.h)
     return (
       <View style={styles.rowsBox} onLayout={measure}>
         {poster > 0 && (
           <View style={stacked ? styles.rowsStacked : styles.rowsAcross}>
-            {row('loved', loved, poster, !stacked)}
-            {row('hated', hated, poster, !stacked)}
+            {row('loved', loved, poster, !stacked, editable)}
+            {row('hated', hated, poster, !stacked, editable)}
           </View>
         )}
       </View>
@@ -258,11 +287,11 @@ export function TopFourPicker({ picks, onChange, onSaved }: Props) {
         <Text style={type.h1} accessibilityRole="header">
           Your top four
         </Text>
-        {rows(picks.loved, picks.hated)}
-        <Text style={type.small}>Looks right? You can change these any time from your profile.</Text>
+        {rows(picks.loved, picks.hated, true)}
+        <Text style={type.small}>Looks right? Tap a film to change it. You only do this once; later you can change them from your profile.</Text>
         {!!error && <Text style={styles.error}>{error}</Text>}
-        <Button title="Finish" icon="checkmark" onPress={save} loading={saving} />
-        <Button title="Start again" variant="ghost" onPress={startAgain} disabled={saving} />
+        <Button title="Save my four" icon="checkmark" onPress={save} loading={saving} />
+        <Text style={[type.small, styles.next]}>Next: today’s ten films. Ten new ones come every day.</Text>
       </View>
     )
   }
@@ -278,12 +307,14 @@ export function TopFourPicker({ picks, onChange, onSaved }: Props) {
           onPress={back}
           hitSlop={10}
           accessibilityRole="button"
-          accessibilityLabel={question.step === 1 ? 'Back to what the top four is' : 'Back, undo the last film'}
+          accessibilityLabel={change ? 'Back to your top four' : question.step === 1 ? 'Back to what the top four is' : 'Back, undo the last film'}
           style={styles.backBtn}
         >
           <Ionicons name="chevron-back" size={22} color={colors.text} />
         </Pressable>
-        <Text style={type.small}>{question.step} of 4</Text>
+        <Text style={[type.small, { flexShrink: 1 }]} numberOfLines={1}>
+          {change ? `Instead of ${picks[change.kind][change.index].title}` : `Your top four · ${question.step} of 4`}
+        </Text>
       </View>
 
       <View style={styles.qHead}>
@@ -388,6 +419,9 @@ const styles = StyleSheet.create({
   rowHead: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   rowLabel: { flexShrink: 1, fontFamily: fonts.bodySemi, fontSize: 14 },
   rowPosters: { flexDirection: 'row', gap: 10 },
+  changeBadge: { position: 'absolute', top: 6, right: 6, width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.lime },
+  changeBadgeSmall: { top: 3, right: 3, width: 18, height: 18, borderRadius: 9 },
+  next: { textAlign: 'center' },
   searchBox: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.card, borderRadius: radii.pill, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 16 },
   search: { flex: 1, minWidth: 0, color: colors.text, fontSize: 16, paddingVertical: 13, fontFamily: 'Inter_400Regular' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: GAP, paddingHorizontal: 24, paddingBottom: 24 },
