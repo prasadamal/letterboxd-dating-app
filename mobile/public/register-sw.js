@@ -2,10 +2,11 @@
 // 1. Keeps Chrome's install prompt for the app's "Add to Home Screen" button (lib/installApp.web.ts): the
 //    browser offers it as soon as the page loads, often before the app's code has arrived.
 // 2. Registers the offline helper (sw.js): the app opens at once from the Home Screen, even offline.
-// 3. Updates: a new version downloads in the background and is used the next time the app opens. If the
-//    app stays open (iPhone keeps Home Screen apps running for days), it reloads by itself when someone
-//    comes back to it after half an hour away. It never shows a reload button: one that popped up in the
-//    middle of rating films looked like something had gone wrong.
+// 3. Updates: a new version downloads in the background and is used the next time the app opens. Until then
+//    Today and the welcome page have one quiet line, "A new version is ready. Restart", as in the Android app
+//    (lib/newVersion.web.ts). It never pops up over what someone is doing. If the app stays open (iPhone keeps
+//    Home Screen apps running for days), it also reloads by itself when someone comes back to it after half an
+//    hour away, unless something is half-written.
 // 4. If the app's code doesn't arrive, opens the page again, once, and then says so on the launch screen.
 (function () {
   var shared = (window.twotickets = window.twotickets || {});
@@ -82,7 +83,6 @@
   var base = '__BASE__';
   var registration = null;
   var hadHelper = Boolean(navigator.serviceWorker.controller);
-  var updated = false;
   var hiddenAt = 0;
   var lastCheck = Date.now();
 
@@ -104,7 +104,8 @@
       hadHelper = true;
       return;
     }
-    updated = true;
+    shared.updated = true;
+    window.dispatchEvent(new Event('twotickets-updated'));
   });
 
   document.addEventListener('visibilitychange', function () {
@@ -112,14 +113,28 @@
       hiddenAt = Date.now();
       return;
     }
-    if (updated && hiddenAt && Date.now() - hiddenAt > 30 * 60 * 1000) {
+    if (shared.updated && hiddenAt && Date.now() - hiddenAt > 30 * 60 * 1000 && !halfWritten()) {
       reload();
       return;
     }
     // Back in the app: look for a new version, at most every ten minutes.
-    if (registration && Date.now() - lastCheck > 10 * 60 * 1000) {
-      lastCheck = Date.now();
-      registration.update().catch(function () {});
-    }
+    look(10);
   });
+  // A page that stays in front all day, as on a computer.
+  setInterval(function () {
+    look(60);
+  }, 10 * 60 * 1000);
+
+  function look(minutes) {
+    if (!registration || Date.now() - lastCheck < minutes * 60 * 1000) return;
+    lastCheck = Date.now();
+    registration.update().catch(function () {});
+  }
+
+  /** A message or a note that was begun: a reload by itself would throw it away. */
+  function halfWritten() {
+    return Array.prototype.some.call(document.querySelectorAll('textarea, input'), function (box) {
+      return box.type !== 'hidden' && box.type !== 'file' && Boolean(box.value);
+    });
+  }
 })();

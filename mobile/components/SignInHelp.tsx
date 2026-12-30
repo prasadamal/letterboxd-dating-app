@@ -1,4 +1,4 @@
-import { Ionicons } from '@expo/vector-icons'
+import Ionicons from '@expo/vector-icons/Ionicons'
 import { useRouter } from 'expo-router'
 import { useRef, useState } from 'react'
 import { Linking, Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
@@ -88,6 +88,7 @@ function TesterForm() {
         value={email}
         onChangeText={setEmail}
         placeholder="Email"
+        maxLength={254}
         placeholderTextColor={colors.faint}
         autoCapitalize="none"
         autoComplete="email"
@@ -100,6 +101,7 @@ function TesterForm() {
           value={password}
           onChangeText={setPassword}
           placeholder="Password"
+          maxLength={128}
           placeholderTextColor={colors.faint}
           secureTextEntry={!showPassword}
           autoComplete="current-password"

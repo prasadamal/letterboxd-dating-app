@@ -8,7 +8,7 @@ Where things stand on 30 December 2026, and what is still to do before the publi
 |---|---|
 | Code | `main` has the launch audit, friend requests, the Top 10 game, the new People tab, the server's move to Supabase, the corrections of 23 to 25 December, those of the final audit of 26 December and of the full test of 29 December, and, since 30 December truer film personalities, film levels and a clear "ten a day" (`CHANGELOG.md`). Android phones got the new names with the server; levels, the bigger poster and the clearer first day reach them with the next Play build. The server and the web version run it. All tests pass, and the screens are checked on Android 9, 10, 14 and 16 emulators (`twotickets-device-check.yml`). |
 | Server (Supabase function `api`) | Updates itself from `main` after each merge (`docs/supabase-function.md`). The web version and the admin page use it since 25 December. Installed Android versions still use the copy on Render until they get build 16; then Render's `reelmates-api-kshi` can go. |
-| Database (Supabase) | Every migration is applied. Pro plan since 28 December: a copy every day, kept for seven days, and no more pauses. |
+| Database (Supabase) | Every migration is applied but one: `20261231120000_pinned_stamps.sql`, for pinning stamps (until then pinning says that it isn't ready yet, and everything else works). Pro plan since 28 December: a copy every day, kept for seven days, and no more pauses. |
 | Android app | Closed test on Google Play with build 15 (1.6.8, 23 December). Build 16 (1.6.9) is finished and waits to be uploaded (step 1). Builds up to 16 change only with a new Play build; from the next one on, most changes go out as quick updates (`docs/production/QUICK_UPDATES.md`). |
 | Web version | https://ariyoo.app/twotickets/, copied by hand into the `ariyoo-clone` repository. New on 29 December: notifications in browsers and on an iPhone's Home Screen, pull to refresh, questions in the app's own look. Still to do: try a notification on a real iPhone. |
 | iPhone | Written and tried on a simulated iPhone, not in the App Store ("The iPhone app" below). iPhone users have the web version until then. |
@@ -149,6 +149,10 @@ on another phone or the web. And "Meet people: coming soon" could make Apple's r
 ## Waiting for a yes
 
 - **#106 in `ariyoo-clone`, the privacy policy for quick updates:** goes with the next build, not earlier (step 1).
+
+- **The check of 30 December** (first entry of `CHANGELOG.md`): merge it, then copy the new web version, which also brings
+  the film stamps there. Finished and tested on its branch.
+- **The database change for pinned stamps,** `supabase/migrations/20261231120000_pinned_stamps.sql`. It adds one column and changes nothing that is there.
 
 ## Later, when there are more members
 

@@ -1,8 +1,8 @@
-import { Ionicons } from '@expo/vector-icons'
+import Ionicons from '@expo/vector-icons/Ionicons'
 import * as ImagePicker from 'expo-image-picker'
 import { useRouter } from 'expo-router'
 import { useRef, useState } from 'react'
-import { Alert, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
+import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { FilmPicksPicker } from '../components/FilmPicksPicker'
 import { PromptsEditor } from '../components/PromptsEditor'
@@ -46,9 +46,9 @@ function EditProfileForm() {
     if (choosingPhoto.current) return
     choosingPhoto.current = chooserAlwaysAnswers
     try {
-      // The system photo picker needs no library permission; a square crop keeps uploads well under the 2.5MB cap.
-      // A browser does neither the crop nor the quality: see lib/profilePhoto.web.ts.
-      const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1], quality: 0.5, base64: Platform.OS !== 'web' })
+      // The system photo picker needs no library permission. It only cuts the photo square (a browser not even that);
+      // lib/profilePhoto makes it small.
+      const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1], quality: 1 })
       const asset = result.assets?.[0]
       if (result.canceled || !asset) return
       choosingPhoto.current = true
@@ -92,11 +92,11 @@ function EditProfileForm() {
         <Pressable onPress={pickPhoto} disabled={uploading} style={styles.photo} accessibilityRole="button" accessibilityLabel={uploading ? 'Uploading your photo' : 'Change photo'} aria-busy={uploading}>
           <Avatar uri={user.photo_url} name={user.name} size={124} ring />
           <View style={styles.photoBadge}>
-            <Ionicons name={uploading ? 'hourglass' : 'camera'} size={16} color={colors.onLime} />
+            {uploading ? <ActivityIndicator size="small" color={colors.onLime} /> : <Ionicons name="camera" size={16} color={colors.onLime} />}
           </View>
         </Pressable>
-        <Text style={[type.small, { textAlign: 'center' }]}>
-          {user.photo_url ? 'Tap to change your photo' : user.dating_enabled !== false ? 'Add a photo to appear to people you could date' : 'Add a photo so friends can find you'}
+        <Text style={[type.small, { textAlign: 'center' }]} accessibilityLiveRegion="polite">
+          {uploading ? 'Uploading your photo…' : user.photo_url ? 'Tap to change your photo' : user.dating_enabled !== false ? 'Add a photo to appear to people you could date' : 'Add a photo so friends can find you'}
         </Text>
 
         <SectionTitle title="About you" />

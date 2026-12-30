@@ -1,4 +1,4 @@
-import { Ionicons } from '@expo/vector-icons'
+import Ionicons from '@expo/vector-icons/Ionicons'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { cardDrag } from '../lib/cardDrag'
 import { restoreFailed, visibleQueue } from '../lib/deckQueue'

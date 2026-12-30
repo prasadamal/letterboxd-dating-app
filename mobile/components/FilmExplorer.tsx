@@ -1,4 +1,4 @@
-import { Ionicons } from '@expo/vector-icons'
+import Ionicons from '@expo/vector-icons/Ionicons'
 import { router } from 'expo-router'
 import { Fragment, useCallback, useEffect, useReducer, useRef, useState, type ReactNode } from 'react'
 import { ActivityIndicator, Animated, Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
@@ -12,6 +12,7 @@ import { inOrder } from '../lib/inOrder'
 import { mergeAnswers, MIN_SEARCH, searchFilms } from '../lib/filmSearch'
 import { useReduceMotion } from '../lib/useReduceMotion'
 import { isSaved, refreshWatchlist } from '../lib/watchlist'
+import { SMALL_PHONE, useScreenSize } from '../lib/screenSize'
 import { colors, radii, type } from '../lib/theme'
 import type { FilmItem, Reaction } from '../lib/types'
 import { FilmRow } from './FilmRow'
@@ -41,6 +42,7 @@ export function FilmExplorer() {
   const turns = useRef(0)
   // React state updates a frame late; this stops a double tap from logging the film twice.
   const adding = useRef(false)
+  const { width } = useScreenSize()
   const [query, setQuery] = useState('')
   const [results, setResults] = useState<FilmItem[]>([])
   // The search the results are an answer to, or null: picks and results never show under each other's heading.
@@ -220,6 +222,7 @@ export function FilmExplorer() {
           value={query}
           onChangeText={setQuery}
           placeholder="Film, person or language"
+          maxLength={60}
           placeholderTextColor={colors.faint}
           returnKeyType="search"
           autoCorrect={false}
@@ -231,8 +234,9 @@ export function FilmExplorer() {
           </Pressable>
         )}
       </View>
-      <View style={styles.headRow}>
-        <View style={{ flex: 1, gap: 2 }}>
+      <View style={[styles.headRow, width < SMALL_PHONE && { flexWrap: 'wrap' }]}>
+        {/* On a small phone the two buttons go under the words, instead of squeezing them. */}
+        <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: width < SMALL_PHONE ? '100%' : 0, gap: 2 }}>
           <Text style={type.h2}>{heading}</Text>
           {!searching && <Text style={type.small}>{shown.length ? `${shown.length} ${shown.length === 1 ? 'pick' : 'picks'} · ` : ''}a global mix, modern and classic</Text>}
         </View>

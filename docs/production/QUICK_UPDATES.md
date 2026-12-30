@@ -18,6 +18,9 @@ version is ready. Restart", and one tap restarts into it (`components/NewVersion
 **A new Play build has everything that was in `main` when it was built,** and its own code is newer than every update sent
 before. So merge first and build last: whoever installs that build has the newest code from the first opening.
 
+**The web version does the same** (30 December 2026): once a new copy is on ariyoo.app, open pages show the same line. They look for
+one when they open, after ten minutes away and every hour (`public/register-sw.js`, `lib/newVersion.web.ts`).
+
 ## What still needs a new build
 
 An update carries only JavaScript and pictures. These change the phone side of the app and need a build:

@@ -136,7 +136,7 @@ export default function CompareScreen() {
                 <Avatar uri={data.person.photo_url} name={data.person.name} size={84} ring />
               </View>
             </View>
-            <Text style={type.h2}>You and {data.person.name}</Text>
+            <Text style={[type.h2, { textAlign: 'center' }]}>You and {data.person.name}</Text>
             {known ? (
               <>
                 <Text style={styles.score}>{data.score}%</Text>

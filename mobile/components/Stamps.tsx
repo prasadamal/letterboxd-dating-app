@@ -1,7 +1,7 @@
-import { Ionicons } from '@expo/vector-icons'
+import Ionicons from '@expo/vector-icons/Ionicons'
 import { useRouter } from 'expo-router'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
-import { stampNextLine, stampProgress, stampTitle, TIER_COLORS } from '../lib/filmStamps'
+import { stampNextLine, stampProgress, stampTitle, TIER_COLORS, type StampLine } from '../lib/filmStamps'
 import { colors, fonts, radii, type } from '../lib/theme'
 import type { Stamp, StampBadge, StampTier } from '../lib/types'
 import { Card, ProgressBar, SectionTitle } from './ui'
@@ -78,13 +78,14 @@ export function StampShelf({ stamps, shown, nextStamp }: { stamps?: Stamp[]; sho
   )
 }
 
-/** Above Today's films: the stamp a film or two away. */
-export function NextStampLine({ stamp, onPress }: { stamp: Stamp; onPress?: () => void }) {
+/** Above Today's films: the stamp a film or two away, or the one just earned. */
+export function NextStampLine({ line: { stamp, earned }, onPress }: { line: StampLine; onPress?: () => void }) {
+  const words = earned ? `Stamp earned: ${stampTitle({ name: stamp.name, tier: earned })}` : stampNextLine(stamp)
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={stampNextLine(stamp)} style={({ pressed }) => [styles.nudge, pressed && { opacity: 0.85 }]}>
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLiveRegion="polite" accessibilityLabel={words} style={({ pressed }) => [styles.nudge, pressed && { opacity: 0.85 }]}>
       <StampMark glyph={stamp.glyph} tier={stamp.next?.tier ?? stamp.tier} size={30} />
       <Text style={styles.nudgeText} numberOfLines={1}>
-        {stampNextLine(stamp)}
+        {words}
       </Text>
       <Ionicons name="chevron-forward" size={16} color={colors.muted} />
     </Pressable>

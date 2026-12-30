@@ -1,4 +1,4 @@
-import { Ionicons } from '@expo/vector-icons'
+import Ionicons from '@expo/vector-icons/Ionicons'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useEffect, useRef, useState } from 'react'
 import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
@@ -225,6 +225,7 @@ function FilmPicker({ onPick }: { onPick: (film: DiaryFilm) => void }) {
           value={query}
           onChangeText={setQuery}
           placeholder="Film, director or actor"
+          maxLength={60}
           placeholderTextColor={colors.faint}
           autoFocus
           autoCorrect={false}

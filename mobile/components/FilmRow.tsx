@@ -1,8 +1,9 @@
-import { Ionicons } from '@expo/vector-icons'
+import Ionicons from '@expo/vector-icons/Ionicons'
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native'
 import { haptic } from '../lib/haptics'
 import { colors, fonts, radii } from '../lib/theme'
 import { crowdLine } from '../lib/matchScore'
+import { SMALL_PHONE, useScreenSize } from '../lib/screenSize'
 import type { FilmItem, Reaction } from '../lib/types'
 import { Button, IconButton, Poster, type IconName } from './ui'
 import { WatchlistButton } from './WatchlistButton'
@@ -32,6 +33,7 @@ const CHOICES: { reaction: Reaction; icon: IconName; label: string; color: strin
 ]
 
 export function FilmRow({ film, onRate, onPick, pickLabel = 'Pick', showSave = false, onLog, editorial = false }: Props) {
+  const small = useScreenSize().width < SMALL_PHONE
   const meta = [film.genres?.[0], film.origin_language].filter(Boolean).join(' · ')
   if (editorial) {
     const labels: Record<Reaction, string> = { love: 'Liked it', hate: 'Didn’t like', meh: 'So-so', skip: 'Not seen' }
@@ -48,7 +50,7 @@ export function FilmRow({ film, onRate, onPick, pickLabel = 'Pick', showSave = f
             {crowd?.kind === 'few' ? <Text style={editorialStyles.meta}>{crowd.votes} {crowd.votes === 1 ? 'rating' : 'ratings'} so far</Text> : null}
             {crowd && crowd.kind !== 'none' && crowd.kind !== 'few' ? <Text style={editorialStyles.meta}>{crowd.percent}% liked</Text> : null}
           </View>
-          <View style={editorialStyles.side}>
+          <View style={[editorialStyles.side, small && { flexDirection: 'column' }]}>
             {onLog ? (
               <IconButton icon="create-outline" size={34} color={colors.text} background={colors.card} border={colors.border} accessibilityLabel={`Review ${film.title}: log it in your diary`} onPress={() => onLog(film)} />
             ) : null}

@@ -88,23 +88,24 @@ export default function StampsScreen() {
               <Text style={type.h3}>{group.title}</Text>
               <View style={styles.grid}>
                 {group.stamps.map((s) => (
-                  <Pressable
-                    key={s.key}
-                    onPress={() => {
-                      setPinError('')
-                      setOpen(s)
-                    }}
-                    style={({ pressed }) => [styles.cell, pressed && { opacity: 0.85 }]}
-                    accessibilityRole="button"
-                    accessibilityLabel={`${stampTitle(s)}${s.tier ? '' : ', locked'}. ${stampNextLine(s)}`}
-                  >
-                    <StampMark glyph={s.glyph} tier={s.tier} />
-                    <Text style={styles.cellName} numberOfLines={2}>
-                      {s.name}
-                    </Text>
-                    <Text style={styles.cellTier}>{s.tier ? stampTitle(s).slice(s.name.length + 1) : `${s.count} of ${s.next?.at ?? s.count}`}</Text>
-                    {pins.includes(s.key) ? <Text style={styles.pinned}>Pinned</Text> : null}
-                  </Pressable>
+                  <View key={s.key} style={styles.place}>
+                    <Pressable
+                      onPress={() => {
+                        setPinError('')
+                        setOpen(s)
+                      }}
+                      style={({ pressed }) => [styles.cell, pressed && { opacity: 0.85 }]}
+                      accessibilityRole="button"
+                      accessibilityLabel={`${stampTitle(s)}${s.tier ? '' : ', locked'}. ${stampNextLine(s)}`}
+                    >
+                      <StampMark glyph={s.glyph} tier={s.tier} />
+                      <Text style={styles.cellName} numberOfLines={2}>
+                        {s.name}
+                      </Text>
+                      <Text style={styles.cellTier}>{s.tier ? stampTitle(s).slice(s.name.length + 1) : `${s.count} of ${s.next?.at ?? s.count}`}</Text>
+                      {pins.includes(s.key) ? <Text style={styles.pinned}>Pinned</Text> : null}
+                    </Pressable>
+                  </View>
                 ))}
               </View>
             </View>
@@ -145,8 +146,10 @@ export default function StampsScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
   body: { paddingHorizontal: 20, paddingTop: 16, gap: 18, maxWidth: 560, width: '100%', alignSelf: 'center' },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  cell: { width: '31%', flexGrow: 1, maxWidth: '32%', alignItems: 'center', gap: 4, backgroundColor: colors.card, borderRadius: radii.md, borderWidth: 1, borderColor: colors.border, paddingVertical: 12, paddingHorizontal: 6 },
+  // Three in a row on every phone, the room between them inside each third: gaps beside percentages made it two on a small one.
+  grid: { flexDirection: 'row', flexWrap: 'wrap', margin: -5 },
+  place: { width: '33.33%', padding: 5 },
+  cell: { flex: 1, alignItems: 'center', gap: 4, backgroundColor: colors.card, borderRadius: radii.md, borderWidth: 1, borderColor: colors.border, paddingVertical: 12, paddingHorizontal: 6 },
   cellName: { fontFamily: fonts.bodyMedium, fontSize: 12.5, lineHeight: 16, color: colors.text, textAlign: 'center' },
   cellTier: { fontFamily: fonts.body, fontSize: 11.5, color: colors.muted },
   pinned: { fontFamily: fonts.semi, fontSize: 11, color: colors.accent },

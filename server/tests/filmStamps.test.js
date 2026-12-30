@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { closestStamp, cleanPins, filmStamps, shownStamps } from '../lib/filmStamps.js'
+import { closestStamp, cleanPins, filmStamps, nearStamps, shownStamps } from '../lib/filmStamps.js'
 
 let id = 0
 const film = (fields, rating = 'love') => ({ id: ++id, title: `Film ${id}`, year: 2010, genres: ['Drama'], popularity: 70, rating, ...fields })
@@ -52,4 +52,17 @@ test('others see pinned stamps if held, else the best three, and pins are cleane
   assert.equal(shownStamps(stamps, [])[0].key, 'cinema:Malayalam')
   assert.deepEqual(Object.keys(shownStamps(stamps)[0]).sort(), ['glyph', 'key', 'name', 'tier'])
   assert.deepEqual(cleanPins(stamps, ['cinema:Korean', 'cinema:Korean', 'cinema:Japanese', 'streak', 7]), ['cinema:Korean', 'streak'])
+})
+
+test('a film without a year or a popularity is no classic and no hidden gem', () => {
+  const stamps = filmStamps([film({ year: null, popularity: null }), film({ year: undefined, popularity: undefined })])
+  assert.equal(byKey(stamps, 'classics').count, 0)
+  assert.equal(byKey(stamps, 'gems').count, 0)
+  assert.equal(byKey(stamps, 'decades').count, 0)
+})
+
+test('nobody is a film or two away from a stamp before their first film', () => {
+  assert.deepEqual(nearStamps(filmStamps([]), { within: 2 }), [])
+  const near = nearStamps(filmStamps(many(9, { origin_language: 'Korean', genres: ['Horror'] })), { within: 2 })
+  assert.deepEqual(near.map((s) => [s.key, s.next.tier, s.next.left]).slice(0, 2), [['cinema:Korean', 'bronze', 1], ['genre:Horror', 'bronze', 1]])
 })

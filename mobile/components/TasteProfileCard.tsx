@@ -1,10 +1,10 @@
-import { Ionicons } from '@expo/vector-icons'
+import Ionicons from '@expo/vector-icons/Ionicons'
 import { LinearGradient } from 'expo-linear-gradient'
 import { useState, type ReactNode } from 'react'
 import { Image, StyleSheet, Text, View } from 'react-native'
 import { colors, fonts, radii, type } from '../lib/theme'
 import { scoreKnown } from '../lib/matchScore'
-import { useScreenSize } from '../lib/screenSize'
+import { SMALL_PHONE, useScreenSize } from '../lib/screenSize'
 import type { DatingProfile } from '../lib/types'
 import { Avatar, DrawnText, FavouritesChip, LevelBadge, MatchPill, PersonalityBadge, Tag } from './ui'
 import { FilmPicksRow } from './FilmPicksRow'
@@ -127,24 +127,28 @@ function TasteDetails({ profile, compact, actions }: Props) {
 }
 
 export function TasteProfileCard({ profile, compact = false, actions }: Props) {
-  const { height } = useScreenSize()
+  const { width, height } = useScreenSize()
   const place = placeOf(profile)
 
   if (compact) {
+    // Beside a long name there is no room for it on a small phone: it goes to the badges.
+    const small = width < SMALL_PHONE
+    const match = <MatchPill score={scoreKnown(profile) ? profile.score : null} size="sm" />
     return (
       <View style={styles.compact}>
         <View style={styles.compactHead}>
           <Avatar uri={profile.photo_url} name={profile.name} size={56} />
           <View style={{ flex: 1, gap: 4 }}>
-            <Text style={type.h3}>
+            <Text style={type.h3} numberOfLines={3}>
               {profile.name}
               {profile.age ? `, ${profile.age}` : ''}
             </Text>
             {!!place && <Text style={type.small}>{place}</Text>}
           </View>
-          <MatchPill score={scoreKnown(profile) ? profile.score : null} size="sm" />
+          {small ? null : match}
         </View>
         <View style={styles.badges}>
+          {small ? match : null}
           <PersonalityBadge personality={profile.personality} size="sm" />
           <LevelBadge level={profile.personality?.level} size="sm" />
           <HotTakeBadge badge={profile.hotTake} />
@@ -205,15 +209,15 @@ export function TasteProfileCard({ profile, compact = false, actions }: Props) {
   )
 }
 
-// Full-bleed photo, or a big gradient monogram when there is none (or it fails to load).
+// Full-bleed photo, or a big gradient monogram when there is none, while it loads, or when it fails to.
 function PhotoFill({ uri, name }: { uri?: string | null; name: string }) {
-  const [failed, setFailed] = useState(false)
-  if (uri && !failed) {
-    return <Image source={{ uri }} onError={() => setFailed(true)} style={StyleSheet.absoluteFill} resizeMode="cover" accessibilityLabel={`${name}'s photo`} />
-  }
+  const [failed, setFailed] = useState<string | null>(null)
   return (
     <LinearGradient colors={['#AC9BEE', '#FF715B']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[StyleSheet.absoluteFill, styles.monogram]}>
       <DrawnText style={styles.monogramText}>{name.charAt(0).toUpperCase()}</DrawnText>
+      {uri && failed !== uri ? (
+        <Image source={{ uri }} onError={() => setFailed(uri)} style={StyleSheet.absoluteFill} resizeMode="cover" accessibilityLabel={`${name}'s photo`} />
+      ) : null}
     </LinearGradient>
   )
 }

@@ -1,5 +1,26 @@
 # Changelog
 
+## Unreleased — A check of everything: chats, photos, names, limits, and "new version" in the browser (30 Dec 2026)
+
+- **The web version says when there is a new one,** like the app: "A new version is ready. Restart" on Today and on the
+  welcome page, one tap. It looks at opening, after ten minutes away and once an hour. After half an
+  hour away it still changes to the new version by itself on the way back, but no longer while something is half-written.
+- **A long chat opens at its newest message.** In browsers it opened above it, and the last message stood half behind the
+  box. Whoever has scrolled up to read stays there when a message arrives. The send button shows that it is sending.
+- **The stamp line on Today** comes with the films or not at all, so the poster never jumps down under a finger. The film that
+  earns a stamp says so at once, Undo takes it back, and the line is short enough to be read whole. A film without a year or
+  popularity no longer counts as "before 1970" or as a hidden gem.
+- **Profile photos** are made smaller on the phone (1,080 pixels a side) before they are sent: quicker, and a photo from a
+  50-megapixel camera is no longer refused as too big. While it goes up, the photo says so. Initials show while someone's
+  photo loads. The smaller photo needs the next Play build; the web version does the same without one.
+- **Friend codes:** pasting the whole invitation into the box leaves only its code. Search, email and password boxes have a limit.
+- **Small phones (320 wide) and long names:** a name in a chat no longer runs under the menu, names are not broken in the
+  middle of a word, the stamp book has three in a row, "Today" keeps its distance from the buttons.
+- **Buttons in browsers** can be hit a little beside them, as in the app: small ones were hard to hit with a thumb.
+- **Quicker first opening of the web version:** 821 KB of code instead of 955. The icons of other makers, never shown, were in
+  it, and their fonts were in the Android app as well.
+- **Server:** `/users/next-stamp` also names the stamps within two films. Older apps are unaffected.
+
 ## Unreleased — Film stamps, a level-up ticket and stamps others see (30 Dec 2026)
 
 - **Film stamps:** bronze, silver and gold for what members have seen: each cinema (10, 25, 50 films, any language, English
