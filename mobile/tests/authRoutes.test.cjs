@@ -32,9 +32,9 @@ function routeFiles(dir = 'app', prefix = '') {
   return names
 }
 
-test('welcome and log-in are closed once signed in', () => {
+test('welcome, log-in and trying today\u2019s films are closed once signed in', () => {
   const signedOutOnly = group('!signedIn')
-  assert.deepEqual(signedOutOnly.sort(), ['login', 'welcome'])
+  assert.deepEqual(signedOutOnly.sort(), ['login', 'try', 'welcome'])
 })
 
 test('the app itself is closed when signed out', () => {

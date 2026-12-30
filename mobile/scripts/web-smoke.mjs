@@ -54,6 +54,7 @@ const starterFilms = [
   { id: 16, title: 'City of God', year: 2002, genres: ['Crime'], origin_language: 'Portuguese' }
 ]
 const moreFilms = Array.from({ length: 24 }, (_, i) => ({ id: 101 + i, title: `Film ${i + 1}`, year: 2000 + i, genres: ['Comedy'], origin_language: 'Hindi' }))
+const guestFilms = moreFilms.slice(0, 10).map((f) => ({ ...f, community: { votes: 20, likedPercent: 70 } }))
 const platform = { datingOpen: false, apiVersion: '1.2.0', minMobileVersion: '1.0.0', recommendedMobileVersion: '1.0.0' }
 
 // A fake Google ID token: only the app's nonce check reads it (the fake API below accepts anything).
@@ -165,6 +166,9 @@ async function mockApi(context, state) {
     // Shared links: a challenge and a taste card that don't exist (the screens say so, no sign-in asked).
     if (path.startsWith('/public/challenges/') || path.startsWith('/public/taste/')) return json(404, { message: 'Not found' })
     // What the Today, Explore and You tabs load, in the shapes the app expects.
+    // The ten for someone without an account, and the same ten once they are in (runTry).
+    if (path === '/public/daily') return json(200, { number: 1, movies: guestFilms })
+    if (path === '/movies/daily' && state.saved) return json(200, { number: 1, movies: guestFilms.filter((f) => !state.saved.some((a) => a.id === f.id)) })
     if (path === '/movies/daily') return state.away ? route.abort() : json(200, { number: state.number || 1, movies: state.results ? [] : films.slice(0, 3) })
     if (path === '/movies/daily/results') return state.results ? json(200, { results: state.results }) : json(404, { message: 'Nothing rated yet' })
     // Someone used this member's friend code: a request until it is accepted.
@@ -200,6 +204,16 @@ async function mockApi(context, state) {
     }
     // An answer about a film. Taking it back can be made to wait (state.undoWaits), as on a slow connection.
     if (/^\/movies\/\d+\/rate$/.test(path)) {
+      if (state.saved && route.request().method() === 'POST') {
+        const id = Number(path.split('/')[2])
+        await new Promise((resolve) => setTimeout(resolve, 600))
+        if (state.refuse === id) {
+          state.refuse = null
+          return json(500, { message: 'Something went wrong' })
+        }
+        state.saved.push({ id, reaction: route.request().postDataJSON().reaction })
+        return json(200, { previous: null })
+      }
       if (route.request().method() === 'DELETE' && state.undoWaits) await new Promise((resolve) => setTimeout(resolve, state.undoWaits))
       return json(200, { previous: null })
     }
@@ -282,9 +296,9 @@ async function run(name, browserType, device) {
     await page.locator('#tt-splash').waitFor({ state: 'detached', timeout: 5_000 })
     await shot('1-welcome')
   })
-  await step('the welcome screen has one button, for new and returning people alike', async () => {
+  await step('the welcome screen has two ways in: today\'s films without an account, or Google', async () => {
     const buttons = await page.getByRole('button').evaluateAll((all) => all.map((b) => b.getAttribute('aria-label') || b.textContent))
-    if (JSON.stringify(buttons) !== JSON.stringify(['Continue with Google', 'Trouble signing in?'])) throw new Error(`buttons: ${buttons.join(', ')}`)
+    if (JSON.stringify(buttons) !== JSON.stringify(['Swipe today’s films', 'Continue with Google', 'Trouble signing in?'])) throw new Error(`buttons: ${buttons.join(', ')}`)
   })
   await step('page is set up for the Home Screen', async () => {
     const meta = await page.evaluate(() => ({
@@ -783,6 +797,91 @@ async function runHomeScreen(name, browserType, device) {
     if (!profile || profile.name !== 'Meera' || profile.age !== 31 || profile.referralCode !== 'ASHA42') throw new Error(`account made with ${JSON.stringify(profile)}`)
     const left = await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('twotickets_google')))
     if (left.length) throw new Error(`left in storage: ${left.join(', ')}`)
+  })
+  const crashes = errors.filter((e) => e.startsWith('pageerror'))
+  if (crashes.length) throw new Error(`${name}: page errors\n${crashes.join('\n')}`)
+  await browser.close()
+}
+
+// Today's ten without an account: the answers stay on the phone, and go to the account after signing in.
+async function runTry(name, browserType, device) {
+  if (!mine()) return
+  const browser = await browserType.launch()
+  const context = await browser.newContext({ ...devices[device], ...MOCKED })
+  const page = await context.newPage()
+  const errors = []
+  page.on('pageerror', crashed(errors))
+  const state = { signedIn: false, returning: true, saved: [] }
+  await mockApi(context, state)
+  const step = async (label, fn) => {
+    try {
+      await fn()
+      console.log(`  ✓ ${label}`)
+    } catch (e) {
+      await page.screenshot({ path: `${OUT}/${name}-FAILED-${label.replace(/\W+/g, '-')}.png` }).catch(() => undefined)
+      const text = await page.evaluate(() => document.body.innerText).catch(() => '')
+      throw new Error(`${name}: ${label}: ${e.message}\nAt ${page.url()}\nScreen text: ${text.replace(/\s+/g, ' ').slice(0, 1200)}\n${errors.join('\n')}`)
+    }
+  }
+  console.log(`${name} (${device})`)
+  const top = (n) => page.getByText(`Today’s films · ${n} of 10`)
+  const answer = (word) => page.getByRole('button', { name: word, exact: true }).click()
+  const kept = () => page.evaluate(() => (JSON.parse(localStorage.getItem('twotickets_guest_answers') || 'null')?.answers || []).length)
+
+  await step('the welcome screen leads to today’s ten, without an account', async () => {
+    await page.goto(APP)
+    await page.getByRole('button', { name: 'Swipe today’s films' }).click()
+    await top(1).waitFor({ timeout: 30_000 })
+    await page.getByText('Film 1', { exact: true }).first().waitFor()
+    await page.screenshot({ path: `${OUT}/${name}-1.png` })
+  })
+  await step('three answers are still there after closing the app halfway', async () => {
+    for (const [i, word] of ['Liked it', 'Didn’t like', 'Not seen'].entries()) {
+      await answer(word)
+      await top(i + 2).waitFor()
+    }
+    await page.reload()
+    await top(4).waitFor({ timeout: 30_000 })
+    if ((await kept()) !== 3) throw new Error(`${await kept()} answers kept`)
+  })
+  await step('Undo takes the last answer back', async () => {
+    await answer('So-so')
+    await page.getByText('Undo · Film 4').click()
+    await top(4).waitFor()
+    if ((await kept()) !== 3) throw new Error(`${await kept()} answers kept`)
+  })
+  await step('after the tenth it asks to sign in, and nothing has left the phone', async () => {
+    for (let n = 4; n <= 10; n++) {
+      await answer('Liked it')
+      if (n < 10) await top(n + 1).waitFor()
+    }
+    await page.getByText('See how everyone voted', { exact: true }).waitFor()
+    await page.getByText('You agreed with most people on 8 of 9.', { exact: false }).waitFor()
+    if (state.saved.length) throw new Error('answers were sent before signing in')
+    await page.screenshot({ path: `${OUT}/${name}-2-done.png` })
+  })
+  await step('signed in, Today opens at once and saves the answers; one that failed comes back to be answered', async () => {
+    state.refuse = 109
+    await page.getByRole('button', { name: 'Continue with Google' }).click()
+    await page.getByText('Saving your answers…').waitFor({ timeout: 30_000 })
+    if (state.saved.length > 6) throw new Error(`Today opened only after ${state.saved.length} answers were saved`)
+    await page.screenshot({ path: `${OUT}/${name}-3-saving.png` })
+    await page.getByText('Film 9', { exact: true }).first().waitFor({ timeout: 30_000 })
+    if (state.saved.length !== 9) throw new Error(`saved ${JSON.stringify(state.saved)}`)
+    if ((await kept()) !== 1) throw new Error(`${await kept()} answers kept for later`)
+  })
+  await step('answered again, every film is saved once, with its own answer', async () => {
+    const results = page.waitForRequest((request) => request.url().endsWith('/movies/daily/results'))
+    await answer('So-so')
+    await results
+    const got = Object.fromEntries(state.saved.map((a) => [a.id - 100, a.reaction]))
+    const want = { 1: 'love', 2: 'hate', 3: 'skip', 4: 'love', 5: 'love', 6: 'love', 7: 'love', 8: 'love', 9: 'meh', 10: 'love' }
+    if (state.saved.length !== 10 || JSON.stringify(got) !== JSON.stringify(want)) throw new Error(`saved ${JSON.stringify(state.saved)}`)
+    // Opened again, nothing is sent a second time and nothing stays on the phone.
+    await page.reload()
+    await page.getByText('Your film people').first().waitFor({ timeout: 30_000 })
+    await until(page, () => !localStorage.getItem('twotickets_guest_answers'))
+    if (state.saved.length !== 10) throw new Error('an answer was sent again')
   })
   const crashes = errors.filter((e) => e.startsWith('pageerror'))
   if (crashes.length) throw new Error(`${name}: page errors\n${crashes.join('\n')}`)
@@ -2250,6 +2349,7 @@ if (only.includes('webkit')) {
   await run('iphone-safari', webkit, 'iPhone 15')
   await runLinks('iphone-safari', webkit, 'iPhone 15')
   await runHomeScreen('iphone-home-screen', webkit, 'iPhone 15')
+  await runTry('iphone-try', webkit, 'iPhone 15')
   await runInsideApp('iphone-instagram', webkit, 'iPhone 15', 'iphone')
   await runGoogleWindow('safari-google-window', webkit, 'Desktop Safari')
   await runFiles('iphone-files', webkit, 'iPhone 15')
@@ -2266,6 +2366,7 @@ if (only.includes('chromium')) {
   await run('android-chrome', chromium, 'Pixel 7')
   await runLinks('android-chrome', chromium, 'Pixel 7')
   await runHomeScreen('android-home-screen', chromium, 'Pixel 7')
+  await runTry('android-try', chromium, 'Pixel 7')
   await runInsideApp('android-instagram', chromium, 'Pixel 7', 'android')
   await runGoogleWindow('chrome-google-window', chromium, 'Desktop Chrome')
   await runFiles('android-files', chromium, 'Pixel 7')
@@ -2292,6 +2393,7 @@ if (only.includes('firefox')) {
     [run, 'firefox-phone', firefoxPhone, 'Firefox phone'],
     [runLinks, 'firefox-links', firefoxPhone, 'Firefox phone'],
     [runHomeScreen, 'firefox-home-screen', firefoxPhone, 'Firefox phone'],
+    [runTry, 'firefox-try', firefoxPhone, 'Firefox phone'],
     [runGoogleWindow, 'firefox-google-window', firefox, 'Desktop Firefox'],
     [runFiles, 'firefox-files', firefoxPhone, 'Firefox phone'],
     [runSearch, 'firefox-search', firefoxPhone, 'Firefox phone'],
