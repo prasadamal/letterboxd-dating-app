@@ -80,6 +80,9 @@ async function onQuestion(page, heard) {
 const question = (page) => page.getByRole('alertdialog')
 
 // The fake API. Unknown calls answer an empty object so screens show their empty states.
+// What the server says about the day's films, in the line above the poster.
+const daySlots = [{ slot: 'crowd', label: 'Crowd favourite', note: 'Most film fans have seen this one.' }, { slot: 'gem', label: 'Hidden gem', note: 'Most people haven’t seen this one.' }, { slot: 'world', label: 'World cinema: Japanese' }]
+
 async function mockApi(context, state) {
   const unmocked = new Set()
   const site = state.site ?? ORIGIN // the address the pages come from: the browser gives an answer to no other
@@ -171,7 +174,7 @@ async function mockApi(context, state) {
     // The ten for someone without an account, and the same ten once they are in (runTry).
     if (path === '/public/daily') return json(200, { number: 1, movies: guestFilms })
     if (path === '/movies/daily' && state.saved) return json(200, { number: 1, movies: guestFilms.filter((f) => !state.saved.some((a) => a.id === f.id)) })
-    if (path === '/movies/daily') return state.away ? route.abort() : json(200, { number: state.number || 1, movies: state.results ? [] : films.slice(0, 3) })
+    if (path === '/movies/daily') return state.away ? route.abort() : json(200, { number: state.number || 1, movies: state.results ? [] : films.slice(0, 3).map((f, i) => ({ ...f, slot: daySlots[i] })) })
     if (path === '/movies/daily/results') return state.results ? json(200, { results: state.results }) : json(404, { message: 'Nothing rated yet' })
     // Someone used this member's friend code: a request until it is accepted.
     if (path === '/friends' && route.request().method() === 'POST') return json(201, { friendId: 'u-cara', status: 'requested' })
@@ -474,6 +477,7 @@ async function run(name, browserType, device) {
     await page.getByText('Today').first().waitFor({ timeout: 30_000 })
     // Ten a day is said before the first answer.
     await page.getByText(/^10 films a day/).first().waitFor()
+    if (await page.getByText('Crowd favourite').count()) throw new Error('the first film shows its label under the first day’s words')
     const sent = JSON.stringify(state.picks)
     if (sent !== JSON.stringify({ loved: [14, 13], hated: [11, 15] })) throw new Error(`saved picks ${sent}`)
     await page.waitForTimeout(2500)
@@ -482,6 +486,7 @@ async function run(name, browserType, device) {
   await step('rating a film: four buttons, each with its word once, that fit on narrow phones', async () => {
     const words = ['Didn’t like', 'Not seen', 'So-so', 'Liked it']
     const own = page.viewportSize()
+    const ten = page.getByText(/^10 films a day/).first()
     for (const [width, height] of [[320, 568], [360, 640], [412, 780]]) {
       await page.setViewportSize({ width, height })
       await page.waitForTimeout(500)
@@ -495,6 +500,8 @@ async function run(name, browserType, device) {
         if (box.x < end - 1 || box.x + box.width > width + 1 || box.y + box.height > height) throw new Error(`${width}: ${word} at ${JSON.stringify(box)}`)
         end = box.x + box.width
       }
+      const cut = await ten.evaluate((el) => el.scrollWidth > el.clientWidth + 1)
+      if (cut) throw new Error(`${width}: “10 films a day” is cut off`)
       await shot(`6-rate-${width}`)
     }
     if (await page.getByText('Slide to answer').count()) throw new Error('something is drawn over the poster')
@@ -524,6 +531,8 @@ async function run(name, browserType, device) {
     await page.getByRole('button', { name: 'So-so', exact: true }).click()
     await page.getByText('Undo · Drishyam').waitFor({ timeout: 10_000 })
     const withUndo = await settled()
+    if (await ten.count()) throw new Error('“10 films a day” still there after the first answer')
+    await page.getByText('Hidden gem', { exact: true }).waitFor()
     if (withUndo !== alone) throw new Error(`the poster went from ${alone} to ${withUndo} when Undo appeared (${sizes.join('; ')})`)
     if (sizes.length > 2) console.log(`    the poster followed the screen in steps: ${sizes.join('; ')}`)
     await page.setViewportSize(own)

@@ -11,6 +11,10 @@
 - **"I did four, then four again":** the four sign-up picks were lost when the app closed before the last button, or with "Start
   again", and nothing said that ten films follow. The picks now stay on the phone until they are saved, a tap changes just one of them, the
   button says "Save my four", and the first day says "10 films a day. Tomorrow brings 10 new ones."
+  It stands above the very first film, where the later ones have their label ("Hidden gem"), so it takes no room from the poster.
+- **A bigger poster on Today,** also when trying it without an account: the empty space around it is smaller. An iPhone in
+  Safari (390 x 664) shows it 214 x 268 instead of 192 x 240, a tall phone over its full width. It keeps its size when an
+  answer is given or taken back.
 - No database change. The new names come from the server, so they reach every version of the app; levels need the new app.
 
 ## Unreleased — TwoTickets on the iPhone: Sign in with Apple, and a check on a simulated iPhone (25 and 29 Dec 2026)
