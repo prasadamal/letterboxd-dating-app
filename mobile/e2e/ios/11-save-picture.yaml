@@ -1,5 +1,5 @@
 appId: app.ariyoo.twotickets
-name: The shortest Top 10, then "Save Image" in Apple's share sheet
+name: The shortest Top 10, then Save Image in the share sheet
 ---
 # iOS closes an app that saves a picture without having said why (scripts/iphone-config.cjs).
 - openLink: "twotickets://top10"

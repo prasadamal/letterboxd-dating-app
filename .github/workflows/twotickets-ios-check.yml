@@ -10,7 +10,7 @@ on:
       what:
         description: The checks (about an hour), or the App Store pictures (in the results, folder store)
         type: choice
-        options: [checks, pictures]
+        options: [checks, pictures, taps]
         default: checks
 
 permissions:
@@ -115,6 +115,10 @@ jobs:
         if: inputs.what == 'pictures'
         timeout-minutes: 60
         run: bash mobile/e2e/ios/store-pictures.sh ios-app/TwoTickets.app ios-results
+      - name: Does every tap count
+        if: inputs.what == 'taps'
+        timeout-minutes: 50
+        run: bash mobile/e2e/ios/taps.sh ios-app/TwoTickets.app ios-results
       - name: Report
         if: always() && inputs.what == 'checks'
         run: |
