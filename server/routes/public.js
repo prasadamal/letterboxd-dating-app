@@ -7,6 +7,7 @@ import { stillSignedIn } from '../middleware/auth.js'
 import { findUserById } from '../db.js'
 import { getPublicTasteCard } from '../services/growthService.js'
 import { answerChallenge, getPublicChallenge } from '../services/challengeService.js'
+import { dailyNumber, getPublicDailyWithCommunity } from '../services/dailyService.js'
 
 // Unauthenticated, read-only endpoints for shared links.
 const router = express.Router()
@@ -44,6 +45,24 @@ async function optionalViewer(req) {
   }
   return claims?.id && stillSignedIn(claims, await findUserById(claims.id)) ? claims.id : null
 }
+
+// Today's ten for someone who hasn't made an account yet: they swipe first and sign in at "See how everyone
+// voted". Their answers stay on their phone until then; this only reads. A generous allowance per address,
+// since a whole office or hostel can share one.
+const dailyLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 120,
+  keyGenerator: (req) => `public-daily:${ipKeyGenerator(req.ip || '')}`,
+  standardHeaders: false,
+  legacyHeaders: false,
+  message: { message: 'Too many tries from here. Try again in a few minutes.', code: 'RATE_LIMITED' }
+})
+
+router.get(
+  '/daily',
+  dailyLimiter,
+  asyncHandler(async (req, res) => res.json({ movies: await getPublicDailyWithCommunity(), number: dailyNumber() }))
+)
 
 router.get(
   '/challenges/:code',

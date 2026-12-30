@@ -13,6 +13,7 @@ import { NotificationsCard } from '../../components/NotificationsCard'
 import { Avatar, Button, Card, MatchPill, SectionTitle, TAB_BAR_SPACE } from '../../components/ui'
 import { RefreshControl } from '../../components/ui/PullToRefresh'
 import { apiFetch } from '../../lib/api'
+import { clearGuestAnswers, dropGuestAnswer, guestAnsweredIds, sendGuestAnswers } from '../../lib/guestAnswers'
 import { restoreFailed, undoPlan, type Answer } from '../../lib/deckQueue'
 import { useAuth } from '../../lib/auth'
 import { haptic } from '../../lib/haptics'
@@ -59,6 +60,11 @@ export default function TodayScreen() {
   const newDayCheck = useRef(createNewDayCheck(loadedDay)).current
   // Ratings still saving: every reload waits for them, so a just-rated film never comes back.
   const saves = useRef(createSaveTracker()).current
+  // refreshUser is a new function after every change of the member; Today isn't to load again for that.
+  const latestRefreshUser = useRef(refreshUser)
+  latestRefreshUser.current = refreshUser
+  // Answers given before signing in are on their way to the account (the finished day says so).
+  const [savingEarlier, setSavingEarlier] = useState(false)
   // Only the newest load may change the screen (Retry, pull to refresh and the new day can overlap).
   const loadSeq = useRef(0)
   const shownNumber = useRef<number | null>(null)
@@ -70,6 +76,28 @@ export default function TodayScreen() {
     setResults(data.results)
     setStreak(data.results.streak)
   }, [])
+
+  /**
+   * Saves the answers given before signing in. A film that couldn't be saved comes back into the deck; its answer stays
+   * on the phone for the next load.
+   */
+  const saveEarlier = useCallback(
+    async (films: Movie[]) => {
+      setSavingEarlier(true)
+      try {
+        const sent = await sendGuestAnswers(films.map((m) => m.id), (id, reaction) =>
+          apiFetch(`/movies/${id}/rate`, { method: 'POST', body: JSON.stringify({ reaction }) })
+        )
+        const missed = films.filter((m) => !sent.includes(m.id))
+        if (missed.length) setMovies((list) => [...(list || []).filter((m) => !missed.some((x) => x.id === m.id)), ...missed])
+        await loadResults().catch(() => null)
+      } finally {
+        setSavingEarlier(false)
+      }
+      latestRefreshUser.current().catch(() => null)
+    },
+    [loadResults]
+  )
 
   /** Loads today's films; true when this load's answer is the one on screen. */
   const load = useCallback(async (): Promise<boolean> => {
@@ -84,15 +112,22 @@ export default function TodayScreen() {
         apiFetch<FriendsAnswer>('/friends').catch((): FriendsAnswer => ({ friends: [], myCode: '' }))
       ])
       if (seq !== loadSeq.current) return false
+      // Films answered before signing in ("Swipe today's films" on the welcome screen) aren't asked again: they leave
+      // the deck at once and are saved behind it (saveEarlier).
+      const earlier = await guestAnsweredIds(daily.movies.map((m) => m.id))
+      if (seq !== loadSeq.current) return false
+      const films = earlier.length ? daily.movies.filter((m) => !earlier.includes(m.id)) : daily.movies
       // Undo belongs to the deck it was made on: a new day's films can't take yesterday's answer back.
       if (shownNumber.current !== null && daily.number !== shownNumber.current) setLastRated(null)
       shownNumber.current = daily.number
-      setMovies(daily.movies)
+      setMovies(films)
       setNumber(daily.number)
       setFriends(people.friends)
       setRequests(people.requests || [])
       setMyCode(people.myCode)
       loadedDay.current = utcDayKey()
+      if (earlier.length) saves.track(saveEarlier(daily.movies.filter((m) => earlier.includes(m.id)))).catch(() => null)
+      else void clearGuestAnswers() // yesterday's, or films this account has answered already
       // Rated films are no longer in `movies`; the results carry the full count and everyone's verdicts.
       await loadResults().catch(() => null)
       return true
@@ -101,7 +136,7 @@ export default function TodayScreen() {
       setError(err instanceof Error ? err.message : "Could not load today's films")
       return false
     }
-  }, [loadResults, saves])
+  }, [loadResults, saveEarlier, saves])
 
   /** Loads the new day's films if 00:00 UTC (5:30 a.m. in India) has passed since the last load. */
   const pickUpNewDay = useCallback(async () => {
@@ -167,6 +202,8 @@ export default function TodayScreen() {
       method: 'POST',
       body: JSON.stringify({ reaction })
     })
+    // An answer from before signing in that couldn't be saved: this one takes its place.
+    dropGuestAnswer(movie.id).catch(() => undefined)
     if (data.streak) setStreak(data.streak)
     setMovies((list) => (list || []).filter((m) => m.id !== movie.id))
     setLastRated({ movie, answer: reaction, previous: data.previous, wasSaved })
@@ -394,7 +431,13 @@ export default function TodayScreen() {
         </Card>
       )}
 
-      {results && results.played > 0 && <DailyResultsCard results={results} />}
+      {savingEarlier && remaining === 0 ? (
+        <Card style={styles.leftCard}>
+          <ActivityIndicator color={colors.lime} />
+          <Text style={[type.small, { textAlign: 'center' }]} accessibilityLiveRegion="polite">Saving your answers…</Text>
+        </Card>
+      ) : null}
+      {results && results.played > 0 && !(savingEarlier && remaining === 0) && <DailyResultsCard results={results} />}
 
       {/* Web version in a browser tab: how to put it on the Home Screen (nothing on phones). */}
       <InstallAppCard place="today" />

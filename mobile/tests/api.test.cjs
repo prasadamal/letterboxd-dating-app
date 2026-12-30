@@ -153,6 +153,8 @@ test('the host turns the app away while the server is away: it knocks until the 
   // Opening the app wakes the server the same way.
   const early = sleeping(2, () => page(429))
   client(early.fetch).wakeServer()
+  // As long as it takes (a busy computer), then a little more: the third knock was answered, so no fourth follows.
+  for (let i = 0; i < 200 && early.calls.length < 3; i++) await new Promise(resolve => setTimeout(resolve, 20))
   await new Promise(resolve => setTimeout(resolve, 50))
   assert.deepEqual(early.calls, ['GET /health', 'GET /health', 'GET /health'])
 })

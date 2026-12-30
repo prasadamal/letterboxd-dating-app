@@ -47,6 +47,7 @@ export const openApiDocument = {
     '/messages/{userId}/starters': { get: { summary: 'Conversation starters for a match, from shared films and prompts' } },
     '/users/taste-card': { put: { summary: 'Make your public taste card visible or hidden ({ public })' } },
     '/public/taste/{code}': { get: { summary: 'Public taste card by friend code (only when shared)', security: [] } },
+    '/public/daily': { get: { summary: "Today's ten films for someone without an account (read only)", security: [] } },
     '/billing/revenuecat': { post: { summary: 'RevenueCat webhook (Authorization: REVENUECAT_WEBHOOK_AUTH)', security: [] } },
     '/dating/referral': { get: { summary: 'Referral code' } },
     '/messages/conversations': { get: { summary: 'Inbox list' } },
