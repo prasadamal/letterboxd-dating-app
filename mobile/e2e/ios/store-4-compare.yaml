@@ -5,6 +5,7 @@ name: App Store picture, compared with a friend
 - extendedWaitUntil:
     visible: "Maya.*"
     timeout: 30000
+- waitForAnimationToEnd
 - tapOn: "Maya.*"
 - extendedWaitUntil:
     visible: "Film soulmates.*"

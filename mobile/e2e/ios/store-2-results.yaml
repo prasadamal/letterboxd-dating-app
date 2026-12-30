@@ -8,6 +8,6 @@ name: App Store picture, how everyone voted
     timeout: 60000
 - tapOn: "See how everyone voted"
 - extendedWaitUntil:
-    visible: "THE ROOM DISAGREED"
+    visible: "THE ROOM DISAGREED.*"
     timeout: 15000
 - waitForAnimationToEnd

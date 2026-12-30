@@ -23,6 +23,9 @@ xcrun simctl spawn "$UDID" defaults write com.apple.launchservices.schemeapprova
 xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
 say "installing the app"
 xcrun simctl install "$UDID" "$APP" || exit 1
+# A simulator that has just started keeps the Mac so busy that taps and keys get lost. At most five minutes.
+for _ in $(seq 20); do [ "$(sysctl -n vm.loadavg | awk '{ print int($2) }')" -lt 15 ] && break; sleep 15; done
+say "the Mac's load: $(sysctl -n vm.loadavg)"
 
 failed=0
 flow() {
