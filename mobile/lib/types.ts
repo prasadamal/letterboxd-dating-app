@@ -42,6 +42,7 @@ export type User = {
   matchmaking_enabled?: boolean
   email_verified?: boolean
   google_connected?: boolean
+  apple_connected?: boolean
   discovery_prefs?: { minAge?: number; maxAge?: number; countries?: string[]; minScore?: number }
   interested_in?: Gender[]
   dating_enabled?: boolean

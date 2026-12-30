@@ -32,6 +32,7 @@
     "@react-native-google-signin/google-signin": "^17.0.0",
     "@supabase/supabase-js": "^2.117.2",
     "expo": "~57.0.32",
+    "expo-apple-authentication": "~57.0.2",
     "expo-build-properties": "~57.0.23",
     "expo-constants": "~57.0.20",
     "expo-crypto": "~57.0.4",
@@ -71,6 +72,13 @@
     "eslint-config-expo": "~57.0.2",
     "subset-font": "^2.10.0",
     "typescript": "~6.0.3"
+  },
+  "expo": {
+    "autolinking": {
+      "ios": {
+        "exclude": ["@react-native-google-signin/google-signin"]
+      }
+    }
   },
   "private": true
 }

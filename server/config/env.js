@@ -69,6 +69,14 @@ const envSchema = z.object({
   // Google sign-in: the OAuth client IDs whose ID tokens are accepted (comma-separated). The app's
   // EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID must be one of them. Unset: Google sign-in answers "not set up".
   GOOGLE_CLIENT_IDS: optional(z.string().min(10).max(2000)),
+  // Sign in with Apple (the iPhone app): whose ID tokens are accepted, the app's own bundle ID. Public, as Google's is.
+  APPLE_CLIENT_IDS: optional(z.string().min(3).max(500)).default('app.ariyoo.twotickets'),
+  // Apple's key for ending Sign in with Apple when an account is deleted (docs/store/app-store/IPHONE_LAUNCH.md).
+  // Unset: the account is still deleted, and the member can remove TwoTickets in their iPhone's Settings themselves.
+  // A mistyped one must not stop the server, so nothing about them is checked here.
+  APPLE_TEAM_ID: optional(z.string().trim()),
+  APPLE_KEY_ID: optional(z.string().trim()),
+  APPLE_PRIVATE_KEY: optional(z.string()),
   // OMDb API key (omdbapi.com; a free key works). Unset: films show public-domain or typographic posters.
   OMDB_API_KEY: optional(z.string().min(6).max(100)),
   // Kill switch: "off" stops serving OMDb posters at once (the apps fall back to typographic posters).

@@ -1076,6 +1076,7 @@ async function runFiles(name, browserType, device) {
 // a deck. And the Top 10 game's way in from there.
 const deckPerson = (id, name, score, reason) => ({ ...user, id, name, email: '', score, scored: true, sharedCount: 4, sharedLoved: ['Drishyam'], sharedHated: [], reasons: [reason, 'You agree on 9 of 11 films'], topFilms: films.slice(0, 2), hatedFilms: [] })
 async function runMeet(name, browserType, device) {
+  if (!mine()) return
   const browser = await browserType.launch()
   const context = await browser.newContext({ ...devices[device], ...MOCKED })
   await context.addInitScript(() => localStorage.setItem('twotickets_session', JSON.stringify({ accessToken: 'test-access', refreshToken: 'test-refresh' })))
@@ -1237,6 +1238,7 @@ async function runMeet(name, browserType, device) {
 // Explore's film search on a slow server: the picks never pass for results, stored films show at once, and a film
 // the server finds a little later shows without typing again.
 async function runSearch(name, browserType, device) {
+  if (!mine()) return
   const browser = await browserType.launch()
   const context = await browser.newContext({ ...devices[device], ...MOCKED })
   await context.addInitScript(() => localStorage.setItem('twotickets_session', JSON.stringify({ accessToken: 'test-access', refreshToken: 'test-refresh' })))
@@ -1312,6 +1314,169 @@ async function runSearch(name, browserType, device) {
     await box.fill('')
     await page.getByText('Spirited Away').first().waitFor()
     if (await page.getByText('Munna Bhai M.B.B.S.').count()) throw new Error('a result stands under the picks')
+  })
+  if (errors.length) throw new Error(`${name}: ${errors.join('\n')}`)
+  await browser.close()
+}
+
+// Explore's picks with Vanish on, and what follows from an answer: Undo where the film was, a slow or failing server, the
+// Perfect 5/5 shelf, a very long diary and the suggestions for the top four. The server here remembers what it is told.
+async function runExplore(name, browserType, device) {
+  if (!mine()) return
+  const browser = await browserType.launch()
+  const context = await browser.newContext({ ...devices[device], ...MOCKED })
+  await context.addInitScript(() => localStorage.setItem('twotickets_session', JSON.stringify({ accessToken: 'test-access', refreshToken: 'test-refresh' })))
+  const page = await context.newPage()
+  const errors = []
+  page.on('pageerror', crashed(errors))
+  await mockApi(context, { signedIn: true })
+  const all = Array.from({ length: 60 }, (_, i) => ({ id: 200 + i, title: `Pick ${i + 1}`, year: 1990 + (i % 30), genres: ['Drama'], origin_language: 'English', myRating: null }))
+  const server = { answers: new Map(), saved: new Set([207]), diary: [], rated: [], wait: 0, fail: false }
+  await page.route(`${API}/movies/**`, async (route) => {
+    const url = new URL(route.request().url())
+    const path = url.pathname.replace(new URL(API).pathname, '')
+    const method = route.request().method()
+    const json = (status, body) => route.fulfill({ status, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': ORIGIN }, body: JSON.stringify(body) }).catch(() => undefined)
+    if (method === 'OPTIONS') return route.fallback()
+    if (path === '/movies/editorial') {
+      // Films answered but not saved yet still count as unanswered here, as on the real server.
+      const open = all.filter((f) => !server.answers.has(f.id))
+      return json(200, { films: url.searchParams.get('shuffle') === '0' ? open.slice(0, 15) : [...open.slice(0, 6), ...open.slice(15, 24)] })
+    }
+    if (path === '/movies/watchlist') return json(200, { films: all.filter((f) => server.saved.has(f.id)) })
+    if (path === '/movies/diary') return json(200, { entries: server.diary, rated: server.rated })
+    const [, id, what] = path.match(/^\/movies\/(\d+)\/(rate|watchlist|diary)$/) || []
+    if (!id) return route.fallback()
+    if (server.wait) await new Promise((resolve) => setTimeout(resolve, server.wait))
+    if (server.fail) return json(503, { message: 'The server is waking up. Try again.' })
+    if (what === 'watchlist') server.saved[method === 'PUT' ? 'add' : 'delete'](Number(id))
+    else if (what === 'diary') {
+      const { watchedOn, stars, note, rewatch } = route.request().postDataJSON()
+      server.diary.unshift({ id: `d${server.diary.length}`, watchedOn, stars, note: note || null, rewatch, loggedAt: '', film: all.find((f) => f.id === Number(id)) })
+      return json(201, { entry: server.diary[0] })
+    } else if (method === 'DELETE') server.answers.delete(Number(id))
+    else {
+      const { reaction } = route.request().postDataJSON()
+      server.answers.set(Number(id), reaction)
+      if (reaction !== 'skip') server.saved.delete(Number(id))
+    }
+    return json(200, { ok: true, previous: null })
+  })
+  console.log(`${name} (${device})`)
+  const shot = (n) => page.screenshot({ path: `${OUT}/${name}-${n}.png` })
+  const step = async (label, fn) => {
+    try {
+      await fn()
+      console.log(`  ✓ ${label}`)
+    } catch (e) {
+      await shot(`FAILED-${label.replace(/\W+/g, '-')}`).catch(() => undefined)
+      const text = await page.evaluate(() => document.body.innerText).catch(() => '')
+      throw new Error(`${name}: ${label}: ${e.message}\nAt ${page.url()}\nScreen text: ${text.replace(/\s+/g, ' ').slice(0, 1200)}\n${errors.join('\n')}`)
+    }
+  }
+  const liked = (n) => page.getByRole('button', { name: `Liked it: Pick ${n}`, exact: true })
+  const undo = (n) => page.getByRole('button', { name: `Undo your answer for Pick ${n}`, exact: true })
+  /** The numbers of the picks shown, from the top. */
+  const order = () => page.getByRole('button', { name: /^Liked it: Pick \d+$/ }).evaluateAll((all) => all.map((b) => Number(b.getAttribute('aria-label').match(/\d+$/)[0])))
+  const settle = () => page.waitForTimeout(700) // longer than a film takes to fade and leave
+  const expectOrder = async (want) => {
+    const got = await order()
+    if (got.join() !== want.join()) throw new Error(`the picks are ${got.join()}, not ${want.join()}`)
+  }
+  const upTo = (n) => Array.from({ length: n }, (_, i) => i + 1)
+  await step('a film answered far down the page leaves, and Undo is there in sight', async () => {
+    await page.goto(`${APP}taste/`)
+    await liked(15).waitFor({ timeout: 60_000 })
+    await expectOrder(upTo(15))
+    await liked(8).scrollIntoViewIfNeeded()
+    await liked(8).click()
+    await liked(8).waitFor({ state: 'detached', timeout: 5_000 })
+    await settle()
+    await expectOrder([...upTo(16).filter((n) => n !== 8)])
+    const box = await undo(8).boundingBox()
+    if (!box || box.y < 0 || box.y + box.height > page.viewportSize().height) throw new Error(`Undo is out of sight: ${JSON.stringify(box)}`)
+    if (server.saved.has(207)) throw new Error('the server still has it on the watchlist')
+    await shot('1-undo-in-sight')
+  })
+  await step('Undo puts it back where it was, and back on the watchlist', async () => {
+    await undo(8).click()
+    await liked(8).waitFor()
+    await expectOrder(upTo(16))
+    await page.getByRole('button', { name: 'Remove Pick 8 from your watchlist' }).waitFor()
+    if (server.answers.size || !server.saved.has(207)) throw new Error('the server was not told')
+  })
+  await step('Undo at once, while the film is still fading, keeps it', async () => {
+    await page.evaluate(async () => {
+      const button = (label) => document.querySelector(`[aria-label="${label}"]`)
+      button('Liked it: Pick 2').click()
+      while (!button('Undo your answer for Pick 2')) await new Promise((resolve) => setTimeout(resolve, 5))
+      button('Undo your answer for Pick 2').click()
+    })
+    await settle()
+    await expectOrder(upTo(16))
+    if (server.answers.size) throw new Error('the server still has the answer')
+  })
+  await step('an answer that could not be saved brings the film back to its place, and says so', async () => {
+    server.fail = true
+    await liked(3).click()
+    await page.getByText('The server is waking up. Try again.').waitFor()
+    await settle()
+    await expectOrder(upTo(16))
+    if (await undo(3).count()) throw new Error('offers to undo an answer that was never saved')
+    // The same when the server says so only after the film has left, and one more has joined.
+    server.wait = 1200
+    await liked(3).click()
+    await liked(3).waitFor({ state: 'detached' })
+    await liked(3).waitFor()
+    await expectOrder(upTo(17))
+    Object.assign(server, { fail: false, wait: 0 })
+  })
+  await step('on a slow connection no answered film comes back with the new ones', async () => {
+    server.wait = 2500
+    for (const n of [1, 2, 3, 4, 5, 6]) await liked(n).click()
+    await page.waitForTimeout(4000)
+    server.wait = 0
+    const got = await order()
+    if (got.some((n) => n <= 6) || new Set(got).size !== got.length || got.length < 14) throw new Error(`the picks are ${got.join()}`)
+    if (server.answers.size !== 6) throw new Error(`${server.answers.size} answers saved, not 6`)
+  })
+  await step('“Make it 5/5” tapped twice logs the film once, and You shows it', async () => {
+    const top = (await order())[0]
+    await liked(top).click()
+    await page.getByRole('button', { name: `Make Pick ${top} a five-star film` }).evaluate((b) => { b.click(); b.click() })
+    await page.getByText(`Pick ${top} is in your Perfect 5/5`).waitFor()
+    await settle()
+    if (server.diary.length !== 1) throw new Error(`logged ${server.diary.length} times`)
+    await page.goto(`${APP}profile/`)
+    await page.getByText('Perfect 5/5 · 1').waitFor({ timeout: 60_000 })
+    await shot('2-perfect')
+  })
+  await step('a diary of 1,500 films opens, and only the ones near the screen are drawn', async () => {
+    server.rated = Array.from({ length: 1500 }, (_, i) => ({ rating: ['love', 'meh', 'hate'][i % 3], ratedAt: new Date(Date.UTC(2026, 11, 1, 12) - i * 8 * 3600_000).toISOString(), film: { id: 5000 + i, title: `Seen ${i + 1}`, year: 2000, genres: ['Drama'] } }))
+    await page.goto(`${APP}diary/`)
+    await page.getByRole('button', { name: /^Seen 1, rated Liked it/ }).waitFor({ timeout: 60_000 })
+    const drawn = await page.getByRole('button', { name: /^Seen \d+, rated/ }).count()
+    if (drawn > 300) throw new Error(`${drawn} films drawn at once`)
+    await shot('3-diary')
+    // Down the list the next ones come.
+    const later = page.getByRole('button', { name: /^Seen 60, rated/ })
+    for (let i = 0; i < 60 && !(await later.count()); i++) {
+      // A screen further each time, as a finger would. The rows themselves come and go, so not by them.
+      await page.evaluate(() => {
+        const list = [...document.querySelectorAll('div')].find((d) => d.scrollHeight > d.clientHeight + 500 && /auto|scroll/.test(getComputedStyle(d).overflowY))
+        list.scrollTop += list.clientHeight
+      })
+      await page.waitForTimeout(100)
+    }
+    await later.waitFor()
+  })
+  await step('choosing a film for the top four offers the five-star film first', async () => {
+    await page.goto(`${APP}edit-profile/`)
+    await page.getByRole('button', { name: /^Add a film you love/i }).first().click({ timeout: 60_000 })
+    await page.getByText('Suggestions', { exact: true }).waitFor()
+    const first = await page.getByRole('button', { name: /^Love it: / }).first().getAttribute('aria-label')
+    if (!first.endsWith(server.diary[0].film.title)) throw new Error(`the first one offered is ${first}`)
+    await shot('4-suggestions')
   })
   if (errors.length) throw new Error(`${name}: ${errors.join('\n')}`)
   await browser.close()
@@ -1467,6 +1632,7 @@ async function runShare(name, browserType, device) {
 // "My top 10 of 2026" (app/top10): a whole game signed out, with no server; the picture, the friend's link and the
 // comparison; and that nothing falls off a small phone.
 async function runTopTen(name, browserType, device) {
+  if (!mine()) return
   const browser = await browserType.launch()
   const context = await browser.newContext({ ...devices[device], ...MOCKED, serviceWorkers: 'block' })
   await context.addInitScript(() => {
@@ -1662,6 +1828,7 @@ async function runTopTen(name, browserType, device) {
 
 // Computers have scrollbars that take up room (hidden here unless asked for): the films must still lie two in a row.
 async function runTopTenComputer(name, browserType, viewport) {
+  if (!mine()) return
   const browser = await browserType.launch({ ignoreDefaultArgs: ['--hide-scrollbars'] })
   const context = await browser.newContext({ viewport, ...MOCKED, serviceWorkers: 'block' })
   await context.route(`${API}/**`, (route) => route.abort())
@@ -2087,6 +2254,7 @@ if (only.includes('webkit')) {
   await runGoogleWindow('safari-google-window', webkit, 'Desktop Safari')
   await runFiles('iphone-files', webkit, 'iPhone 15')
   await runSearch('iphone-search', webkit, 'iPhone 15')
+  await runExplore('iphone-explore', webkit, 'iPhone 15')
   await runNewDay('iphone-new-day', webkit, 'iPhone 15')
   await runShare('iphone-share', webkit, 'iPhone 15')
   await runMeet('iphone-meet', webkit, 'iPhone 15')
@@ -2102,6 +2270,7 @@ if (only.includes('chromium')) {
   await runGoogleWindow('chrome-google-window', chromium, 'Desktop Chrome')
   await runFiles('android-files', chromium, 'Pixel 7')
   await runSearch('android-chrome-search', chromium, 'Pixel 7')
+  await runExplore('android-explore', chromium, 'Pixel 7')
   await runNewDay('android-new-day', chromium, 'Pixel 7')
   await runShare('android-share', chromium, 'Pixel 7')
   await runMeet('android-meet', chromium, 'Pixel 7')
@@ -2126,6 +2295,7 @@ if (only.includes('firefox')) {
     [runGoogleWindow, 'firefox-google-window', firefox, 'Desktop Firefox'],
     [runFiles, 'firefox-files', firefoxPhone, 'Firefox phone'],
     [runSearch, 'firefox-search', firefoxPhone, 'Firefox phone'],
+    [runExplore, 'firefox-explore', firefoxPhone, 'Firefox phone'],
     [runNewDay, 'firefox-new-day', firefoxPhone, 'Firefox phone'],
     [runShare, 'firefox-share', firefoxPhone, 'Firefox phone'],
     [runMeet, 'firefox-meet', firefoxPhone, 'Firefox phone'],

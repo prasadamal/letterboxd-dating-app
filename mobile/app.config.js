@@ -1,5 +1,7 @@
 const { releaseConfig } = require('./scripts/release-config.cjs')
 const { androidPushConfig } = require('./scripts/push-config.cjs')
+// Read only for an iPhone build: a file that is read here counts in the fingerprint, and Android's must not change.
+const iphoneConfig = (config) => require('./scripts/iphone-config.cjs').iphoneConfig(config)
 module.exports = ({ config }) => {
   const release = ['production', 'preview', 'simulator'].includes(process.env.EAS_BUILD_PROFILE) || process.env.TWOTICKETS_RELEASE_CHECK === '1'
   const values = release ? releaseConfig(process.env) : null
@@ -23,7 +25,7 @@ module.exports = ({ config }) => {
   // The device check (e2e/) gets its updates from the stand-in server; a release always asks Expo.
   const testUpdates = !release && process.env.TWOTICKETS_TEST_UPDATES_URL
   return {
-    ...config,
+    ...(process.env.TWOTICKETS_IPHONE === '1' ? iphoneConfig(config) : config),
     ...(testUpdates ? { updates: { ...config.updates, url: testUpdates } } : {}),
     ...(webBase ? { experiments: { ...config.experiments, baseUrl: webBase } } : {}),
     android,

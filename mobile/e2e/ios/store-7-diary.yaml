@@ -1,0 +1,14 @@
+appId: app.ariyoo.twotickets
+name: App Store picture, the film diary
+---
+- launchApp:
+    stopApp: true
+# A link that comes in the first second, before the app is ready, is lost.
+- extendedWaitUntil:
+    visible: "See how everyone voted"
+    timeout: 60000
+- openLink: "twotickets://diary"
+- extendedWaitUntil:
+    visible: ".*Perfect Days.*"
+    timeout: 60000
+- waitForAnimationToEnd

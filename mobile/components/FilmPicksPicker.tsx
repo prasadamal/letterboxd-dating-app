@@ -56,20 +56,21 @@ export function FilmPicksPicker({ user, onSaved }: Props) {
   // Same-tick double taps must not send two saves (React state updates too late to stop them).
   const busy = useRef(false)
   const searchBox = useRef<TextInput>(null)
-  // Films to choose from before typing: ones you rated that way, then well-known films.
+  // Films to choose from before typing: your own diary and ratings first, then well-known films.
   const [suggested, setSuggested] = useState<{ kind: PickKind; films: FilmItem[] } | null>(null)
   const slot = editing ? `${editing.kind}:${editing.index}` : null
 
   useEffect(() => {
     if (editing === null) return
     const kind = editing.kind
-    const taken = (kind === 'loved' ? picks.loved : picks.hated).map((f) => f.id)
+    // Neither list's films: one you can't stand is no suggestion for a film you love.
+    const taken = [...picks.loved, ...picks.hated].map((f) => f.id)
     let live = true
     Promise.all([
-      loadDiaryWithRatings(user.id).then((d) => d.rated).catch(() => []),
+      loadDiaryWithRatings(user.id).catch(() => ({ entries: [], rated: [] })),
       apiFetch<{ films: TopFilm[] }>(tastePath(EVERYTHING, 0)).then((d) => d.films || []).catch(() => [])
-    ]).then(([rated, starter]) => {
-      if (live) setSuggested({ kind, films: pickSuggestions(kind, rated, starter, taken).map(asItem) })
+    ]).then(([diary, starter]) => {
+      if (live) setSuggested({ kind, films: pickSuggestions(kind, diary.entries, diary.rated, starter, taken).map(asItem) })
     })
     return () => {
       live = false

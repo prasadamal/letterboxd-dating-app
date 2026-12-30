@@ -1,0 +1,26 @@
+appId: app.ariyoo.twotickets
+name: The Terms, and the first question about films
+---
+- tapOn:
+    point: ${MAESTRO_TERMS}
+- takeScreenshot: 02-sign-up-ready
+- tapOn: "Continue"
+# iOS asks about notifications now, over the next page.
+- extendedWaitUntil:
+    visible: "(What do you watch.*|Allow)"
+    timeout: 30000
+- tapOn:
+    text: "Allow"
+    optional: true
+- extendedWaitUntil:
+    visible: "What do you watch.*"
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: 02-sign-up-watch
+- tapOn: "Malayalam"
+- tapOn: "Show my top 10"
+- extendedWaitUntil:
+    visible: "Pick my four"
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: 02-sign-up-top-ten

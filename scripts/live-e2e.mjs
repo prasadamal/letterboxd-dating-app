@@ -93,11 +93,14 @@ async function main() {
 
   const r1 = await call('POST', '/auth/refresh', { body: { refreshToken: login.json.refreshToken } })
   assert.equal(r1.status, 200); assert.ok(r1.json.refreshToken && r1.json.refreshToken !== login.json.refreshToken)
-  const reuse = await call('POST', '/auth/refresh', { body: { refreshToken: login.json.refreshToken } })
-  assert.equal(reuse.status, 401)
-  const r2 = await call('POST', '/auth/refresh', { body: { refreshToken: r1.json.refreshToken } })
+  // As if that reply never arrived: the token before the current one still works while the current one is unused.
+  const lost = await call('POST', '/auth/refresh', { body: { refreshToken: login.json.refreshToken } })
+  assert.equal(lost.status, 200)
+  const r2 = await call('POST', '/auth/refresh', { body: { refreshToken: lost.json.refreshToken } })
   assert.equal(r2.status, 200)
-  ok('refresh rotates the token and a used token cannot be replayed')
+  // Once the newest has been used, every older one is refused.
+  for (const old of [login, r1]) assert.equal((await call('POST', '/auth/refresh', { body: { refreshToken: old.json.refreshToken } })).status, 401)
+  ok('refresh rotates the token, survives a lost reply, and an older token cannot be replayed')
   let tokenA = r2.json.token
 
   // Password reset never leaks a link in production, and does not reveal who has an account
@@ -118,7 +121,7 @@ async function main() {
     const res = await call('POST', `/movies/${movie.id}/rate`, { token: tokenA, body: { reaction: reactions[i % reactions.length] } })
     assert.equal(res.status, 200, `rate: ${res.text.slice(0, 160)}`); rated += 1
   }
-  assert.equal((await call('POST', `/movies/${daily.json.movies[0].id}/rate`, { token: tokenA, body: { reaction: 'meh' } })).status, 400)
+  assert.equal((await call('POST', `/movies/${daily.json.movies[0].id}/rate`, { token: tokenA, body: { reaction: 'maybe' } })).status, 400)
   const results = await call('GET', '/movies/daily/results', { token: tokenA })
   assert.equal(results.status, 200)
   const stats = await call('GET', '/users/taste-stats', { token: tokenA })

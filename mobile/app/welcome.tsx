@@ -1,14 +1,16 @@
 import { useEffect, useState } from 'react'
-import { AccessibilityInfo, Animated, Easing, Image, Pressable, StyleSheet, Text, View } from 'react-native'
+import { Animated, Easing, Image, Pressable, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { GoogleSignIn } from '../components/GoogleSignIn'
 import { NewVersionLine } from '../components/NewVersionLine'
 import { SignInHelp } from '../components/SignInHelp'
 import { FromAriyoo, Poster } from '../components/ui'
+import { appleEnabled } from '../lib/appleAuth'
 import { googleEnabled } from '../lib/googleAuth'
 import { useNewVersion } from '../lib/newVersion'
 import { useScreenSize } from '../lib/screenSize'
 import { colors, fonts } from '../lib/theme'
+import { useReduceMotion } from '../lib/useReduceMotion'
 
 // Posters as stickers, each with the reaction someone might give it. Positions are for a 390pt-wide screen and a
 // 380pt-tall sticker area, and scale with the real one. No sticker or reaction covers another poster's title.
@@ -23,20 +25,6 @@ const BASE_W = 390
 const BASE_H = 380
 const STICKER_W = 104
 const STICKER_H = 148
-
-function useReduceMotion() {
-  const [reduce, setReduce] = useState(false)
-  useEffect(() => {
-    let live = true
-    AccessibilityInfo.isReduceMotionEnabled().then(value => live && setReduce(value)).catch(() => null)
-    const sub = AccessibilityInfo.addEventListener('reduceMotionChanged', setReduce)
-    return () => {
-      live = false
-      sub.remove()
-    }
-  }, [])
-  return reduce
-}
 
 // 0 → 1 → 0 forever, eased, for bobbing and wobbling. Stays at 0 when the person asked for less motion.
 function useBob(duration: number, delay: number, still: boolean) {
@@ -136,7 +124,7 @@ export default function Welcome() {
         </Text>
         {/* How it works, in one glance: plain words, not pills, so nothing here looks like a button that does nothing. */}
         <Text style={styles.how}>Swipe right if you loved a film, left if you didn’t, up if you haven’t seen it.</Text>
-        {googleEnabled ? <GoogleSignIn /> : <Text style={styles.sub}>Sign-in isn’t available in this version of the app yet.</Text>}
+        {googleEnabled || appleEnabled ? <GoogleSignIn /> : <Text style={styles.sub}>Sign-in isn’t available in this version of the app yet.</Text>}
         <Pressable accessibilityRole="button" onPress={() => setHelp(true)} style={styles.trouble} hitSlop={8}>
           <Text style={styles.troubleText}>Trouble signing in?</Text>
         </Pressable>

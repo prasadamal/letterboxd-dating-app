@@ -2,12 +2,14 @@ import { Ionicons } from '@expo/vector-icons'
 import Constants from 'expo-constants'
 import { Redirect, useFocusEffect, useRouter } from 'expo-router'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { BackHandler, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import { BackHandler, Linking, Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { Button, KeyboardRoom, ProgressBar, useKeyboardOpen } from '../components/ui'
+import { AppleButton } from '../components/AppleButton'
+import { Button, KeyboardRoom, ProgressBar, RoomScroll, useKeyboardOpen } from '../components/ui'
 import { TopFourPicker } from '../components/TopFourPicker'
 import { ApiError } from '../lib/api'
-import { googleSignIn, useAuth } from '../lib/auth'
+import { askApple, stillGood } from '../lib/appleAuth'
+import { appleSignIn, googleSignIn, useAuth } from '../lib/auth'
 import { GOOGLE_CLOSED_MESSAGE, getGoogleIdToken, googleRedirectDraft, googleRedirectWaiting } from '../lib/googleAuth'
 import { haptic } from '../lib/haptics'
 import { forgetNewMember, newMember } from '../lib/newMember'
@@ -26,7 +28,7 @@ function formFromDraft(draft: Record<string, unknown>): Form {
   return { name: text(draft.name), age: text(draft.age).replace(/[^0-9]/g, '').slice(0, 3), friendCode: text(draft.friendCode), terms: draft.terms === true }
 }
 
-// New here: Google has already said who they are (components/GoogleSignIn.tsx), so this asks the rest on one screen:
+// New here: Google or Apple has already said who they are (components/GoogleSignIn.tsx), so this asks the rest on one screen:
 // name, age and the Terms. Then their top four (two films they love, two they can't stand). TwoTickets is 18+, so age is
 // asked here (lib/signupAge.ts). No country or dating questions: it's for any film fan anywhere, and dates are turned on
 // later in Settings. The account is made with Continue; the top four come after, signed in, and can't be skipped (an app
@@ -42,13 +44,17 @@ export default function SignupScreen() {
     return draft ? formFromDraft(draft) : null
   })
   // Google's answer for them, from the button that led here. Null once it has run out: this screen then asks Google itself.
-  const [idToken, setIdToken] = useState(() => newMember()?.idToken ?? null)
-  // Opened from a link or reloaded, nobody has signed in with Google yet.
-  const [lost] = useState(!idToken && !resumed)
+  const [arrived] = useState(newMember)
+  const [idToken, setIdToken] = useState(arrived?.via === 'google' ? arrived.idToken : null)
+  // The same from Apple, on the iPhone.
+  const viaApple = arrived?.via === 'apple'
+  const [apple, setApple] = useState(arrived?.via === 'apple' ? arrived.signIn : null)
+  // Opened from a link or reloaded, nobody has signed in with Google or Apple yet.
+  const [lost] = useState(!arrived && !resumed)
   const [step, setStep] = useState<'about' | 'picks'>('about')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
-  // Waiting for our own server (not for Google).
+  // Waiting for our own server (not for Google or Apple).
   const [sending, setSending] = useState(false)
   const slow = useSlowHint(sending)
   const [picks, setPicks] = useState<TopFour>(EMPTY_TOP_FOUR)
@@ -56,8 +62,8 @@ export default function SignupScreen() {
   // Stops a double tap from creating the account twice.
   const creating = useRef(false)
   const ageInput = useRef<TextInput>(null)
-  const [form, setForm] = useState<Form>(() => resumed ?? { name: newMember()?.firstName ?? '', age: '', friendCode: '', terms: false })
-  // With no name from Google, the keyboard opens for it.
+  const [form, setForm] = useState<Form>(() => resumed ?? { name: arrived?.firstName ?? '', age: '', friendCode: '', terms: false })
+  // With no name from Google or Apple, the keyboard opens for it.
   const [askName] = useState(!form.name)
 
   const set = (patch: Partial<typeof form>) => setForm((current) => ({ ...current, ...patch }))
@@ -75,23 +81,34 @@ export default function SignupScreen() {
     creating.current = true
     setBusy(true)
     try {
-      // On a phone the web version leaves for Google's page: the answers go with it and come back filled in.
-      const token = idToken ?? (await getGoogleIdToken({ purpose: 'signup', draft: form }))
-      if (!token) return setError(GOOGLE_CLOSED_MESSAGE)
-      // Kept for another try, like the answers: if our server fails, nobody has to choose their account again.
-      setIdToken(token)
-      setSending(true)
-      const data = await googleSignIn(token, {
+      const answers = {
         name: form.name.trim(),
         age: Number(form.age),
         datingEnabled: false,
         termsAccepted: true,
         ...(form.friendCode.trim() ? { referralCode: form.friendCode.trim().toUpperCase() } : {})
-      })
+      }
+      // Their answer is kept for another try, like the ones typed here: if our server fails, nobody has to choose their
+      // account again.
+      let data: Awaited<ReturnType<typeof googleSignIn>>
+      if (viaApple) {
+        const signIn = stillGood(apple) ? apple : await askApple()
+        if (!signIn) return
+        setApple(signIn)
+        setSending(true)
+        data = await appleSignIn(signIn, answers)
+      } else {
+        // On a phone the web version leaves for Google's page: the answers go with it and come back filled in.
+        const token = idToken ?? (await getGoogleIdToken({ purpose: 'signup', draft: form }))
+        if (!token) return setError(GOOGLE_CLOSED_MESSAGE)
+        setIdToken(token)
+        setSending(true)
+        data = await googleSignIn(token, answers)
+      }
       await setSession(data.token, data.user, data.platform, data.refreshToken)
       forgetNewMember()
       haptic.success()
-      // An account already existed for this Google account: it's signed in, and sign-up is done.
+      // An account already existed for this Google or Apple account: it's signed in, and sign-up is done.
       if (!data.isNew) {
         const destination = takeDestination()
         return destination ? router.replace(destination as never) : router.replace('/(tabs)/home')
@@ -105,6 +122,10 @@ export default function SignupScreen() {
         // Google's answer is good for an hour. The next tap opens Google again (not this one: a browser only lets a tap do that).
         setIdToken(null)
         return setError('That took a while, so Google needs to confirm it’s you once more.')
+      }
+      if (err instanceof ApiError && err.code === 'APPLE_TOKEN_INVALID') {
+        setApple(null)
+        return setError('That took a while, so Apple needs to confirm it’s you once more.')
       }
       setError(err instanceof Error ? err.message : 'Could not create your account')
     } finally {
@@ -161,7 +182,7 @@ export default function SignupScreen() {
         </View>
       ) : (
         <>
-          <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled" bounces={false}>
+          <RoomScroll contentContainerStyle={styles.body} bounces={false}>
             <Text style={type.h1}>What should we call you?</Text>
             <TextInput style={styles.bigInput} maxFontSizeMultiplier={1.15} value={form.name} onChangeText={(name) => set({ name })} placeholder="Your first name" placeholderTextColor={colors.faint} autoFocus={askName} autoCapitalize="words" returnKeyType="next" onSubmitEditing={() => ageInput.current?.focus()} maxLength={80} accessibilityLabel="Your first name" />
             {/* The same line as the name above it, so the two boxes start and end together on every phone. */}
@@ -185,11 +206,15 @@ export default function SignupScreen() {
                 <Text style={styles.codeLink}>Have a friend&apos;s code?</Text>
               </Pressable>
             )}
-          </ScrollView>
+          </RoomScroll>
           <View style={[styles.footer, { paddingBottom: (typing ? 0 : insets.bottom) + 16 }]}>
             {!!error && <Text style={styles.error} accessibilityRole="alert">{error}</Text>}
             {slow && <Text style={type.small} accessibilityLiveRegion="polite">{SLOW_HINT}</Text>}
-            <Button title={idToken ? 'Continue' : 'Continue with Google'} icon={idToken ? 'arrow-forward' : 'logo-google'} loading={busy} onPress={createAccount} />
+            {viaApple && !apple ? (
+              <AppleButton busy={busy} onPress={createAccount} />
+            ) : (
+              <Button title={idToken || apple ? 'Continue' : 'Continue with Google'} icon={idToken || apple ? 'arrow-forward' : 'logo-google'} loading={busy} onPress={createAccount} />
+            )}
           </View>
         </>
       )}

@@ -89,11 +89,9 @@ export function DailyResultsCard({ results }: { results: DailyResults }) {
     <View style={styles.wrap}>
       {/* The day as a ticket stub: what you answered, in three numbers. Everyone's votes fold away below. */}
       <View style={styles.ticket} accessible accessibilityLabel={`Daily number ${results.number}, ${results.complete ? 'done' : `${results.played} of ${results.total} so far`}. ${counts.map((c) => `${c.value} ${c.label}`).join(', ')}. New films in ${countdown}.`}>
-        <View style={[styles.notch, styles.notchLeft]} />
-        <View style={[styles.notch, styles.notchRight]} />
         <View style={styles.ticketTop}>
           <View style={{ flex: 1, gap: 2 }}>
-            <Text style={styles.ticketTitle} numberOfLines={1}>
+            <Text style={styles.ticketTitle} numberOfLines={2}>
               Daily #{results.number} · {results.complete ? 'done' : `${results.played} of ${results.total}`}
             </Text>
             <Text style={styles.ticketSmall}>Admit one · new films in {countdown}</Text>
@@ -106,12 +104,17 @@ export function DailyResultsCard({ results }: { results: DailyResults }) {
             </View>
           ) : null}
         </View>
-        <View style={styles.perforation} />
+        {/* The notches belong to the line you'd tear along, however tall the text above it is. */}
+        <View>
+          <View style={styles.perforation} />
+          <View style={[styles.notch, styles.notchLeft]} />
+          <View style={[styles.notch, styles.notchRight]} />
+        </View>
         <View style={styles.counts}>
           {counts.map((c) => (
             <View key={c.label} style={styles.count}>
               <Text style={styles.countValue} maxFontSizeMultiplier={1.3}>{c.value}</Text>
-              <Text style={styles.countLabel} numberOfLines={1} maxFontSizeMultiplier={1.3}>{c.label}</Text>
+              <Text style={styles.countLabel} numberOfLines={2} maxFontSizeMultiplier={1.3}>{c.label}</Text>
             </View>
           ))}
         </View>
@@ -133,84 +136,83 @@ export function DailyResultsCard({ results }: { results: DailyResults }) {
       </Pressable>
 
       {open ? (
-    <View style={styles.card}>
-
-      {/* Lead with what sparked the debate; with too few votes, say so instead of forcing a verdict. */}
-      {results.debate && results.played > 0 ? (
-        results.debate.enough ? (
-          <>
-            {results.debate.agreed && (
-              <DebateCard label="YOU AND THE ROOM AGREED" color={colors.green} debate={results.debate.agreed} film={results.films.find((f) => f.id === results.debate?.agreed?.id)} />
-            )}
-            {results.debate.disagreed && (
-              <DebateCard label="THE ROOM DISAGREED" color={colors.gold} debate={results.debate.disagreed} film={results.films.find((f) => f.id === results.debate?.disagreed?.id)} />
-            )}
-          </>
-        ) : (
-          <View style={styles.debate}>
-            <Text style={type.h3}>Not enough ratings yet</Text>
-            <Text style={type.small}>
-              We need at least {results.debate.minVotes} votes on a film before calling a verdict. Check back later today.
-            </Text>
-          </View>
-        )
-      ) : null}
-
-      {agreement !== null && (
-        <View style={styles.agreeRow}>
-          <Text style={styles.agreeValue}>{agreement}%</Text>
-          <Text style={[type.small, { flex: 1 }]}>
-            in sync with the crowd ({results.agreed} of {results.comparable} films).{' '}
-            {agreement >= 70 ? 'Certified crowd-pleaser.' : agreement <= 35 ? 'Proud contrarian 🌶️' : 'Nicely balanced.'}
-          </Text>
-        </View>
-      )}
-
-      <View style={styles.list}>
-        {results.films.map((film) => {
-          const vote = film.myRating ? VOTE[film.myRating] : null
-          const pct = film.likedPercent
-          return (
-            <View key={film.id} style={styles.row}>
-              <View style={styles.rowInfo} accessible accessibilityLabel={`${film.title}. ${vote?.label ?? 'Not rated'}. ${pct ?? 0}% liked it.`}>
-              <Poster film={film} width={30} height={40} variant="thumb" />
-              <View style={{ flex: 1, gap: 4 }}>
-                <Text style={styles.title} numberOfLines={1}>
-                  {film.title}
+        <View style={styles.card}>
+          {/* Lead with what sparked the debate; with too few votes, say so instead of forcing a verdict. */}
+          {results.debate && results.played > 0 ? (
+            results.debate.enough ? (
+              <>
+                {results.debate.agreed && (
+                  <DebateCard label="YOU AND THE ROOM AGREED" color={colors.green} debate={results.debate.agreed} film={results.films.find((f) => f.id === results.debate?.agreed?.id)} />
+                )}
+                {results.debate.disagreed && (
+                  <DebateCard label="THE ROOM DISAGREED" color={colors.gold} debate={results.debate.disagreed} film={results.films.find((f) => f.id === results.debate?.disagreed?.id)} />
+                )}
+              </>
+            ) : (
+              <View style={styles.debate}>
+                <Text style={type.h3}>Not enough ratings yet</Text>
+                <Text style={type.small}>
+                  We need at least {results.debate.minVotes} votes on a film before calling a verdict. Check back later today.
                 </Text>
-                <View style={styles.barTrack}>
-                  <View style={[styles.barFill, { width: `${pct ?? 0}%` }]} />
-                </View>
               </View>
-              <Text style={styles.pct} numberOfLines={1} maxFontSizeMultiplier={1.3}>{pct == null ? '–' : `${pct}%`}</Text>
-              <View style={[styles.vote, { backgroundColor: vote ? vote.color : colors.cardHigh }]}>
-                {vote && <Ionicons name={vote.icon} size={13} color={colors.onLime} />}
-              </View>
-              </View>
-              {film.myRating === 'skip' && <WatchlistButton filmId={film.id} title={film.title} size={30} />}
+            )
+          ) : null}
+
+          {agreement !== null && (
+            <View style={styles.agreeRow}>
+              <Text style={styles.agreeValue}>{agreement}%</Text>
+              <Text style={[type.small, { flex: 1 }]}>
+                in sync with the crowd ({results.agreed} of {results.comparable} films).{' '}
+                {agreement >= 70 ? 'Certified crowd-pleaser.' : agreement <= 35 ? 'Proud contrarian 🌶️' : 'Nicely balanced.'}
+              </Text>
             </View>
-          )
-        })}
-      </View>
-      <Text style={styles.hint}>Bars show how many people liked each film</Text>
+          )}
 
-      {(results.mostDivisive || results.crowdFavourite) && (
-        <View style={styles.facts}>
-          {results.crowdFavourite && (
-            <Text style={styles.fact}>
-              🏆 Crowd favourite: <Text style={styles.factStrong}>{results.crowdFavourite.title}</Text> ({results.crowdFavourite.likedPercent}%)
-            </Text>
+          <View style={styles.list}>
+            {results.films.map((film) => {
+              const vote = film.myRating ? VOTE[film.myRating] : null
+              const pct = film.likedPercent
+              return (
+                <View key={film.id} style={styles.row}>
+                  <View style={styles.rowInfo} accessible accessibilityLabel={`${film.title}. ${vote?.label ?? 'Not rated'}. ${pct ?? 0}% liked it.`}>
+                  <Poster film={film} width={30} height={40} variant="thumb" />
+                  <View style={{ flex: 1, gap: 4 }}>
+                    <Text style={styles.title} numberOfLines={1}>
+                      {film.title}
+                    </Text>
+                    <View style={styles.barTrack}>
+                      <View style={[styles.barFill, { width: `${pct ?? 0}%` }]} />
+                    </View>
+                  </View>
+                  <Text style={styles.pct} numberOfLines={1} maxFontSizeMultiplier={1.3}>{pct == null ? '–' : `${pct}%`}</Text>
+                  <View style={[styles.vote, { backgroundColor: vote ? vote.color : colors.cardHigh }]}>
+                    {vote && <Ionicons name={vote.icon} size={13} color={colors.onLime} />}
+                  </View>
+                  </View>
+                  {film.myRating === 'skip' && <WatchlistButton filmId={film.id} title={film.title} size={30} />}
+                </View>
+              )
+            })}
+          </View>
+          <Text style={styles.hint}>Bars show how many people liked each film</Text>
+
+          {(results.mostDivisive || results.crowdFavourite) && (
+            <View style={styles.facts}>
+              {results.crowdFavourite && (
+                <Text style={styles.fact}>
+                  🏆 Crowd favourite: <Text style={styles.factStrong}>{results.crowdFavourite.title}</Text> ({results.crowdFavourite.likedPercent}%)
+                </Text>
+              )}
+              {results.mostDivisive && results.mostDivisive.id !== results.crowdFavourite?.id && (
+                <Text style={styles.fact}>
+                  ⚔️ Most divisive: <Text style={styles.factStrong}>{results.mostDivisive.title}</Text> ({results.mostDivisive.likedPercent}%)
+                </Text>
+              )}
+            </View>
           )}
-          {results.mostDivisive && results.mostDivisive.id !== results.crowdFavourite?.id && (
-            <Text style={styles.fact}>
-              ⚔️ Most divisive: <Text style={styles.factStrong}>{results.mostDivisive.title}</Text> ({results.mostDivisive.likedPercent}%)
-            </Text>
-          )}
+
+          {results.complete && <ChallengeFriend total={results.total} />}
         </View>
-      )}
-
-      {results.complete && <ChallengeFriend total={results.total} />}
-    </View>
       ) : null}
 
       <Button
@@ -235,21 +237,23 @@ export function DailyResultsCard({ results }: { results: DailyResults }) {
 }
 
 const TICKET = brand.cream
+const TICKET_PAD = 18
+const NOTCH = 22
 const styles = StyleSheet.create({
   wrap: { gap: 12 },
-  ticket: { backgroundColor: TICKET, borderRadius: radii.xl, paddingHorizontal: 18, paddingVertical: 16, gap: 12, overflow: 'hidden' },
-  notch: { position: 'absolute', top: '58%', width: 22, height: 22, borderRadius: 11, backgroundColor: colors.bg },
-  notchLeft: { left: -11 },
-  notchRight: { right: -11 },
+  ticket: { backgroundColor: TICKET, borderRadius: radii.xl, paddingHorizontal: TICKET_PAD, paddingVertical: 16, gap: 12, overflow: 'hidden' },
+  notch: { position: 'absolute', top: 1 - NOTCH / 2, width: NOTCH, height: NOTCH, borderRadius: NOTCH / 2, backgroundColor: colors.bg },
+  notchLeft: { left: -TICKET_PAD - NOTCH / 2 },
+  notchRight: { right: -TICKET_PAD - NOTCH / 2 },
   ticketTop: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   ticketTitle: { fontFamily: fonts.display, fontSize: 20, color: colors.onLime, letterSpacing: -0.4 },
   ticketSmall: { fontFamily: fonts.medium, fontSize: 13, color: '#4D4448' },
   posters: { flexDirection: 'row', gap: 4 },
   perforation: { borderTopWidth: 2, borderStyle: 'dashed', borderColor: 'rgba(23, 21, 29, 0.22)' },
   counts: { flexDirection: 'row', gap: 8 },
-  count: { flex: 1, alignItems: 'center', backgroundColor: 'rgba(23, 21, 29, 0.07)', borderRadius: radii.md, paddingVertical: 8 },
+  count: { flex: 1, alignItems: 'center', backgroundColor: 'rgba(23, 21, 29, 0.07)', borderRadius: radii.md, paddingVertical: 8, paddingHorizontal: 2 },
   countValue: { fontFamily: fonts.display, fontSize: 26, color: colors.onLime },
-  countLabel: { fontFamily: fonts.medium, fontSize: 12, color: '#4D4448' },
+  countLabel: { fontFamily: fonts.medium, fontSize: 12, color: '#4D4448', textAlign: 'center' },
   toggle: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 6, minHeight: 40 },
   toggleText: { fontFamily: fonts.semi, color: colors.lime, fontSize: 14 },
   card: { backgroundColor: colors.card, borderRadius: radii.xl, borderWidth: 1, borderColor: colors.border, padding: 18, gap: 14 },

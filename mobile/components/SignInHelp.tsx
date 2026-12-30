@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons'
 import { useRouter } from 'expo-router'
 import { useRef, useState } from 'react'
 import { Linking, Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
+import { appleEnabled } from '../lib/appleAuth'
 import { login, useAuth } from '../lib/auth'
 import { haptic } from '../lib/haptics'
 import { takeDestination } from '../lib/returnTo'
@@ -34,7 +35,11 @@ export function SignInHelp({ visible, onClose }: { visible: boolean; onClose: ()
         <TesterForm />
       ) : (
         <>
-          <Text style={type.body}>New here or coming back, it’s the same Google button. If you have more than one Google account, use the one you joined with.</Text>
+          <Text style={type.body}>
+            {appleEnabled
+              ? 'New here or coming back, it’s the same button. Use the Apple or Google account you joined with.'
+              : 'New here or coming back, it’s the same Google button. If you have more than one Google account, use the one you joined with.'}
+          </Text>
           <Button title={`Email ${SUPPORT_EMAIL}`} icon="mail-outline" variant="secondary" onPress={emailSupport} />
           <Button title="Tester login" icon="key-outline" variant="secondary" onPress={() => setTester(true)} />
         </>

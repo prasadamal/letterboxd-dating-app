@@ -1,0 +1,101 @@
+const test = require('node:test')
+const assert = require('node:assert/strict')
+const crypto = require('node:crypto')
+const fs = require('node:fs')
+const vm = require('node:vm')
+const ts = require('typescript')
+
+const read = (file) => fs.readFileSync(file, 'utf8')
+const files = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((f) => (f.isDirectory() ? files(`${dir}/${f.name}`) : [`${dir}/${f.name}`]))
+
+/** The app's Apple sign-in on an iPhone whose sheet answers like `sheet(what was asked)`. */
+function iphone(sheet, now = { ms: Date.now() }) {
+  const reported = []
+  const asked = []
+  const exports = {}
+  const modules = {
+    'expo-crypto': {
+      getRandomBytes: (n) => new Uint8Array(crypto.randomBytes(n)),
+      CryptoDigestAlgorithm: { SHA256: 'SHA-256' },
+      digestStringAsync: async (_, text) => crypto.createHash('sha256').update(text).digest('hex')
+    },
+    'expo-apple-authentication': { AppleAuthenticationScope: { FULL_NAME: 0, EMAIL: 1 }, signInAsync: async (options) => (asked.push(options), sheet(options)) },
+    './errorReports': { reportClientError: (...what) => reported.push(what.join(' ')) }
+  }
+  const { outputText } = ts.transpileModule(read('lib/appleAuth.ios.ts'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } })
+  vm.runInNewContext(outputText, { exports, require: (name) => modules[name], Date: { now: () => now.ms } })
+  return { ...exports, reported, asked, now }
+}
+const refuses = (code) => () => { throw Object.assign(new Error('no'), { code }) }
+
+test('Apple gets only the fingerprint of the secret that goes to our server', async () => {
+  const app = iphone(() => ({ identityToken: 'apple-token', fullName: { givenName: ' Mia ', familyName: 'Lang' } }))
+  const signIn = await app.askApple()
+  assert.equal(signIn.idToken, 'apple-token')
+  assert.equal(signIn.name, 'Mia', 'the first name, as sign-up asks for it')
+  assert.equal(signIn.secret.length, 64)
+  assert.equal(app.asked[0].nonce, crypto.createHash('sha256').update(signIn.secret).digest('hex'))
+  assert.notEqual((await app.askApple()).secret, signIn.secret, 'a new one every time')
+})
+
+test('closing Apple’s sheet is no error; anything else is said in plain words and reported without details', async () => {
+  const closed = iphone(refuses('ERR_REQUEST_CANCELED'))
+  assert.equal(await closed.askApple(), null)
+  assert.deepEqual(closed.reported, [])
+  const failed = iphone(refuses('ERR_REQUEST_FAILED'))
+  await assert.rejects(failed.askApple(), /Apple couldn’t sign you in\. Try again\./)
+  assert.deepEqual(failed.reported, ['apple-sign-in code ERR_REQUEST_FAILED'])
+  await assert.rejects(iphone(() => ({ identityToken: null })).askApple(), /Try again/)
+})
+
+test('someone new takes Apple’s answer along to the sign-up, which uses it only while it is still good', async () => {
+  const app = iphone(() => ({ identityToken: 'apple-token', fullName: { givenName: 'Mia' } }))
+  const signIn = await app.askApple()
+  const { outputText } = ts.transpileModule(read('lib/newMember.ts'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } })
+  const note = {}
+  vm.runInNewContext(outputText, { exports: note })
+  note.noteNewAppleMember(signIn)
+  assert.equal(note.newMember().signIn, signIn)
+  assert.equal(note.newMember().firstName, 'Mia', 'Apple gives the name only this once')
+  // Whoever goes back and takes Google instead is not signed up with Apple.
+  note.noteNewMember('google-token', 'Mia Lang')
+  assert.equal(note.newMember().via, 'google')
+  note.noteNewAppleMember({ ...signIn, name: '' })
+  assert.equal(note.newMember().firstName, '', 'then sign-up asks for it')
+  note.forgetNewMember()
+  assert.equal(note.newMember(), null)
+  assert.equal(app.stillGood(signIn), true)
+  app.now.ms += 9 * 60_000
+  assert.equal(app.stillGood(signIn), false)
+  assert.equal(app.stillGood(null), false)
+})
+
+test('before deleting: a code, nothing if the member closed the sheet, and never a dead end', async () => {
+  assert.equal(await iphone(() => ({ authorizationCode: 'c1' })).appleGoodbyeCode(), 'c1')
+  assert.equal(await iphone(refuses('ERR_REQUEST_CANCELED')).appleGoodbyeCode(), null)
+  assert.equal(await iphone(refuses('ERR_REQUEST_FAILED')).appleGoodbyeCode(), '', 'the deletion goes ahead without it')
+})
+
+test('wherever the app offers Google, the iPhone offers Apple above it (App Store guideline 4.8)', () => {
+  const buttons = read('components/GoogleSignIn.tsx')
+  assert.ok(buttons.indexOf('<AppleButton') > 0 && buttons.indexOf('<AppleButton') < buttons.indexOf('title="Continue with Google"'))
+  // Settings can connect both, so an account made with one can be opened with the other.
+  assert.match(read('app/settings.tsx'), /Connect Apple[\s\S]*Connect Google/)
+})
+
+// Two files for one module: what one has, the other must have too, or a screen breaks on one kind of phone only.
+test('Android and the web have the same names as the iPhone, and none of Apple’s library', () => {
+  const names = (file) => [...read(file).matchAll(/^export (?:async )?(?:function|const) (\w+)/gm)].map((m) => m[1]).sort()
+  assert.deepEqual(names('lib/appleAuth.ts'), names('lib/appleAuth.ios.ts'))
+  assert.deepEqual(names('components/AppleButton.tsx'), names('components/AppleButton.ios.tsx'))
+  const users = [...files('app'), ...files('components'), ...files('lib')].filter((file) => /['"]expo-apple-authentication['"]/.test(read(file)))
+  assert.deepEqual(users.sort(), ['components/AppleButton.ios.tsx', 'lib/appleAuth.ios.ts'])
+})
+
+// Nor may the iPhone app name other phones or their stores (guideline 2.3.10). Notes in the code may.
+test('no screen names another kind of phone or its store', () => {
+  for (const file of [...files('app'), ...files('components')].filter((name) => name.endsWith('.tsx') && !name.endsWith('.web.tsx'))) {
+    const { outputText } = ts.transpileModule(read(file), { compilerOptions: { removeComments: true, jsx: ts.JsxEmit.React, target: ts.ScriptTarget.ES2022 } })
+    assert.doesNotMatch(outputText, /\bAndroid\b|Google Play|Play Store/, file)
+  }
+})

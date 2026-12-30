@@ -1,0 +1,10 @@
+appId: app.ariyoo.twotickets
+name: App Store picture, Explore
+---
+- launchApp:
+    stopApp: true
+- tapOn: "Explore"
+- extendedWaitUntil:
+    visible: "Editorial picks"
+    timeout: 30000
+- waitForAnimationToEnd

@@ -2,35 +2,73 @@ import { useRouter } from 'expo-router'
 import { useEffect, useRef, useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { ApiError } from '../lib/api'
-import { googleSignIn, useAuth } from '../lib/auth'
-import { GOOGLE_CLOSED_MESSAGE, getGoogleIdToken, googleRedirectWaiting } from '../lib/googleAuth'
+import { appleEnabled, askApple } from '../lib/appleAuth'
+import { appleSignIn, googleSignIn, useAuth } from '../lib/auth'
+import { GOOGLE_CLOSED_MESSAGE, getGoogleIdToken, googleEnabled, googleRedirectWaiting } from '../lib/googleAuth'
 import { haptic } from '../lib/haptics'
 import type { InAppBrowser } from '../lib/inAppBrowser'
-import { noteNewMember } from '../lib/newMember'
+import { noteNewAppleMember, noteNewMember } from '../lib/newMember'
 import { currentInAppBrowser } from '../lib/ownBrowser'
 import { takeDestination } from '../lib/returnTo'
 import { colors, type } from '../lib/theme'
 import { SLOW_HINT, useSlowHint } from '../lib/useSlowHint'
+import { AppleButton } from './AppleButton'
 import { ChunkyButton } from './ChunkyButton'
 import { OpenInBrowser } from './OpenInBrowser'
 import { Sheet } from './ui'
 
 /**
  * The one way in, for new and returning people alike: whoever has an account is signed in, and anyone new is asked
- * their name and age once (app/signup.tsx).
+ * their name and age once (app/signup.tsx). On the iPhone Apple's button stands above Google's, as the App Store asks
+ * (guideline 4.8).
  */
 export function GoogleSignIn() {
   const router = useRouter()
   const { setSession } = useAuth()
   const [error, setError] = useState('')
-  const [busy, setBusy] = useState(false)
-  // Waiting for our own server (not for Google).
+  const [busy, setBusy] = useState<'google' | 'apple' | null>(null)
+  // Waiting for our own server (not for Google or Apple).
   const [sending, setSending] = useState(false)
   const slow = useSlowHint(sending)
   // React state lands a frame late: this stops a double tap from signing in twice.
   const working = useRef(false)
   // Web version opened inside another app (a link tapped in Instagram): Google signs nobody in there.
   const [otherApp, setOtherApp] = useState<InAppBrowser | null>(null)
+
+  /** Signed in: a chat or comparison link opened while signed out (web version) opens now; otherwise Today. */
+  async function enter(data: Awaited<ReturnType<typeof googleSignIn>>) {
+    await setSession(data.token, data.user, data.platform, data.refreshToken)
+    haptic.success()
+    const destination = takeDestination()
+    router.replace(destination ? (destination as never) : '/(tabs)/home')
+  }
+
+  async function withApple() {
+    if (working.current) return
+    working.current = true
+    setError('')
+    setBusy('apple')
+    try {
+      const signIn = await askApple()
+      // Closed Apple's sheet: nothing happened, and nothing needs saying.
+      if (!signIn) return
+      setSending(true)
+      try {
+        await enter(await appleSignIn(signIn))
+      } catch (err) {
+        if (!(err instanceof ApiError) || err.code !== 'NEEDS_SIGNUP') throw err
+        noteNewAppleMember(signIn)
+        router.push('/signup')
+      }
+    } catch (err) {
+      haptic.warning()
+      setError(err instanceof Error ? err.message : 'Could not sign in with Apple')
+    } finally {
+      working.current = false
+      setBusy(null)
+      setSending(false)
+    }
+  }
 
   async function signIn() {
     if (working.current) return
@@ -39,29 +77,24 @@ export function GoogleSignIn() {
     if (inside) return setOtherApp(inside)
     working.current = true
     setError('')
-    setBusy(true)
+    setBusy('google')
     try {
       const idToken = await getGoogleIdToken({ purpose: 'login' })
       if (!idToken) return setError(GOOGLE_CLOSED_MESSAGE)
       setSending(true)
       try {
-        const data = await googleSignIn(idToken)
-        await setSession(data.token, data.user, data.platform, data.refreshToken)
+        await enter(await googleSignIn(idToken))
       } catch (err) {
         if (!(err instanceof ApiError) || err.code !== 'NEEDS_SIGNUP') throw err
         noteNewMember(idToken, err.data?.name)
-        return router.push('/signup')
+        router.push('/signup')
       }
-      haptic.success()
-      // A chat or comparison link opened while signed out (web version) opens now; otherwise Today.
-      const destination = takeDestination()
-      router.replace(destination ? (destination as never) : '/(tabs)/home')
     } catch (err) {
       haptic.warning()
       setError(err instanceof Error ? err.message : 'Could not sign in with Google')
     } finally {
       working.current = false
-      setBusy(false)
+      setBusy(null)
       setSending(false)
     }
   }
@@ -77,7 +110,8 @@ export function GoogleSignIn() {
 
   return (
     <View style={styles.wrap}>
-      <ChunkyButton title="Continue with Google" icon="logo-google" loading={busy} onPress={signIn} />
+      {appleEnabled && <AppleButton tall onPress={withApple} busy={busy === 'apple'} disabled={busy === 'google'} />}
+      {googleEnabled && <ChunkyButton title="Continue with Google" icon="logo-google" loading={busy === 'google'} disabled={busy === 'apple'} onPress={signIn} />}
       {!!error && <Text style={styles.error} accessibilityRole="alert">{error}</Text>}
       {slow && <Text style={type.small} accessibilityLiveRegion="polite">{SLOW_HINT}</Text>}
       <Sheet visible={Boolean(otherApp)} onClose={() => setOtherApp(null)}>

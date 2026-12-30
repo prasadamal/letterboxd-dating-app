@@ -3,9 +3,12 @@ import { AppError } from '../middleware/errors.js'
 import { canonicalGenres } from '../lib/genres.js'
 import { parseMovieId, removeFromWatchlist } from './watchlistService.js'
 import { posterUrl } from '../lib/films/filmFeatures.js'
+import { selectAll } from '../lib/paging.js'
 
 // A film a day for more than thirteen years. Keeps one member from filling the database.
 export const DIARY_LIMIT = 5000
+/** Stars are kept in halves: 1 to 10. */
+const FIVE_STARS = 10
 export const NOTE_LIMIT = 1000
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const SELECT = 'id, movie_id, watched_on, stars, note, rewatch, created_at, movies(id, title, year, genres, origin_language, imdb_id)'
@@ -86,17 +89,19 @@ function toEntry(row) {
   }
 }
 
-/** Newest viewing first. Entries for films removed from the catalogue drop out. */
-export async function listDiary(userId) {
-  const { data, error } = await supabase
-    .from('diary_entries')
-    .select(SELECT)
-    .eq('user_id', userId)
-    .order('watched_on', { ascending: false })
-    .order('created_at', { ascending: false })
-    .limit(DIARY_LIMIT)
-  if (error) throw error
-  return (data || []).filter((row) => row.movies).map(toEntry)
+/**
+ * Newest viewing first. Entries for films removed from the catalogue drop out. Read in pages: a diary brought in from
+ * Letterboxd can be longer than the database gives in one answer. `perfect`: only the films given five stars.
+ */
+export async function listDiary(userId, { perfect = false } = {}) {
+  const rows = await selectAll(() => {
+    const query = supabase.from('diary_entries').select(SELECT).eq('user_id', userId)
+    return (perfect ? query.eq('stars', FIVE_STARS) : query)
+      .order('watched_on', { ascending: false })
+      .order('created_at', { ascending: false })
+      .order('id')
+  })
+  return rows.filter((row) => row.movies).map(toEntry)
 }
 
 const RATED_SELECT = 'movie_id, rating, rated_at, movies(id, title, year, genres, origin_language, imdb_id)'
@@ -106,15 +111,17 @@ const RATED_SELECT = 'movie_id, rating, rated_at, movies(id, title, year, genres
  * diary shows them too. "Haven't seen it" stays out. Ratings and diary entries stay in their own tables.
  */
 export async function listRatedForDiary(userId, loggedFilmIds = new Set()) {
-  const { data, error } = await supabase
-    .from('user_ratings')
-    .select(RATED_SELECT)
-    .eq('user_id', userId)
-    .in('rating', ['love', 'meh', 'hate'])
-    .order('rated_at', { ascending: false })
-    .limit(DIARY_LIMIT)
-  if (error) throw error
-  return (data || [])
+  const rows = await selectAll(() =>
+    supabase
+      .from('user_ratings')
+      .select(RATED_SELECT)
+      .eq('user_id', userId)
+      .in('rating', ['love', 'meh', 'hate'])
+      .order('rated_at', { ascending: false })
+      .order('movie_id')
+  )
+  return rows
+    .slice(0, DIARY_LIMIT)
     .filter((row) => row.movies && !loggedFilmIds.has(row.movie_id))
     .map((row) => ({
       rating: row.rating,

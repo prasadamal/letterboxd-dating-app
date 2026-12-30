@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { Platform } from 'react-native'
 import { ApiError, apiFetch, endSession, onSessionExpired } from './api'
 import { forgetAccountOnPhone } from './accountOnPhone'
+import type { AppleSignIn } from './appleAuth'
 import { googleCredentials } from './googleAuth'
 import { finishLeftSession, forgetLeftSession, keepLeftSession } from './leftSession'
 import { getRegisteredPushToken, registerDevicePushToken } from './push'
@@ -147,6 +148,11 @@ type SessionResponse = { token: string; refreshToken: string; user: User; platfo
 /** Sign in with a Google ID token; with the signup wizard's answers, creates the account if there is none. */
 export async function googleSignIn(idToken: string, profile?: Record<string, unknown>) {
   return apiFetch<SessionResponse & { isNew?: boolean }>('/auth/google', { method: 'POST', body: JSON.stringify({ ...googleCredentials(idToken), ...(profile ? { profile } : {}) }) })
+}
+
+/** The same with what Apple's sheet answered (lib/appleAuth.ios.ts). */
+export async function appleSignIn({ idToken, secret }: AppleSignIn, profile?: Record<string, unknown>) {
+  return apiFetch<SessionResponse & { isNew?: boolean }>('/auth/apple', { method: 'POST', body: JSON.stringify({ idToken, secret, ...(profile ? { profile } : {}) }) })
 }
 
 export async function signup(payload: Record<string, unknown>) {

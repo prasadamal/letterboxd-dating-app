@@ -1,5 +1,40 @@
 # Changelog
 
+## Unreleased — TwoTickets on the iPhone: Sign in with Apple, and a check on a simulated iPhone (25 and 29 Dec 2026)
+
+- **Continue with Apple** on the welcome screen, above Google (the App Store requires it), and Connect in Settings. New
+  members are asked by Apple only once, and their name is filled in. Deleting the account ends the sign-in with Apple too.
+- **Needs, before the first iPhone build:** `supabase/migrations/20261225140000_apple_sign_in.sql` on the live database, and
+  `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY` as Supabase secrets. What the owner does, step by step:
+  `docs/store/app-store/IPHONE_LAUNCH.md`. Android and the web are unchanged, and the server works without them.
+- Google on the iPhone opens in Apple's secure sign-in sheet; Google's library is no longer in that app.
+- **Typing on the iPhone:** the box being typed in comes into sight above the keyboard, and stays there while a text grows
+  (`RoomScroll` in `mobile/components/ui/Keyboard.tsx`): under Report, half of it lay behind the keyboard. Also in Feedback,
+  the profile and sign-up; a longer note in the diary ran behind it too. Android always did this by itself.
+- **"Log a film" on the iPhone has a Close button.** Only a swipe down closed it, and nothing said so.
+- **The iPhone's own settings** are in `mobile/scripts/iphone-config.cjs` and join only iPhone builds. In `app.json` they
+  would have changed Android's fingerprint, and quick updates would have stopped reaching the Android versions people have.
+- The App Store text and the notes for Apple's reviewers tell today's film-first story (`docs/store/app-store/`).
+- **`TwoTickets iPhone check (simulator)`** builds the app on a Mac at GitHub and goes through it: both ways in, sign-up,
+  today's films, every tab, chat, the diary, Settings, deleting the account, a small iPhone and large text. A second run makes the App Store pictures.
+
+## Unreleased — Corrections to the ticket stub, vanish mode and the diary (29 Dec 2026)
+
+- **Vanish mode in Explore** (`lib/vanish.ts`, `components/FilmExplorer.tsx`):
+  - Undo stands where the film was. It stood above the whole list, out of sight for anyone further down.
+  - Undo puts the film back in its place, not at the top, and back on the watchlist if the answer had taken it off.
+  - Undo within the third of a second a film takes to fade lost the film; so did an answer the server refused that fast.
+  - On a slow connection a film just answered could come back with the new ones, as if it had never been.
+  - "Make it 5/5" tapped twice logged the film twice.
+  - No fading for people who ask their phone for less motion.
+- **A long diary** (a Letterboxd import can bring thousands of films): the server read at most 1,000 entries and said
+  nothing about the rest; now it reads all of them. The screen draws only the rows near it. The Perfect 5/5 shelf asks for
+  its own films instead of the whole diary each time You opens (`GET /movies/diary?only=perfect`).
+- **Suggestions for your top four** start with the films you gave the most stars in your diary (they were left out), and
+  never offer a film that is already in the other list.
+- **The ticket stub on small phones:** "done" and "Didn't like" are no longer cut off, and its notches sit on the tear line.
+- The browser test has a new flow for all of this (`runExplore` in `mobile/scripts/web-smoke.mjs`).
+
 ## Unreleased — A ticket stub for Today, vanish mode in Explore, and a diary that shows your ratings (29 Dec 2026)
 
 - **Today is calmer** (`components/DailyResultsCard.tsx`): the day is a ticket stub with three numbers (Liked, Didn’t
@@ -7,7 +42,7 @@
   "Today's verdicts are in" and the list of ten fold away under "See how everyone voted". Share stays below.
 - **Vanish mode in Explore** (`components/FilmExplorer.tsx`, `lib/vanish.ts`), on by default with a switch next to
   Shuffle: a pick you rate slides away, the films below move up and a new one joins at the bottom. A line above the
-  list offers Undo, and "Make it 5/5" after Liked it. Search results stay put.
+  list offers Undo, and "Make it 5/5" after Liked it. Search results stay put. (Corrected the same day, see above.)
 - **The film diary shows films you rated** in Today or Explore (liked, so-so, didn't like) on the day you rated them,
   with "Add stars or a note" (`GET /movies/diary` now also sends `rated`; no database change). A film with a diary
   entry shows once, as the entry.

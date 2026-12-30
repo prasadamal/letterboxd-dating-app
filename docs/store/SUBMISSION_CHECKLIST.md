@@ -48,13 +48,15 @@ npx eas build -p android --profile preview
 
 | Item | Location in repo |
 |------|------------------|
-| Listing copy | `docs/store/app-store/listing.md` |
+| What the owner does, step by step | `docs/store/app-store/IPHONE_LAUNCH.md` |
+| Listing copy, privacy answers | `docs/store/app-store/listing.md` |
+| Notes for Apple's reviewers | `docs/store/app-store/REVIEW_NOTES.md` |
 | Privacy policy URL | Same as Play |
-| Age rating | 17+ (Mature themes / user-generated content) |
-| Category | Social Networking or Lifestyle |
+| Age rating | 18+ (answers in `app-store/listing.md`) |
+| Category | Entertainment while People is closed (as on Play) |
 | Bundle ID | `app.ariyoo.twotickets` |
 | Encryption | Uses standard HTTPS only → **ITSAppUsesNonExemptEncryption: false** (already in app.json) |
-| Screenshots | 6.7" + 5.5" iPhone sets (see assets README) |
+| Screenshots | iPhone only; App Store Connect shows which sizes it wants (see `app-store/listing.md`) |
 
 **Certificates:** EAS creates distribution cert + provisioning on first iOS build (Apple Developer account required, $99/yr).
 
