@@ -2,9 +2,18 @@ appId: app.ariyoo.twotickets
 name: Send a message with the keyboard open, then report from the menu
 ---
 - tapOn: "Send"
+- waitForAnimationToEnd
+# The box is empty again once the message has gone. A busy Mac's simulator loses a tap now and then (one Send in ten, and
+# once the Enter key, on 30 December; 26 taps in a row all counted): then once more. ios-checks.sh says so, and counts what arrived.
+- runFlow:
+    when:
+      notVisible: "Message"
+    commands:
+      - tapOn: "Send"
 - extendedWaitUntil:
-    visible: "Hello from the device test"
+    visible: "Message"
     timeout: 10000
+- assertVisible: "Hello from the device test"
 - tapOn: "More options"
 - extendedWaitUntil:
     visible: "Report"

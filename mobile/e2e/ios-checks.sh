@@ -129,6 +129,7 @@ flow "Rating a film by swiping" ios/04b-swipe.yaml
 flow "Every tab opens" ios/04-tabs.yaml
 flow "Chat, typing" maestro/05-chat.yaml
 flow "Send, then report from the chat's menu" ios/05-chat-report.yaml
+[ "$(grep -c 'Tap on "Send"' "$OUT/05-chat-report.log")" -gt 1 ] && say "    (Send was tapped twice)"
 exactly "One message arrived" "POST /messages" 1
 exactly "One report arrived" "POST /safety/report" 1
 flow "Film friends, typing a code" maestro/12-friends.yaml
