@@ -4,8 +4,7 @@ import { getBlockedUserIds } from '../safetyService.js'
 import { AppError } from '../middleware/errors.js'
 import { selectAll, selectAllIn } from '../lib/paging.js'
 import { compareTaste, rarityWeight, rankByTaste } from '../lib/tasteMatch.js'
-import { personalityBadge } from '../lib/filmPersonality.js'
-import { getPersonalities, withPersonalities } from './personalityService.js'
+import { getPersonalityBadges, withPersonalities } from './personalityService.js'
 import { filmsById, getFilmPicksForUsers, withTopFilms } from './topFilmsService.js'
 import { sharedWatchlistIds } from './watchlistService.js'
 import { getCommunityOdds } from './filmOddsService.js'
@@ -210,7 +209,7 @@ export async function compareWith(userId, otherId) {
 
   const [ratings, personalities, odds, picks, bothWatchlistIds] = await Promise.all([
     getRatingsForUsers([userId, otherId]),
-    getPersonalities([userId, otherId]),
+    getPersonalityBadges([userId, otherId]),
     getCommunityOdds(),
     getFilmPicksForUsers([userId, otherId]),
     sharedWatchlistIds(userId, otherId)
@@ -230,8 +229,8 @@ export async function compareWith(userId, otherId) {
   const myFavorite = mine?.favorite != null ? mine.titles?.get(mine.favorite) || null : null
 
   return {
-    person: { ...friendCard(other), personality: personalityBadge(personalities.get(otherId)) },
-    myPersonality: personalityBadge(personalities.get(userId)),
+    person: { ...friendCard(other), personality: personalities.get(otherId) },
+    myPersonality: personalities.get(userId),
     score: stats.score,
     sharedCount: stats.sharedCount,
     conflicts: stats.conflicts,
