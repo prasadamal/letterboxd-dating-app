@@ -33,8 +33,9 @@ const SWIPE_X = 110
 const SWIPE_Y = 120
 // The ticket stub under the artwork: the film's name, its language and year, and "Admit two". Nothing covers it.
 const STUB_H = 56
-// How wide the first day's line is at the normal text size, with a little to spare: larger text stops where it would be cut.
-const FIRST_DAY_W = 300
+// The screen the first day's line needs at the normal text size, with some to spare (its words take about 302): larger
+// text stops growing where it would be cut, and a narrower screen gets it one size smaller.
+const FIRST_DAY_W = 330
 
 export function FilmSwipeDeck({ movies, total, firstDay, onRate, undoTitle, onUndo }: Props) {
   const { width, height } = useScreenSize()
@@ -177,7 +178,7 @@ export function FilmSwipeDeck({ movies, total, firstDay, onRate, undoTitle, onUn
       {/* The film's slot in today's ten; always takes one line so the card doesn't jump. */}
       <View style={styles.slotRow} accessible accessibilityLabel={slot && !sayTen ? `${slot.label}. ${slot.note || ''}` : undefined}>
         {sayTen ? (
-          <Text style={styles.firstDay} numberOfLines={1} maxFontSizeMultiplier={Math.max(1, Math.min(1.3, width / FIRST_DAY_W))}>
+          <Text style={[styles.firstDay, width < FIRST_DAY_W && styles.firstDaySmall]} numberOfLines={1} maxFontSizeMultiplier={Math.max(1, Math.min(1.3, width / FIRST_DAY_W))}>
             <Text style={styles.firstDayStrong}>{total} films a day.</Text> Tomorrow brings {total} new ones.
           </Text>
         ) : slot ? (
@@ -335,6 +336,7 @@ const styles = StyleSheet.create({
   slotLabel: { fontFamily: fonts.bold, fontSize: 12, letterSpacing: 1, textTransform: 'uppercase', color: colors.lime, flexShrink: 0, maxWidth: '60%' },
   slotNote: { color: colors.muted, fontSize: 12, flexShrink: 1 },
   firstDay: { fontFamily: fonts.body, fontSize: 14, lineHeight: 20, color: colors.soft },
+  firstDaySmall: { fontSize: 13 },
   firstDayStrong: { fontFamily: fonts.bodySemi, color: colors.text },
   wrap: { alignItems: 'center', gap: 16, flexShrink: 1 },
   cardRoom: { flexShrink: 1 },

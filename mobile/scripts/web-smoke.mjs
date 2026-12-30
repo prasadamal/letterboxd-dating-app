@@ -500,8 +500,13 @@ async function run(name, browserType, device) {
         if (box.x < end - 1 || box.x + box.width > width + 1 || box.y + box.height > height) throw new Error(`${width}: ${word} at ${JSON.stringify(box)}`)
         end = box.x + box.width
       }
-      const cut = await ten.evaluate((el) => el.scrollWidth > el.clientWidth + 1)
-      if (cut) throw new Error(`${width}: “10 films a day” is cut off`)
+      // Its words need some room to spare: a font is a little wider in one browser than in another.
+      const spare = await ten.evaluate((el) => {
+        const words = document.createRange()
+        words.selectNodeContents(el)
+        return Math.round(el.parentElement.clientWidth - 16 - words.getBoundingClientRect().width)
+      })
+      if (spare < 8) throw new Error(`${width}: “10 films a day” has ${spare} px to spare, so it can be cut off`)
       await shot(`6-rate-${width}`)
     }
     if (await page.getByText('Slide to answer').count()) throw new Error('something is drawn over the poster')
