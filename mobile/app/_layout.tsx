@@ -165,6 +165,7 @@ function AppStack() {
         <Stack.Screen name="friends" options={pushed('Film friends')} />
         <Stack.Screen name="friend-challenge" options={pushed('Friend challenge')} />
         <Stack.Screen name="card-preview" options={pushed('Taste Card preview')} />
+        <Stack.Screen name="stamps" options={pushed('Stamp book')} />
         <Stack.Screen name="watchlist" options={pushed('Watchlist')} />
         <Stack.Screen name="diary" options={pushed('Film diary')} />
         <Stack.Screen name="diary-log" options={pushed('Log a film', { presentation: 'modal' })} />

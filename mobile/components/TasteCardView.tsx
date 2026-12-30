@@ -1,7 +1,8 @@
 import { LinearGradient } from 'expo-linear-gradient'
 import { Share, StyleSheet, Text, View } from 'react-native'
 import { colors, fonts, radii, type } from '../lib/theme'
-import type { TopFilm } from '../lib/types'
+import type { StampBadge, TopFilm } from '../lib/types'
+import { PinnedStamps } from './Stamps'
 import { Button, Poster } from './ui'
 
 export type TasteCard = {
@@ -14,6 +15,8 @@ export type TasteCard = {
   topFilms?: TopFilm[]
   hatedFilms?: TopFilm[]
   topGenres?: string[]
+  // The stamps they pinned, or their best three (older servers send none).
+  stamps?: StampBadge[]
 }
 
 const posterFilm = (film: TopFilm) => ({ ...film, origin_language: film.origin_language ?? undefined })
@@ -44,6 +47,8 @@ export function TasteCardView({ card, signedIn, onOpen }: { card: TasteCard; sig
         <Stat value={card.disliked} label="not for them" />
         {!!card.bestStreak && <Stat value={card.bestStreak} label="best streak" />}
       </View>
+
+      <PinnedStamps stamps={card.stamps} />
 
       {[
         ['Loves most', card.topFilms || []],

@@ -5,6 +5,8 @@ import { ActivityIndicator, Alert, AppState, Pressable, ScrollView, Share, Style
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { DailyResultsCard } from '../../components/DailyResultsCard'
 import { LevelLine } from '../../components/FilmLevel'
+import { LevelUpTicket } from '../../components/LevelUpTicket'
+import { NextStampLine } from '../../components/Stamps'
 import { FilmSwipeDeck } from '../../components/FilmSwipeDeck'
 import { FriendRequestsCard } from '../../components/FriendRequestsCard'
 import { PeopleComingSoon } from '../../components/PeopleComingSoon'
@@ -15,6 +17,7 @@ import { Avatar, Button, Card, MatchPill, SectionTitle, TAB_BAR_SPACE } from '..
 import { RefreshControl } from '../../components/ui/PullToRefresh'
 import { apiFetch } from '../../lib/api'
 import { reachedToday } from '../../lib/filmLevel'
+import { countsFor } from '../../lib/filmStamps'
 import { clearGuestAnswers, dropGuestAnswer, guestAnsweredIds, sendGuestAnswers } from '../../lib/guestAnswers'
 import { restoreFailed, undoPlan, type Answer } from '../../lib/deckQueue'
 import { useAuth } from '../../lib/auth'
@@ -30,7 +33,7 @@ import { useScreenSize } from '../../lib/screenSize'
 import { SLOW_HINT, useSlowHint } from '../../lib/useSlowHint'
 import { createNewDayCheck, createSaveTracker, shortDay, utcDayKey } from '../../lib/todayRollover'
 import { scoreKnown } from '../../lib/matchScore'
-import type { DailyResults, Friend, FriendRequest, FriendsAnswer, Movie, Reaction, Streak } from '../../lib/types'
+import type { DailyResults, Friend, FriendRequest, FriendsAnswer, Movie, Reaction, Stamp, Streak } from '../../lib/types'
 
 const DEFAULT_DAILY_COUNT = 10
 const UNDO_MS = 12_000
@@ -73,11 +76,22 @@ export default function TodayScreen() {
   // Shown for a moment after the films changed at 00:00 UTC while Today was open.
   const [newDay, setNewDay] = useState<{ label: string; savedFirst: boolean } | null>(null)
 
+  // The film stamp a film or two away, for the line above the films. Only the newest answer counts.
+  const [nextStamp, setNextStamp] = useState<Stamp | null>(null)
+  const stampSeq = useRef(0)
+  const loadNextStamp = useCallback(() => {
+    const seq = ++stampSeq.current
+    apiFetch<{ stamp: Stamp | null }>('/users/next-stamp')
+      .then((data) => seq === stampSeq.current && setNextStamp(data.stamp))
+      .catch(() => null)
+  }, [])
+
   const loadResults = useCallback(async () => {
+    loadNextStamp()
     const data = await apiFetch<{ results: DailyResults }>('/movies/daily/results')
     setResults(data.results)
     setStreak(data.results.streak)
-  }, [])
+  }, [loadNextStamp])
 
   /**
    * Saves the answers given before signing in. A film that couldn't be saved comes back into the deck; its answer stays
@@ -211,6 +225,8 @@ export default function TodayScreen() {
     setLastRated({ movie, answer: reaction, previous: data.previous, wasSaved })
     // Any answer but "not seen" means seen: the server took it off the watchlist, so the bookmark follows.
     if (reaction !== 'skip' && wasSaved) refreshWatchlist().catch(() => null)
+    // A film that moves the stamp on the line above: read it again, so the count is right.
+    if (reaction !== 'skip' && nextStamp && countsFor(nextStamp, movie)) loadNextStamp()
   }
 
   // Undo stays offered for a few seconds after each answer.
@@ -374,6 +390,12 @@ export default function TodayScreen() {
         {freezeLine ? <Text style={[styles.freezeLine, { marginHorizontal: 20 }]}>{freezeLine}</Text> : null}
         {newVersionLine && lineFits ? <View style={{ marginHorizontal: 20, marginBottom: 6 }}>{newVersionLine}</View> : null}
         {newDayNote ? <View style={{ marginHorizontal: 20, marginBottom: 6 }}>{newDayNote}</View> : null}
+        {/* The closest film stamp, only where a line fits and nothing else already takes that room. */}
+        {nextStamp && lineFits && !newVersionLine && !newDayNote && !freezeLine ? (
+          <View style={{ marginHorizontal: 20, marginBottom: 6 }}>
+            <NextStampLine stamp={nextStamp} onPress={() => router.push('/stamps')} />
+          </View>
+        ) : null}
         {/* The new day's films didn't load: yesterday's stay on screen, so say so. The app tries again by itself too. */}
         {error ? (
           <Pressable onPress={load} style={styles.deckError} accessibilityRole="button" accessibilityLiveRegion="polite" accessibilityLabel="Couldn’t refresh today’s films. Try again">
@@ -444,6 +466,9 @@ export default function TodayScreen() {
       ) : null}
       {results && results.played > 0 && !(savingEarlier && remaining === 0) && <DailyResultsCard results={results} />}
       {results?.level && remaining === 0 && !savingEarlier ? <LevelLine level={results.level} isNew={reachedToday(results.level, results.films)} /> : null}
+      {results?.level && remaining === 0 && !savingEarlier ? (
+        <LevelUpTicket level={results.level} isNew={reachedToday(results.level, results.films)} onSeeProfile={() => router.push('/(tabs)/profile')} />
+      ) : null}
 
       {/* Web version in a browser tab: how to put it on the Home Screen (nothing on phones). */}
       <InstallAppCard place="today" />

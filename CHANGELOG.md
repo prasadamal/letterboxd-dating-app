@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased — Film stamps, a level-up ticket and stamps others see (30 Dec 2026)
+
+- **Film stamps:** bronze, silver and gold for what members have seen: each cinema (10, 25, 50 films, any language, English
+  left out), Subtitles On (languages), directors (3, 5, 10), Time Traveller (decades), Pre-1970 Club, Genre Hopper, each genre,
+  Hidden Gem Hunter and the daily streak (7, 30, 100). "Not seen" never counts, and each film counts once. You shows the three
+  others see and the stamp closest to its next tier; the new stamp book lists them all, with how close each one is.
+- **Pinned stamps:** members pin up to three for others; until they do, their best three show. They appear on the taste card,
+  its preview and the compare page (with the ones you share), as name and tier only, never counts.
+- **On Today:** a line above the films names the stamp a film or two away, where there is room, and a ticket marks a new
+  level once per level on the phone. The quiet level line under the day's results stays.
+- **Database:** pinning needs `supabase/migrations/20261231120000_pinned_stamps.sql`. Until it runs, everything else works,
+  everyone's best three show, and pinning says it isn't ready yet. Stamps need the new app; the server part works with old ones.
+
 ## Unreleased — Truer film personalities, film levels, and a clear "ten a day" (30 Dec 2026)
 
 - **Film personalities:** far more of them (pairs of genres, eras, kinds of film, more ways of watching), and a name is given

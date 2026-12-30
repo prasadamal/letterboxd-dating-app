@@ -2,6 +2,7 @@ import { Stack, useLocalSearchParams, useRouter } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { ActivityIndicator, Alert, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native'
 import { FilmPicksRow } from '../../components/FilmPicksRow'
+import { PinnedStamps } from '../../components/Stamps'
 import { ReactionPill } from '../../components/ReactionPill'
 import { ReportSheet } from '../../components/ReportSheet'
 import { WatchlistButton } from '../../components/WatchlistButton'
@@ -222,6 +223,18 @@ export default function CompareScreen() {
               </View>
             </Card>
           )}
+
+          {/* Their pinned stamps (or best three), with the ones you share named. Names and tiers only, never counts. */}
+          {data.person.personality?.stamps?.length ? (
+            <PinnedStamps
+              stamps={data.person.personality.stamps}
+              title={
+                data.person.personality.stamps.some((s) => data.myPersonality?.stamps?.some((m) => m.key === s.key && m.tier === s.tier))
+                  ? `${data.person.name}’s stamps · you both have ${data.person.personality.stamps.filter((s) => data.myPersonality?.stamps?.some((m) => m.key === s.key && m.tier === s.tier)).length}`
+                  : `${data.person.name}’s stamps`
+              }
+            />
+          ) : null}
 
           {/* Older profiles with only an all-time favourite and no picks. */}
           {!theyPicked && !iPicked && (

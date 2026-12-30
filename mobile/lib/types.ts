@@ -217,7 +217,30 @@ export type TasteStats = {
   level?: FilmLevel
   favourites?: { key: string; value: string }[]
   hotTakes?: HotTakes
+  // Film stamps (server/lib/filmStamps.js); older servers send none.
+  stamps?: Stamp[]
+  nextStamp?: Stamp | null
+  stampPins?: string[]
+  shownStamps?: StampBadge[]
 }
+
+export type StampTier = 'bronze' | 'silver' | 'gold'
+export type StampGroup = 'cinemas' | 'directors' | 'eras' | 'genres' | 'habits'
+
+// One stamp and how close the next tier is. `tier` null while it is still locked.
+export type Stamp = {
+  key: string
+  group: StampGroup
+  name: string
+  glyph: string
+  tier: StampTier | null
+  count: number
+  at: number
+  next: { tier: StampTier; at: number; left: number } | null
+}
+
+// What others see of a stamp: never how many films.
+export type StampBadge = { key: string; name: string; glyph: string; tier: StampTier }
 
 export type FilmFinish = 'silver' | 'gold' | 'platinum' | 'rainbow'
 
@@ -244,9 +267,9 @@ export type HotTakes = {
   takes: { movieId: number; title: string; rating: 'love' | 'hate'; crowdPercent: number | null }[]
 }
 
-export type PersonalityBadgeData = { key: string; name: string; emoji: string; colors: string[]; level?: LevelBadgeData | null }
+export type PersonalityBadgeData = { key: string; name: string; emoji: string; colors: string[]; level?: LevelBadgeData | null; stamps?: StampBadge[] }
 
-export type Personality = Omit<PersonalityBadgeData, 'level'> & {
+export type Personality = Omit<PersonalityBadgeData, 'level' | 'stamps'> & {
   tagline: string
   traits: string[]
   ready: boolean

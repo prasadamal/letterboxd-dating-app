@@ -20,6 +20,8 @@ import { createFilmLookup } from './filmLookupService.js'
 import { runInBackground } from '../lib/host.js'
 import { filmRowsById, getFilmCatalogue } from './filmCatalogueService.js'
 import { getAnswers } from './answersService.js'
+import { closestStamp } from '../lib/filmStamps.js'
+import { getStampPrefs, stampsFor } from './stampService.js'
 
 let chartCache = { catalogue: null, films: null }
 let orderCache = { source: null, lists: new Map() }
@@ -378,7 +380,9 @@ export async function chartFilmsById() {
 
 export async function getTasteStats(userId) {
   const filmsById = chartFilmsById().catch(() => new Map())
+  const prefs = getStampPrefs([userId]).catch(() => new Map())
   const { rows, films, picks } = (await getAnswers([userId])).get(userId)
+  const { stamps, pins, shown } = stampsFor(films, (await prefs).get(userId))
   const level = filmLevel(seenCount(rows))
   const open = openFavourites(level)
   const favourites = open.length ? filmFavourites(films, { picks }) : {}
@@ -388,6 +392,11 @@ export async function getTasteStats(userId) {
     // The member's own: others only get the level's name and look (lib/filmLevel.js levelBadge).
     level,
     favourites: open.filter((key) => favourites[key]).map((key) => ({ key, value: favourites[key] })),
-    hotTakes: hotTakes(rows.map((r) => ({ movieId: r.movie_id, rating: r.rating })), await filmsById)
+    hotTakes: hotTakes(rows.map((r) => ({ movieId: r.movie_id, rating: r.rating })), await filmsById),
+    // Film stamps (lib/filmStamps.js): all of them, the closest to its next tier, the pins and what others see.
+    stamps,
+    nextStamp: closestStamp(stamps),
+    stampPins: pins,
+    shownStamps: shown
   }
 }
