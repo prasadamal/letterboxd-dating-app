@@ -10,7 +10,7 @@
 - Google on the iPhone opens in Apple's secure sign-in sheet; Google's library is no longer in that app.
 - **Typing on the iPhone:** the box being typed in comes into sight above the keyboard, and stays there while a text grows
   (`RoomScroll` in `mobile/components/ui/Keyboard.tsx`): under Report, half of it lay behind the keyboard. Also in Feedback,
-  the profile and sign-up. Android always did this by itself.
+  the profile and sign-up; a longer note in the diary ran behind it too. Android always did this by itself.
 - **"Log a film" on the iPhone has a Close button.** Only a swipe down closed it, and nothing said so.
 - **The iPhone's own settings** are in `mobile/scripts/iphone-config.cjs` and join only iPhone builds. In `app.json` they
   would have changed Android's fingerprint, and quick updates would have stopped reaching the Android versions people have.

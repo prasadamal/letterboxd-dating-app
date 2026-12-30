@@ -12,11 +12,12 @@ name: The shortest Top 10, then "Save Image" in Apple's share sheet
     timeout: 20000
 - waitForAnimationToEnd
 # A ticket is called "Title, director"; the films are in no order, so any two will do.
+# (The Wi-Fi sign at the top of the screen is called "SSID, 3 of 3 Wi-Fi bars".)
 - tapOn:
-    text: "[^0-9]+, [^.]+"
+    text: "(?!SSID)[^0-9]+, [^.]+"
     index: 0
 - tapOn:
-    text: "[^0-9]+, [^.]+"
+    text: "(?!SSID)[^0-9]+, [^.]+"
     index: 1
 - takeScreenshot: 11-top-ten-chosen
 - tapOn: "Put my 2 in order"
@@ -26,7 +27,7 @@ name: The shortest Top 10, then "Save Image" in Apple's share sheet
 - waitForAnimationToEnd
 - takeScreenshot: 11-top-ten-pair
 - tapOn:
-    text: "[^0-9]+, [^.]+"
+    text: "(?!SSID)[^0-9]+, [^.]+"
     index: 0
 - scrollUntilVisible:
     element: "Share the picture"

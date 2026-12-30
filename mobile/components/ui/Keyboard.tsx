@@ -39,36 +39,44 @@ export function scrollToShow({ top, height, offset, room, grew }: { top: number;
   return top < offset && height + GAP <= room ? Math.max(0, top - GAP) : null
 }
 
+// These have a use here already.
+type PageScrollProps = Omit<ScrollViewProps, 'onScroll' | 'onLayout' | 'onContentSizeChange' | 'onFocus'>
+
 /**
- * The part of a KeyboardRoom that scrolls. Android scrolls to the box being typed in by itself once there is less room; the
- * iPhone doesn't: under "Report", half of the box lay behind the keyboard. Takes ScrollView's props.
+ * Scrolls to the box being typed in, on the iPhone. Android does so by itself once there is less room. The iPhone doesn't
+ * (under "Report", half of the box lay behind the keyboard), or only as far as the first line of it (a note in the diary).
+ * `under`: the page goes on underneath the keyboard, so that much of it doesn't show.
  */
-export function RoomScroll({ children, ...props }: Omit<ScrollViewProps, 'onScroll' | 'onLayout' | 'onContentSizeChange' | 'onFocus'>) {
+function TypingScroll({ children, under = false, ...props }: PageScrollProps & { under?: boolean }) {
   const scroll = useRef<ScrollView>(null)
   const content = useRef<View>(null)
-  const at = useRef({ offset: 0, room: 0, length: 0 })
+  const at = useRef({ offset: 0, height: 0, length: 0, keyboard: 0 })
   const show = useCallback((grew?: number) => {
     const box = TextInput.State.currentlyFocusedInput()
     if (!box || !content.current) return
     box.measureLayout(
       content.current,
       (_left, top, _width, height) => {
-        const y = scrollToShow({ top, height, offset: at.current.offset, room: at.current.room, grew })
+        const { offset, height: page, keyboard } = at.current
+        const y = scrollToShow({ top, height, offset, room: under ? page - keyboard : page, grew })
         if (y !== null) scroll.current?.scrollTo({ y, animated: grew === undefined })
       },
       () => {} // a box somewhere else
     )
-  }, [])
+  }, [under])
   const ios = Platform.OS === 'ios'
   useEffect(() => {
     if (!ios) return
-    const opened = Keyboard.addListener('keyboardDidShow', () => show())
+    const opened = Keyboard.addListener('keyboardDidShow', (e) => {
+      at.current.keyboard = e.endCoordinates.height
+      show()
+    })
     return () => opened.remove()
   }, [ios, show])
   const follow: ScrollViewProps = {
     scrollEventThrottle: 16,
     onScroll: (e) => { at.current.offset = e.nativeEvent.contentOffset.y },
-    onLayout: (e) => { at.current.room = e.nativeEvent.layout.height },
+    onLayout: (e) => { at.current.height = e.nativeEvent.layout.height },
     onContentSizeChange: (_width, length) => {
       const grew = length - at.current.length
       at.current.length = length
@@ -84,16 +92,21 @@ export function RoomScroll({ children, ...props }: Omit<ScrollViewProps, 'onScro
   )
 }
 
+/** The part of a KeyboardRoom that scrolls. Takes ScrollView's props. */
+export function RoomScroll(props: PageScrollProps) {
+  return <TypingScroll {...props} />
+}
+
 /** For a page that scrolls: the box being typed in moves above the keyboard. Takes ScrollView's props. */
-export function FormScroll({ children, ...props }: ScrollViewProps) {
+export function FormScroll({ children, ...props }: PageScrollProps) {
   const header = useContext(HeaderHeightContext) ?? 0
   return (
-    // iPhone scrolls to the box by itself (automaticallyAdjustKeyboardInsets). Android does once the page is
-    // shorter, so it is made to end at the keyboard.
+    // The iPhone keeps the page as it is and lets it scroll further (automaticallyAdjustKeyboardInsets). On Android the page
+    // is made to end at the keyboard.
     <KeyboardAvoidingView enabled={Platform.OS === 'android'} behavior="padding" keyboardVerticalOffset={header} style={styles.fill}>
-      <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets {...props}>
+      <TypingScroll under automaticallyAdjustKeyboardInsets {...props}>
         {children}
-      </ScrollView>
+      </TypingScroll>
     </KeyboardAvoidingView>
   )
 }

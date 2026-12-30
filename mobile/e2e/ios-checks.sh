@@ -98,6 +98,25 @@ exactly() {  # what, call, how many
   if [ "$n" = "$3" ]; then say "- $1: PASS"; else say "- $1: FAIL (the server got $n, wanted $3)"; fi
 }
 
+above_keyboard() {  # what, how the typed text begins: the whole box it is in shows above the keyboard
+  local where; where=$(maestro --device "$UDID" hierarchy 2>/dev/null | python3 -c '
+import json, re, sys
+text = sys.stdin.read()
+def nodes(node):
+    a = node.get("attributes", {})
+    box = re.findall(r"-?\d+", a.get("bounds") or "")
+    if len(box) == 4: yield {a.get(k) or "" for k in ("text", "accessibilityText", "value")}, int(box[1]), int(box[3])
+    for child in node.get("children", []): yield from nodes(child)
+found = list(nodes(json.loads(text[text.index("{"):])))
+keys = [top for names, top, _ in found if names & {"Typing Predictions", "q", "Q"}]
+typed = [end for names, _, end in found if any(n.startswith(sys.argv[1]) for n in names)]
+if not keys: print("no keyboard is open")
+elif not typed: print("the text is not there")
+elif max(typed) > min(keys): print(f"it ends at {max(typed)}, the keyboard begins at {min(keys)}")
+else: print("yes")' "$2")
+  if [ "$where" = yes ]; then say "- $1: PASS"; else say "- $1: FAIL ($where)"; fi
+}
+
 # A cold start, without anything that taps in between.
 xcrun simctl launch "$UDID" "$PKG" > "$OUT/launch.txt" 2>&1; sleep 12; picture 00-first-start
 if xcrun simctl spawn "$UDID" launchctl list | grep -q "$PKG"; then say "- Opens and stays open: PASS"; else say "- Opens and stays open: FAIL"; fi
@@ -115,9 +134,10 @@ exactly "One report arrived" "POST /safety/report" 1
 flow "Film friends, typing a code" maestro/12-friends.yaml
 flow "Top 10 opens" ios/06-top-ten.yaml
 flow "A Top 10 of two films, saved to Photos from the share sheet" ios/11-save-picture.yaml
-flow "Logging a film: a long note stays above the keyboard, and Close leads back" ios/13-diary.yaml
-flow "Profile, typing: the box is above the keyboard" maestro/10-edit-profile.yaml
-flow "Feedback, typing" maestro/08-feedback.yaml
+flow "Logging a film, with a long note" ios/13-diary.yaml && above_keyboard "All of the long note shows above the keyboard" "The alibi"
+flow "Close leads back from it" ios/13b-diary-close.yaml
+flow "Profile, typing" maestro/10-edit-profile.yaml && above_keyboard "That box shows above the keyboard" "Rain and"
+flow "Feedback, typing" maestro/08-feedback.yaml && above_keyboard "That box shows above the keyboard too" "Feedback from"
 flow "Feedback goes out with the keyboard open" maestro/09-feedback-send.yaml
 flow "Settings, and deleting the account" ios/07-delete-account.yaml
 exactly "The account was deleted once" "DELETE /safety/account" 1
@@ -128,7 +148,8 @@ flow "Apple's button opens iOS's own sign-in, and closing it leads back" ios/09-
 curl -fsS http://localhost:4010/newcomer
 if flow "Someone new: the name is filled in, and the Terms are asked for" ios/02-sign-up.yaml; then
   # The box itself: its row also holds the links to the Terms and the Privacy Policy.
-  export TERMS; TERMS=$(maestro --device "$UDID" hierarchy 2>/dev/null | python3 -c '
+  # (Maestro takes only names that begin with MAESTRO_ from here.)
+  export MAESTRO_TERMS; MAESTRO_TERMS=$(maestro --device "$UDID" hierarchy 2>/dev/null | python3 -c '
 import json, re, sys
 text = sys.stdin.read()
 def look(node):
@@ -138,7 +159,7 @@ def look(node):
         yield f"{x1 + 11},{y1 + 12}"
     for child in node.get("children", []): yield from look(child)
 print(next(look(json.loads(text[text.index("{"):])), ""))')
-  if [ -n "$TERMS" ]; then flow "Someone new: the account is made, and the films come" ios/02b-sign-up-done.yaml
+  if [ -n "$MAESTRO_TERMS" ]; then flow "Someone new: the account is made, and the films come" ios/02b-sign-up-done.yaml
   else say "- Someone new: the Terms box was not found: FAIL"; fi
 fi
 

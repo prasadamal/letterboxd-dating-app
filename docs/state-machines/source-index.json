@@ -708,35 +708,35 @@
           "text": "import { useEffect, useRef, useState, type ReactNode } from 'react'"
         },
         {
-          "line": 52,
+          "line": 53,
           "text": "const [loggingOut, setLoggingOut] = useState(false)"
         },
         {
-          "line": 54,
+          "line": 55,
           "text": "const [deleting, setDeleting] = useState(false)"
         },
         {
-          "line": 56,
+          "line": 57,
           "text": "const [needIdentity, setNeedIdentity] = useState(false)"
         },
         {
-          "line": 57,
+          "line": 58,
           "text": "const [feedbackOpen, setFeedbackOpen] = useState(false)"
         },
         {
-          "line": 59,
+          "line": 60,
           "text": "const [connectingTo, setConnectingTo] = useState<'google' | 'apple' | null>(null)"
         },
         {
-          "line": 64,
+          "line": 65,
           "text": "const timer = setTimeout(() => connectGoogle(), 0)"
         },
         {
-          "line": 205,
+          "line": 206,
           "text": "user.verification_status === 'verified' ? 'Verified' : user.verification_status === 'pending' ? 'Under review' : 'Not verified'"
         },
         {
-          "line": 286,
+          "line": 287,
           "text": "right={user.verification_status === 'verified' || user.verification_status === 'pending' ? undefined : <Button title=\"Request\" size=\"sm\" variant=\"secondary\" onPress={requestVerification} />}"
         }
       ]
@@ -1657,11 +1657,11 @@
           "text": "import { useCallback, useContext, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'"
         },
         {
-          "line": 115,
+          "line": 128,
           "text": "const timer = setTimeout(go, 500)"
         },
         {
-          "line": 121,
+          "line": 134,
           "text": "const [open, setOpen] = useState(false)"
         }
       ]

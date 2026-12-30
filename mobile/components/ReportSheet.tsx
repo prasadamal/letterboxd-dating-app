@@ -101,7 +101,7 @@ export function ReportSheet({ visible, userId, userName, onClose, onReported }: 
             maxLength={1000}
           />
           <Pressable style={styles.blockRow} onPress={() => setBlock((value) => !value)} accessibilityRole="checkbox" aria-checked={block}>
-            <View style={[styles.checkbox, block && styles.checkboxOn]}>{block && <Ionicons name="checkmark" size={14} color={colors.onLime} />}</View>
+            <View style={[styles.checkbox, block && styles.checkboxOn]}>{block && <Ionicons name="checkmark" size={14} color={colors.onLime} accessibilityElementsHidden />}</View>
             <Text style={styles.optionText}>Also block, so you won&apos;t see each other again</Text>
           </Pressable>
           {!!error && <Text style={styles.error}>{error}</Text>}

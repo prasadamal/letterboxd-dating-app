@@ -1,0 +1,7 @@
+appId: app.ariyoo.twotickets
+name: The diary entry is closed with its button
+---
+- tapOn: "Close"
+- extendedWaitUntil:
+    notVisible: "Your rating"
+    timeout: 10000

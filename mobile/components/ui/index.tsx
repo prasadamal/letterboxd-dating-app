@@ -152,7 +152,7 @@ export function Chip({
       {...(accessibilityRole === 'button' ? null : accessibilityRole === 'tab' ? { 'aria-selected': selected } : { 'aria-checked': selected })}
       style={({ pressed }) => [styles.chip, selected && styles.chipOn, pressed && styles.pressed]}
     >
-      {icon && <Ionicons name={icon} size={14} color={selected ? colors.onLime : colors.soft} />}
+      {icon && <Ionicons name={icon} size={14} color={selected ? colors.onLime : colors.soft} accessibilityElementsHidden />}
       <Text style={[styles.chipText, selected && styles.chipTextOn]} numberOfLines={1}>
         {label}
       </Text>

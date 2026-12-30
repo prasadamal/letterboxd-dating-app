@@ -2,7 +2,7 @@ appId: app.ariyoo.twotickets
 name: The Terms, and the first question about films
 ---
 - tapOn:
-    point: ${TERMS}
+    point: ${MAESTRO_TERMS}
 - takeScreenshot: 02-sign-up-ready
 - tapOn: "Continue"
 - extendedWaitUntil:

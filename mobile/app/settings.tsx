@@ -21,12 +21,13 @@ import { confirmMakePublic } from '../lib/tasteCardConsent'
 function Row({ icon, title, subtitle, right, onPress }: { icon: React.ComponentProps<typeof Ionicons>['name']; title: string; subtitle?: string; right?: ReactNode; onPress?: () => void }) {
   const content = (
     <>
-      <Ionicons name={icon} size={20} color={colors.soft} />
+      {/* Hidden from VoiceOver, which reads a row as one name and would stop at each icon. */}
+      <Ionicons name={icon} size={20} color={colors.soft} accessibilityElementsHidden />
       <View style={{ flex: 1, gap: 2 }}>
         <Text style={styles.rowTitle}>{title}</Text>
         {!!subtitle && <Text style={type.small}>{subtitle}</Text>}
       </View>
-      {right ?? (onPress ? <Ionicons name="chevron-forward" size={18} color={colors.faint} /> : null)}
+      {right ?? (onPress ? <Ionicons name="chevron-forward" size={18} color={colors.faint} accessibilityElementsHidden /> : null)}
     </>
   )
   if (!onPress) return <View style={styles.row}>{content}</View>
