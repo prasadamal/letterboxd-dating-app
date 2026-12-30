@@ -11,6 +11,7 @@ import { saveProfilePhotoRecord, syncProfileCompletion } from '../services/profi
 import { setUserVerification } from '../services/verificationService.js'
 import { getTasteStats } from '../services/filmService.js'
 import { getOwnTasteCardPreview, setTasteCardPublic } from '../services/growthService.js'
+import { getNextStamp, setStampPins } from '../services/stampService.js'
 import { MAX_HATED_PICKS, MAX_LEGACY_TOP, MAX_LOVED_PICKS, setFavoriteFilm, setFilmPicks, setTopFilms } from '../services/topFilmsService.js'
 import { normalizeInterestedIn } from '../lib/datingEligibility.js'
 import { MAX_PROMPT_ANSWER, MAX_PROMPTS, PROFILE_PROMPTS, normalizePrompts } from '../lib/profilePrompts.js'
@@ -219,6 +220,21 @@ router.get(
   asyncHandler(async (req, res) => {
     return res.json({ stats: await getTasteStats(req.user.id) })
   })
+)
+
+// The film stamp closest to its next tier, for the line above Today's films.
+router.get(
+  '/next-stamp',
+  authMiddleware,
+  asyncHandler(async (req, res) => res.json({ stamp: await getNextStamp(req.user.id) }))
+)
+
+// Pins up to three held film stamps for others to see (an empty list shows their best three).
+router.put(
+  '/stamp-pins',
+  authMiddleware,
+  validateBody(z.object({ keys: z.array(z.string().min(1).max(120)).max(3) })),
+  asyncHandler(async (req, res) => res.json(await setStampPins(req.user.id, req.body.keys)))
 )
 
 // The member's own taste card as anyone with the link would see it (public or not yet).

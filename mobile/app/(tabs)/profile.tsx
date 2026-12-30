@@ -4,6 +4,7 @@ import { useCallback, useRef, useState } from 'react'
 import { Alert, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { LevelCard } from '../../components/FilmLevel'
+import { StampShelf } from '../../components/Stamps'
 import { TasteStatsCard } from '../../components/TasteStatsCard'
 import { HotTakesCard } from '../../components/HotTakesCard'
 import { PerfectShelf } from '../../components/PerfectShelf'
@@ -144,6 +145,7 @@ export default function YouScreen() {
       {personality && <PersonalityCard personality={personality} level={stats?.level} favourites={stats?.favourites} />}
       {/* One goal at a time: first the personality, then the levels. */}
       {personality?.ready && stats?.level ? <LevelCard level={stats.level} /> : null}
+      {personality?.ready ? <StampShelf stamps={stats?.stamps} shown={stats?.shownStamps} nextStamp={stats?.nextStamp} /> : null}
 
       <Card style={styles.tasteCard}>
         <View style={styles.tasteHead}>

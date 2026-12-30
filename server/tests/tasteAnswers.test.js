@@ -81,10 +81,14 @@ test('the daily sets are read once for everybody', async () => {
 
 test('the badge others see has the level once there is one, and no number of films', async () => {
   const badges = await getPersonalityBadges(['fan', 'new', 'regular'])
-  assert.deepEqual(Object.keys(badges.get('fan')).sort(), ['colors', 'emoji', 'key', 'level', 'name'])
+  assert.deepEqual(Object.keys(badges.get('fan')).sort(), ['colors', 'emoji', 'key', 'level', 'name', 'stamps'])
   assert.equal(badges.get('fan').level, null, 'nothing to show at the first level')
   assert.equal(badges.get('new'), null, 'still a Fresh Reel')
   assert.deepEqual(badges.get('regular').level, { key: 'front-row', name: 'Front Row', emoji: '🎟️', finish: 'silver' })
+  // Stamps others see: at most three, name, mark and tier only, never counts.
+  const stamps = badges.get('regular').stamps
+  assert.ok(stamps.length > 0 && stamps.length <= 3)
+  assert.ok(stamps.every((s) => Object.keys(s).sort().join() === 'glyph,key,name,tier' && s.tier))
   const [person, stranger] = await withPersonalities([{ id: 'regular', name: 'R' }, { id: undefined, name: 'S' }])
   assert.deepEqual(person.personality, badges.get('regular'))
   assert.equal(stranger.personality, null)
@@ -100,4 +104,7 @@ test('the member\'s own stats carry the level, the way to the next one and the f
   assert.equal(regular.level.name, 'Front Row')
   assert.deepEqual(regular.favourites.map((f) => f.key), ['decade', 'gem'])
   assert.ok(regular.favourites.every((f) => typeof f.value === 'string' && f.value))
+  assert.ok(regular.stamps.some((s) => s.tier), 'sixty films seen hold some stamps')
+  assert.deepEqual(regular.stampPins, [])
+  assert.ok(regular.shownStamps.length <= 3)
 })

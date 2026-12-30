@@ -112,7 +112,9 @@ async function buildTasteCard(user) {
     disliked: stats.disliked,
     bestStreak: user.streak_best || 0,
     prompts: publicPrompts(user.prompts).slice(0, 1),
-    personality: stats.personality?.ready ? stats.personality : null
+    personality: stats.personality?.ready ? stats.personality : null,
+    // The stamps they pinned, or their best three: name, mark and tier only.
+    stamps: stats.shownStamps || []
   }
 }
 
