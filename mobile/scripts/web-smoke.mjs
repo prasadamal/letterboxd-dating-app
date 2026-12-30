@@ -500,15 +500,32 @@ async function run(name, browserType, device) {
     if (await page.getByText('Slide to answer').count()) throw new Error('something is drawn over the poster')
     await page.getByText('Tap an answer, or swipe the poster').waitFor()
     // On a short screen the poster takes the room that is left: it must not change its size when Undo comes or goes.
-    await page.setViewportSize({ width: 360, height: 640 })
-    await page.waitForTimeout(400)
     const posterSize = () => page.getByLabel(/Swipe right for liked it/).last().evaluate((el) => `${el.offsetWidth} x ${el.offsetHeight}`)
-    const alone = await posterSize()
+    // Its size once it has been the same for a second: a busy machine gives Safari the new screen size late. `sizes` is what
+    // it went through, in milliseconds since the change, so that a poster that keeps a wrong size can be told from a late one.
+    const sizes = []
+    const settled = async () => {
+      const began = Date.now()
+      let since = began
+      let size = ''
+      while (Date.now() - since < 1000 && Date.now() - began < 8000) {
+        const now = await posterSize()
+        if (now !== size) {
+          sizes.push(`${Date.now() - began} ms: ${now} on a screen ${await page.evaluate(() => window.innerHeight)} high`)
+          since = Date.now()
+          size = now
+        }
+        await page.waitForTimeout(50)
+      }
+      return size
+    }
+    await page.setViewportSize({ width: 360, height: 640 })
+    const alone = await settled()
     await page.getByRole('button', { name: 'So-so', exact: true }).click()
     await page.getByText('Undo · Drishyam').waitFor({ timeout: 10_000 })
-    await page.waitForTimeout(400)
-    const withUndo = await posterSize()
-    if (withUndo !== alone) throw new Error(`the poster went from ${alone} to ${withUndo} when Undo appeared`)
+    const withUndo = await settled()
+    if (withUndo !== alone) throw new Error(`the poster went from ${alone} to ${withUndo} when Undo appeared (${sizes.join('; ')})`)
+    if (sizes.length > 2) console.log(`    the poster followed the screen in steps: ${sizes.join('; ')}`)
     await page.setViewportSize(own)
     await shot('6-rate-undo')
     if (await page.getByText('Tap an answer, or swipe the poster').count()) throw new Error('the hint stays after the first answer')
