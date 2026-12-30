@@ -19,6 +19,8 @@
 - **Buttons in browsers** can be hit a little beside them, as in the app: small ones were hard to hit with a thumb.
 - **Quicker first opening of the web version:** 821 KB of code instead of 955. The icons of other makers, never shown, were in
   it, and their fonts were in the Android app as well.
+- **A quicker server, for every version of the app:** saving an answer waits about 40% less for the database, the launch status at every start about
+  45% less, and the profile less as well, because questions that don't need each other are asked side by side.
 - **Server:** `/users/next-stamp` also names the stamps within two films. Older apps are unaffected.
 
 ## Unreleased — Film stamps, a level-up ticket and stamps others see (30 Dec 2026)

@@ -220,10 +220,13 @@ export async function getUserProfile(userId) {
   const user = await findUserById(userId)
   if (!user || user.deleted_at) return null
 
-  const ratings = await getRatingsForUsers([userId])
+  const [ratings, movie, filmPicks] = await Promise.all([
+    getRatingsForUsers([userId]),
+    user.favorite_movie_id ? getMovieById(user.favorite_movie_id) : null,
+    getFilmPicksForUsers([userId])
+  ])
   const bucket = ratings.get(userId)
   const taste = bucket?.labels || { love: [], hate: [] }
-  const movie = user.favorite_movie_id ? await getMovieById(user.favorite_movie_id) : null
   // `title` stays the "Title (Year)" label older clients show; the rest lets the app draw a poster.
   const favorite = user.favorite_movie_id
     ? {
@@ -234,7 +237,7 @@ export async function getUserProfile(userId) {
         genres: canonicalGenres(movie?.genres)
       }
     : null
-  const picks = (await getFilmPicksForUsers([userId])).get(userId)
+  const picks = filmPicks.get(userId)
   return { ...mapUserRow(user, { loved: taste.love, hated: taste.hate }), favorite, topFilms: picks?.loved || [], hatedFilms: picks?.hated || [] }
 }
 
@@ -344,6 +347,7 @@ export async function getPublicDailyMovies() {
     .map((movie) => ({ ...movie, poster_url: posterUrl(movie), details: filmDetails(movie), ...(slots.has(movie.id) ? { slot: slots.get(movie.id) } : {}) }))
 }
 
+/** Saves the member's answer for one film. */
 export async function rateMovie(userId, movieId, reaction) {
   if (reaction === 'skip') {
     // "Haven't seen": recorded so it isn't offered again today and feeds "watch together", never the
@@ -358,7 +362,7 @@ export async function rateMovie(userId, movieId, reaction) {
       { onConflict: 'user_id,movie_id' }
     )
     if (skipError) throw skipError
-    return getUserProfile(userId)
+    return
   }
 
   const { error } = await supabase.from('user_ratings').upsert(
@@ -372,7 +376,6 @@ export async function rateMovie(userId, movieId, reaction) {
   )
 
   if (error) throw error
-  return getUserProfile(userId)
 }
 
 /** The member's saved answer for one film ('love' | 'hate' | 'meh' | 'skip'), or null. */

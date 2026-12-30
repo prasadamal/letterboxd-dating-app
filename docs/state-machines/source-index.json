@@ -2370,7 +2370,7 @@
           "text": "verification_status: row.verification_status || 'unverified',"
         },
         {
-          "line": 460,
+          "line": 463,
           "text": "if (!peer || peer.deleted_at || peer.is_active === false) return true"
         }
       ]
@@ -2534,15 +2534,7 @@
           "text": "let cached = null"
         },
         {
-          "line": 126,
-          "text": "const status = await getPlatformStatus()"
-        },
-        {
-          "line": 159,
-          "text": "const status = await getPlatformStatus()"
-        },
-        {
-          "line": 172,
+          "line": 191,
           "text": "const status = user ? await getPlatformStatusForUser(user) : await getPlatformStatus()"
         }
       ]
@@ -2597,8 +2589,8 @@
       "path": "server/routes/platform.js",
       "evidence": [
         {
-          "line": 29,
-          "text": "const status = await getPlatformStatusForUser(await findUserById(req.user.id), { includeMatches: true })"
+          "line": 28,
+          "text": "const status = await getPlatformStatusForUser(req.account, { includeMatches: true })"
         }
       ]
     },
