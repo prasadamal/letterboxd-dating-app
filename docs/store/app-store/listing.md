@@ -98,3 +98,4 @@ diary. Leave out the eighth, "People: coming soon": Apple wants pictures of what
 
 `TwoTickets iPhone check (simulator)` takes them at 1320 × 2868 when started for "pictures" (`mobile/e2e/ios/store-pictures.sh`),
 with made-up people; they are in the folder `store` of its results.
+The set of 30 December 2026 is complete: Actions page, run 52663580867, `ios-results`. GitHub keeps it for 14 days; after that, start the run again.
