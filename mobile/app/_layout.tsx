@@ -141,6 +141,7 @@ function AppStack() {
       <Stack.Screen name="+not-found" />
       <Stack.Protected guard={!signedIn}>
         <Stack.Screen name="welcome" />
+        <Stack.Screen name="try" />
         <Stack.Screen name="login" />
       </Stack.Protected>
       <Stack.Protected guard={signedIn}>

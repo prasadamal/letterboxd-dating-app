@@ -13,6 +13,7 @@ import { NotificationsCard } from '../../components/NotificationsCard'
 import { Avatar, Button, Card, MatchPill, SectionTitle, TAB_BAR_SPACE } from '../../components/ui'
 import { RefreshControl } from '../../components/ui/PullToRefresh'
 import { apiFetch } from '../../lib/api'
+import { sendGuestAnswers } from '../../lib/guestAnswers'
 import { restoreFailed, undoPlan, type Answer } from '../../lib/deckQueue'
 import { useAuth } from '../../lib/auth'
 import { haptic } from '../../lib/haptics'
@@ -84,10 +85,17 @@ export default function TodayScreen() {
         apiFetch<FriendsAnswer>('/friends').catch((): FriendsAnswer => ({ friends: [], myCode: '' }))
       ])
       if (seq !== loadSeq.current) return false
+      // Answers given before signing in ("Swipe today's films" on the welcome screen) are saved now, for the
+      // films still to answer here; they then leave the deck. A failed save keeps the rest for the next load.
+      const sentEarlier = await sendGuestAnswers(daily.movies.map((m) => m.id), (id, reaction) =>
+        apiFetch(`/movies/${id}/rate`, { method: 'POST', body: JSON.stringify({ reaction }) })
+      )
+      if (seq !== loadSeq.current) return false
+      const films = sentEarlier.length ? daily.movies.filter((m) => !sentEarlier.includes(m.id)) : daily.movies
       // Undo belongs to the deck it was made on: a new day's films can't take yesterday's answer back.
       if (shownNumber.current !== null && daily.number !== shownNumber.current) setLastRated(null)
       shownNumber.current = daily.number
-      setMovies(daily.movies)
+      setMovies(films)
       setNumber(daily.number)
       setFriends(people.friends)
       setRequests(people.requests || [])

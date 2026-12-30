@@ -282,9 +282,9 @@ async function run(name, browserType, device) {
     await page.locator('#tt-splash').waitFor({ state: 'detached', timeout: 5_000 })
     await shot('1-welcome')
   })
-  await step('the welcome screen has one button, for new and returning people alike', async () => {
+  await step('the welcome screen has two ways in: today\'s films without an account, or Google', async () => {
     const buttons = await page.getByRole('button').evaluateAll((all) => all.map((b) => b.getAttribute('aria-label') || b.textContent))
-    if (JSON.stringify(buttons) !== JSON.stringify(['Continue with Google', 'Trouble signing in?'])) throw new Error(`buttons: ${buttons.join(', ')}`)
+    if (JSON.stringify(buttons) !== JSON.stringify(['Swipe today’s films', 'Continue with Google', 'Trouble signing in?'])) throw new Error(`buttons: ${buttons.join(', ')}`)
   })
   await step('page is set up for the Home Screen', async () => {
     const meta = await page.evaluate(() => ({

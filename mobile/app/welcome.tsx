@@ -1,10 +1,11 @@
+import { useRouter } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { AccessibilityInfo, Animated, Easing, Image, Pressable, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { GoogleSignIn } from '../components/GoogleSignIn'
 import { NewVersionLine } from '../components/NewVersionLine'
 import { SignInHelp } from '../components/SignInHelp'
-import { FromAriyoo, Poster } from '../components/ui'
+import { Button, FromAriyoo, Poster } from '../components/ui'
 import { googleEnabled } from '../lib/googleAuth'
 import { useNewVersion } from '../lib/newVersion'
 import { useScreenSize } from '../lib/screenSize'
@@ -104,6 +105,7 @@ export default function Welcome() {
   const offsetX = (width - BASE_W * scale) / 2
   const [help, setHelp] = useState(false)
   const newVersion = useNewVersion()
+  const router = useRouter()
   const heroSize = Math.round(Math.min(44, width * 0.105))
 
   return (
@@ -136,6 +138,8 @@ export default function Welcome() {
         </Text>
         {/* How it works, in one glance: plain words, not pills, so nothing here looks like a button that does nothing. */}
         <Text style={styles.how}>Swipe right if you loved a film, left if you didn’t, up if you haven’t seen it.</Text>
+        {/* Try first: today's ten without an account. Signing in comes at "See how everyone voted". */}
+        <Button title="Swipe today’s films" icon="play" onPress={() => router.push('/try')} />
         {googleEnabled ? <GoogleSignIn /> : <Text style={styles.sub}>Sign-in isn’t available in this version of the app yet.</Text>}
         <Pressable accessibilityRole="button" onPress={() => setHelp(true)} style={styles.trouble} hitSlop={8}>
           <Text style={styles.troubleText}>Trouble signing in?</Text>

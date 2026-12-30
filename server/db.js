@@ -317,6 +317,23 @@ export async function getDailyMovies(userId) {
   return pendingDailyMovies(sorted, ratedToday)
 }
 
+// Today's ten for someone without an account (the welcome page's "Swipe today's films"): the same set as
+// everyone's, in the same order, with nothing about any member. It writes nothing but the day's set on its
+// first use, as a member's first visit of the day would.
+export async function getPublicDailyMovies() {
+  const day = new Date().toISOString().slice(0, 10)
+  const set = await getDailySet(day)
+  const ids = set?.movie_ids || []
+  if (!ids.length) return []
+  const slots = slotInfo(set)
+  const { data: movies, error } = await supabase.from('movies').select('*').in('id', ids)
+  if (error) throw error
+  const order = new Map(ids.map((id, index) => [id, index]))
+  return (movies || [])
+    .sort((a, b) => order.get(a.id) - order.get(b.id))
+    .map((movie) => ({ ...movie, poster_url: posterUrl(movie), details: filmDetails(movie), ...(slots.has(movie.id) ? { slot: slots.get(movie.id) } : {}) }))
+}
+
 export async function rateMovie(userId, movieId, reaction) {
   if (reaction === 'skip') {
     // "Haven't seen": recorded so it isn't offered again today and feeds "watch together", never the

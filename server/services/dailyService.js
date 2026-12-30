@@ -1,6 +1,6 @@
 import { supabase } from '../supabaseClient.js'
 import { env } from '../config/env.js'
-import { getDailyMovies } from '../db.js'
+import { getDailyMovies, getPublicDailyMovies } from '../db.js'
 import { selectAllIn } from '../lib/paging.js'
 import { canonicalGenres } from '../lib/genres.js'
 import { displayStreak, utcDay } from '../lib/streaks.js'
@@ -29,7 +29,15 @@ export async function communityCounts(movieIds) {
 
 // Today's unrated films with the crowd's verdict so far (the app reveals it after you swipe).
 export async function getDailyMoviesWithCommunity(userId) {
-  const movies = await getDailyMovies(userId)
+  return withCommunity(await getDailyMovies(userId))
+}
+
+// The same for someone trying today's films before making an account.
+export async function getPublicDailyWithCommunity() {
+  return withCommunity(await getPublicDailyMovies())
+}
+
+async function withCommunity(movies) {
   const counts = await communityCounts(movies.map((m) => m.id))
   return movies.map((movie) => {
     const c = counts.get(movie.id) || { likes: 0, dislikes: 0 }
