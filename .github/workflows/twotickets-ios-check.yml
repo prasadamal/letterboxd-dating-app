@@ -12,24 +12,20 @@ on:
         type: choice
         options: [checks, pictures]
         default: checks
-      mac:
-        description: Which Mac. The Intel one is slower, but has a queue of its own when GitHub is short of the others
-        type: choice
-        options: [macos-26, macos-26-intel]
-        default: macos-26
 
 permissions:
   contents: read
 
 concurrency:
-  group: twotickets-ios-check-${{ inputs.what }}-${{ inputs.mac }}-${{ github.ref }}
+  group: twotickets-ios-check-${{ inputs.what }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   iphone:
-    # Expo SDK 57 needs Xcode 26.4 or newer; these machines have 26.6.
-    runs-on: ${{ inputs.mac }}
-    timeout-minutes: 300
+    # Expo SDK 57 needs Xcode 26.4 or newer; these machines have 26.6. When GitHub is short of them the run ends after 15
+    # minutes without having started: run it again. (macos-26-intel starts at once but is no way out: two hours weren't enough.)
+    runs-on: macos-26
+    timeout-minutes: 200
     env:
       # The simulator shares the test machine's network, so "localhost" is the stand-in server.
       EXPO_PUBLIC_API_URL: http://localhost:4010/api/v1
@@ -113,7 +109,7 @@ jobs:
       # Each part ends well before the job does: a job that runs out of time leaves no log and no results.
       - name: Run on an iPhone simulator
         if: inputs.what == 'checks'
-        timeout-minutes: ${{ inputs.mac == 'macos-26' && 110 || 200 }}
+        timeout-minutes: 110
         run: bash mobile/e2e/ios-checks.sh ios-app/TwoTickets.app ios-results
       - name: The App Store pictures
         if: inputs.what == 'pictures'

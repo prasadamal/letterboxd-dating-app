@@ -4,6 +4,7 @@
 #
 #   bash e2e/ios/store-pictures.sh TwoTickets.app folder
 set -u
+say() { echo "$(date +%H:%M:%S) $*"; }
 APP="$1"; mkdir -p "$2/store"; OUT="$(cd "$2/store" && pwd)"; PKG=app.ariyoo.twotickets; DEVICE="iPhone 17 Pro Max"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 export PATH="$PATH:$HOME/.maestro/bin" MAESTRO_CLI_NO_ANALYTICS=1 MAESTRO_DRIVER_STARTUP_TIMEOUT=240000
@@ -16,13 +17,16 @@ import json, sys
 found = [([int(n) for n in r["version"].split(".")], r["identifier"]) for r in json.load(sys.stdin)["runtimes"] if r["isAvailable"] and "iOS" in r["identifier"]]
 print(max(found)[1])')
 UDID=$(xcrun simctl create "Store pictures" "$DEVICE" "$RUNTIME") || { echo "There is no $DEVICE here"; exit 1; }
+say "starting an $DEVICE"
 xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b > /dev/null
 xcrun simctl spawn "$UDID" defaults write com.apple.launchservices.schemeapproval "com.apple.CoreSimulator.CoreSimulatorBridge-->twotickets" -string "$PKG"
 xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
+say "installing the app"
 xcrun simctl install "$UDID" "$APP" || exit 1
 
 failed=0
 flow() {
+  say "$1"
   if maestro --device "$UDID" test "$HERE/$1.yaml" > "$OUT/$1.log" 2>&1; then return 0; fi
   echo "pictures: $1 failed"; grep -E '\[Failed\]|FAILED|Assertion|not found|not visible' "$OUT/$1.log" | head -3; failed=1
   xcrun simctl io "$UDID" screenshot "$OUT/FAILED-$1.png" > /dev/null 2>&1

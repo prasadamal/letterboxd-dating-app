@@ -16,7 +16,7 @@
   would have changed Android's fingerprint, and quick updates would have stopped reaching the Android versions people have.
 - The App Store text and the notes for Apple's reviewers tell today's film-first story (`docs/store/app-store/`).
 - **`TwoTickets iPhone check (simulator)`** builds the app on a Mac at GitHub and goes through it: both ways in, sign-up,
-  today's films, every tab, chat, the diary, Settings, deleting the account, a small iPhone and large text.
+  today's films, every tab, chat, the diary, Settings, deleting the account, a small iPhone and large text. A second run makes the App Store pictures.
 
 ## Unreleased — Corrections to the ticket stub, vanish mode and the diary (29 Dec 2026)
 
