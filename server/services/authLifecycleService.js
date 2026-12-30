@@ -59,17 +59,18 @@ async function silencePhones(tokenHash) {
 }
 
 /**
- * Hands an account whose email was never confirmed to the owner of that email, who has just signed in with Google.
+ * Hands an account whose email was never confirmed to the owner of that email, who has just signed in with Google
+ * (`connected`: the column their account there is kept in, and its id).
  * Someone else may have made it with this address: their password, sessions and phones must stop working first. The
- * reset does the first two in one database transaction. Google is connected last, so if anything fails before that,
+ * reset does the first two in one database transaction. Their sign-in is connected last, so if anything fails before that,
  * the next sign-in does all of it again.
  */
-export async function claimForGoogle(userId, sub) {
+export async function claimAccount(userId, connected) {
   const { token } = await createAuthToken(userId, 'password_reset', 5)
   await resetPassword(token, crypto.randomBytes(32).toString('hex'))
   const { error } = await supabase.from('push_tokens').delete().eq('user_id', userId)
   if (error) throw error
-  return updateUserProfile(userId, { google_sub: sub, email_verified_at: new Date().toISOString() })
+  return updateUserProfile(userId, { ...connected, email_verified_at: new Date().toISOString() })
 }
 
 export async function requestEmailVerification(userId) {

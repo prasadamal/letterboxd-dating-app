@@ -1,0 +1,32 @@
+appId: app.ariyoo.twotickets
+name: Someone new, with Google in the browser sheet, up to the Terms
+---
+# The stand-in server has been told that nobody has an account yet.
+- launchApp:
+    clearState: true
+    clearKeychain: true
+- extendedWaitUntil:
+    visible: "Continue with Google"
+    timeout: 90000
+- runFlow: choose-asha.yaml
+- extendedWaitUntil:
+    visible: "What should we call you.*"
+    timeout: 45000
+# The name Google gave is filled in.
+- assertVisible: "Asha"
+- waitForAnimationToEnd
+- takeScreenshot: 02-sign-up
+# The box, not the words above it.
+- tapOn:
+    text: "Your age"
+    index: 1
+- inputText: "27"
+- takeScreenshot: 02-sign-up-age
+# The keyboard is still open here: if it covered the button, this tap would land on a key.
+- tapOn: "Continue"
+- extendedWaitUntil:
+    visible: "Please accept the Terms and Privacy Policy."
+    timeout: 10000
+# Beside the boxes: the keyboard closes.
+- tapOn: "What should we call you.*"
+- waitForAnimationToEnd

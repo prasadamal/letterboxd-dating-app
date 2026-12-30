@@ -15,7 +15,12 @@
         "EXPO_PUBLIC_EAS_PROJECT_ID": "a3bbbbc6-34c1-4388-b870-ef4c49eaad72",
         "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": "637012456949-o0g6gcgmjh03aom7bjau323ob1e4omg9.apps.googleusercontent.com"
       },
-      "environment": "development"
+      "environment": "development",
+      "ios": {
+        "env": {
+          "TWOTICKETS_IPHONE": "1"
+        }
+      }
     },
     "preview": {
       "distribution": "internal",
@@ -33,7 +38,10 @@
         "TWOTICKETS_RELEASE_CHECK": "1"
       },
       "ios": {
-        "simulator": false
+        "simulator": false,
+        "env": {
+          "TWOTICKETS_IPHONE": "1"
+        }
       },
       "environment": "preview"
     },
@@ -49,12 +57,20 @@
         "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": "637012456949-o0g6gcgmjh03aom7bjau323ob1e4omg9.apps.googleusercontent.com",
         "TWOTICKETS_RELEASE_CHECK": "1"
       },
-      "environment": "production"
+      "environment": "production",
+      "ios": {
+        "env": {
+          "TWOTICKETS_IPHONE": "1"
+        }
+      }
     },
     "simulator": {
       "extends": "preview",
       "ios": {
-        "simulator": true
+        "simulator": true,
+        "env": {
+          "TWOTICKETS_IPHONE": "1"
+        }
       },
       "android": {
         "buildType": "apk"

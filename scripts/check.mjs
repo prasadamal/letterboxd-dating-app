@@ -41,7 +41,13 @@ async function step(name, cmd, args, dir = '.', env = {}) {
   const code = await child.done
   if (code === SKIPPED) { notRun.push(name); return }
   console.log(`${code ? 'FAIL' : 'ok  '} ${name} (${Math.round((Date.now() - t) / 1000)}s)`)
-  if (code) { console.log(child.log.trim().split('\n').slice(-60).join('\n')); throw new Error(name) }
+  if (code) {
+    const lines = child.log.trim().split('\n')
+    // A test that fails in the middle of hundreds isn't among the last lines: each one is shown with what it says.
+    const failed = lines.flatMap((line, i) => (/^\s*not ok \d+/.test(line) ? lines.slice(i, i + 25) : []))
+    console.log([...failed.slice(0, 150), ...lines.slice(-60)].join('\n'))
+    throw new Error(name)
+  }
 }
 async function install(dir) {
   const lock = join(root, dir, 'package-lock.json'), done = join(root, dir, 'node_modules/.package-lock.json')

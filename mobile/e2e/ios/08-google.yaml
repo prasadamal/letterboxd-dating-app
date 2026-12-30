@@ -1,0 +1,14 @@
+appId: app.ariyoo.twotickets
+name: Google in the browser sheet, and back into the app
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+- extendedWaitUntil:
+    visible: "Continue with Google"
+    timeout: 90000
+- runFlow: choose-asha.yaml
+- extendedWaitUntil:
+    visible: "Tap an answer, or swipe the poster|.*films left today|Undo.*|Finish later"
+    timeout: 45000
+- takeScreenshot: 08-google-signed-in

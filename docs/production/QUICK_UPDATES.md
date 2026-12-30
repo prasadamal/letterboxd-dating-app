@@ -32,6 +32,11 @@ The version number alone is not one of them.
 (`runtimeVersion: fingerprint`, `mobile/fingerprint.config.js`), and Expo and the app both take only updates with the
 same one. If the fingerprint has changed since the last build, `scripts/publish-update.cjs` stops and says so.
 
+**The iPhone's own settings are not in `app.json`.** They are in `mobile/scripts/iphone-config.cjs`, and join only builds with
+`TWOTICKETS_IPHONE=1` (the `ios` parts of `mobile/eas.json`). Android's fingerprint covers all of `app.json`, so one iPhone line
+there would cut every Android phone off from quick updates. The script below sends to Android only; quick updates for iPhones
+come after the first iPhone build, and have to be made with the same switch.
+
 ## Sending one
 
 1. Merge the change into `main`.

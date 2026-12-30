@@ -1,0 +1,14 @@
+appId: app.ariyoo.twotickets
+name: A film is rated by swiping its poster, and Undo brings it back
+---
+- swipe:
+    start: "30%,40%"
+    end: "95%,42%"
+    duration: 300
+- extendedWaitUntil:
+    visible: "Undo.*Drishyam"
+    timeout: 10000
+- tapOn: "Undo.*Drishyam"
+- extendedWaitUntil:
+    notVisible: "Undo.*Drishyam"
+    timeout: 10000

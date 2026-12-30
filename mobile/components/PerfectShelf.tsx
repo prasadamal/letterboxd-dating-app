@@ -1,25 +1,25 @@
 import { router, useFocusEffect } from 'expo-router'
 import { useCallback, useRef, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { loadDiary } from '../lib/diary'
+import { loadPerfect } from '../lib/diary'
 import { perfectFilms, type DiaryFilm } from '../lib/diaryFormat'
 import { colors, fonts } from '../lib/theme'
 import { Card, Poster, SectionTitle } from './ui'
 
 // Perfect 5/5 on You: every film you gave five stars in your diary, beside your top four. Only you see it.
-export function PerfectShelf({ owner }: { owner: string }) {
+export function PerfectShelf() {
   const [films, setFilms] = useState<DiaryFilm[] | null>(null)
   const request = useRef(0)
 
   useFocusEffect(
     useCallback(() => {
       const id = ++request.current
-      loadDiary(owner)
+      loadPerfect()
         .then((entries) => {
           if (id === request.current) setFilms(perfectFilms(entries))
         })
         .catch(() => null)
-    }, [owner])
+    }, [])
   )
 
   // Until the diary has loaded once, nothing: a shelf that pops in empty and then fills looks broken.

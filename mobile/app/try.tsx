@@ -7,6 +7,7 @@ import { FilmSwipeDeck } from '../components/FilmSwipeDeck'
 import { GoogleSignIn } from '../components/GoogleSignIn'
 import { Button, Card } from '../components/ui'
 import { apiFetch } from '../lib/api'
+import { appleEnabled } from '../lib/appleAuth'
 import { googleEnabled, googleRedirectWaiting } from '../lib/googleAuth'
 import { crowdMatch, dropGuestAnswer, keepGuestAnswer, readGuestAnswers, utcDay } from '../lib/guestAnswers'
 import type { Movie, Reaction } from '../lib/types'
@@ -80,7 +81,7 @@ export default function TryToday() {
   const done = all !== null && left.length === 0
   const match = all ? crowdMatch(all, answers) : { agreed: 0, compared: 0 }
 
-  const signIn = googleEnabled ? <GoogleSignIn /> : <Text style={type.small}>Sign-in isn’t available in this version of the app yet.</Text>
+  const signIn = googleEnabled || appleEnabled ? <GoogleSignIn /> : <Text style={type.small}>Sign-in isn’t available in this version of the app yet.</Text>
 
   return (
     <View style={[styles.screen, { paddingTop: insets.top + 8 }]}>

@@ -42,6 +42,39 @@ test('sheets measure from the top of the screen, because a Modal covers the navi
   for (const file of files.filter((f) => /<Modal\b/.test(read(f)) && /<KeyboardRoom\b/.test(read(f)))) assert.match(read(file), /<KeyboardRoom offset=\{0\}/, file)
 })
 
+// Android scrolls to the box being typed in by itself; the iPhone left half of the report's box behind the keyboard.
+test('where a page with a text box scrolls, it also does so on an iPhone', () => {
+  const room = path.join('components', 'ui', 'Keyboard.tsx')
+  const scrolls = files.filter((f) => f !== room && /<KeyboardRoom\b/.test(read(f)) && /<(RoomScroll|ScrollView)\b/.test(read(f)))
+  const withBoxes = scrolls.filter((f) => {
+    const [, inside = ''] = read(f).match(/<ScrollView\b(?![^>]*horizontal)([\s\S]*?)<\/ScrollView>/) || []
+    return /<TextInput\b|\{children\}/.test(inside)
+  })
+  assert.deepEqual(withBoxes, [], 'use RoomScroll (components/ui/Keyboard.tsx)')
+  assert.ok(scrolls.filter((f) => /<RoomScroll\b/.test(read(f))).length >= 5, 'found the pages')
+})
+
+test('the page moves just far enough for the box being typed in', () => {
+  const { scrollToShow } = keyboardHelper({ up: true })
+  const page = { offset: 0, room: 400 }
+  assert.equal(scrollToShow({ ...page, top: 100, height: 60 }), null, 'in sight already')
+  assert.equal(scrollToShow({ ...page, top: 450, height: 64 }), 450 + 64 + 16 - 400, 'below the keyboard')
+  assert.equal(scrollToShow({ ...page, top: 360, height: 64 }), 40, 'half behind it')
+  assert.equal(scrollToShow({ offset: 500, room: 400, top: 300, height: 60 }), 284, 'above the page’s top')
+  assert.equal(scrollToShow({ offset: 100, room: 400, top: 4, height: 60 }), 0, 'never past the top')
+  // A text longer than the room: it begins at the top, and one that is being read further down stays where it is.
+  assert.equal(scrollToShow({ ...page, top: 200, height: 900 }), 184)
+  assert.equal(scrollToShow({ offset: 500, room: 400, top: 200, height: 900 }), null)
+})
+
+test('while a text grows, the line being typed stays where it is', () => {
+  const { scrollToShow } = keyboardHelper({ up: true })
+  assert.equal(scrollToShow({ offset: 130, room: 400, top: 450, height: 84, grew: 20 }), 150, 'another line at the end')
+  assert.equal(scrollToShow({ offset: 500, room: 400, top: 200, height: 900, grew: 20 }), 520, 'in the middle of a long text')
+  assert.equal(scrollToShow({ offset: 0, room: 400, top: 100, height: 84, grew: 20 }), null, 'room enough')
+  assert.equal(scrollToShow({ offset: 130, room: 400, top: 450, height: 64, grew: -20 }), null, 'a line less')
+})
+
 // The helper itself, with a stand-in for the phone. On Android 10 and older a window that takes over an open keyboard never
 // hears of it: the film search, opened over a profile being typed in, had "Cancel" behind the keyboard.
 function keyboardHelper({ os = 'android', up }) {
@@ -67,7 +100,7 @@ function keyboardHelper({ os = 'android', up }) {
   })
   const module = { exports: {} }
   new Function('module', 'exports', 'require', outputText)(module, module.exports, (name) => modules[name])
-  return { phone, onceKeyboardIsGone: module.exports.onceKeyboardIsGone }
+  return { phone, onceKeyboardIsGone: module.exports.onceKeyboardIsGone, scrollToShow: module.exports.scrollToShow }
 }
 
 test('a window with a text box waits until the page\'s keyboard is gone, and opens once', (t) => {

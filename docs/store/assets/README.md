@@ -7,8 +7,8 @@
 | Splash | 1024×1024 PNG | `mobile/assets/splash-icon.png` (mark over the lowercase `twotickets` wordmark) on `#17151D` |
 | Google Play feature graphic | 1024×500 PNG | `feature-graphic.png`: "Good movies. Better company." with the mark |
 | Android phone screenshots | 1080×1920 | `docs/store/google-play/screenshots/`, made by `node scripts/play-screenshots.mjs` |
-| iPhone 6.7" | 1290×2796 | Same flows |
-| iPhone 6.5" | 1242×2688 | Optional second set |
+| iPhone 6.9" | 1320×2868 | The Play scenes from the iPhone version, without "People" (`docs/store/app-store/listing.md`) |
+| iPhone 6.3" | 1206×2622 | If App Store Connect asks for the medium size too |
 
 All of the above are drawn by `node scripts/generate-brand-assets.mjs` from `scripts/brand/logo.mjs` (brand rules: `docs/brand/BRAND.md`).
 Current screens for reference: `docs/design/preview/` (taken before the TwoTickets rebrand).

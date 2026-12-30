@@ -1,10 +1,10 @@
 import { useRef, useState } from 'react'
-import { ActivityIndicator, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import { ActivityIndicator, Modal, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { apiFetch } from '../lib/api'
 import { APP_VERSION } from '../lib/appVersion'
 import { colors, fonts } from '../lib/theme'
-import { KeyboardRoom } from './ui'
+import { KeyboardRoom, RoomScroll } from './ui'
 
 const CATEGORIES = [
   { value: 'idea', label: 'Idea' },
@@ -60,7 +60,7 @@ export function FeedbackSheet({ visible, onClose }: Props) {
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={close}>
       <KeyboardRoom offset={0} style={[styles.backdrop, { paddingTop: insets.top + 12 }]}>
-        <ScrollView style={styles.sheet} contentContainerStyle={[styles.sheetBody, { paddingBottom: insets.bottom + 16 }]} keyboardShouldPersistTaps="handled" bounces={false}>
+        <RoomScroll style={styles.sheet} contentContainerStyle={[styles.sheetBody, { paddingBottom: insets.bottom + 16 }]} bounces={false}>
           <Text style={styles.title}>Send feedback</Text>
           {status === 'sent' ? (
             <>
@@ -102,7 +102,7 @@ export function FeedbackSheet({ visible, onClose }: Props) {
               </Pressable>
             </>
           )}
-        </ScrollView>
+        </RoomScroll>
       </KeyboardRoom>
     </Modal>
   )

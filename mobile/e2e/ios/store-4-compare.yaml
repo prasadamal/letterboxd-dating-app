@@ -1,0 +1,13 @@
+appId: app.ariyoo.twotickets
+name: App Store picture, compared with a friend
+---
+- openLink: "twotickets://friends"
+- extendedWaitUntil:
+    visible: "Maya.*"
+    timeout: 30000
+- waitForAnimationToEnd
+- tapOn: "Maya.*"
+- extendedWaitUntil:
+    visible: "Film soulmates.*"
+    timeout: 30000
+- waitForAnimationToEnd

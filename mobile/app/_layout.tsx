@@ -90,12 +90,23 @@ function HomeButton() {
   )
 }
 
+// The iPhone shows such a page as a card without an arrow back. Swiping it down closes it, but nothing says so.
+function CloseButton() {
+  const router = useRouter()
+  return (
+    <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} hitSlop={10} accessibilityRole="button" accessibilityLabel="Close">
+      <Ionicons name="close" size={24} color={colors.text} />
+    </Pressable>
+  )
+}
+
 const pushed = (title: string, more: { presentation?: 'modal' } = {}) =>
   ({ navigation }: { navigation: { canGoBack: () => boolean } }) => ({
     ...pushedHeader,
     ...more,
     title,
-    ...(Platform.OS === 'web' && !navigation.canGoBack() ? { headerLeft: HomeButton } : {})
+    ...(Platform.OS === 'web' && !navigation.canGoBack() ? { headerLeft: HomeButton } : {}),
+    ...(Platform.OS === 'ios' && more.presentation === 'modal' ? { headerLeft: CloseButton } : {})
   })
 
 function NotificationRouting() {

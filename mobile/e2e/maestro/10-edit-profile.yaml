@@ -5,7 +5,10 @@ name: Edit profile, typing
 - extendedWaitUntil:
     visible: "About you"
     timeout: 20000
+# A tap while the page still slides in lands beside the box.
+- waitForAnimationToEnd
 - tapOn: "One line about you and films"
 - inputText: "Rain and Kumbalangi"
+- assertVisible: "Rain and Kumbalangi"
 - waitForAnimationToEnd
 - takeScreenshot: 10-edit-profile-typing

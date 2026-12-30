@@ -1,0 +1,21 @@
+appId: app.ariyoo.twotickets
+name: Welcome, with both ways to sign in
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+- extendedWaitUntil:
+    visible: "Continue with Google"
+    timeout: 90000
+# Apple's button stands above Google's (App Store guideline 4.8). iOS draws it and writes its words.
+- assertVisible: ".* with Apple"
+- waitForAnimationToEnd
+- takeScreenshot: 01-welcome
+- tapOn: "Trouble signing in.*"
+- extendedWaitUntil:
+    visible: "Tester login"
+    timeout: 15000
+- assertVisible: ".*Apple or Google account you joined with.*"
+- waitForAnimationToEnd
+- takeScreenshot: 01-help
+- tapOn: "Close"

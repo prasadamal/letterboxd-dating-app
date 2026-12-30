@@ -3,8 +3,9 @@
 // client ID; the Android client with this app's package name and signing SHA-1 must exist in the same
 // Google Cloud project). Builds without it hide the Google buttons.
 //
-// Google is the only way to join, so its window must never be a dead end. Whenever it can't sign someone in, Google's
-// page opens in the phone's browser instead (lib/googleBrowser.ts), by itself.
+// Google is the only way to join on Android, so its window must never be a dead end. Whenever it can't sign someone in,
+// Google's page opens in the phone's browser instead (lib/googleBrowser.ts), by itself. The iPhone always takes that way:
+// there Google's page opens in Apple's secure sign-in sheet, and its library isn't in the app (react-native.config.js).
 import { Platform } from 'react-native'
 import { reportClientError } from './errorReports'
 import { reopenedFor, signInInBrowser, takeReopened, type BrowserSignIn } from './googleBrowser'
@@ -38,8 +39,9 @@ const NO_CONNECTION_MESSAGE = 'No connection. Check your internet and try again.
 
 const NETWORK_ERROR = '7' // Google's CommonStatusCodes; the library has no name for it
 
+const hasGoogleWindow = Platform.OS === 'android'
 // Set once Google's window has failed here; from then on the button opens the browser straight away.
-let useBrowser = false
+let useBrowser = !hasGoogleWindow
 
 // The web version (googleAuth.web.ts) can leave for Google's page and finish when the app opens again. The phone only
 // does that when Android closed the app while the browser was in front.
@@ -119,7 +121,7 @@ async function askGoogleWindow(): Promise<{ idToken?: string; browser: boolean }
 
 /** Forget the Google account on this phone (on sign-out). Never fails. */
 export async function forgetGoogleAccount() {
-  if (!googleEnabled) return
+  if (!googleEnabled || !hasGoogleWindow) return
   try {
     await google().GoogleSignin.signOut()
   } catch {
