@@ -30,6 +30,12 @@ export function removePick(picks: TopFour, kind: PickKind, index: number): TopFo
   return { ...picks, [kind]: picks[kind].filter((_, i) => i !== index) }
 }
 
+/** Puts `film` where another pick was, in the same place (the first loved film is the one loved most). */
+export function replacePick(picks: TopFour, kind: PickKind, index: number, film: TopFilm): TopFour {
+  if (!picks[kind][index] || pickedAs(picks, film.id)) return picks
+  return { ...picks, [kind]: picks[kind].map((f, i) => (i === index ? film : f)) }
+}
+
 /** Which list the next tap fills: loved until it has two, then can't-stand; null when all four are in. */
 export function nextKind(picks: TopFour): PickKind | null {
   if (picks.loved.length < TOP_FOUR_MAX.loved) return 'loved'

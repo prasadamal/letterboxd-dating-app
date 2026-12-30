@@ -55,6 +55,8 @@ const starterFilms = [
 ]
 const moreFilms = Array.from({ length: 24 }, (_, i) => ({ id: 101 + i, title: `Film ${i + 1}`, year: 2000 + i, genres: ['Comedy'], origin_language: 'Hindi' }))
 const guestFilms = moreFilms.slice(0, 10).map((f) => ({ ...f, community: { votes: 20, likedPercent: 70 } }))
+// The longest name a personality can have, with a level.
+const longBadge = { key: 'region', name: 'Southeast Asian Cinema Explorer', emoji: '🧳', colors: ['#023E8A', '#FF6D00'], level: { key: 'film-buff', name: 'Film Buff', emoji: '🎓', finish: 'gold' } }
 const platform = { datingOpen: false, apiVersion: '1.2.0', minMobileVersion: '1.0.0', recommendedMobileVersion: '1.0.0' }
 
 // A fake Google ID token: only the app's nonce check reads it (the fake API below accepts anything).
@@ -157,7 +159,7 @@ async function mockApi(context, state) {
     if (path === '/friends/compare/u-ben') {
       const none = { sharedLoved: [], sharedHated: [], bothWatchlist: [], sharedTopIds: [], sharedBottomIds: [], reasons: [] }
       return json(200, {
-        ...none, person: { id: 'u-ben', name: 'Ben' }, score: 38, scored: true, sharedCount: 0, conflicts: 2, theirFavorite: null, myFavorite: null,
+        ...none, person: { id: 'u-ben', name: 'Ben', personality: longBadge }, myPersonality: { key: 'director', name: 'Nolan Devotee', emoji: '🎬', colors: ['#2C2A4A', '#907AD6'], level: null }, score: 38, scored: true, sharedCount: 0, conflicts: 2, theirFavorite: null, myFavorite: null,
         highlights: { bothLoved: null, split: null, nextWatch: { id: 1, mine: null, theirs: 'love', film: films[0], forWhom: 'you' } },
         watchTogether: { forYou: ['Drishyam (2013)'], forThem: [] }
       })
@@ -178,7 +180,7 @@ async function mockApi(context, state) {
       return json(200, { friendId: 'u-ben', status: 'friends' })
     }
     if (path === '/friends') {
-      const ben = { id: 'u-ben', name: 'Ben', photo_url: null }
+      const ben = { id: 'u-ben', name: 'Ben', photo_url: null, personality: longBadge }
       return json(200, { friends: state.ben === 'friend' ? [{ ...ben, score: 82, scored: true, sharedCount: 4 }] : [], requests: state.ben === 'asked' ? [ben] : [], sent: 0, myCode: 'ASHA42' })
     }
     if (path === '/movies/watchlist') return json(200, { films: [] })
@@ -186,7 +188,7 @@ async function mockApi(context, state) {
     if (path === '/challenges/three/films') return json(200, { films: films.map((f) => ({ ...f, answer: 'love' })) })
     if (path === '/challenges/three') return json(200, { challenges: [] })
     if (path === '/challenges/today') return json(200, { challenge: null })
-    if (path === '/users/taste-stats') return json(404, { message: 'Not enough ratings yet' })
+    if (path === '/users/taste-stats') return state.stats ? json(200, { stats: state.stats }) : json(404, { message: 'Not enough ratings yet' })
     if (path === '/movies/starter-picks') {
       state.taste = url.search
       return json(200, { films: url.searchParams.get('languages') ? [...starterFilms, ...moreFilms] : starterFilms })
@@ -440,15 +442,40 @@ async function run(name, browserType, device) {
         await page.getByRole('button', { name: 'Show my top 10' }).click()
         await page.getByRole('button', { name: 'All languages · All genres. Change' }).waitFor()
       }
+      if (question === 'Another film you can’t stand') {
+        // The app closed before the four were saved: it comes back to this question, with the three films still picked.
+        await page.goto(APP)
+        await page.getByText('Your top four · 4 of 4').waitFor({ timeout: 30_000 })
+        await page.getByText(question, { exact: true }).waitFor()
+      }
       await film(title).click()
     }
-    await page.getByText('Looks right? You can change these any time', { exact: false }).waitFor()
+    await page.getByText('Looks right? Tap a film to change it', { exact: false }).waitFor()
     if (await pageScrolls()) throw new Error('the top-four check screen scrolls')
-    await shot('5-top-four-review')
-    await page.getByText('Finish', { exact: true }).click()
+    const own4 = page.viewportSize()
+    // Closed on the last screen: the same four are there, not the questions again.
+    await page.goto(APP)
+    await page.getByText('Next: today’s ten films.', { exact: false }).waitFor({ timeout: 30_000 })
+    await page.waitForTimeout(1500)
+    for (const [width, height] of [[320, 568], [own4.width, own4.height]]) {
+      await page.setViewportSize({ width, height })
+      await page.waitForTimeout(400)
+      if (await pageScrolls()) throw new Error(`the top-four check screen scrolls at ${width}`)
+      await shot(`5-top-four-review-${width}`)
+    }
+    // One film can be changed without the others; Back leaves it as it was.
+    await page.getByRole('button', { name: 'You love: Inception. Change' }).click()
+    await page.getByText('Instead of Inception').waitFor()
+    await page.getByRole('button', { name: 'Back to your top four' }).click()
+    await page.getByRole('button', { name: 'You love: Parasite. Change' }).click()
+    await film('Jailer').click()
+    await page.getByRole('button', { name: 'You love: Jailer. Change' }).waitFor()
+    await page.getByText('Save my four', { exact: true }).click()
     await page.getByText('Today').first().waitFor({ timeout: 30_000 })
+    // Ten a day is said before the first answer.
+    await page.getByText('10 films a day.', { exact: false }).waitFor()
     const sent = JSON.stringify(state.picks)
-    if (sent !== JSON.stringify({ loved: [12, 13], hated: [11, 15] })) throw new Error(`saved picks ${sent}`)
+    if (sent !== JSON.stringify({ loved: [14, 13], hated: [11, 15] })) throw new Error(`saved picks ${sent}`)
     await page.waitForTimeout(2500)
     await shot('6-home')
   })
@@ -577,7 +604,16 @@ async function run(name, browserType, device) {
     await page.getByRole('button', { name: 'Ben, 82% match. Long press to remove.' }).click()
     await page.getByText('Ben loved it and you haven’t rated it yet.').waitFor({ timeout: 15_000 })
     await page.getByText('2 films you disagree on', { exact: true }).waitFor()
-    await shot('7e-compare')
+    await page.getByLabel('Film level: Film Buff').waitFor()
+    const own = page.viewportSize()
+    for (const width of [320, own.width]) {
+      await page.setViewportSize({ width, height: 1500 })
+      await page.waitForTimeout(400)
+      const wide = await page.evaluate(() => document.scrollingElement.scrollWidth - window.innerWidth)
+      if (wide > 0) throw new Error(`comparing is ${wide} px too wide at ${width}`)
+      await shot(`7e-compare-${width}`)
+    }
+    await page.setViewportSize(own)
     await page.getByText('Report or block Ben').click()
     const box = page.getByRole('checkbox', { name: /Also block/ })
     await box.waitFor()
@@ -1634,9 +1670,23 @@ async function runNewDay(name, browserType, device) {
 // Today's ten, all answered.
 const TEN = ['love', 'hate', 'love', 'skip', 'love', 'meh', 'hate', 'love', 'skip', 'love']
 const dailyResults = {
+  level: { number: 2, key: 'regular', name: 'Regular', emoji: '🍿', finish: null, count: 37, from: 25, next: { name: 'Front Row', emoji: '🎟️', at: 50, left: 13, gives: 'your rarest favourite and a silver card' } },
   day: '2026-12-23', number: 42, played: 10, total: 10, complete: true, agreed: 5, comparable: 7, mostDivisive: null, crowdFavourite: null,
   shareText: 'TwoTickets Daily #42', streak: { current: 6, best: 9, playedToday: true },
   films: TEN.map((myRating, i) => ({ id: 100 + i, title: `Film ${i + 1}`, year: 2001 + i, genres: ['Drama'], myRating, likes: 8, dislikes: 2, notSeen: 1, likedPercent: 80 }))
+}
+
+// Someone who has rated a lot: the longest names and every favourite.
+const tasteStats = {
+  liked: 188, disliked: 61, notSeen: 40, soSo: 14, likeRate: 71, leastLikedGenres: [],
+  topGenres: [{ name: 'Drama', count: 40 }], topLanguages: [{ name: 'Malayalam', count: 30 }], topDecades: [{ name: '2010s', count: 50 }],
+  personality: {
+    key: 'region', name: 'Southeast Asian Cinema Explorer', emoji: '🧳', ready: true, colors: ['#023E8A', '#FF6D00'],
+    tagline: 'Hindi, Tamil, Malayalam, Telugu… you book the film, not the language.',
+    traits: ['Bong Joon-ho fan 🎬', 'Films in 12 languages 🌍', '8 decades of films ⏳', 'Film buff 🎓']
+  },
+  level: { number: 5, key: 'cinephile', name: 'Cinephile', emoji: '🏆', finish: 'platinum', count: 263, from: 250, next: { name: 'Living Archive', emoji: '👑', at: 500, left: 237, gives: 'the rainbow card, the finest there is' } },
+  favourites: [{ key: 'decade', value: 'The 1990s' }, { key: 'gem', value: 'The Umbrellas of Cherbourg and Other Stories' }, { key: 'star', value: 'Mohanlal' }, { key: 'director', value: 'Lijo Jose Pellissery' }]
 }
 
 // "Share my results" hands the phone's share sheet the picture itself, and closing the sheet doesn't open another. The
@@ -1661,7 +1711,8 @@ async function runShare(name, browserType, device) {
   const errors = []
   page.on('pageerror', crashed(errors))
   await onQuestion(page, (text) => { errors.push(`message: ${text}`) })
-  await mockApi(context, { signedIn: true, results: dailyResults })
+  const state = { signedIn: true, results: dailyResults }
+  await mockApi(context, state)
   console.log(`${name} (${device})`)
   const step = async (label, fn) => {
     try {
@@ -1691,6 +1742,30 @@ async function runShare(name, browserType, device) {
     await page.getByRole('button', { name: 'See how everyone voted' }).click()
     await page.getByText('Bars show how many people liked each film').waitFor()
     await page.screenshot({ path: `${OUT}/${name}-0-ticket-open.png` })
+  })
+  await step('a finished day says how far the next level is, and You shows the level and what it gave', async () => {
+    const way = page.getByRole('button', { name: '13 more films to Front Row' })
+    await way.waitFor()
+    state.stats = tasteStats
+    const own = page.viewportSize()
+    for (const width of [320, own.width]) {
+      await page.setViewportSize({ width, height: own.height })
+      await way.scrollIntoViewIfNeeded()
+      await page.waitForTimeout(400)
+      await page.screenshot({ path: `${OUT}/${name}-1-next-level-${width}.png` })
+    }
+    await way.click()
+    await page.getByText('Southeast Asian Cinema Explorer').first().waitFor({ timeout: 30_000 })
+    for (const words of ['Rarest favourite', 'Lijo Jose Pellissery', 'Level 5 · 263 films rated', '237 more films to Living Archive']) await page.getByText(words).first().waitFor()
+    if (await page.getByText('Film buff 🎓').count()) throw new Error('the level is said twice')
+    for (const width of [320, own.width]) {
+      await page.setViewportSize({ width, height: 1500 })
+      await page.waitForTimeout(400)
+      const wide = await page.evaluate(() => document.scrollingElement.scrollWidth - window.innerWidth)
+      if (wide > 0) throw new Error(`You is ${wide} px too wide at ${width}`)
+      await page.screenshot({ path: `${OUT}/${name}-1-you-${width}.png` })
+    }
+    await page.setViewportSize(own)
   })
   await step('the daily ten is shared as a picture', async () => {
     await page.goto(`${APP}home/`)

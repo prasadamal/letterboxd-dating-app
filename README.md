@@ -32,10 +32,13 @@ they want to see people. Country and bio are optional, in Edit profile. Email an
 
 ### 3. Film personality
 
-Revealed after 8 likes/dislikes: a genre archetype (Hopeless Romantic 💘, Midnight Thrill-Seeker 🔪, World Cinema
-Nomad 🌏, Hidden Gem Hunter 💎, Genre Hopper 🎲…) or a focus one named after what your taste is built on: one cinema
-("Korean Cinema Loyalist" 🎟️), one franchise ("Marvel Faithful" 🦸), one director ("Nolan Devotee" 🎬) or one star
-("Rajinikanth Fan Club" ⭐). Plus trait chips ("Tough critic 🧐", "Subtitles on 🌏"). No cinema is the home one. It rewards what is *distinctive* about your taste compared with the catalog, not just big genres.
+Revealed after 8 likes/dislikes (the four sign-up picks count): one or two genres (Hopeless Romantic 💘, Rom-Com Regular,
+Mind-Bender…), an era, a kind of film, or what your taste is built on: one cinema ("Korean Cinema Loyalist" 🎟️), one
+franchise ("Marvel Faithful" 🦸), one director ("Nolan Devotee" 🎬) or one star ("Rajinikanth Fan Club" ⭐). When nothing
+stands out, a name for how you watch. Plus trait chips ("Films in 5 languages 🌍"). No cinema is the home one. It says only
+what your answers show clearly next to those of the average fan, not just big genres.
+**Film levels** (Regular 🍿 at 25 films seen and rated, up to Living Archive 👑 at 500) add your favourite decade, rarest
+favourite, actor and director, and a silver, gold, platinum or rainbow card. Others see the level, never how many films.
 Shown on You, on friend and match cards, in conversation starters and on the public taste card. See
 `docs/design/MATCHING.md`.
 

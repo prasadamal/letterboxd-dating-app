@@ -6,7 +6,7 @@ import { ReactionPill } from '../../components/ReactionPill'
 import { ReportSheet } from '../../components/ReportSheet'
 import { WatchlistButton } from '../../components/WatchlistButton'
 import { WhyYouMatch } from '../../components/WhyYouMatch'
-import { Avatar, Button, Card, FavouritesChip, PersonalityBadge, Poster, SectionTitle, Tag } from '../../components/ui'
+import { Avatar, Button, Card, FavouritesChip, LevelBadge, PersonalityBadge, Poster, SectionTitle, Tag } from '../../components/ui'
 import { apiFetch } from '../../lib/api'
 import { useAuth } from '../../lib/auth'
 import { colors, fonts, radii, type } from '../../lib/theme'
@@ -210,11 +210,13 @@ export default function CompareScreen() {
                 <View style={styles.personality}>
                   <Text style={type.small}>{data.person.name}</Text>
                   <PersonalityBadge personality={data.person.personality} size="sm" />
+                  <LevelBadge level={data.person.personality?.level} size="sm" />
                   {!data.person.personality && <Text style={type.small}>Still a Fresh Reel</Text>}
                 </View>
                 <View style={styles.personality}>
                   <Text style={type.small}>You</Text>
                   <PersonalityBadge personality={data.myPersonality} size="sm" />
+                  <LevelBadge level={data.myPersonality?.level} size="sm" />
                   {!data.myPersonality && <Text style={type.small}>Still a Fresh Reel</Text>}
                 </View>
               </View>

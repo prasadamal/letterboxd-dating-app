@@ -213,8 +213,28 @@ export type TasteStats = {
   topDecades: { name: string; count: number }[]
   leastLikedGenres: { name: string; count: number }[]
   personality?: Personality
+  // Film level and the favourites it opened (older servers send none).
+  level?: FilmLevel
+  favourites?: { key: string; value: string }[]
   hotTakes?: HotTakes
 }
+
+export type FilmFinish = 'silver' | 'gold' | 'platinum' | 'rainbow'
+
+// The more films you've seen and rated, the higher (server/lib/filmLevel.js).
+export type FilmLevel = {
+  number: number
+  key: string
+  name: string
+  emoji: string
+  finish: string | null
+  count: number
+  from: number
+  next: { name: string; emoji: string; at: number; left: number; gives: string } | null
+}
+
+// What others see of it: never how many films.
+export type LevelBadgeData = { key: string; name: string; emoji: string; finish: string | null }
 
 export type HotTakeBadgeData = { key: string; name: string; emoji: string; count: number }
 
@@ -224,9 +244,9 @@ export type HotTakes = {
   takes: { movieId: number; title: string; rating: 'love' | 'hate'; crowdPercent: number | null }[]
 }
 
-export type PersonalityBadgeData = { key: string; name: string; emoji: string; colors: string[] }
+export type PersonalityBadgeData = { key: string; name: string; emoji: string; colors: string[]; level?: LevelBadgeData | null }
 
-export type Personality = PersonalityBadgeData & {
+export type Personality = Omit<PersonalityBadgeData, 'level'> & {
   tagline: string
   traits: string[]
   ready: boolean
@@ -259,6 +279,7 @@ export type DailyResults = {
   mostDivisive: { id: number; title: string; likedPercent: number } | null
   crowdFavourite: { id: number; title: string; likedPercent: number } | null
   // One film you and the room both liked, one where it went the other way (older servers send none).
+  level?: FilmLevel | null
   debate?: { enough: boolean; minVotes: number; mostVotes: number; agreed: DebateFilm | null; disagreed: DebateFilm | null }
   shareText: string
   streak: Streak

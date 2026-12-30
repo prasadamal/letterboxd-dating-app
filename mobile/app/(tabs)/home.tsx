@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { ActivityIndicator, Alert, AppState, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { DailyResultsCard } from '../../components/DailyResultsCard'
+import { LevelLine } from '../../components/FilmLevel'
 import { FilmSwipeDeck } from '../../components/FilmSwipeDeck'
 import { FriendRequestsCard } from '../../components/FriendRequestsCard'
 import { PeopleComingSoon } from '../../components/PeopleComingSoon'
@@ -13,6 +14,7 @@ import { NotificationsCard } from '../../components/NotificationsCard'
 import { Avatar, Button, Card, MatchPill, SectionTitle, TAB_BAR_SPACE } from '../../components/ui'
 import { RefreshControl } from '../../components/ui/PullToRefresh'
 import { apiFetch } from '../../lib/api'
+import { reachedToday } from '../../lib/filmLevel'
 import { clearGuestAnswers, dropGuestAnswer, guestAnsweredIds, sendGuestAnswers } from '../../lib/guestAnswers'
 import { restoreFailed, undoPlan, type Answer } from '../../lib/deckQueue'
 import { useAuth } from '../../lib/auth'
@@ -285,6 +287,9 @@ export default function TodayScreen() {
     </Pressable>
   )
   const freezeLine = freezeNote(shownStreak)
+  // The very first day, until the first answer: people came here from picking four films, and four more looked like the
+  // same question again.
+  const firstDay = !results?.played && !(shownStreak?.best ?? 0)
 
   // Film diary from the top of Today: open it, or log a film straight away.
   const diaryShortcut = (
@@ -358,7 +363,8 @@ export default function TodayScreen() {
             <View style={{ flex: 1 }}>
               {/* Kept to one line: next to the diary, + and streak buttons, the longer label wrapped onto three. */}
               <Text style={type.label} numberOfLines={1} accessibilityLabel={`Daily number ${number}, the same films for everyone`}>
-                Daily #{number}
+                {/* A small screen has no room for the first day's line below: it says it here. */}
+                {firstDay && !lineFits ? `${deckTotal} films a day` : `Daily #${number}`}
               </Text>
               <Text style={type.h1} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5}>Today</Text>
             </View>
@@ -369,6 +375,11 @@ export default function TodayScreen() {
         {freezeLine ? <Text style={[styles.freezeLine, { marginHorizontal: 20 }]}>{freezeLine}</Text> : null}
         {newVersionLine && lineFits ? <View style={{ marginHorizontal: 20, marginBottom: 6 }}>{newVersionLine}</View> : null}
         {newDayNote ? <View style={{ marginHorizontal: 20, marginBottom: 6 }}>{newDayNote}</View> : null}
+        {firstDay && lineFits && !newDayNote ? (
+          <Text style={styles.firstDay}>
+            <Text style={styles.firstDayStrong}>{deckTotal} films a day.</Text> Tomorrow brings {deckTotal} new ones.
+          </Text>
+        ) : null}
         {/* The new day's films didn't load: yesterday's stay on screen, so say so. The app tries again by itself too. */}
         {error ? (
           <Pressable onPress={load} style={styles.deckError} accessibilityRole="button" accessibilityLiveRegion="polite" accessibilityLabel="Couldn’t refresh today’s films. Try again">
@@ -378,7 +389,7 @@ export default function TodayScreen() {
         ) : null}
         <FilmSwipeDeck movies={movies} total={Math.max(deckTotal, 1)} onRate={rate} undoTitle={lastRated?.movie.title ?? null} onUndo={undoLast} />
         <Pressable onPress={() => setLater(true)} style={styles.laterBtn} accessibilityRole="button" hitSlop={8}>
-          <Text style={styles.laterText}>Finish later</Text>
+          <Text style={styles.laterText}>{remaining < deckTotal ? `Finish later · ${remaining} left today` : 'Finish later'}</Text>
         </Pressable>
       </View>
     )
@@ -425,7 +436,7 @@ export default function TodayScreen() {
 
       {remaining > 0 && (
         <Card style={styles.leftCard}>
-          <Text style={type.h3}>{remaining} {remaining === 1 ? 'film' : 'films'} left today</Text>
+          <Text style={type.h3}>{remaining} of today’s {deckTotal} films left</Text>
           <Text style={type.small}>Finish them to keep your streak and see how everyone voted.</Text>
           <Button title="Keep swiping" icon="play" size="md" onPress={() => setLater(false)} />
         </Card>
@@ -438,6 +449,7 @@ export default function TodayScreen() {
         </Card>
       ) : null}
       {results && results.played > 0 && !(savingEarlier && remaining === 0) && <DailyResultsCard results={results} />}
+      {results?.level && remaining === 0 && !savingEarlier ? <LevelLine level={results.level} isNew={reachedToday(results.level, results.films)} /> : null}
 
       {/* Web version in a browser tab: how to put it on the Home Screen (nothing on phones). */}
       <InstallAppCard place="today" />
@@ -540,6 +552,8 @@ const styles = StyleSheet.create({
   logBtn: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.lime },
   streakPill: { backgroundColor: 'rgba(255,138,61,0.16)', borderRadius: radii.pill, paddingHorizontal: 14, paddingVertical: 8, marginBottom: 4 },
   freezeLine: { color: colors.cyan, fontSize: 14, lineHeight: 20 },
+  firstDay: { ...type.small, color: colors.soft, marginHorizontal: 20, marginBottom: 6 },
+  firstDayStrong: { fontFamily: fonts.bodySemi, color: colors.text },
   streakText: { fontFamily: fonts.bold, color: colors.orange, fontSize: 16 },
   laterBtn: { alignSelf: 'center', marginTop: 10, padding: 6 },
   undoRow: { flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start', paddingHorizontal: 14, paddingVertical: 9, borderRadius: radii.pill, borderWidth: 1, borderColor: colors.borderStrong, backgroundColor: colors.card },
