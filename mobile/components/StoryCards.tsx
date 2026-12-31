@@ -133,20 +133,26 @@ export function ShareCardSheet({
   onClose,
   text,
   title,
-  renderCard
+  about = '',
+  renderCard,
+  children
 }: {
   visible: boolean
   onClose: () => void
   text: string
   title: string
+  /** What the card shows now, where it can change while the sheet is open. */
+  about?: string
   renderCard: (ref: React.RefObject<View | null>) => ReactNode
+  /** Between the card and Share: a way to change the card. */
+  children?: ReactNode
 }) {
   const insets = useSafeAreaInsets()
   const card = useRef<View>(null)
   const sharing = useRef(false)
   const [busy, setBusy] = useState(false)
-  // Web version on a slow phone: the picture is ready, and the browser wants a fresh tap to share it.
-  const [again, setAgain] = useState(false)
+  // Web version on a slow phone: this picture is ready, and the browser wants a fresh tap to share it.
+  const [again, setAgain] = useState<string | null>(null)
 
   async function share() {
     if (sharing.current) return
@@ -154,7 +160,7 @@ export function ShareCardSheet({
     setBusy(true)
     haptic.tap()
     try {
-      setAgain((await shareViewAsImage(card, { text, title })) === 'again')
+      setAgain((await shareViewAsImage(card, { text, title, about })) === 'again' ? about : null)
     } finally {
       sharing.current = false
       setBusy(false)
@@ -162,7 +168,7 @@ export function ShareCardSheet({
   }
 
   function close() {
-    setAgain(false)
+    setAgain(null)
     onClose()
   }
 
@@ -174,7 +180,8 @@ export function ShareCardSheet({
         </Pressable>
         <ScrollView contentContainerStyle={styles.preview}>{renderCard(card)}</ScrollView>
         <View style={{ gap: 4, paddingHorizontal: 24 }}>
-          {again && (
+          {children}
+          {again === about && (
             <Text style={styles.again} accessibilityRole="alert">
               Your picture is ready. Tap Share once more.
             </Text>

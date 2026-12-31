@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased — Two looks for the Top 10 picture, and "My month in films" (31 Dec 2026)
+
+- **The Top 10 picture has two looks:** "Letter board", as before, and "Tickets", a stack of torn tickets with a big number 1 (`components/topTen/TopTenTickets.tsx`).
+  Two buttons over the picture change it; the choice is kept with the list on the device. "Share the picture" now stays in sight at
+  the bottom of the page, on small phones too.
+- **"My month in films"** (`components/MonthInFilms.tsx`, `lib/monthFilms.ts`): one tall picture with the month's name, the days that had a film, how many films, and a
+  film of the month. On You for this month (the last one, in a month's first week), and as "Share" beside every month of the diary. The film
+  of the month is the one with the most stars, then an all-time favourite, then the newest liked one; "Another film of the month" changes
+  it. A month with four films or fewer names them instead; a month without films has no picture. It counts what the diary
+  shows, carries no name, photo or link to the member, and asks nothing new of the server.
+- **A picture changed between two taps is never the old one.** Where a browser wants a second tap to share, a new name or look in between
+  now makes a new picture (`about` in `lib/shareImage.web.ts`).
+- In the web version at once, in the Android app with the next build.
+
 ## Unreleased — The whole screen, and a bigger poster (31 Dec 2026)
 
 - **iPhone, opened from the Home Screen:** the web version ended a clock's height above the bottom of the screen, because iOS

@@ -18,7 +18,7 @@ function browser({ canShare = () => true, share = async () => undefined, capture
   const code = ts.transpileModule(fs.readFileSync('lib/shareImage.web.ts', 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText
   vm.runInNewContext(code, { exports, Error, File, Uint8Array, WeakMap, atob, navigator, require: (name) => modules[name] })
   const card = { current: {} }
-  return { calls, share: () => exports.shareViewAsImage(card, { text: 'My ten', title: 'Share your daily ten' }), card }
+  return { calls, share: (about) => exports.shareViewAsImage(card, { text: 'My ten', title: 'Share your daily ten', about }), card }
 }
 
 test('the picture itself is shared, as a PNG file and nothing else', async () => {
@@ -44,6 +44,14 @@ test('when drawing took too long for the browser, the next tap shares the same p
   assert.deepEqual(calls.texts, [])
   assert.equal(await share(), 'image')
   assert.deepEqual([calls.captured, calls.shared.length], [1, 2])
+})
+
+test('a card that changed between the two taps is drawn again', async () => {
+  const { calls, share } = browser({ share: async (time) => { if (time < 3) throw named('NotAllowedError') } })
+  assert.equal(await share('letter board'), 'again')
+  assert.equal(await share('tickets'), 'again', 'a new picture, which waits for its own second tap')
+  assert.equal(await share('tickets'), 'image')
+  assert.deepEqual([calls.captured, calls.shared.length, calls.texts.length], [2, 3, 0])
 })
 
 test('a browser that never allows it gets the text on the second tap', async () => {

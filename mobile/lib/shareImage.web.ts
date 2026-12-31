@@ -7,19 +7,21 @@ import type { Shared } from './shareImage'
 
 const png = (bytes: Uint8Array<ArrayBuffer>) => new File([bytes], 'twotickets.png', { type: 'image/png' })
 
-// A picture that the browser didn't let us share yet, kept for the next tap on the same card.
-const waiting = new WeakMap<View, File>()
+// A picture that the browser didn't let us share yet, kept for the next tap on the same card, while it still shows the
+// same: `about` says what (a name or a look can change between the two taps).
+const waiting = new WeakMap<View, { file: File; about: string }>()
 
 async function picture(view: View): Promise<File> {
   const base64 = await captureRef(view, { format: 'png', quality: 1, result: 'base64' })
   return png(Uint8Array.from(atob(base64), (letter) => letter.charCodeAt(0)))
 }
 
-export async function shareViewAsImage(ref: RefObject<View | null>, { text }: { text: string; title: string }): Promise<Shared> {
+export async function shareViewAsImage(ref: RefObject<View | null>, { text, about = '' }: { text: string; title: string; about?: string }): Promise<Shared> {
   const view = ref.current
   // Asked with an empty file first: a browser that can't share pictures gets the text without waiting for one.
   if (view && navigator.canShare?.({ files: [png(new Uint8Array(0))] })) {
-    const ready = waiting.get(view)
+    const kept = waiting.get(view)
+    const ready = kept?.about === about ? kept.file : undefined
     waiting.delete(view)
     try {
       const file = ready ?? (await picture(view))
@@ -32,7 +34,7 @@ export async function shareViewAsImage(ref: RefObject<View | null>, { text }: { 
         if (name === 'AbortError' || name === 'InvalidStateError') return 'closed'
         // A share sheet must open within a few seconds of the tap, and a slow phone took longer to draw the picture.
         if (name === 'NotAllowedError' && !ready) {
-          waiting.set(view, file)
+          waiting.set(view, { file, about })
           return 'again'
         }
         throw err

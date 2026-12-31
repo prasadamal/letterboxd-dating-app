@@ -4,6 +4,7 @@ import { useCallback, useRef, useState } from 'react'
 import { Alert, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { LevelCard } from '../../components/FilmLevel'
+import { MonthCard } from '../../components/MonthInFilms'
 import { StampShelf } from '../../components/Stamps'
 import { PersonalityStoryCard, ShareCardSheet } from '../../components/StoryCards'
 import { TasteStatsCard } from '../../components/TasteStatsCard'
@@ -163,6 +164,7 @@ export default function YouScreen() {
       {/* One goal at a time: first the personality, then the levels. */}
       {personality?.ready && stats?.level ? <LevelCard level={stats.level} /> : null}
       {personality?.ready ? <StampShelf stamps={stats?.stamps} shown={stats?.shownStamps} nextStamp={stats?.nextStamp} /> : null}
+      <MonthCard key={`month-${user.id}`} owner={user.id} picks={picks.loved.map((film) => film.id)} />
 
       <Card style={styles.tasteCard}>
         <View style={styles.tasteHead}>
