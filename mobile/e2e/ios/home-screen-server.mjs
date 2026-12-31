@@ -43,7 +43,7 @@ createServer((req, res) => {
     let body = ''
     req.on('data', (part) => (body += part))
     return req.on('end', () => {
-      appendFileSync(reports, `${body}\n`)
+      appendFileSync(reports, `${JSON.stringify({ at: new Date().toISOString(), ...JSON.parse(body) })}\n`)
       res.writeHead(204).end()
     })
   }

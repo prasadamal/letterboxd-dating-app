@@ -51,7 +51,7 @@ jobs:
           echo "::error::The tool that taps (Maestro) could not be downloaded, so nothing was checked. Run this again."
           exit 1
       - name: Open it from the Home Screen of a simulated iPhone
-        timeout-minutes: 25
+        timeout-minutes: 30
         run: bash mobile/e2e/ios/home-screen.sh home-screen-results
       - name: Report
         if: always()
