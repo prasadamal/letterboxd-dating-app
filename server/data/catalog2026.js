@@ -23,6 +23,9 @@ const ROWS = [
   ['Main Vaapas Aaunga', 'Hindi', ['Romance', 'Drama'], 46, 'tt37333137']
 ]
 
+/** The film people talk about now: Explore opens with it until they have answered it. In cinemas since 25 December. */
+export const leadFilm = FIRST_ID + ROWS.findIndex(([title]) => title === 'Irandu Vaanam')
+
 export const films2026 = ROWS.map(([title, language, genres, popularity, imdb], i) => ({
   id: FIRST_ID + i,
   title,

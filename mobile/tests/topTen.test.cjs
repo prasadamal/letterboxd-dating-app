@@ -71,6 +71,7 @@ test('the first page: twenty films in no order, one from every cinema at least, 
   assert.equal(new Set(shown).size, PAGE)
   assert.equal(new Set(shown.map(cinema)).size, new Set(films.map((f) => f.cinema)).size)
   assert.ok(shown.includes(films.find((f) => f.short === 'Cliff Booth').id))
+  assert.ok(shown.includes(films.find((f) => f.title === 'Irandu Vaanam').id), 'the hit of the last week')
   const other = start(films, [], 8).shown
   assert.notDeepEqual(plain(other), plain(shown))
   assert.deepEqual([...other].sort(), [...shown].sort())

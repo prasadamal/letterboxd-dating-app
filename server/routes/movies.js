@@ -58,7 +58,7 @@ router.get(
   asyncHandler(async (req, res) => {
     const shuffle = Math.min(1000, Math.max(0, Math.floor(Number(req.query.shuffle)) || 0))
     const [answered, notStored] = await Promise.all([filmsAlreadySeenBy(req.user.id), filmsNotStoredYet()])
-    const films = editorialPicks(`${req.user.id}:${shuffle}`, new Set([...answered, ...notStored])).map((f) => ({
+    const films = editorialPicks(req.user.id, new Set([...answered, ...notStored]), { shuffle }).map((f) => ({
       id: f.id,
       title: f.title,
       year: f.year,
