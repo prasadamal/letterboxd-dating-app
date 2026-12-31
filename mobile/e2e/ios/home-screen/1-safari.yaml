@@ -4,11 +4,27 @@ name: The page opens in Safari
 - launchApp:
     clearState: false
 - openLink: http://localhost:4173/twotickets/home
-# Safari's own tip about its menu, on first use.
-- tapOn:
-    text: "Close"
+# Safari's own tip about its menu, on first use. It comes a while after the page, and only its cross takes it away.
+- extendedWaitUntil:
+    visible: "Close"
+    timeout: 25000
     optional: true
+- runFlow:
+    when:
+      visible: "Close"
+    commands:
+      - tapOn:
+          point: "90.6%,71%"
+      - waitForAnimationToEnd:
+          timeout: 3000
+- runFlow:
+    when:
+      visible: "dismiss popup"
+    commands:
+      - tapOn: "dismiss popup"
+      - waitForAnimationToEnd:
+          timeout: 3000
+- takeScreenshot: 1-safari
 - extendedWaitUntil:
     visible: "Finish later"
-    timeout: 90000
-- takeScreenshot: 1-safari
+    timeout: 60000

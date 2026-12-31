@@ -39,6 +39,7 @@ flow() {  # what it shows, file (in home-screen/)
   say "- $1: FAIL"
   grep -E '\[Failed\]|FAILED|Assertion|not found|not visible' "$OUT/$name.log" | head -4 | cut -c1-240 | sed 's/^/    /' >> "$SUM"
   picture "FAILED-$name"
+  echo "::group::$name"; tail -40 "$OUT/$name.log"; echo "::endgroup::"
   echo "    on screen: $(texts)" >> "$SUM"
   return 1
 }
@@ -61,12 +62,13 @@ PY
 }
 here() { FROM=$(wc -l < "$REPORTS" | tr -d ' '); }
 
-flow "The page opens in Safari" 1-safari.yaml || exit 0
+# A step that fails doesn't end the check: what the next ones show says more about it.
+flow "The page opens in Safari" 1-safari.yaml
 flow "Safari's menu" 2-menu.yaml; echo "    $(texts)"
-flow "Share, Add to Home Screen" 3-share.yaml || exit 0
-flow "Added" 4-add.yaml || exit 0
+flow "Share, Add to Home Screen" 3-share.yaml; echo "    $(texts)"
+flow "Added" 4-add.yaml
 here
-flow "Tapped on the Home Screen" 5-open.yaml || exit 0
+flow "Tapped on the Home Screen" 5-open.yaml || { echo "    $(texts)"; exit 0; }
 says "It opens as an app, without Safari's bars" 60 "True"
 sleep 4; picture 5-today
 here
