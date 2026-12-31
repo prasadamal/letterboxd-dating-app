@@ -2167,6 +2167,27 @@
       ]
     },
     {
+      "path": "mobile/lib/shareImage.web.ts",
+      "evidence": [
+        {
+          "line": 33,
+          "text": "const changed: { box: HTMLElement; image: HTMLImageElement; before: { opacity: string; zIndex: string; visibility: string } }[] = []"
+        },
+        {
+          "line": 38,
+          "text": "changed.push({ box, image, before: { opacity: image.style.opacity, zIndex: image.style.zIndex, visibility: box.style.visibility } })"
+        },
+        {
+          "line": 40,
+          "text": "box.style.visibility = 'hidden'"
+        },
+        {
+          "line": 44,
+          "text": "box.style.visibility = before.visibility"
+        }
+      ]
+    },
+    {
       "path": "mobile/lib/todayRollover.ts",
       "evidence": [
         {

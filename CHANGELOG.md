@@ -18,6 +18,9 @@
 - **iPhone, opened from the Home Screen: the menu bar could stand 62 points too low, half off the screen.** iOS often leaves the clock's strip
   out of the page's height, so the app added it; but iOS can correct itself later without a word (while someone types), and the strip was then
   there twice. The app now takes the screen's own height (`lib/wholeScreen.web.ts`), which can't be added to anything.
+- **The mark at the foot of every shared picture is sharp in the web version.** The picture library shrank it to 24 x 22 dots and enlarged it
+  again (`lib/shareImage.web.ts`). The browser test compares its sharpness with the screen's, and no longer minds a picture that Safari draws
+  a point higher; a squeezed one or a missing line fails as before.
 - **"A new version is ready" takes the place of the heading on Today** while there are films to swipe, so the poster keeps its size.
 - **A refused field is explained without the server's name for it:** "Invalid email address", not "email: Invalid email address".
 

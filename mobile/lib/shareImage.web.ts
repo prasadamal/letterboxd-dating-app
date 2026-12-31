@@ -25,13 +25,34 @@ function atRest(view: View): () => void {
   return () => moving.forEach(({ style, before }) => { style.animationDuration = before })
 }
 
+// On the page an image is a box with the image as its background, and an <img> nobody sees over it. The library shrinks a
+// background to the box's own few points and enlarges that again for the sharp picture, so TwoTickets' mark came out blurred.
+// An <img> it draws from the whole file: while the picture is made, that one is shown. It would stretch an image that its
+// box cuts, so only one of the box's own shape changes places.
+function wholeImages(view: View): () => void {
+  const changed: { box: HTMLElement; image: HTMLImageElement; before: { opacity: string; zIndex: string; visibility: string } }[] = []
+  for (const image of (view as unknown as HTMLElement).querySelectorAll('img')) {
+    const box = image.previousElementSibling
+    if (!(box instanceof HTMLElement) || !image.naturalHeight || !box.offsetHeight || getComputedStyle(box).backgroundImage === 'none') continue
+    if (Math.abs((image.naturalWidth / image.naturalHeight) * (box.offsetHeight / box.offsetWidth) - 1) > 0.02) continue
+    changed.push({ box, image, before: { opacity: image.style.opacity, zIndex: image.style.zIndex, visibility: box.style.visibility } })
+    Object.assign(image.style, { opacity: '1', zIndex: '0' })
+    box.style.visibility = 'hidden'
+  }
+  return () => changed.forEach(({ box, image, before }) => {
+    Object.assign(image.style, { opacity: before.opacity, zIndex: before.zIndex })
+    box.style.visibility = before.visibility
+  })
+}
+
 async function picture(view: View): Promise<File> {
-  const moveAgain = atRest(view)
+  const undo = [atRest(view)]
   try {
+    undo.push(wholeImages(view))
     const base64 = await captureRef(view, { format: 'png', quality: 1, result: 'base64' })
     return png(Uint8Array.from(atob(base64), (letter) => letter.charCodeAt(0)))
   } finally {
-    moveAgain()
+    undo.forEach((asBefore) => asBefore())
   }
 }
 

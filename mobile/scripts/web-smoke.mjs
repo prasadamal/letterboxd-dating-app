@@ -2040,29 +2040,55 @@ async function likeOnScreen(page, picture, shown, file) {
   await shown.scrollIntoViewIfNeeded()
   const real = `data:image/png;base64,${(await shown.screenshot({ path: `${OUT}/${file}.png` })).toString('base64')}`
   await page.setViewportSize(size)
-  const apart = await page.evaluate(async (addresses) => {
+  // Where TwoTickets' mark stands, in parts of the picture.
+  const mark = await shown.evaluate((card) => {
+    const [all, one] = [card, [...card.querySelectorAll('img')].at(-1)].map((el) => el?.getBoundingClientRect())
+    return one && [(one.left - all.left) / all.width, (one.top - all.top) / all.height, one.width / all.width, one.height / all.height]
+  })
+  const { apart, sharp } = await page.evaluate(async ([addresses, place]) => {
     const [W, H] = [160, 284]
-    const [one, two] = await Promise.all(addresses.map(async (address) => {
+    const images = await Promise.all(addresses.map(async (address) => {
       const image = new Image()
       image.src = address
       await image.decode()
+      return image
+    }))
+    const small = (image, right = 0, down = 0) => {
       const canvas = Object.assign(document.createElement('canvas'), { width: W, height: H })
       const draw = canvas.getContext('2d')
       draw.imageSmoothingQuality = 'high'
-      draw.drawImage(image, 0, 0, W, H)
+      draw.drawImage(image, right, down, W, H)
       return draw.getImageData(0, 0, W, H).data
-    }))
+    }
+    const [picture, screen] = images
+    const two = small(screen)
     // The worst tenth of the picture, so a missing title can't hide in the average.
-    return Math.max(...Array.from({ length: 10 }, (_, band) => {
+    const worst = (one) => Math.max(...Array.from({ length: 10 }, (_, band) => {
       let sum = 0
       const from = Math.floor((band * H) / 10) * W * 4
       const to = Math.floor(((band + 1) * H) / 10) * W * 4
       for (let i = from; i < to; i++) sum += Math.abs(one[i] - two[i])
       return sum / (to - from)
     }))
-  }, [picture, real])
-  console.log(`    apart from the screen by ${apart.toFixed(1)} of 255 at worst`)
-  if (apart > 14) throw new Error(`the picture doesn't look like the one on the screen: ${apart.toFixed(1)}`)
+    // Safari draws all of it a point (half of one here) higher or lower than its screen: nobody sees that, but heavy letters
+    // made it count more than a missing line. A squeezed picture fits nowhere, however it is moved.
+    const apart = Math.min(...[-0.5, 0, 0.5].flatMap((right) => [-0.5, 0, 0.5].map((down) => worst(small(picture, right, down)))))
+    // How much changes from dot to dot where the mark is, against the same place on the screen: a blurred one changes little.
+    const edges = (image) => {
+      const [w, h] = [96, 88]
+      const canvas = Object.assign(document.createElement('canvas'), { width: w, height: h })
+      const draw = canvas.getContext('2d')
+      draw.drawImage(image, place[0] * image.naturalWidth, place[1] * image.naturalHeight, place[2] * image.naturalWidth, place[3] * image.naturalHeight, 0, 0, w, h)
+      const { data } = draw.getImageData(0, 0, w, h)
+      let sum = 0
+      for (let i = 4; i < data.length; i++) if (i % (w * 4) > 3) sum += (data[i] - data[i - 4]) ** 2
+      return sum
+    }
+    return { apart, sharp: place ? edges(picture) / edges(screen) : 1 }
+  }, [[picture, real], mark])
+  console.log(`    apart from the screen by ${apart.toFixed(1)} of 255 at worst; the mark is ${Math.round(sharp * 100)} % as sharp`)
+  if (apart > 12) throw new Error(`the picture doesn't look like the one on the screen: ${apart.toFixed(1)}`)
+  if (sharp < 0.6) throw new Error(`TwoTickets' mark is blurred: ${Math.round(sharp * 100)} % as sharp as on the screen`)
 }
 
 // "Share my results" hands the phone's share sheet the picture itself, and closing the sheet doesn't open another. The
@@ -2233,7 +2259,8 @@ async function runShare(name, browserType, device) {
     // Only the rows near the screen are drawn: down to the month before.
     const quiet = page.getByRole('button', { name: `Share ${state.diary.before} as a picture` })
     for (let i = 0; i < 40 && !(await quiet.count()); i++) {
-      await page.getByRole('button', { name: /^Rated/ }).last().scrollIntoViewIfNeeded()
+      // At once: the list may draw its rows again while Playwright waits for one to stand still.
+      await page.getByRole('button', { name: /^Rated/ }).last().evaluate((row) => row.scrollIntoView())
       await page.waitForTimeout(100)
     }
     await quiet.click()
