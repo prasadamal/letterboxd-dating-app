@@ -7,6 +7,20 @@
 - **The Top 10 list has it among the first twenty films.** It was listed as little known and came after four taps on "Show me 20 more".
 - Explore everywhere once the server is updated; the Top 10 list with the next web version and the next Android build.
 
+## Unreleased — The owner's own notification to everyone (31 Dec 2026)
+
+- **"Send a notification" on the admin page:** a title and a message of the owner's, on the phones and browsers of members
+  who allowed notifications. It shows how many people that is and who they are, goes to the owner's own phone first, and asks
+  once more before it goes to everyone. Then it says whether Google accepted it, or why not.
+- **The server insists on it:** only words that were tried within a day, only to the number of people that was confirmed, and
+  never the same words twice. What was sent is kept with its counts, never with who got it. It has nothing to do with the
+  daily reminder, which stays off until its own switch is set.
+- **No new app needed:** every version that gets notifications shows it, and a tap opens TwoTickets.
+- **Database:** `supabase/migrations/20261231140000_announcements.sql`, before or after the merge. Until it is applied, the
+  page says that it isn't switched on yet.
+- **Before the first one to everyone:** the privacy policy on ariyoo.app with its new line, and the purpose "Developer
+  communications" in Play's Data safety form (`docs/store/google-play/data-safety.md`).
+
 ## Unreleased — Ready for many people at once, and a third look for the Top 10 picture (31 Dec 2026)
 
 - **The server asks the database half as many questions** and gives the same answers (checked against the version before: 3,375 answers from

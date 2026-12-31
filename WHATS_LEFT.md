@@ -90,6 +90,8 @@ These need the owner's accounts. Best done in this order.
 7. **Try notifications on a real phone.** Install the newest build from Play, allow notifications, close the app, and
    send it a message or a friend request from a second account. If nothing arrives, do step 3 of
    `docs/production/PUSH_NOTIFICATIONS.md` (the FCM V1 key): on 25 December Expo's tools found no Google key in the account.
+   The quickest way: https://ariyoo.app/twotickets-admin/, **Send a notification**, **Send to me** (once the table of
+   `20261231140000_announcements.sql` is on the live database). It says whether Google accepted it.
 8. **Switch on the reminders.** Make up a long random value and put the same one in two places: Supabase, Edge Functions,
    Secrets, as `CRON_SECRET`; and GitHub, this repository, Settings, Secrets and variables, Actions, as
    `TWOTICKETS_CRON_SECRET`. Until then the daily reminder and the weekly pause of inactive accounts do nothing.

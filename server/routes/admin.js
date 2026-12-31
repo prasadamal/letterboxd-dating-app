@@ -9,6 +9,7 @@ import { writeAuditLog } from '../services/auditService.js'
 import { getCountryProgress, getPlatformStatus, updatePlatformSettings } from '../platformService.js'
 import { supabase } from '../supabaseClient.js'
 import { getInsights } from '../services/insightsService.js'
+import { BODY_MAX, checkAnnouncement, getAnnouncements, sendAnnouncement, testAnnouncement, TITLE_MAX } from '../services/announcementService.js'
 
 const router = express.Router()
 
@@ -184,6 +185,35 @@ router.patch(
 router.get(
   '/insights',
   asyncHandler(async (req, res) => res.json({ insights: await getInsights(req.query.days) }))
+)
+
+// A message of the owner's as a notification: tried on one member's own devices first, then sent to everyone who allowed
+// notifications. The service holds the rules.
+router.get(
+  '/announcements',
+  asyncHandler(async (req, res) => {
+    const me = z.string().uuid().safeParse(req.query.me)
+    return res.json(await getAnnouncements(me.success ? me.data : null))
+  })
+)
+
+const wordsSchema = { title: z.string().trim().min(1).max(TITLE_MAX), body: z.string().trim().min(1).max(BODY_MAX) }
+
+router.post(
+  '/announcements/test',
+  validateBody(z.object({ ...wordsSchema, personId: z.string().uuid() })),
+  asyncHandler(async (req, res) => res.json({ announcement: await testAnnouncement(req.body) }))
+)
+
+router.post(
+  '/announcements/send',
+  validateBody(z.object({ ...wordsSchema, people: z.number().int().min(1) })),
+  asyncHandler(async (req, res) => res.json({ announcement: await sendAnnouncement(req.body) }))
+)
+
+router.post(
+  '/announcements/:id/check',
+  asyncHandler(async (req, res) => res.json({ announcement: await checkAnnouncement(Number(req.params.id)) }))
 )
 
 router.get(
