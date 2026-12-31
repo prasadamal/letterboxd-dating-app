@@ -229,7 +229,8 @@ never_offered() {  # Today is open, and an update for another build has been off
   if [ $hidden = yes ] && [ "$(asked other-build)" -gt 0 ]; then say "- A version for another build is not offered to anybody: PASS (the server offered it $(asked other-build) times)"; else say "- A version for another build is not offered to anybody: FAIL (hidden: $hidden, the server offered it $(asked other-build) times)"; fi
 }
 new_version() {
-  local before tapped here TOP10='Choose your films|OF 2026'
+  # The Top 10 page: before the start, and finished, in either look (Tickets has no "OF 2026").
+  local before tapped here TOP10='Choose your films|OF 2026|First name for the card'
   # Made for a build with other phone code. In the whole check the app has newer ones by now, so there it is looked at sooner.
   if [ -n "${ONLY:-}" ]; then echo other-build > "$OUT/offer"; restart; never_offered; fi
 
