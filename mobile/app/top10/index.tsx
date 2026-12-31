@@ -7,6 +7,7 @@ import { AddFilm } from '../../components/topTen/AddFilm'
 import { ChooseFilms } from '../../components/topTen/ChooseFilms'
 import { FilmTicket, type TicketFilm } from '../../components/topTen/FilmTicket'
 import { TopTenBoard } from '../../components/topTen/TopTenBoard'
+import { TopTenMinimal } from '../../components/topTen/TopTenMinimal'
 import { TopTenTickets } from '../../components/topTen/TopTenTickets'
 import { board, hand, print, topTenFonts } from '../../components/topTen/look'
 import { Button, Chip, FormScroll, FromAriyoo, IconButton } from '../../components/ui'
@@ -23,7 +24,8 @@ import { cleanName, closeness, compareLists, decodeList, encodeList, NAME_LENGTH
 
 const LOOKS: { look: Look; label: string }[] = [
   { look: 'board', label: 'Letter board' },
-  { look: 'tickets', label: 'Tickets' }
+  { look: 'tickets', label: 'Tickets' },
+  { look: 'minimal', label: 'Minimal' }
 ]
 const LINES = ['fight me about number 4', 'number 1 is not up for debate', 'yes, in that order', 'I said what I said']
 
@@ -52,7 +54,7 @@ function TopTen({ code }: { code: string }) {
   const [history, setHistory] = useState<Game[]>(() => (kept ? [kept.game] : []))
   const [own, setOwn] = useState<Own[]>(kept?.own || [])
   const [name, setName] = useState(kept?.name || cleanName(user?.name?.split(' ')[0] || ''))
-  const [look, setLook] = useState<Look>(kept?.look === 'tickets' ? 'tickets' : 'board')
+  const [look, setLook] = useState<Look>(LOOKS.find((option) => option.look === kept?.look)?.look ?? 'board')
   const game = history[history.length - 1] as Game | undefined
   const filmOf = useMemo(() => new Map<number, TicketFilm>([...FILMS_2026, ...own].map((f) => [f.id, f])), [own])
 
@@ -265,7 +267,9 @@ function Finished({ game, filmOf, friend, name, look, signedIn, onName, onLook, 
         {friend && looks}
 
         <View style={{ alignSelf: 'center' }}>
-          {look === 'tickets' ? <TopTenTickets ref={card} films={films} name={who} line={line} /> : <TopTenBoard ref={card} titles={films.map((film) => film.short || film.title)} name={who} line={line} />}
+          {look === 'tickets' && <TopTenTickets ref={card} films={films} name={who} line={line} />}
+          {look === 'minimal' && <TopTenMinimal ref={card} films={films} name={who} />}
+          {look === 'board' && <TopTenBoard ref={card} titles={films.map((film) => film.short || film.title)} name={who} line={line} />}
         </View>
 
         <TextInput

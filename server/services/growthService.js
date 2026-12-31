@@ -15,12 +15,11 @@ import { getFilmPicksForUsers } from './topFilmsService.js'
 import { sharedWatchlistIds } from './watchlistService.js'
 
 // Called after every rating; writes only on the first rating of a UTC day.
-export async function recordDailyActivity(userId, today = utcDay()) {
-  const { data: row, error } = await supabase
-    .from('users')
-    .select('streak_current, streak_best, streak_last_day, streak_freeze_day')
-    .eq('id', userId)
-    .maybeSingle()
+// `account`: the member's row, when the request has just read it.
+export async function recordDailyActivity(userId, today = utcDay(), { account = null } = {}) {
+  const { data: row, error } = account
+    ? { data: account }
+    : await supabase.from('users').select('streak_current, streak_best, streak_last_day, streak_freeze_day').eq('id', userId).maybeSingle()
   if (error) throw error
   const state = { current: row?.streak_current, best: row?.streak_best, lastDay: row?.streak_last_day, freezeDay: row?.streak_freeze_day }
   const next = nextStreak(state, today)

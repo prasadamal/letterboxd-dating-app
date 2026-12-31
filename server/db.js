@@ -5,10 +5,10 @@ import { runInBackground } from './lib/host.js'
 import { AppError } from './middleware/errors.js'
 import { movieCatalog } from './movieCatalog.js'
 import { pendingDailyMovies } from './lib/dailyMovies.js'
-import { getDailySet, slotInfo } from './services/dailySetService.js'
+import { filmsOfSet, getDailySet, slotInfo } from './services/dailySetService.js'
 import { filmDetails, posterUrl, wikidataFacts } from './lib/films/filmFeatures.js'
-import { getFilmPicksForUsers, hatedIdsOf, readTopRows, topIdsOf } from './services/topFilmsService.js'
-import { mapLimit, selectAll, selectAllIn } from './lib/paging.js'
+import { filmsById, hatedIdsOf, readTopRows, topIdsOf } from './services/topFilmsService.js'
+import { selectAll, selectAllIn } from './lib/paging.js'
 import { compareTaste } from './lib/tasteMatch.js'
 import { normalizeInterestedIn } from './lib/datingEligibility.js'
 import { publicPrompts } from './lib/profilePrompts.js'
@@ -23,15 +23,17 @@ function formatMovieLabel(movie) {
 
 export const DAILY_MOVIE_COUNT = Number(process.env.DAILY_MOVIE_COUNT || 10)
 
-export async function getRatingsForUsers(userIds) {
+// `answers` ({ user_id, movie_id, rating } by person and film) and `accounts` (rows with the picks), when the request has
+// read them already, for several people.
+export async function getRatingsForUsers(userIds, { answers: read = null, accounts = null } = {}) {
   if (!userIds.length) return new Map()
 
   // Paged and chunked: a few hundred active users already exceed the 1000-row response cap.
   // "Haven't seen" answers and the film's details feed matching too (lib/tasteMatch.js). For one person the
   // films come along with the answers. For several they'd come along again with every person who answered them
   // (3 MB for one deck of 300 people), so only the answers are read and the films come from the shared list.
-  const several = new Set(userIds).size > 1
-  const answers = await selectAllIn(userIds, (ids) =>
+  const several = Boolean(read) || new Set(userIds).size > 1
+  const answers = read || await selectAllIn(userIds, (ids) =>
     supabase
       .from('user_ratings')
       .select(several ? 'user_id, rating, movie_id' : 'user_id, rating, movie_id, movies(id, title, year, popularity, genres, origin_language, tags)')
@@ -94,7 +96,7 @@ export async function getRatingsForUsers(userIds) {
   // Each person's picks lead the match (see lib/tasteMatch.js): the two films they love most (`top`, the
   // first also their favourite) and the two they can't stand (`bottom`). Rows from before the picks
   // only have the favourite, which then counts as the film they love most.
-  const rows = await readTopRows(userIds)
+  const rows = accounts || (await readTopRows(userIds))
   const pickIds = new Set()
   for (const row of rows) {
     const top = topIdsOf(row)
@@ -216,29 +218,37 @@ export async function findUserById(id) {
   return data
 }
 
-export async function getUserProfile(userId) {
-  const user = await findUserById(userId)
+/**
+ * The member's own profile. `account`: their row, when the request has just read it (req.account). This goes with every
+ * answer, so it asks the database only for what it shows: the titles they liked and didn't, and the films they picked.
+ */
+export async function getUserProfile(userId, { account = null } = {}) {
+  const user = account || (await findUserById(userId))
   if (!user || user.deleted_at) return null
 
-  const [ratings, movie, filmPicks] = await Promise.all([
-    getRatingsForUsers([userId]),
-    user.favorite_movie_id ? getMovieById(user.favorite_movie_id) : null,
-    getFilmPicksForUsers([userId])
+  const loved = topIdsOf(user)
+  const hated = hatedIdsOf(user)
+  const favoriteId = user.favorite_movie_id || null
+  const [answers, films] = await Promise.all([
+    selectAll(() =>
+      supabase
+        .from('user_ratings')
+        .select('movie_id, rating, movies(title, year)')
+        .eq('user_id', userId)
+        .in('rating', ['love', 'hate'])
+        .order('movie_id')
+    ),
+    filmsById([...new Set([...loved, ...hated, ...(favoriteId ? [favoriteId] : [])])])
   ])
-  const bucket = ratings.get(userId)
-  const taste = bucket?.labels || { love: [], hate: [] }
+  const titles = (rating) =>
+    answers.filter((row) => row.rating === rating).map((row) => (row.movies ? formatMovieLabel(row.movies) : String(row.movie_id)))
   // `title` stays the "Title (Year)" label older clients show; the rest lets the app draw a poster.
-  const favorite = user.favorite_movie_id
-    ? {
-        id: user.favorite_movie_id,
-        title: bucket?.titles?.get(user.favorite_movie_id) || (movie ? formatMovieLabel(movie) : null),
-        name: movie?.title || null,
-        year: movie?.year || null,
-        genres: canonicalGenres(movie?.genres)
-      }
+  const film = films.get(favoriteId)
+  const favorite = favoriteId
+    ? { id: favoriteId, title: film ? formatMovieLabel(film) : null, name: film?.title || null, year: film?.year || null, genres: film?.genres || [] }
     : null
-  const picks = filmPicks.get(userId)
-  return { ...mapUserRow(user, { loved: taste.love, hated: taste.hate }), favorite, topFilms: picks?.loved || [], hatedFilms: picks?.hated || [] }
+  const cards = (ids) => ids.map((id) => films.get(id)).filter(Boolean)
+  return { ...mapUserRow(user, { loved: titles('love'), hated: titles('hate') }), favorite, topFilms: cards(loved), hatedFilms: cards(hated) }
 }
 
 export async function findUserByGoogleSub(sub) {
@@ -298,18 +308,13 @@ export async function getMovieById(id) {
 export async function getDailyMovies(userId) {
   const day = new Date().toISOString().slice(0, 10)
 
-  const { data: batch, error: batchError } = await supabase
-    .from('daily_batches')
-    .select('movie_ids')
-    .eq('user_id', userId)
-    .eq('day', day)
-    .eq('seq', 0)
-    .maybeSingle()
-
-  if (batchError) throw batchError
-
   // Everyone gets the same ten today, one from each slot (see lib/films/dailyPicker.js).
-  const set = await getDailySet(day)
+  const [{ data: batch, error: batchError }, set, ratedToday] = await Promise.all([
+    supabase.from('daily_batches').select('movie_ids').eq('user_id', userId).eq('day', day).eq('seq', 0).maybeSingle(),
+    getDailySet(day),
+    ratedMovieIdsSince(userId, `${day}T00:00:00.000Z`)
+  ])
+  if (batchError) throw batchError
   const slots = slotInfo(set)
   const withSlot = (movie) => ({ ...movie, poster_url: posterUrl(movie), details: filmDetails(movie), ...(slots.has(movie.id) ? { slot: slots.get(movie.id) } : {}) })
 
@@ -322,12 +327,7 @@ export async function getDailyMovies(userId) {
   }
   if (!ids.length) return []
 
-  const { data: movies, error } = await supabase.from('movies').select('*').in('id', ids)
-  if (error) throw error
-  const order = new Map(ids.map((id, index) => [id, index]))
-  const sorted = (movies || []).sort((a, b) => order.get(a.id) - order.get(b.id)).map(withSlot)
-  const ratedToday = await ratedMovieIdsSince(userId, `${day}T00:00:00.000Z`)
-  return pendingDailyMovies(sorted, ratedToday)
+  return pendingDailyMovies((await filmsOfSet(ids)).map(withSlot), ratedToday)
 }
 
 // Today's ten for someone without an account (the welcome page's "Swipe today's films"): the same set as
@@ -339,11 +339,7 @@ export async function getPublicDailyMovies() {
   const ids = set?.movie_ids || []
   if (!ids.length) return []
   const slots = slotInfo(set)
-  const { data: movies, error } = await supabase.from('movies').select('*').in('id', ids)
-  if (error) throw error
-  const order = new Map(ids.map((id, index) => [id, index]))
-  return (movies || [])
-    .sort((a, b) => order.get(a.id) - order.get(b.id))
+  return (await filmsOfSet(ids))
     .map((movie) => ({ ...movie, poster_url: posterUrl(movie), details: filmDetails(movie), ...(slots.has(movie.id) ? { slot: slots.get(movie.id) } : {}) }))
 }
 
@@ -458,18 +454,28 @@ async function getOrCreateConversation(matchId) {
 }
 
 // A match stops being a conversation once either side blocks the other or deletes their account.
-async function isChatClosed(userId, peerId) {
-  const peer = await findUserById(peerId)
-  if (!peer || peer.deleted_at || peer.is_active === false) return true
-
-  const { data, error } = await supabase
-    .from('blocks')
-    .select('blocker_id')
-    .or(`and(blocker_id.eq.${userId},blocked_id.eq.${peerId}),and(blocker_id.eq.${peerId},blocked_id.eq.${userId})`)
-    .limit(1)
-
+// `peer`: their row, when the request has just read it.
+async function isChatClosed(userId, peerId, peer = null) {
+  const [other, { data, error }] = await Promise.all([
+    peer || findUserById(peerId),
+    supabase
+      .from('blocks')
+      .select('blocker_id')
+      .or(`and(blocker_id.eq.${userId},blocked_id.eq.${peerId}),and(blocker_id.eq.${peerId},blocked_id.eq.${userId})`)
+      .limit(1)
+  ])
   if (error) throw error
-  return (data || []).length > 0
+  return !other || Boolean(other.deleted_at) || other.is_active === false || (data || []).length > 0
+}
+
+/**
+ * { match, conversation } between these two, or null when there is none (any more). An open chat asks for its messages
+ * over and over, so a request finds the chat once and hands it on.
+ */
+export async function findChat(userId, peerId, { peer = null } = {}) {
+  const [closed, match] = await Promise.all([isChatClosed(userId, peerId, peer), getMutualMatchRow(userId, peerId)])
+  if (closed || !match) return null
+  return { match, conversation: await getOrCreateConversation(match.id) }
 }
 
 /**
@@ -480,11 +486,10 @@ export function isChatOpen(match) {
   return Boolean(match && (match.chat_unlocked || (match.user_a_intro_sent && match.user_b_intro_sent)))
 }
 
-export async function getChatMeta(userId, peerId) {
-  if (await isChatClosed(userId, peerId)) return null
-  const match = await getMutualMatchRow(userId, peerId)
-  if (!match) return null
-  const conversation = await getOrCreateConversation(match.id)
+export async function getChatMeta(userId, peerId, chat = null) {
+  const found = chat || (await findChat(userId, peerId))
+  if (!found) return null
+  const { match, conversation } = found
   const [userA] = await orderedMatchUsers(userId, peerId)
   const viewerIsA = userId === userA
   const viewerIntroSent = Boolean(viewerIsA ? match.user_a_intro_sent : match.user_b_intro_sent)
@@ -504,11 +509,9 @@ export async function getChatMeta(userId, peerId) {
 export const MESSAGE_PAGE = 200
 
 export async function getMessagesBetween(userId, peerId, options = {}) {
-  if (await isChatClosed(userId, peerId)) return []
-  const match = await getMutualMatchRow(userId, peerId)
-  if (!match) return []
-
-  const conversation = await getOrCreateConversation(match.id)
+  const chat = options.chat || (await findChat(userId, peerId))
+  if (!chat) return []
+  const { conversation } = chat
 
   // Full history would hit the row cap and drop the newest messages; load the latest page instead.
   let query = supabase.from('messages').select('id, sender_id, body, created_at, read_at').eq('conversation_id', conversation.id)
@@ -536,11 +539,9 @@ export async function getMessagesBetween(userId, peerId, options = {}) {
 }
 
 export async function markMessagesRead(userId, peerId) {
-  if (await isChatClosed(userId, peerId)) return 0
-  const match = await getMutualMatchRow(userId, peerId)
-  if (!match) return 0
-
-  const conversation = await getOrCreateConversation(match.id)
+  const chat = await findChat(userId, peerId)
+  if (!chat) return 0
+  const { conversation } = chat
   const now = new Date().toISOString()
 
   const { data, error } = await supabase
@@ -559,8 +560,8 @@ export async function markMessagesRead(userId, peerId) {
   return count
 }
 
-export async function sendMessage(userId, peerId, text) {
-  if (await isChatClosed(userId, peerId)) {
+export async function sendMessage(userId, peerId, text, { peer = null } = {}) {
+  if (await isChatClosed(userId, peerId, peer)) {
     const error = new Error('This conversation is no longer available.')
     error.code = 'CHAT_CLOSED'
     throw error
@@ -696,38 +697,30 @@ export async function getConversationsForUser(userId) {
 
   const conversations = await selectAllIn(
     visible.map((match) => match.id),
-    (ids) => supabase.from('conversations').select('id, match_id').in('match_id', ids).order('id')
+    // Each with its latest message, in one question however many chats there are.
+    (ids) =>
+      supabase
+        .from('conversations')
+        .select('id, match_id, messages(body, created_at, sender_id)')
+        .in('match_id', ids)
+        .order('created_at', { referencedTable: 'messages', ascending: false })
+        .limit(1, { referencedTable: 'messages' })
+        .order('id')
   )
-  const conversationByMatch = new Map(conversations.map((row) => [row.match_id, row.id]))
-
-  // Two small indexed queries per conversation (latest message, unread count), a few conversations at a time.
-  const details = await mapLimit(visible, 8, async (match) => {
-    const conversationId = conversationByMatch.get(match.id)
-    if (!conversationId) return { last: null, unread: 0 }
-    const [latest, unread] = await Promise.all([
-      supabase
-        .from('messages')
-        .select('body, created_at, sender_id')
-        .eq('conversation_id', conversationId)
-        .order('created_at', { ascending: false })
-        .limit(1)
-        .maybeSingle(),
-      supabase
-        .from('messages')
-        .select('id', { count: 'exact', head: true })
-        .eq('conversation_id', conversationId)
-        .neq('sender_id', userId)
-        .is('read_at', null)
-    ])
-    if (latest.error) throw latest.error
-    if (unread.error) throw unread.error
-    return { last: latest.data, unread: unread.count || 0 }
-  })
+  const conversationByMatch = new Map(conversations.map((row) => [row.match_id, row]))
+  const unreadRows = await selectAllIn(
+    conversations.map((row) => row.id),
+    (ids) => supabase.from('messages').select('conversation_id').in('conversation_id', ids).neq('sender_id', userId).is('read_at', null).order('id')
+  )
+  const unreadIn = new Map()
+  for (const row of unreadRows) unreadIn.set(row.conversation_id, (unreadIn.get(row.conversation_id) || 0) + 1)
 
   return visible
-    .map((match, index) => {
+    .map((match) => {
       const peer = byId.get(peerOf(match))
-      const { last, unread } = details[index]
+      const conversation = conversationByMatch.get(match.id)
+      const last = conversation?.messages?.[0] || null
+      const unread = unreadIn.get(conversation?.id) || 0
       return {
         matchId: match.id,
         peer: {

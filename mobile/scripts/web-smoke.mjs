@@ -90,6 +90,7 @@ async function mockApi(context, state) {
   await context.route(`${API}/**`, async (route) => {
     const url = new URL(route.request().url())
     const path = url.pathname.replace(new URL(API).pathname, '')
+    if (route.request().method() !== 'OPTIONS') state.asked?.push(path)
     const json = (status, body) => route.fulfill({ status, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': site }, body: JSON.stringify(body) })
     // The host answers in the server's place this many times. It doesn't name our website, so the browser tells the app only
     // that the request failed.
@@ -268,10 +269,10 @@ async function mockApi(context, state) {
 const MOCKED = { serviceWorkers: 'block' }
 
 // Safari's engine writes a red console line for every call that is still open when its page is left, and Playwright reports
-// that line as an error of the page. The app asks after the server each time it opens (wakeServer in lib/api.ts), so a run
+// that line as an error of the page. The app asks for the launch status each time a guest opens it (lib/platform.tsx), so a run
 // that goes straight on to the next page cuts that one call off now and then. The app expects it, and only that call is
 // let through: the same line about any other address still fails the run.
-const CUT_OFF = /\/api\/v1\/health due to access control checks\.$/
+const CUT_OFF = /\/api\/v1\/platform\/status due to access control checks\.$/
 const crashed = (errors) => (e) => { if (!CUT_OFF.test(e.message)) errors.push(`pageerror: ${e.message}`) }
 
 // For questions with an async answer (what the offline helper has stored): Playwright's waitForFunction takes
@@ -917,7 +918,8 @@ async function runWholeScreen(name, browserType) {
   const errors = []
   page.on('pageerror', crashed(errors))
   await (await context.newCDPSession(page)).send('Emulation.setSafeAreaInsetsOverride', { insets: { top: CLOCK, bottom: 34, left: 0, right: 0 } })
-  await mockApi(context, { signedIn: true, member: { streak: { current: 2, best: 3 } } })
+  const asked = []
+  await mockApi(context, { signedIn: true, member: { streak: { current: 2, best: 3 } }, asked })
   console.log(`${name} (iPhone 16 Pro, opened from the Home Screen)`)
   const step = async (label, fn) => {
     try {
@@ -944,6 +946,11 @@ async function runWholeScreen(name, browserType) {
     const poster = await page.getByLabel(/Swipe right for liked it/).last().evaluate((el) => el.offsetWidth)
     if (poster < 340) throw new Error(`the poster is ${poster} wide`)
     await page.screenshot({ path: `${OUT}/${name}-today.png` })
+  })
+  await step('opening the app asks for each thing once: the member brings the launch status along', async () => {
+    const twice = [...new Set(asked.filter((path, i) => asked.indexOf(path) !== i))]
+    const forNothing = asked.filter((path) => path.startsWith('/platform/') || path.startsWith('/health'))
+    if (twice.length || forNothing.length || !asked.includes('/auth/me')) throw new Error(`asked: ${asked.join(' ')}`)
   })
   await step('a question stands in the middle of the whole screen', async () => {
     await page.getByLabel(/day streak/).click()
@@ -2301,33 +2308,39 @@ async function runTopTen(name, browserType, device) {
     if (size[0] < 700 || Math.abs(size[1] / size[0] - 569 / 320) > 0.02) throw new Error(size.join('x'))
     await likeOnScreen(page, given.picture, page.getByTestId('top10-board'), `${name}-board`)
   })
-  await step('the tickets, a second look: shared as they stand there, and still chosen after a reload', async () => {
-    if (!(await page.getByRole('radio', { name: 'Letter board', checked: true }).count())) throw new Error('the letter board isn’t the first look')
-    await page.getByRole('radio', { name: 'Tickets' }).click()
-    const shown = page.getByTestId('top10-tickets')
-    await shown.waitFor()
-    // Every title whole, on its own ticket.
-    const cut = await shown.evaluate((el) => [...el.querySelectorAll('[dir=auto]')].filter((t) => t.scrollWidth > t.clientWidth + 1).map((t) => t.textContent))
-    if (cut.length) throw new Error(`cut off: ${cut.join(', ')}`)
-    const [bar, { height }] = [await share.boundingBox(), page.viewportSize()]
-    if (bar.y + bar.height > height) throw new Error(`Share is off the screen: ${JSON.stringify(bar)}`)
-    await page.screenshot({ path: `${OUT}/${name}-3-tickets.png` })
-    await share.click()
-    await page.waitForFunction(() => window.__given.length === 2, null, { timeout: 30_000 })
-    const given = await page.evaluate(() => window.__given[1])
-    writeFileSync(`${OUT}/${name}-tickets-picture.png`, Buffer.from(given.picture.split(',')[1], 'base64'))
-    await likeOnScreen(page, given.picture, shown, `${name}-tickets`)
-    await page.reload()
-    await page.getByRole('radio', { name: 'Tickets', checked: true }).waitFor({ timeout: 60_000 })
-    await shown.waitFor()
-    await page.evaluate(() => { window.__given = [{}, {}] })
-  })
+  if (!(await page.getByRole('radio', { name: 'Letter board', checked: true }).count())) throw new Error('the letter board isn’t the first look')
+  for (const [label, what] of [['Tickets', 'the tickets, a second look'], ['Minimal', 'one big film, the third look']]) {
+    await step(`${what}: shared as it stands there, and still chosen after a reload`, async () => {
+      const id = label.toLowerCase()
+      await page.getByRole('radio', { name: label }).click()
+      const shown = page.getByTestId(`top10-${id}`)
+      await shown.waitFor()
+      // Every title whole, and nothing over the edge of the picture.
+      const cut = await shown.evaluate((el) => [...el.querySelectorAll('[dir=auto]')].filter((t) => t.scrollWidth > t.clientWidth + 1).map((t) => t.textContent))
+      if (cut.length) throw new Error(`cut off: ${cut.join(', ')}`)
+      const [foot, picture] = [await shown.getByText(/\/top10$/).boundingBox(), await shown.boundingBox()]
+      if (foot.y + foot.height > picture.y + picture.height - 10) throw new Error(`the address stands at ${JSON.stringify(foot)} in ${JSON.stringify(picture)}`)
+      const [bar, { height }] = [await share.boundingBox(), page.viewportSize()]
+      if (bar.y + bar.height > height) throw new Error(`Share is off the screen: ${JSON.stringify(bar)}`)
+      await page.screenshot({ path: `${OUT}/${name}-3-${id}.png` })
+      await share.click()
+      await page.waitForFunction(() => window.__given.length === 2, null, { timeout: 30_000 })
+      const given = await page.evaluate(() => window.__given[1])
+      writeFileSync(`${OUT}/${name}-${id}-picture.png`, Buffer.from(given.picture.split(',')[1], 'base64'))
+      await likeOnScreen(page, given.picture, shown, `${name}-${id}`)
+      await page.reload()
+      await page.getByRole('radio', { name: label, checked: true }).waitFor({ timeout: 60_000 })
+      await shown.waitFor()
+      await page.evaluate(() => { window.__given = [{}] })
+    })
+  }
+  await page.evaluate(() => { window.__given = [{}, {}] })
   await step('a film we missed plays its way in', async () => {
     await page.getByPlaceholder('A 2026 film we missed').fill('Aaaah!')
     await page.getByRole('button', { name: 'Add', exact: true }).click()
     const taps = await playOut(false)
     if (taps > 6) throw new Error(`${taps} taps`)
-    await page.getByText('AAAAH!', { exact: true }).waitFor()
+    await page.getByText(/^aaaah!$/i).first().waitFor()
   })
   await step('the friend’s link hides the list until they have made theirs, then compares', async () => {
     await page.getByRole('button', { name: 'Dare a friend to beat it' }).click()

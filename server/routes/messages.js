@@ -1,5 +1,5 @@
 import express from 'express'
-import { MESSAGE_PAGE, findUserById, getMessagesBetween, getMutualMatchRow, sendMessage, getConversationsForUser, markMessagesRead, getChatMeta } from '../db.js'
+import { MESSAGE_PAGE, findChat, findUserById, getMessagesBetween, sendMessage, getConversationsForUser, markMessagesRead, getChatMeta } from '../db.js'
 import { authMiddleware } from '../middleware/auth.js'
 import { asyncHandler, AppError } from '../middleware/errors.js'
 import { validateBody, messageSchema } from '../middleware/validate.js'
@@ -35,10 +35,12 @@ router.get('/:userId', authMiddleware, async (req, res) => {
     if (since !== null && Number.isNaN(Date.parse(since))) return res.status(400).json({ message: 'Invalid since', code: 'VALIDATION_ERROR' })
     const before = typeof req.query.before === 'string' && !since ? req.query.before : null
     if (before !== null && Number.isNaN(Date.parse(before))) return res.status(400).json({ message: 'Invalid before', code: 'VALIDATION_ERROR' })
-    const meta = await getChatMeta(req.user.id, req.params.userId)
-    if (!meta) return res.status(404).json({ message: 'No conversation' })
-
-    const messages = await getMessagesBetween(req.user.id, req.params.userId, { since, before })
+    const chat = await findChat(req.user.id, req.params.userId, { peer })
+    if (!chat) return res.status(404).json({ message: 'No conversation' })
+    const [meta, messages] = await Promise.all([
+      getChatMeta(req.user.id, req.params.userId, chat),
+      getMessagesBetween(req.user.id, req.params.userId, { since, before, chat })
+    ])
     return res.json({
       messages,
       // A full page means there may be older messages to show.
@@ -84,7 +86,7 @@ router.post('/', authMiddleware, validateBody(messageSchema), async (req, res) =
     const peer = await findUserById(toUserId)
     if (!peer) return res.status(404).json({ message: 'User not found' })
 
-    const message = await sendMessage(req.user.id, toUserId, String(text).trim())
+    const message = await sendMessage(req.user.id, toUserId, String(text).trim(), { peer })
     return res.status(201).json({ message })
   } catch (error) {
     if (error.code === 'NO_MATCH' || error.code === 'INTRO_LIMIT' || error.code === 'CHAT_CLOSED') {

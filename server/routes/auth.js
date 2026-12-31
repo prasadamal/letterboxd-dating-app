@@ -313,7 +313,7 @@ router.post('/refresh', validateBody(refreshSchema), asyncHandler(async (req, re
   if (!account || account.deleted_at || account.is_active === false) {
     throw new AppError('Session ended', 401, 'INVALID_REFRESH')
   }
-  const profile = await getUserProfile(rotated.userId)
+  const profile = await getUserProfile(rotated.userId, { account })
   const token = signToken({ id: rotated.userId, email: profile.email, authVersion: rotated.authVersion })
   return res.json({
     token,
@@ -332,9 +332,11 @@ router.post('/logout', validateBody(logoutSchema), authMiddleware, asyncHandler(
 }))
 
 router.get('/me', authMiddleware, asyncHandler(async (req, res) => {
-  const user = await getUserProfile(req.user.id)
+  const [user, platform] = await Promise.all([
+    getUserProfile(req.user.id, { account: req.account }),
+    getPlatformStatusForUser(req.account, { includeMatches: true })
+  ])
   if (!user) throw new AppError('User not found', 404, 'NOT_FOUND')
-  const platform = await getPlatformStatusForUser(user, { includeMatches: true })
   return res.json({ user: ensureUserProfile(user), platform })
 }))
 

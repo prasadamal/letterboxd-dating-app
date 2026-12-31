@@ -892,59 +892,59 @@
           "text": "import { useEffect, useMemo, useRef, useState } from 'react'"
         },
         {
-          "line": 50,
+          "line": 52,
           "text": "const [kept] = useState(() => keptGame(FILMS_2026, code))"
         },
         {
-          "line": 52,
+          "line": 54,
           "text": "const [history, setHistory] = useState<Game[]>(() => (kept ? [kept.game] : []))"
         },
         {
-          "line": 53,
+          "line": 55,
           "text": "const [own, setOwn] = useState<Own[]>(kept?.own || [])"
         },
         {
-          "line": 54,
+          "line": 56,
           "text": "const [name, setName] = useState(kept?.name || cleanName(user?.name?.split(' ')[0] || ''))"
         },
         {
-          "line": 55,
-          "text": "const [look, setLook] = useState<Look>(kept?.look === 'tickets' ? 'tickets' : 'board')"
+          "line": 57,
+          "text": "const [look, setLook] = useState<Look>(LOOKS.find((option) => option.look === kept?.look)?.look ?? 'board')"
         },
         {
-          "line": 67,
+          "line": 69,
           "text": "return now.phase === 'choose' && after.phase === 'choose' ? [...all.slice(0, -1), after] : [...all, after]"
         },
         {
-          "line": 95,
+          "line": 97,
           "text": "if (game.phase === 'choose') return <ChooseFilms game={game} filmOf={filmOf} friend={friend && called(friend)} onMove={move} onAdd={add} onLeave={leave} />"
         },
         {
-          "line": 97,
+          "line": 99,
           "text": "if (game.phase === 'done') {"
         },
         {
-          "line": 124,
+          "line": 126,
           "text": "const [still, setStill] = useState(false)"
         },
         {
-          "line": 140,
+          "line": 142,
           "text": "const [picked, setPicked] = useState<number | null>(null)"
         },
         {
-          "line": 155,
+          "line": 157,
           "text": "timer.current = setTimeout(() => {"
         },
         {
-          "line": 225,
+          "line": 227,
           "text": "const [busy, setBusy] = useState(false)"
         },
         {
-          "line": 227,
+          "line": 229,
           "text": "const [again, setAgain] = useState<string | null>(null)"
         },
         {
-          "line": 228,
+          "line": 230,
           "text": "const [moving, setMoving] = useState(false)"
         }
       ]
@@ -1872,31 +1872,31 @@
           "text": "if (pause) await new Promise((resolve) => setTimeout(resolve, pause))"
         },
         {
-          "line": 127,
+          "line": 119,
           "text": "if (res.status === 429 || res.status === 503) again = true"
         },
         {
-          "line": 171,
+          "line": 163,
           "text": "if (res.status === 400 || res.status === 401) {"
         },
         {
-          "line": 228,
+          "line": 220,
           "text": "if (res.status === 401 && !skipRefresh) {"
         },
         {
-          "line": 253,
+          "line": 245,
           "text": "(err) => err instanceof ApiError && err.status === 401"
         },
         {
-          "line": 255,
+          "line": 247,
           "text": "new Promise<boolean>((resolve) => { timer = setTimeout(() => resolve(false), SIGN_OUT_WAIT_MS) })"
         },
         {
-          "line": 284,
+          "line": 276,
           "text": "if (res.status === 401 && left.refreshToken) {"
         },
         {
-          "line": 293,
+          "line": 285,
           "text": "return res.ok || res.status === 400 || res.status === 401"
         }
       ]
@@ -2115,31 +2115,31 @@
           "text": "import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'"
         },
         {
-          "line": 19,
+          "line": 21,
           "text": "const [asked, setAsked] = useState<{ token: string | null; status: PlatformStatus } | null>(null)"
         },
         {
-          "line": 22,
+          "line": 24,
           "text": "const platform = asked && asked.token === token ? asked.status : withMember"
         },
         {
-          "line": 24,
+          "line": 26,
           "text": "// Only the newest request may set the status: after an account switch, a slow answer for the old"
         },
         {
-          "line": 32,
+          "line": 36,
           "text": "if (request === latest.current) setAsked({ token, status: data })"
         },
         {
-          "line": 38,
+          "line": 48,
           "text": "let timer: ReturnType<typeof setInterval> | null = setInterval(() => refreshPlatform().catch(() => null), ASK_AGAIN_MS)"
         },
         {
-          "line": 40,
+          "line": 50,
           "text": "if (state === 'active') {"
         },
         {
-          "line": 42,
+          "line": 52,
           "text": "if (!timer) timer = setInterval(() => refreshPlatform().catch(() => null), ASK_AGAIN_MS)"
         }
       ]
@@ -2424,16 +2424,16 @@
       "path": "server/db.js",
       "evidence": [
         {
-          "line": 144,
+          "line": 146,
           "text": "verification_status: row.verification_status === 'verified' ? 'verified' : 'unverified',"
         },
         {
-          "line": 177,
+          "line": 179,
           "text": "verification_status: row.verification_status || 'unverified',"
         },
         {
-          "line": 463,
-          "text": "if (!peer || peer.deleted_at || peer.is_active === false) return true"
+          "line": 468,
+          "text": "return !other || Boolean(other.deleted_at) || other.is_active === false || (data || []).length > 0"
         }
       ]
     },
@@ -2592,11 +2592,11 @@
       "path": "server/platformService.js",
       "evidence": [
         {
-          "line": 7,
+          "line": 8,
           "text": "let cached = null"
         },
         {
-          "line": 191,
+          "line": 201,
           "text": "const status = user ? await getPlatformStatusForUser(user) : await getPlatformStatus()"
         }
       ]
@@ -2839,7 +2839,7 @@
           "text": "let pending = null"
         },
         {
-          "line": 39,
+          "line": 56,
           "text": "pending = null"
         }
       ]
@@ -2926,19 +2926,19 @@
       "path": "server/services/friendsService.js",
       "evidence": [
         {
-          "line": 76,
+          "line": 77,
           "text": "return { friendId, status: friends ? 'friends' : 'requested' }"
         },
         {
-          "line": 90,
+          "line": 91,
           "text": "if (!friend || friend.deleted_at || friend.is_active === false) throw new AppError('No one has that code', 404, 'NOT_FOUND')"
         },
         {
-          "line": 101,
+          "line": 102,
           "text": "if (!other || other.deleted_at || other.is_active === false || blocked.has(otherId) || !(await wants(otherId, userId))) {"
         },
         {
-          "line": 187,
+          "line": 198,
           "text": "if (!other || other.deleted_at || other.is_active === false) return false"
         }
       ]
@@ -2947,15 +2947,15 @@
       "path": "server/services/growthService.js",
       "evidence": [
         {
-          "line": 25,
+          "line": 24,
           "text": "const state = { current: row?.streak_current, best: row?.streak_best, lastDay: row?.streak_last_day, freezeDay: row?.streak_freeze_day }"
         },
         {
-          "line": 67,
+          "line": 66,
           "text": "if (!user || !user.taste_card_public || user.deleted_at || user.is_active === false) {"
         },
         {
-          "line": 84,
+          "line": 83,
           "text": "if (!user || user.deleted_at || user.is_active === false) throw new AppError('Taste card not found', 404, 'NOT_FOUND')"
         }
       ]

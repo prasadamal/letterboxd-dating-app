@@ -107,14 +107,6 @@ function serverAwake(): Promise<boolean> {
 }
 
 /**
- * Asks after the server in the background when the app opens, so a copy of it is already running when the person has read
- * the first screen. Never throws and never blocks anything.
- */
-export function wakeServer(): void {
-  if (API_CONFIGURED) serverAwake().catch(() => undefined)
-}
-
-/**
  * Our server's answer to a request. If the host answered in its place, the app waits until the server is there and sends
  * the request once more: always if it never reached the server (429, 503), and otherwise only if a second time does no harm.
  */

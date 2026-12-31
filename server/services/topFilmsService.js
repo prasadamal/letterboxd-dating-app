@@ -3,6 +3,7 @@ import { AppError } from '../middleware/errors.js'
 import { canonicalGenres } from '../lib/genres.js'
 import { posterUrl } from '../lib/films/filmFeatures.js'
 import { selectAllIn } from '../lib/paging.js'
+import { filmRowsById } from './filmCatalogueService.js'
 
 // "Your picks": the two films a member loves most and the two they can't stand. Matching leads with
 // them (lib/tasteMatch.js): sharing a film you love is a strong sign, and so is sharing one you hate.
@@ -64,10 +65,9 @@ export async function readTopRows(userIds) {
 
 export async function filmsById(ids) {
   if (!ids.length) return new Map()
-  const { data, error } = await supabase.from('movies').select('id, title, year, genres, origin_language, imdb_id').in('id', ids)
-  if (error) throw error
+  const films = await filmRowsById(ids, { fromList: false })
   return new Map(
-    (data || []).map((film) => [
+    [...films.values()].map((film) => [
       film.id,
       { id: film.id, title: film.title, year: film.year ?? null, genres: canonicalGenres(film.genres), origin_language: film.origin_language ?? null, poster_url: posterUrl(film) }
     ])
@@ -75,10 +75,10 @@ export async function filmsById(ids) {
 }
 
 /** userId -> { loved: [film, ...], hated: [film, ...] } in the member's order; films no longer in the catalog are skipped. */
-export async function getFilmPicksForUsers(userIds) {
+export async function getFilmPicksForUsers(userIds, { accounts = null } = {}) {
   const ids = [...new Set(userIds)].filter(Boolean)
   if (!ids.length) return new Map()
-  const rows = await readTopRows(ids)
+  const rows = accounts || (await readTopRows(ids))
   const byUser = new Map(rows.map((row) => [row.id, { loved: topIdsOf(row), hated: hatedIdsOf(row) }]))
   const films = await filmsById([...new Set([...byUser.values()].flatMap((p) => [...p.loved, ...p.hated]))])
   const toFilms = (list) => (list || []).map((filmId) => films.get(filmId)).filter(Boolean)
@@ -93,9 +93,10 @@ export async function getTopFilmsForUsers(userIds) {
 
 // Adds `topFilms` (loved picks; the name older app versions read) and `hatedFilms` to each person
 // (dating cards, matches, friends, likes-you).
-export async function withTopFilms(people) {
+// `accounts`: their rows with the picks (readTopRows), when the request has read them already.
+export async function withTopFilms(people, { accounts = null } = {}) {
   if (!people.length) return people
-  const map = await getFilmPicksForUsers(people.map((p) => p.id))
+  const map = await getFilmPicksForUsers(people.map((p) => p.id), { accounts })
   return people.map((p) => ({ ...p, topFilms: map.get(p.id)?.loved || [], hatedFilms: map.get(p.id)?.hated || [] }))
 }
 

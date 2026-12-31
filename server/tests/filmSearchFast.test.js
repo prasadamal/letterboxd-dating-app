@@ -164,6 +164,8 @@ function fakeDatabase(movies) {
       not(key) { tests.push((row) => row[key] != null); return b },
       order: () => b,
       lt(key, value) { tests.push((row) => row[key] < value); return b },
+      gt(key, value) { tests.push((row) => row[key] > value); return b },
+      limit(n) { range = [0, n - 1]; return b },
       range(from, to) { range = [from, to]; return b },
       upsert(rows, options) { write = { rows, options }; return b },
       then(resolve) {

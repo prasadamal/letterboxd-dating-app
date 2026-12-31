@@ -5,7 +5,7 @@ import { asyncHandler, AppError } from '../middleware/errors.js'
 import { validateBody } from '../middleware/validate.js'
 import { getReferralInfo } from '../datingService.js'
 import { authRateLimiter } from '../middleware/security.js'
-import { acceptFriend, addFriendByCode, compareWith, listFriendRequests, listFriends, removeFriend } from '../services/friendsService.js'
+import { acceptFriend, addFriendByCode, compareWith, listFriendRequests, listFriends, readCircle, removeFriend } from '../services/friendsService.js'
 
 const router = express.Router()
 // The answer says whether a code exists, and asking rings the other person's phone: neither may be quick to repeat.
@@ -21,7 +21,12 @@ router.get(
   '/',
   authMiddleware,
   asyncHandler(async (req, res) => {
-    const [friends, asked, referral] = await Promise.all([listFriends(req.user.id), listFriendRequests(req.user.id), getReferralInfo(req.user.id)])
+    const circle = readCircle(req.user.id)
+    const [friends, asked, referral] = await Promise.all([
+      listFriends(req.user.id, circle),
+      listFriendRequests(req.user.id, circle),
+      getReferralInfo(req.user.id, { account: req.account })
+    ])
     return res.json({ friends, ...asked, myCode: referral.code })
   })
 )

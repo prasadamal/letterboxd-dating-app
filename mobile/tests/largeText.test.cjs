@@ -17,6 +17,7 @@ test('words on things drawn at a fixed size keep their size', () => {
   const drawn = {
     'the picture of the ten': read('components/topTen/TopTenBoard.tsx'),
     'its second look': read('components/topTen/TopTenTickets.tsx'),
+    'its third look': read('components/topTen/TopTenMinimal.tsx'),
     'the picture of a month': between(read('components/MonthInFilms.tsx'), 'function Address(', 'The picture of a month with Share under it'),
     'the game’s tickets': read('components/topTen/FilmTicket.tsx'),
     'the tickets to choose from': between(read('components/topTen/ChooseFilms.tsx'), 'function SmallTicket(', styles),

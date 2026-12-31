@@ -10,7 +10,6 @@ import { StatusBar } from 'expo-status-bar'
 import { useEffect } from 'react'
 import { Platform, Pressable, StyleSheet } from 'react-native'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
-import { wakeServer } from '../lib/api'
 import { installErrorReports, reportClientError } from '../lib/errorReports'
 import { AuthProvider, useAuth } from '../lib/auth'
 import { PlatformProvider } from '../lib/platform'
@@ -181,7 +180,6 @@ function AppStack() {
 }
 
 export default function RootLayout() {
-  useEffect(() => { wakeServer() }, [])
   const [loaded, failed] = useFonts({
     ...Ionicons.font,
     SpaceGrotesk_500Medium,

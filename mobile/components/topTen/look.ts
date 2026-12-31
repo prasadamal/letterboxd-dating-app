@@ -50,3 +50,48 @@ export function ticketSize(title: string, width: number, height: number, most = 
   }
   return least
 }
+
+// How wide Space Grotesk Bold's letters are, in hundredths of their size, by width.
+const GROTESK = new Map<string, number>(
+  Object.entries({
+    27: "Iijl,'’ ", 30: ':.!', 40: '()/r', 46: '-1ft', 53: 'szF', 56: 'kvEL7', 59: 'acexTZ2&?', 62: 'Phnouy3568JSVY9', 66: 'bdgpqABCGHKRX04', 68: 'DNOQU', 78: 'w', 90: 'mMW'
+  }).flatMap(([wide, letters]) => [...letters].map((letter) => [letter, Number(wide) / 100]))
+)
+/** The words' width in Space Grotesk, in em. Letters with accents are as wide as those without; other scripts count as wide. */
+export function groteskWidth(words: string) {
+  return [...words.normalize('NFC')].reduce((sum, letter) => sum + (GROTESK.get(letter) ?? GROTESK.get(letter.normalize('NFD')[0]) ?? 1.05), 0)
+}
+
+/** How much closer together the big title's letters stand, in em, and how far apart its lines are. */
+export const TIGHT = 0.03
+export const PITCH = 1.04
+
+/**
+ * The minimal look's number 1: as big as its room allows, broken between words into one to three lines. Fewer lines win
+ * unless one more makes the letters a quarter bigger.
+ */
+export function bigTitle(title: string, width: number, height: number, most = 66, least = 12): { size: number; lines: string[] } {
+  const words = title.trim().split(/\s+/)
+  const across = (line: string) => groteskWidth(line) - TIGHT * line.length
+  let best: { size: number; lines: string[] } | null = null
+  for (let count = 1; count <= Math.min(3, words.length); count++) {
+    for (let size = Math.min(most, Math.floor(height / (count * PITCH))); size >= least; size--) {
+      const lines: string[] = []
+      for (const word of words) {
+        const longer = lines.length ? `${lines[lines.length - 1]} ${word}` : word
+        if (lines.length && across(longer) * size <= width) lines[lines.length - 1] = longer
+        else lines.push(word)
+      }
+      if (lines.length > count || lines.some((line) => across(line) * size > width)) continue
+      if (!best || size > best.size * 1.25) best = { size, lines }
+      break
+    }
+  }
+  // One endless word: as big as it can be on one line.
+  return best ?? { size: Math.max(6, Math.floor(width / across(title))), lines: [title] }
+}
+
+/** The quiet list under it: the size at which a title still fits its row. */
+export function quietSize(title: string, width: number, most: number) {
+  return Math.min(most, Math.floor((width / groteskWidth(title)) * 2) / 2)
+}
