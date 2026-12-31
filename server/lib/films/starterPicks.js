@@ -11,6 +11,7 @@
 //     better-known films.
 // No director, franchise or lead star twice, South Asian places spread over its cinemas. Searching finds
 // anything else.
+import { films2026 } from '../../data/catalog2026.js'
 import { movieCatalog } from '../../movieCatalog.js'
 import { enrichFilm, posterUrl } from './filmFeatures.js'
 import { seededRandom } from './dailyPicker.js'
@@ -177,19 +178,31 @@ export function tastePicks({ languages = [], genres = [], page = 0 } = {}, { cou
 }
 
 export const EDITORIAL_COUNT = 15
+/** Of these, how many are films of the year just gone: what people talk about now, and the mix above never has them. */
+export const NEW_PLACES = 3
+let newest = null
+const newFilms = () => (newest ??= films2026.map((row) => ({ row, f: enrichFilm(row) })))
 const isSeries = (row) => Boolean(row.kind) && row.kind !== 'film'
 
 /**
  * Explore's editorial picks: 15 films (and series, as far as the catalogue has them; see config/deckMix.js)
- * the member hasn't answered, as a global mix of every kind of fan's films, modern and classic. A new mix
- * for each shuffle; the same seed always gives the same picks.
+ * the member hasn't answered, as a global mix of every kind of fan's films, modern and classic, with a new film
+ * first and two more further down (NEW_PLACES) as long as there are some they haven't answered. A new mix for each
+ * shuffle; the same seed always gives the same picks.
  */
-export function editorialPicks(seed, answered = new Set(), { count = EDITORIAL_COUNT, films = catalog() } = {}) {
+export function editorialPicks(seed, answered = new Set(), { count = EDITORIAL_COUNT, films = catalog(), fresh = newFilms() } = {}) {
   const open = films.filter(({ row }) => !answered.has(row.id))
+  const rng = seededRandom(`editorial-new:${seed}`)
+  const news = fresh
+    .filter(({ row }) => !answered.has(row.id))
+    .map((entry) => ({ entry, r: rng() }))
+    .sort((a, b) => a.r - b.r)
+    .slice(0, Math.min(NEW_PLACES, count))
+    .map(({ entry }) => asPick(entry))
   const series = open.filter(({ row }) => isSeries(row))
   const wantSeries = seriesPlaces(count, series.length)
   const seriesPicks = wantSeries ? starterPicks(`editorial-series:${seed}`, { count: wantSeries, films: series }) : []
-  const filmPicks = starterPicks(`editorial:${seed}`, { count: count - seriesPicks.length, films: open.filter(({ row }) => !isSeries(row)) })
+  const filmPicks = starterPicks(`editorial:${seed}`, { count: count - seriesPicks.length - news.length, films: open.filter(({ row }) => !isSeries(row)) })
   // Series spread through the list rather than bunched at the end.
   const out = []
   const step = seriesPicks.length ? Math.max(1, Math.floor(count / seriesPicks.length)) : 0
@@ -199,5 +212,6 @@ export function editorialPicks(seed, answered = new Set(), { count = EDITORIAL_C
     out.push(film)
   }
   while (s < seriesPicks.length) out.push(seriesPicks[s++])
+  news.forEach((film, i) => out.splice(i * Math.ceil(count / NEW_PLACES), 0, film))
   return out.slice(0, count)
 }

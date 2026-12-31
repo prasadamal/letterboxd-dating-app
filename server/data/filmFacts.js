@@ -544,7 +544,20 @@ export const filmFacts = {
   "Battle Royale|2000": { d: "Kinji Fukasaku" },
   "Tampopo|1985": { d: "Juzo Itami" },
   "Spring, Summer, Fall, Winter... and Spring|2003": { d: "Kim Ki-duk", art: true },
-  "Wild Tales|2014": { d: "Damián Szifron" }
+  "Wild Tales|2014": { d: "Damián Szifron" },
+  'Baththa|2026': { d: 'Balaji Tharaneetharan' },
+  'Bethlehem Kudumba Unit|2026': { d: 'Girish A. D.' },
+  'Irandu Vaanam|2026': { d: 'Ram Kumar' },
+  'Dorothy|2026': { d: 'Karthik Subbaraj' },
+  'Makkal Kaavalan|2026': { d: 'Santhosh Kumar' },
+  'DC|2026': { d: 'Arun Matheswaran' },
+  'Mollywood Times|2026': { d: 'Abhinav Sunder Nayak' },
+  'Many Many Happy Returns|2026': { d: 'Ahammed Khabeer' },
+  'Aakasamlo Oka Tara|2026': { d: 'Pavan Sadineni' },
+  'Ramayana: Part 1|2026': { d: 'Nitesh Tiwari' },
+  'Dhurandhar: The Revenge|2026': { d: 'Aditya Dhar' },
+  'Bharathanatyam 2 Mohiniyattam|2026': { d: 'Krishnadas Murali' },
+  'Main Vaapas Aaunga|2026': { d: 'Imtiaz Ali' }
 }
 
 // Directors whose name alone is a draw for film fans: the "auteur" slot rotates through these.

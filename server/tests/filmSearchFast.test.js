@@ -7,7 +7,7 @@ process.env.JWT_SECRET ||= 'test-jwt-secret-0000000000'
 
 const { fetchWikidataFilms, parseItems } = await import('../lib/films/wikidataSearch.js')
 const { createFilmLookup } = await import('../services/filmLookupService.js')
-const { filmIndex, linkFilm, sameFilm, searchFilmsNow } = await import('../services/filmService.js')
+const { asStored, filmIndex, filmsNotStoredYet, linkFilm, sameFilm, searchFilmsNow } = await import('../services/filmService.js')
 const { linkFilms, needsLink } = await import('../jobs/linkFilmsJob.js')
 const { seedMoviesIfEmpty, IMPORTED_FILM_ID_START } = await import('../db.js')
 const { movieCatalog } = await import('../movieCatalog.js')
@@ -306,10 +306,28 @@ test('a top-up adds only the films that are missing and touches no other row', a
     assert.equal(total, movieCatalog.length)
     assert.equal(movies.length, movieCatalog.length + 1)
     assert.equal(movies[0], kept)
+    assert.equal(movies.find((film) => film.title === 'Ramayana: Part 1').imdb_id, 'tt27988879', 'its poster is found through this id')
     db.calls.length = 0
     assert.equal((await seedMoviesIfEmpty()).seeded, 0)
     assert.deepEqual(db.calls, ['movies'], 'nothing is written the next time')
   })
+})
+
+test('a new film waits until the database has it, and all of them wait while it does not answer', async () => {
+  const { films2026 } = await import('../data/catalog2026.js')
+  const ids = films2026.map((film) => film.id)
+  await withMovies([row(ids[0], 'Baththa', 2026)], async () => assert.deepEqual(await filmsNotStoredYet(), ids.slice(1)))
+  await withMovies(films2026.map((film) => ({ ...film })), async () => assert.deepEqual(await filmsNotStoredYet(), []))
+  await withMovies([], async () => {
+    supabase.from = () => { throw new Error('down') }
+    assert.deepEqual(await filmsNotStoredYet(), ids)
+  })
+})
+
+test('a film Wikidata calls something else is stored as ours when the IMDb id is the same', () => {
+  const hit = { wikidata_id: 'Q1', title: 'Ramayana: Rise of a Legend', year: 2027, imdb_id: 'tt27988879', search_terms: 'ramayana: rise of a legend' }
+  const others = [{ ...hit, imdb_id: 'tt0000001' }, { ...hit, imdb_id: null }]
+  assert.deepEqual(asStored([hit, ...others]), [{ ...hit, title: 'Ramayana: Part 1', year: 2026 }, ...others])
 })
 
 test('a catalog film is linked to the same film on Wikidata, never to a remake or a namesake', async () => {

@@ -11,6 +11,7 @@ import { hotTakes } from '../lib/hotTakes.js'
 import { tasteNumbers } from '../lib/tasteNumbers.js'
 import { buildPeopleIndex, matchGenre, matchLanguage, matchPeople, mergeResults, peopleFilms } from '../lib/filmSearch.js'
 import { filmFacts } from '../data/filmFacts.js'
+import { films2026 } from '../data/catalog2026.js'
 import { movieCatalog } from '../movieCatalog.js'
 import { env } from '../config/env.js'
 import { DEFAULT_USER_AGENT, fetchWikidataFilms } from '../lib/films/wikidataSearch.js'
@@ -82,7 +83,7 @@ const filmLookup = createFilmLookup({
       film ? sameFilm(found, film) : found
     ),
   importFilms: async (films, { film } = {}) => {
-    const { data, error } = await supabase.rpc('import_wikidata_films', { films })
+    const { data, error } = await supabase.rpc('import_wikidata_films', { films: asStored(films) })
     if (error) throw error
     // A film someone is looking for has to show now; an id for a film we have can wait for the next refresh.
     if (!film) await filmIndex.refresh().catch(() => null)
@@ -117,6 +118,28 @@ export function sameFilm(found, film) {
     .filter((f) => f.search_terms.split(' | ').some((name) => sameName(name, film.title)))
     .sort((a, b) => byYear(a) - byYear(b) || b.popularity - a.popularity)[0]
   return match ? [{ ...match, title: film.title, year: film.year }] : []
+}
+
+/**
+ * The new films of the year (ids) that the database doesn't have yet: the Supabase function can be updated minutes
+ * before the server on Render adds them (seedMoviesIfEmpty), and rating one then would fail. All of them if it can't tell.
+ */
+export async function filmsNotStoredYet() {
+  const ids = films2026.map((film) => film.id)
+  const stored = await filmRowsById(ids).catch(() => new Map())
+  return ids.filter((id) => !stored.has(id))
+}
+
+/**
+ * Wikidata's films, with the ones we have under another name ("Ramayana: Rise of a Legend" is our "Ramayana: Part 1")
+ * under our title and year: import_wikidata_films then links the two instead of storing the film a second time.
+ */
+export function asStored(films, catalog = movieCatalog) {
+  const ours = new Map(catalog.filter((f) => f.imdb_id).map((f) => [f.imdb_id, f]))
+  return films.map((film) => {
+    const known = film.imdb_id && ours.get(film.imdb_id)
+    return known ? { ...film, title: known.title, year: known.year } : film
+  })
 }
 
 /**

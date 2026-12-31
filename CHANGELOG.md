@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased — Films of 2026 on Explore, and two more in the Top 10 list (31 Dec 2026)
+
+- **13 films of 2026 can be searched, rated and logged:** Baththa, Bethlehem Kudumba Unit, Irandu Vaanam, Dorothy, Makkal Kaavalan, DC,
+  Mollywood Times, Many Many Happy Returns, Aakasamlo Oka Tara, Ramayana: Part 1, Dhurandhar: The Revenge, Bharathanatyam 2 Mohiniyattam
+  and Main Vaapas Aaunga (`server/data/catalog2026.js`). The daily ten stays as it is.
+- **Explore's picks keep three of their 15 places for them,** the first one and two further down, others on each shuffle
+  (`NEW_PLACES` in `server/lib/films/starterPicks.js`), until someone has answered them all.
+- **One film, one row:** a film Wikidata knows by another name is recognised by its IMDb number (`asStored`).
+- **The Top 10 list** has Irandu Vaanam and Many Many Happy Returns; the other eleven were there.
+- Explore and search everywhere once the server is updated; the two in the Top 10 list with the next web version and the next Android build.
+
 ## Unreleased — Two looks for the Top 10 picture, and "My month in films" (31 Dec 2026)
 
 - **The Top 10 picture has two looks:** "Letter board", as before, and "Tickets", a stack of torn tickets with a big number 1 (`components/topTen/TopTenTickets.tsx`).
