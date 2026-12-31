@@ -1,0 +1,13 @@
+appId: com.apple.springboard
+name: OK, then Explore and its search box (by place)
+---
+- tapOn:
+    point: "80%,59.5%"
+- waitForAnimationToEnd:
+    timeout: 3000
+- tapOn:
+    point: "40%,93%"
+- waitForAnimationToEnd:
+    timeout: 5000
+- tapOn:
+    point: "50%,27%"

@@ -1,0 +1,21 @@
+appId: com.apple.mobilesafari
+name: Share, Add to Home Screen
+---
+- tapOn: "Share|Share.*"
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: 3-share
+- tapOn:
+    text: "View More|More"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 5000
+- scrollUntilVisible:
+    element: "Add to Home Screen"
+    direction: DOWN
+    timeout: 30000
+- takeScreenshot: 3-more
+- tapOn: "Add to Home Screen"
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: 3-add

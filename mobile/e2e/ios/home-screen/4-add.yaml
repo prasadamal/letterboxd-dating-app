@@ -1,0 +1,7 @@
+appId: com.apple.mobilesafari
+name: Add
+---
+- tapOn: "^Add$"
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: 4-added

@@ -1,0 +1,10 @@
+appId: com.apple.springboard
+name: Out of the search box
+---
+- tapOn:
+    point: "25%,11.5%"
+- waitForAnimationToEnd:
+    timeout: 3000
+- tapOn:
+    text: "Done|Hide keyboard|selected"
+    optional: true

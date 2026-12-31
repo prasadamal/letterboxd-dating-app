@@ -1,0 +1,5 @@
+appId: com.apple.springboard
+name: The day streak asks (by place; the page reports what came of it)
+---
+- tapOn:
+    point: "84%,11.5%"

@@ -1,0 +1,8 @@
+appId: com.apple.mobilesafari
+name: Safari's menu (the button with three dots, right of the address)
+---
+- tapOn:
+    point: "85%,93%"
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: 2-menu

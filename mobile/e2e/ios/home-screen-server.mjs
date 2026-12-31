@@ -24,15 +24,17 @@ function inThePage() {
   }
   const tell = () => {
     const bar = document.querySelector('[role=tablist]')
+    const question = document.querySelector('[role=alertdialog]')?.getBoundingClientRect()
     const report = {
       homeScreen: navigator.standalone === true, path: location.pathname, screen: screen.height, inner: innerHeight, visual: Math.round(visualViewport.height), client: document.documentElement.clientHeight,
       vh: height('height:100vh'), dvh: height('height:100dvh'), svh: height('height:100svh'), lvh: height('height:100lvh'),
       top: height('height:env(safe-area-inset-top)'), bottom: height('height:env(safe-area-inset-bottom)'),
-      app: document.getElementById('root').offsetHeight, menuBarEnds: bar ? Math.round(bar.getBoundingClientRect().bottom) : null, scrolled: Math.round(scrollY)
+      app: document.getElementById('root').offsetHeight, menuBarEnds: bar ? Math.round(bar.getBoundingClientRect().bottom) : null, scrolled: Math.round(scrollY),
+      typing: /INPUT|TEXTAREA/.test(document.activeElement?.tagName), question: question ? Math.round(question.top + question.height / 2) : null
     }
     fetch('/report', { method: 'POST', body: JSON.stringify(report) }).catch(() => undefined)
   }
-  addEventListener('load', () => setInterval(tell, 1500))
+  addEventListener('load', () => setInterval(tell, 1000))
 }
 
 createServer((req, res) => {

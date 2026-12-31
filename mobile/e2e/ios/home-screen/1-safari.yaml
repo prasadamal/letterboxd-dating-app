@@ -1,0 +1,14 @@
+appId: com.apple.mobilesafari
+name: The page opens in Safari
+---
+- launchApp:
+    clearState: false
+- openLink: http://localhost:4173/twotickets/home
+# Safari's own tip about its menu, on first use.
+- tapOn:
+    text: "Close"
+    optional: true
+- extendedWaitUntil:
+    visible: "Finish later"
+    timeout: 90000
+- takeScreenshot: 1-safari
