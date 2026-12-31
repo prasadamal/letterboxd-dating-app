@@ -1795,7 +1795,8 @@ async function runExplore(name, browserType, device) {
   })
   await step('on a slow connection no answered film comes back with the new ones', async () => {
     server.wait = 2500
-    for (const n of [1, 2, 3, 4, 5, 6]) await liked(n).click()
+    // Not with the mouse: the films move up while the ones above them leave, and a tap at that very moment misses its button.
+    for (const n of [1, 2, 3, 4, 5, 6]) await liked(n).evaluate((b) => b.click())
     await page.waitForTimeout(4000)
     server.wait = 0
     const got = await order()
