@@ -94,7 +94,7 @@ const styles = StyleSheet.create({
   firstText: { flex: 1, alignSelf: 'stretch', paddingLeft: 14, paddingRight: 9, paddingTop: 9, paddingBottom: 7, justifyContent: 'space-between' },
   small: { fontFamily: print, fontSize: 11.5, lineHeight: 16, letterSpacing: 1, color: '#4A3F33' },
   firstTitle: { fontFamily: board, color: ink, letterSpacing: 0.3 },
-  by: { fontFamily: hand, fontSize: 23, lineHeight: 23, color: '#23346E', marginRight: 72 },
+  by: { fontFamily: hand, fontSize: 23, lineHeight: 29, marginTop: -3, marginBottom: -3, color: '#23346E', marginRight: 72 },
   hole: { position: 'absolute', left: NUMBER_W - 7, width: 16, height: 16, borderRadius: 8, backgroundColor: plum },
   stamp: { position: 'absolute', right: 9, bottom: 9, borderWidth: 2.5, borderColor: red, borderRadius: 4, paddingHorizontal: 7, transform: [{ rotate: '-9deg' }] },
   stampText: { fontFamily: board, fontSize: 15, lineHeight: 21, letterSpacing: 0.9, color: red },

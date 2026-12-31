@@ -188,7 +188,8 @@ export function MonthCard({ owner, picks }: { owner: string; picks: number[] }) 
 const styles = StyleSheet.create({
   card: { width: W, height: H, paddingHorizontal: 19, paddingTop: 16, overflow: 'hidden' },
   name: { fontFamily: board, lineHeight: 56, letterSpacing: -0.4 },
-  line: { fontFamily: hand, fontSize: 32, lineHeight: 30 },
+  // The letters reach far up: a line as low as they look cuts the top of an f.
+  line: { fontFamily: hand, fontSize: 32, lineHeight: 40, marginTop: -5, marginBottom: -5 },
   day: { alignItems: 'center', justifyContent: 'center' },
   dayOff: { backgroundColor: 'rgba(255,255,255,0.32)', borderRadius: 5 },
   dayText: { fontFamily: board, fontSize: 13, lineHeight: 18, color: ink },
@@ -200,7 +201,7 @@ const styles = StyleSheet.create({
   bestText: { flex: 1, alignSelf: 'stretch', paddingLeft: 15, paddingRight: 9, paddingTop: 9, paddingBottom: 7, justifyContent: 'space-between' },
   small: { fontFamily: print, fontSize: 11.5, lineHeight: 16, letterSpacing: 1, color: '#4A3F33' },
   bestTitle: { fontFamily: board, color: ink },
-  when: { fontFamily: hand, fontSize: 24, lineHeight: 23, color: '#23346E' },
+  when: { fontFamily: hand, fontSize: 24, lineHeight: 30, marginTop: -4, marginBottom: -3, color: '#23346E' },
   stub: { width: 44, alignItems: 'center', justifyContent: 'center' },
   turned: { width: 100, alignItems: 'center', transform: [{ rotate: '90deg' }] },
   stubText: { fontFamily: print, fontSize: 12, lineHeight: 18, letterSpacing: 1.8, color: ink },
