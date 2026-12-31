@@ -62,7 +62,7 @@
       "flow": "Avatar upload",
       "sources": "`mobile/app/signup.tsx`, `mobile/app/edit-profile.tsx`, `server/services/storageService.js`",
       "transitions": "picking → cancelled / uploading → committed / failed",
-      "decision": "Do not advertise a photo as saved before server acknowledgement; preserve size/type checks. Keep.",
+      "decision": "Do not advertise a photo as saved before server acknowledgement; preserve size/type checks. **Changed (30 Dec 2026):** the photo is cut to a square of at most 1,080 pixels on the device before it is sent (`mobile/lib/profilePhoto.ts`, `.web.ts`), the badge turns and says \"Uploading your photo…\" meanwhile. Covered by `mobile/tests/profilePhoto.test.cjs`.",
       "inventory": "README.md"
     },
     {
@@ -142,7 +142,7 @@
       "flow": "Chat transport / history / reads",
       "sources": "`mobile/app/chat/[userId].tsx`, `mobile/lib/realtime.ts`, `server/services/realtimeService.js`, `src/pages/DashboardPage.jsx`",
       "transitions": "disconnected → subscribed / fallback polling; fetching → merging; unread → read",
-      "decision": "**Changed:** conversation/account keyed screen, stale gate responses ignored, visible retry. **Changed (Dec 2026):** screens of the same chat share one live channel, left when the last of them closes (`mobile/tests/realtime.test.cjs`); a tapped message stays on that chat if it is on screen, and coming back to the app fetches at once. Follow-up: full history/poll ordering, cursor ties, and backend first-hello concurrency need dedicated tests.",
+      "decision": "**Changed:** conversation/account keyed screen, stale gate responses ignored, visible retry. **Changed (Dec 2026):** screens of the same chat share one live channel, left when the last of them closes (`mobile/tests/realtime.test.cjs`); a tapped message stays on that chat if it is on screen, and coming back to the app fetches at once. **Changed (30 Dec 2026):** at the end → (the reader scrolls up) reading → (back within 120 px of the end, or a message of their own) at the end. Only at the end does the list follow new messages, the keyboard and rows that are still being drawn; checked in a browser by `runStamps` in `mobile/scripts/web-smoke.mjs`. Follow-up: full history/poll ordering, cursor ties, and backend first-hello concurrency need dedicated tests.",
       "inventory": "README.md"
     },
     {

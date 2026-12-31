@@ -1,4 +1,4 @@
-import { Ionicons } from '@expo/vector-icons'
+import Ionicons from '@expo/vector-icons/Ionicons'
 import { useEffect, useRef, useState } from 'react'
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type LayoutChangeEvent } from 'react-native'
 import { apiFetch } from '../lib/api'
@@ -333,6 +333,7 @@ export function TopFourPicker({ picks, onChange, onSaved }: Props) {
           value={query}
           onChangeText={setQuery}
           placeholder="Search any film"
+          maxLength={60}
           placeholderTextColor={colors.faint}
           autoCorrect={false}
           accessibilityLabel="Search films"

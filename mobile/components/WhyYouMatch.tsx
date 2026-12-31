@@ -1,4 +1,4 @@
-import { Ionicons } from '@expo/vector-icons'
+import Ionicons from '@expo/vector-icons/Ionicons'
 import { StyleSheet, Text, View } from 'react-native'
 import { colors, fonts, radii } from '../lib/theme'
 import { DrawnText, type IconName } from './ui'

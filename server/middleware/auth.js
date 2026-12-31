@@ -32,6 +32,7 @@ export async function authMiddleware(req, res, next) {
       return res.status(401).json({ message: 'Session ended', code: 'UNAUTHORIZED' })
     }
     touchLastActive(account)
+    req.account = account // for a route that needs the member's row: read a moment ago
     return next()
   } catch (error) {
     return next(error)

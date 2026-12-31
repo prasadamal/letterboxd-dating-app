@@ -1,6 +1,6 @@
 import { supabase } from '../supabaseClient.js'
 import { AppError } from '../middleware/errors.js'
-import { cleanPins, closestStamp, filmStamps, shownStamps } from '../lib/filmStamps.js'
+import { cleanPins, filmStamps, nearStamps, shownStamps } from '../lib/filmStamps.js'
 import { getAnswers } from './answersService.js'
 
 // Postgres "undefined column": pinned_stamps arrives with supabase/migrations/20261231120000_pinned_stamps.sql.
@@ -35,8 +35,12 @@ export async function setStampPins(userId, keys) {
   return { pins, shown: shownStamps(stamps, pins) }
 }
 
-/** The one stamp closest to its next tier, for the line on Today; null when none is a few films away. */
+/**
+ * For the line on Today: `stamp`, the one closest to its next tier (null when none is a film or two away), and all that are
+ * that close, so the app can tell a stamp that was just earned from one that only stopped being the closest.
+ */
 export async function getNextStamp(userId) {
   const [people, prefs] = await Promise.all([getAnswers([userId]), getStampPrefs([userId]).catch(() => new Map())])
-  return closestStamp(filmStamps(people.get(userId)?.films || [], { bestStreak: prefs.get(userId)?.bestStreak }))
+  const near = nearStamps(filmStamps(people.get(userId)?.films || [], { bestStreak: prefs.get(userId)?.bestStreak }), { within: 2 })
+  return { stamp: near[0] || null, near: near.map(({ key, next }) => ({ key, tier: next.tier })) }
 }

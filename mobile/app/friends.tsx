@@ -4,16 +4,19 @@ import { Alert, Pressable, Share, StyleSheet, Text, TextInput, View } from 'reac
 import { ReportSheet } from '../components/ReportSheet'
 import { Avatar, Button, Card, EmptyState, FavouritesChip, FormScroll, IconButton, MatchPill, PersonalityBadge, SectionTitle } from '../components/ui'
 import { apiFetch } from '../lib/api'
+import { friendCodeFrom } from '../lib/friendCode'
 import { haptic } from '../lib/haptics'
 import { WEB_URL } from '../lib/profileOptions'
 import { colors, fonts, radii, type } from '../lib/theme'
 import { scoreKnown } from '../lib/matchScore'
+import { SMALL_PHONE, useScreenSize } from '../lib/screenSize'
 import type { Friend, FriendRequest, FriendsAnswer } from '../lib/types'
 
 // Film friends: compare taste with anyone (friends, family, people you'd never date). Works before dating opens.
 // A code only asks: nobody sees the other's profile or match until they accept.
 export default function FriendsScreen() {
   const router = useRouter()
+  const small = useScreenSize().width < SMALL_PHONE
   const [friends, setFriends] = useState<Friend[] | null>(null)
   const [myCode, setMyCode] = useState('')
   const [code, setCode] = useState('')
@@ -137,7 +140,7 @@ export default function FriendsScreen() {
         <TextInput
           style={styles.input}
           value={code}
-          onChangeText={setCode}
+          onChangeText={(text) => setCode(friendCodeFrom(text))}
           placeholder="Their code"
           maxFontSizeMultiplier={1.5}
           placeholderTextColor={colors.faint}
@@ -165,9 +168,16 @@ export default function FriendsScreen() {
           accessibilityLabel={`${friend.name}, ${scoreKnown(friend) ? `${friend.score}% match` : 'no match score yet'}. Long press to remove.`}
         >
           <Avatar uri={friend.photo_url} name={friend.name} size={54} />
-          <View style={{ flex: 1, gap: 4 }}>
-            <Text style={styles.name}>{friend.name}</Text>
-            <PersonalityBadge personality={friend.personality} size="sm" />
+          <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
+            {/* The match beside the name only (on a small phone beside the badge), so the rest has the whole width. */}
+            <View style={styles.nameRow}>
+              <Text style={[styles.name, { flex: 1, minWidth: 0 }]} numberOfLines={2}>{friend.name}</Text>
+              {small ? null : <MatchPill score={scoreKnown(friend) ? friend.score : null} size="sm" />}
+            </View>
+            <View style={styles.badges}>
+              <PersonalityBadge personality={friend.personality} size="sm" />
+              {small ? <MatchPill score={scoreKnown(friend) ? friend.score : null} size="sm" /> : null}
+            </View>
             <FavouritesChip count={friend.sharedPickCount ?? friend.sharedTopCount ?? 0} />
             <Text style={type.small}>
               {friend.sharedCount
@@ -178,7 +188,6 @@ export default function FriendsScreen() {
               {friend.favorite ? ` · ❤ ${friend.favorite.title}` : ''}
             </Text>
           </View>
-          <MatchPill score={scoreKnown(friend) ? friend.score : null} size="sm" />
         </Pressable>
       ))}
       {!!friends?.length && <Text style={styles.hint}>Tap to compare · long-press to remove</Text>}
@@ -211,6 +220,8 @@ const styles = StyleSheet.create({
   request: { gap: 12, backgroundColor: colors.card, borderRadius: radii.lg, borderWidth: 1, borderColor: colors.border, padding: 12 },
   requestHead: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   answers: { flexDirection: 'row', gap: 8 },
+  badges: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
+  nameRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
   friend: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.card, borderRadius: radii.lg, borderWidth: 1, borderColor: colors.border, padding: 12 },
   name: { fontFamily: fonts.bold, color: colors.text, fontSize: 16 },
   hint: { color: colors.faint, fontSize: 12, textAlign: 'center' }

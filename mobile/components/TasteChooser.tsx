@@ -1,4 +1,4 @@
-import { Ionicons } from '@expo/vector-icons'
+import Ionicons from '@expo/vector-icons/Ionicons'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { GENRES, LANGUAGES, toggle, type FilmTaste } from '../lib/filmTaste'
 import { haptic } from '../lib/haptics'

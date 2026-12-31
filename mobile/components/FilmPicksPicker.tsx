@@ -1,4 +1,4 @@
-import { Ionicons } from '@expo/vector-icons'
+import Ionicons from '@expo/vector-icons/Ionicons'
 import { useEffect, useRef, useState } from 'react'
 import { Modal, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -195,6 +195,7 @@ export function FilmPicksPicker({ user, onSaved }: Props) {
                 value={query}
                 onChangeText={setQuery}
                 placeholder="Film, director or actor"
+                maxLength={60}
                 placeholderTextColor={colors.faint}
                 autoFocus={Platform.OS !== 'android'}
                 autoCorrect={false}

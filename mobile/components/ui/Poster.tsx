@@ -26,16 +26,17 @@ export function Poster({
 }) {
   const art = posterArt(film)
   const h = height ?? Math.round(width * 1.45)
-  const [failed, setFailed] = useState(false)
+  // The picture that couldn't be loaded: a poster that gets another film tries that one's.
+  const [failed, setFailed] = useState<string | null>(null)
   // A real poster when the film has a free one (public domain, from Wikimedia Commons); the typographic
   // poster stays underneath while it loads and if it fails.
   const photo =
-    film.poster_url && !failed ? (
+    film.poster_url && failed !== film.poster_url ? (
       <Image
         source={{ uri: film.poster_url }}
         style={StyleSheet.absoluteFill}
         resizeMode="cover"
-        onError={() => setFailed(true)}
+        onError={() => setFailed(film.poster_url || null)}
         accessibilityIgnoresInvertColors
       />
     ) : null

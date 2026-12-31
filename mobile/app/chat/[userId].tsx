@@ -1,7 +1,7 @@
-import { Ionicons } from '@expo/vector-icons'
+import Ionicons from '@expo/vector-icons/Ionicons'
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Alert, AppState, FlatList, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import { ActivityIndicator, Alert, AppState, FlatList, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { ReportSheet } from '../../components/ReportSheet'
 import { Avatar, KeyboardRoom, useKeyboardOpen } from '../../components/ui'
@@ -10,9 +10,13 @@ import { useAuth } from '../../lib/auth'
 import { canSendChat, chatAccess, pollSince, slidOut, withEarlier, type ChatAccess } from '../../lib/chatState'
 import { haptic } from '../../lib/haptics'
 import { subscribeChatChannel } from '../../lib/realtime'
+import { useScreenSize } from '../../lib/screenSize'
 import { colors, fonts, radii, type } from '../../lib/theme'
 import { scoreKnown } from '../../lib/matchScore'
 import type { ChatMessage, TasteComparison } from '../../lib/types'
+
+/** This close to the end still counts as being there. */
+const END_ROOM = 120
 
 type ChatPayload = {
   messages: ChatMessage[]
@@ -35,6 +39,7 @@ function ChatConversation({ userId, name, draft }: { userId: string; name?: stri
   const { user } = useAuth()
   const router = useRouter()
   const insets = useSafeAreaInsets()
+  const { width } = useScreenSize()
   const typing = useKeyboardOpen()
   const [messages, setMessages] = useState<ChatMessage[]>([])
   // The latest page as last shown, read when it is fetched again (see slidOut).
@@ -50,6 +55,11 @@ function ChatConversation({ userId, name, draft }: { userId: string; name?: stri
   const earlierLoaded = useRef(false)
   // Prepending older messages changes the list's size: don't jump to the bottom for that.
   const keepScroll = useRef(false)
+  // Whether the newest message is in sight. Someone who scrolled up to read stays there when a message arrives. Only going up
+  // counts as leaving: the end also moves away by itself, while messages are drawn or arrive.
+  const atEnd = useRef(true)
+  const lastOffset = useRef(0)
+  const tall = useRef({ list: 0, box: 0 })
   const [text, setText] = useState(() => (draft ? draft.slice(0, 1000) : ''))
   const [access, setAccess] = useState<ChatAccess>('loading')
   const [realtimeChannel, setRealtimeChannel] = useState<string | null>(null)
@@ -157,6 +167,15 @@ function ChatConversation({ userId, name, draft }: { userId: string; name?: stri
 
   const shown = withEarlier(earlier, messages)
 
+  // The list's own scrollToEnd works out where the end is from an average message and forgets the room below it, so the last
+  // message stood half behind the box. The scrolling view underneath knows its real end.
+  const toEnd = () => {
+    const view = listRef.current?.getScrollResponder() as { scrollToEnd?: (how: { animated: boolean }) => void } | null | undefined
+    view?.scrollToEnd?.({ animated: false })
+    // Where that is, at once: the phone may tell of our move and of the reader's own next one together.
+    lastOffset.current = Math.max(0, tall.current.list - tall.current.box)
+  }
+
   async function loadEarlier() {
     const oldest = shown[0]?.created_at
     if (!userId || !oldest || loadingEarlierRef.current) return
@@ -188,6 +207,7 @@ function ChatConversation({ userId, name, draft }: { userId: string; name?: stri
     try {
       const data = await apiFetch<{ message: ChatMessage }>('/messages', { method: 'POST', body: JSON.stringify({ toUserId: userId, text: sent }) })
       haptic.tap()
+      atEnd.current = true // your own message is always shown
       mergeMessage(data.message, false)
       // Sending the first hello consumes the intro slot immediately, even if the follow-up fetch fails.
       if (access === 'intro') setAccess('waiting')
@@ -259,8 +279,9 @@ function ChatConversation({ userId, name, draft }: { userId: string; name?: stri
               accessibilityLabel={`${peerName}, see taste match`}
             >
               <Avatar uri={peer?.person.photo_url} name={peerName} size={34} />
-              <View>
-                <Text style={styles.headerName}>{peerName}</Text>
+              {/* The room between the way back and the three dots. */}
+              <View style={{ maxWidth: Math.max(80, width - 190) }}>
+                <Text style={styles.headerName} numberOfLines={1}>{peerName}</Text>
                 {peer && scoreKnown(peer) && <Text style={styles.headerScore}>{peer.score}% taste match</Text>}
               </View>
             </Pressable>
@@ -280,13 +301,25 @@ function ChatConversation({ userId, name, draft }: { userId: string; name?: stri
         data={shown}
         keyExtractor={(item) => String(item.id)}
         contentContainerStyle={styles.list}
-        onContentSizeChange={() => {
+        onContentSizeChange={(_, height) => {
+          tall.current.list = height
           if (keepScroll.current) {
             keepScroll.current = false
             return
           }
-          listRef.current?.scrollToEnd({ animated: false })
+          if (atEnd.current) toEnd()
         }}
+        // The keyboard takes room: the newest message stays in sight above it.
+        onLayout={({ nativeEvent }) => {
+          tall.current.box = nativeEvent.layout.height
+          if (atEnd.current) toEnd()
+        }}
+        onScroll={({ nativeEvent: { contentOffset, contentSize, layoutMeasurement } }) => {
+          if (contentSize.height - layoutMeasurement.height - contentOffset.y < END_ROOM) atEnd.current = true
+          else if (contentOffset.y < lastOffset.current) atEnd.current = false
+          lastOffset.current = contentOffset.y
+        }}
+        scrollEventThrottle={64}
         ListHeaderComponent={
           hasEarlier && shown.length ? (
             <Pressable onPress={() => { void loadEarlier() }} disabled={loadingEarlier} style={styles.earlier} accessibilityRole="button" accessibilityLabel="Show earlier messages">
@@ -356,9 +389,9 @@ function ChatConversation({ userId, name, draft }: { userId: string; name?: stri
             disabled={!text.trim() || sending || !canSendChat(access)}
             style={[styles.send, (!text.trim() || sending || !canSendChat(access)) && { opacity: 0.4 }]}
             accessibilityRole="button"
-            accessibilityLabel="Send"
+            accessibilityLabel={sending ? 'Sending' : 'Send'}
           >
-            <Ionicons name="arrow-up" size={22} color={colors.onLime} />
+            {sending ? <ActivityIndicator size="small" color={colors.onLime} /> : <Ionicons name="arrow-up" size={22} color={colors.onLime} />}
           </Pressable>
         </View>
       )}

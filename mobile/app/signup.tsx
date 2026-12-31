@@ -1,4 +1,4 @@
-import { Ionicons } from '@expo/vector-icons'
+import Ionicons from '@expo/vector-icons/Ionicons'
 import Constants from 'expo-constants'
 import { Redirect, useFocusEffect, useRouter } from 'expo-router'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -10,6 +10,7 @@ import { TopFourPicker } from '../components/TopFourPicker'
 import { ApiError } from '../lib/api'
 import { askApple, stillGood } from '../lib/appleAuth'
 import { appleSignIn, googleSignIn, useAuth } from '../lib/auth'
+import { friendCodeFrom } from '../lib/friendCode'
 import { GOOGLE_CLOSED_MESSAGE, getGoogleIdToken, googleRedirectDraft, googleRedirectWaiting } from '../lib/googleAuth'
 import { haptic } from '../lib/haptics'
 import { forgetNewMember, newMember } from '../lib/newMember'
@@ -206,7 +207,7 @@ export default function SignupScreen() {
               </Text>
             </Pressable>
             {showCode ? (
-              <TextInput style={styles.input} value={form.friendCode} onChangeText={(friendCode) => set({ friendCode })} placeholder="Friend's code" placeholderTextColor={colors.faint} autoCapitalize="characters" autoCorrect={false} autoFocus={!resumed} />
+              <TextInput style={styles.input} value={form.friendCode} onChangeText={(text) => set({ friendCode: friendCodeFrom(text) })} placeholder="Friend's code" placeholderTextColor={colors.faint} autoCapitalize="characters" autoCorrect={false} autoFocus={!resumed} />
             ) : (
               <Pressable onPress={() => setShowCode(true)} accessibilityRole="button" hitSlop={8} style={styles.codeButton}>
                 <Text style={styles.codeLink}>Have a friend&apos;s code?</Text>

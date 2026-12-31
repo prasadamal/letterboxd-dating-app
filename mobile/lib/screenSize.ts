@@ -5,6 +5,9 @@ import { Platform, useWindowDimensions } from 'react-native'
 export const WEB_COLUMN_FROM = 600
 export const WEB_COLUMN_WIDTH = 478
 
+/** Narrower than this, what stands side by side elsewhere goes under each other, so names and titles keep their room. */
+export const SMALL_PHONE = 360
+
 /** The width the app really has: the column on a wide browser window, the whole window everywhere else. */
 export function appWidth(windowWidth: number, web: boolean) {
   return web && windowWidth >= WEB_COLUMN_FROM ? WEB_COLUMN_WIDTH : windowWidth

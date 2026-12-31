@@ -1,9 +1,6 @@
 import type { ImagePickerAsset } from 'expo-image-picker'
 import type { PhotoToSend } from './profilePhoto'
-import { middleSquare } from './middleSquare'
-
-// Sharp across the whole width of a phone; about 200 KB.
-const LONGEST_SIDE = 1080
+import { middleSquare, PHOTO_SIDE } from './middleSquare'
 
 /**
  * The chosen photo as the server takes it. A browser hands it over as the phone took it: several megabytes, more than
@@ -17,7 +14,7 @@ export async function photoToSend(asset: ImagePickerAsset): Promise<PhotoToSend>
     image.onerror = () => reject(new Error('This photo can’t be opened here. Choose a JPEG or PNG photo.'))
     image.src = asset.uri
   }).finally(() => URL.revokeObjectURL(asset.uri))
-  const { x, y, side, size } = middleSquare(image.naturalWidth, image.naturalHeight, LONGEST_SIDE)
+  const { x, y, side, size } = middleSquare(image.naturalWidth, image.naturalHeight, PHOTO_SIDE)
   const canvas = document.createElement('canvas')
   canvas.width = size
   canvas.height = size

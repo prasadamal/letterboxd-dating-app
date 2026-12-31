@@ -1,8 +1,8 @@
-import { Ionicons } from '@expo/vector-icons'
-import * as Updates from 'expo-updates'
+import Ionicons from '@expo/vector-icons/Ionicons'
 import { useState } from 'react'
 import { Pressable, StyleSheet, Text, type StyleProp, type ViewStyle } from 'react-native'
 import { haptic } from '../lib/haptics'
+import { restartApp } from '../lib/newVersion'
 import { colors, fonts, radii, type } from '../lib/theme'
 
 /** How long a restart waits for what is still being saved. */
@@ -20,8 +20,7 @@ export function NewVersionLine({ before, style, asHeading = false }: { before?: 
     setRestarting(true)
     haptic.tap()
     await Promise.race([before?.(), new Promise((done) => setTimeout(done, WAIT_MS))]).catch(() => null)
-    // Dark while it starts, like the app: Expo's own cover is white.
-    await Updates.reloadAsync({ reloadScreenOptions: { backgroundColor: colors.bg, spinner: { color: colors.lime }, fade: true } }).catch(() => setRestarting(false))
+    await restartApp().catch(() => setRestarting(false))
   }
   return (
     <Pressable

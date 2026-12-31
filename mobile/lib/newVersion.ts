@@ -1,10 +1,11 @@
 import * as Updates from 'expo-updates'
 import { useEffect, useState } from 'react'
-import { AppState, Platform } from 'react-native'
+import { AppState } from 'react-native'
 import { fitsBuild, runsAlready, runsHere, timeToAsk } from './newVersionRules'
+import { colors } from './theme'
 
-// The web version is always the newest one: a page load brings it.
-const onPhone = Platform.OS !== 'web' && Updates.isEnabled
+// In a browser: lib/newVersion.web.ts.
+const onPhone = Updates.isEnabled
 
 /**
  * True once a newer version of the app's own code (docs/production/QUICK_UPDATES.md) is on the phone and only a restart
@@ -47,3 +48,7 @@ export function useNewVersion(): boolean {
 
   return pending && ready
 }
+
+/** Starts the app again with the new version. Dark while it starts, like the app: Expo's own cover is white. */
+export const restartApp = (): Promise<void> =>
+  Updates.reloadAsync({ reloadScreenOptions: { backgroundColor: colors.bg, spinner: { color: colors.lime }, fade: true } })

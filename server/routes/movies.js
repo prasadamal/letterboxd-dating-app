@@ -1,5 +1,5 @@
 import express from 'express'
-import { deleteUserRating, getMovieById, getUserRating, rateMovie, ensureUserProfile } from '../db.js'
+import { deleteUserRating, getMovieById, getUserProfile, getUserRating, rateMovie, ensureUserProfile } from '../db.js'
 import { authMiddleware } from '../middleware/auth.js'
 import { AppError, asyncHandler } from '../middleware/errors.js'
 import { filmsAlreadySeenBy, getCollections, getTopFilmsPage, searchFilmsNow } from '../services/filmService.js'
@@ -186,7 +186,8 @@ router.post('/:id/rate', authMiddleware, async (req, res) => {
     // Not a film id (e.g. /movies/abc/rate): a bad request, not "Could not save rating" with a 500.
     const id = Number(req.params.id)
     if (!Number.isSafeInteger(id) || id <= 0 || id > 2147483647) return res.status(400).json({ message: 'Invalid film', code: 'VALIDATION_ERROR' })
-    const movie = await getMovieById(id)
+    // With the film: the answer this one replaces (null if none), so Undo can put it back instead of losing it.
+    const [movie, previous] = await Promise.all([getMovieById(id), getUserRating(req.user.id, id).catch(() => undefined)])
 
     if (!movie) {
       return res.status(404).json({ message: 'Movie not found' })
@@ -197,13 +198,15 @@ router.post('/:id/rate', authMiddleware, async (req, res) => {
       return res.status(400).json({ message: 'Invalid reaction' })
     }
 
-    // The answer this one replaces (null if none), so Undo can put it back instead of losing it.
-    const previous = await getUserRating(req.user.id, movie.id).catch(() => undefined)
-    const user = await rateMovie(req.user.id, movie.id, reaction)
-    // Loved or hated means you have seen it: it leaves your watchlist. Best effort, never fails the rating.
-    if (reaction !== 'skip') await removeFromWatchlist(req.user.id, movie.id).catch(() => null)
-    // A failed streak update must never lose the rating.
-    const streak = await recordDailyActivity(req.user.id).catch(() => null)
+    await rateMovie(req.user.id, movie.id, reaction)
+    // The rest needs the answer to be saved, but not each other.
+    const [user, streak] = await Promise.all([
+      getUserProfile(req.user.id),
+      // A failed streak update must never lose the rating.
+      recordDailyActivity(req.user.id).catch(() => null),
+      // Loved or hated means you have seen it: it leaves your watchlist. Best effort, never fails the rating.
+      reaction === 'skip' ? null : removeFromWatchlist(req.user.id, movie.id).catch(() => null)
+    ])
     return res.json({ ok: true, user: ensureUserProfile(streak ? { ...user, streak } : user), streak, ...(previous !== undefined ? { previous } : {}) })
   } catch (error) {
     console.error(error)

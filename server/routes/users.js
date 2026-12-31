@@ -226,7 +226,7 @@ router.get(
 router.get(
   '/next-stamp',
   authMiddleware,
-  asyncHandler(async (req, res) => res.json({ stamp: await getNextStamp(req.user.id) }))
+  asyncHandler(async (req, res) => res.json(await getNextStamp(req.user.id)))
 )
 
 // Pins up to three held film stamps for others to see (an empty list shows their best three).

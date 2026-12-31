@@ -5,11 +5,14 @@ import { countryAllowed, countryProgress, ilikeExact, normalizeCountry, parseCou
 // Every open app polls the launch status, so serve it from memory for a short while.
 const STATUS_TTL_MS = 15_000
 let cached = null
+// The question on its way to the database: whoever asks meanwhile waits for the same answer.
+let loading = null
 
 const countryCache = new Map()
 
 export function invalidatePlatformStatus() {
   cached = null
+  loading = null
   countryCache.clear()
 }
 
@@ -61,17 +64,21 @@ async function readSettings() {
   return data
 }
 
-async function loadPlatformStatus() {
-  let settings = await readSettings()
+/** The launch settings; where dating isn't open yet, after asking the database whether it should be by now. */
+async function currentSettings() {
+  const settings = await readSettings()
   // Closed by hand in admin: stays closed until opened by hand (dating_closed_by_admin, once migrated).
   if (settings && !settings.dating_launched_at && !settings.dating_closed_by_admin) {
     // Opens dating once both targets are met (the SQL function only ever sets the timestamp).
     const { error } = await supabase.rpc('refresh_dating_launch')
     if (error) throw error
-    settings = await readSettings()
+    return readSettings()
   }
+  return settings
+}
 
-  const [maleCount, femaleCount, otherCount] = await Promise.all([countUsers('male'), countUsers('female'), countOthers()])
+async function loadPlatformStatus() {
+  const [settings, maleCount, femaleCount, otherCount] = await Promise.all([currentSettings(), countUsers('male'), countUsers('female'), countOthers()])
   const maleTarget = settings?.male_target ?? env.LAUNCH_MALE_TARGET
   const femaleTarget = settings?.female_target ?? env.LAUNCH_FEMALE_TARGET
   const forced = env.FORCE_DATING_OPEN
@@ -99,17 +106,27 @@ async function loadPlatformStatus() {
 
 export async function getPlatformStatus({ fresh = false } = {}) {
   if (!fresh && cached && cached.expires > Date.now()) return cached.value
-  const value = await loadPlatformStatus()
-  cached = { value, expires: Date.now() + STATUS_TTL_MS }
-  return value
+  if (!fresh && loading) return loading
+  const load = loadPlatformStatus().then((value) => {
+    // The settings may have changed while this was on its way (invalidatePlatformStatus): then it isn't kept.
+    if (fresh || loading === load) cached = { value, expires: Date.now() + STATUS_TTL_MS }
+    return value
+  })
+  if (fresh) return load
+  loading = load
+  try {
+    return await load
+  } finally {
+    if (loading === load) loading = null
+  }
 }
 
 // What members and visitors learn about the launch. How many men and women want to meet people stays with /admin: where
 // only a few live in one country, the number alone would tell who of them does.
 export const publicStatus = ({ datingLaunched, datingLaunchedAt }) => ({ datingLaunched, datingLaunchedAt })
 
-async function loadCountryProgress(country, status) {
-  const [maleCount, femaleCount] = await Promise.all([countUsers('male', country), countUsers('female', country)])
+async function loadCountryProgress(country) {
+  const [status, maleCount, femaleCount] = await Promise.all([getPlatformStatus(), countUsers('male', country), countUsers('female', country)])
   return countryProgress({
     country,
     maleCount,
@@ -123,10 +140,9 @@ async function loadCountryProgress(country, status) {
 export async function getCountryProgress(country) {
   const key = normalizeCountry(country)
   if (!key) return null
-  const status = await getPlatformStatus()
   const hit = countryCache.get(key)
   if (hit && hit.expires > Date.now()) return hit.value
-  const value = await loadCountryProgress(country, status)
+  const value = await loadCountryProgress(country)
   countryCache.set(key, { value, expires: Date.now() + STATUS_TTL_MS })
   return value
 }
@@ -156,15 +172,18 @@ export function datingAccess(status, user, regionOpen, list = parseCountryList(e
 }
 
 export async function getPlatformStatusForUser(user, { includeMatches = false } = {}) {
-  const status = await getPlatformStatus()
-  const country = user?.country ? await getCountryProgress(user.country) : null
+  const [status, country, hasMatches] = await Promise.all([
+    getPlatformStatus(),
+    user?.country ? getCountryProgress(user.country) : null,
+    includeMatches && user?.id ? hasAnyMatch(user.id) : undefined
+  ])
   const regionOpen = Boolean(country?.open)
   return {
     ...publicStatus(status),
     globalLaunched: status.datingLaunched,
     ...datingAccess(status, user, regionOpen),
     country: country && { name: country.name, open: country.open },
-    ...(includeMatches && user?.id ? { hasMatches: await hasAnyMatch(user.id) } : {})
+    ...(hasMatches === undefined ? {} : { hasMatches })
   }
 }
 

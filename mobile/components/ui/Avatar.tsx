@@ -24,28 +24,31 @@ function hash(text: string) {
   return Math.abs(h)
 }
 
-// A real photo when there is one, otherwise initials on a colour picked from the name. Optional gradient ring.
+// A real photo when there is one, otherwise initials on a colour picked from the name. The initials are also there while a
+// photo loads, so a slow connection shows a person and not an empty circle. Optional gradient ring.
 export function Avatar({ uri, name, size = 48, ring = false }: { uri?: string | null; name?: string; size?: number; ring?: boolean }) {
-  const [failed, setFailed] = useState(false)
-  const showPhoto = Boolean(uri) && !failed && !String(uri).includes('dicebear')
+  // The photo that couldn't be loaded, so a new one is tried again.
+  const [failed, setFailed] = useState<string | null>(null)
+  const showPhoto = Boolean(uri) && failed !== uri && !String(uri).includes('dicebear')
   const inner = ring ? size - 6 : size
-  const face = showPhoto ? (
-    <Image
-      source={{ uri: String(uri) }}
-      onError={() => setFailed(true)}
-      style={{ width: inner, height: inner, borderRadius: inner / 2, backgroundColor: colors.cardHigh }}
-      accessibilityLabel={name ? `${name}'s photo` : 'Photo'}
-    />
-  ) : (
+  const face = (
     <LinearGradient
       colors={INITIAL_BACKGROUNDS[hash(name || '?') % INITIAL_BACKGROUNDS.length]}
       start={{ x: 0, y: 0 }}
       end={{ x: 1, y: 1 }}
       style={[styles.initials, { width: inner, height: inner, borderRadius: inner / 2 }]}
     >
-      <DrawnText style={[styles.initialsText, { fontSize: Math.round(inner * 0.38) }]} accessibilityLabel={name}>
+      <DrawnText style={[styles.initialsText, { fontSize: Math.round(inner * 0.38) }]} accessibilityLabel={name} accessibilityElementsHidden={showPhoto} importantForAccessibility={showPhoto ? 'no' : 'auto'}>
         {initials(name)}
       </DrawnText>
+      {showPhoto ? (
+        <Image
+          source={{ uri: String(uri) }}
+          onError={() => setFailed(String(uri))}
+          style={[StyleSheet.absoluteFill, { borderRadius: inner / 2 }]}
+          accessibilityLabel={name ? `${name}'s photo` : 'Photo'}
+        />
+      ) : null}
     </LinearGradient>
   )
   if (!ring) return face

@@ -1,4 +1,4 @@
-import { Ionicons } from '@expo/vector-icons'
+import Ionicons from '@expo/vector-icons/Ionicons'
 import { useFocusEffect, useRouter } from 'expo-router'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ActivityIndicator, Alert, AppState, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native'
@@ -17,7 +17,7 @@ import { Avatar, Button, Card, MatchPill, SectionTitle, TAB_BAR_SPACE } from '..
 import { RefreshControl } from '../../components/ui/PullToRefresh'
 import { apiFetch } from '../../lib/api'
 import { reachedToday } from '../../lib/filmLevel'
-import { countsFor } from '../../lib/filmStamps'
+import { countsFor, stampLineAfter, type NextStamp, type StampLine } from '../../lib/filmStamps'
 import { clearGuestAnswers, dropGuestAnswer, guestAnsweredIds, sendGuestAnswers } from '../../lib/guestAnswers'
 import { restoreFailed, undoPlan, type Answer } from '../../lib/deckQueue'
 import { useAuth } from '../../lib/auth'
@@ -29,14 +29,16 @@ import { WEB_URL } from '../../lib/profileOptions'
 import { isSaved, refreshWatchlist } from '../../lib/watchlist'
 import { freezeNote, streakExplainer } from '../../lib/streakFreeze'
 import { colors, fonts, radii, type } from '../../lib/theme'
-import { useScreenSize } from '../../lib/screenSize'
+import { SMALL_PHONE, useScreenSize } from '../../lib/screenSize'
 import { SLOW_HINT, useSlowHint } from '../../lib/useSlowHint'
 import { createNewDayCheck, createSaveTracker, shortDay, utcDayKey } from '../../lib/todayRollover'
 import { scoreKnown } from '../../lib/matchScore'
-import type { DailyResults, Friend, FriendRequest, FriendsAnswer, Movie, Reaction, Stamp, Streak } from '../../lib/types'
+import type { DailyResults, Friend, FriendRequest, FriendsAnswer, Movie, Reaction, Streak } from '../../lib/types'
 
 const DEFAULT_DAILY_COUNT = 10
 const UNDO_MS = 12_000
+/** How much longer the films may take because of the stamp line above them. */
+const STAMP_WAIT_MS = 300
 
 export default function TodayScreen() {
   const router = useRouter()
@@ -76,22 +78,22 @@ export default function TodayScreen() {
   // Shown for a moment after the films changed at 00:00 UTC while Today was open.
   const [newDay, setNewDay] = useState<{ label: string; savedFirst: boolean } | null>(null)
 
-  // The film stamp a film or two away, for the line above the films. Only the newest answer counts.
-  const [nextStamp, setNextStamp] = useState<Stamp | null>(null)
+  // The film stamp a film or two away, for the line above the films. It comes with the films or not at all: a line that
+  // came later pushed the poster together under someone's finger. Only the newest answer counts.
+  const [stampLine, setStampLine] = useState<StampLine | null>(null)
   const stampSeq = useRef(0)
-  const loadNextStamp = useCallback(() => {
+  const updateStampLine = useCallback(() => {
     const seq = ++stampSeq.current
-    apiFetch<{ stamp: Stamp | null }>('/users/next-stamp')
-      .then((data) => seq === stampSeq.current && setNextStamp(data.stamp))
+    apiFetch<NextStamp>('/users/next-stamp')
+      .then((now) => seq === stampSeq.current && setStampLine((line) => line && stampLineAfter(line, now)))
       .catch(() => null)
   }, [])
 
   const loadResults = useCallback(async () => {
-    loadNextStamp()
     const data = await apiFetch<{ results: DailyResults }>('/movies/daily/results')
     setResults(data.results)
     setStreak(data.results.streak)
-  }, [loadNextStamp])
+  }, [])
 
   /**
    * Saves the answers given before signing in. A film that couldn't be saved comes back into the deck; its answer stays
@@ -123,11 +125,20 @@ export default function TodayScreen() {
       // A rating sent just before this load must land first, or the server would hand that film back.
       await saves.settled()
       if (seq !== loadSeq.current) return false
-      const [daily, people] = await Promise.all([
-        apiFetch<{ movies: Movie[]; number: number }>('/movies/daily'),
-        apiFetch<FriendsAnswer>('/friends').catch((): FriendsAnswer => ({ friends: [], myCode: '' }))
+      const todaysFilms = apiFetch<{ movies: Movie[]; number: number }>('/movies/daily')
+      // The films don't wait for the stamp: it has until they are here, and a moment more.
+      const stamp = Promise.race([
+        apiFetch<NextStamp>('/users/next-stamp').then((now) => now.stamp).catch(() => null),
+        todaysFilms.then(() => new Promise<null>((done) => setTimeout(() => done(null), STAMP_WAIT_MS))).catch(() => null)
+      ])
+      const [daily, people, closest] = await Promise.all([
+        todaysFilms,
+        apiFetch<FriendsAnswer>('/friends').catch((): FriendsAnswer => ({ friends: [], myCode: '' })),
+        stamp
       ])
       if (seq !== loadSeq.current) return false
+      stampSeq.current += 1 // an older question about the stamp doesn't change this line
+      setStampLine(closest ? { stamp: closest, earned: null } : null)
       // Films answered before signing in ("Swipe today's films" on the welcome screen) aren't asked again: they leave
       // the deck at once and are saved behind it (saveEarlier).
       const earlier = await guestAnsweredIds(daily.movies.map((m) => m.id))
@@ -226,7 +237,7 @@ export default function TodayScreen() {
     // Any answer but "not seen" means seen: the server took it off the watchlist, so the bookmark follows.
     if (reaction !== 'skip' && wasSaved) refreshWatchlist().catch(() => null)
     // A film that moves the stamp on the line above: read it again, so the count is right.
-    if (reaction !== 'skip' && nextStamp && countsFor(nextStamp, movie)) loadNextStamp()
+    if (reaction !== 'skip' && stampLine && (stampLine.earned || countsFor(stampLine.stamp, movie))) updateStampLine()
   }
 
   // Undo stays offered for a few seconds after each answer.
@@ -260,6 +271,7 @@ export default function TodayScreen() {
       setLater(false)
       setMovies((list) => restoreFailed(list || [], last.movie))
       loadResults().catch(() => null)
+      if (last.answer !== 'skip' && stampLine) updateStampLine()
     } catch (err) {
       Alert.alert('Could not undo', err instanceof Error ? err.message : 'Try again')
     } finally {
@@ -381,7 +393,7 @@ export default function TodayScreen() {
               <Text style={type.label} numberOfLines={1} accessibilityLabel={`Daily number ${number}, the same films for everyone`}>
                 Daily #{number}
               </Text>
-              <Text style={type.h1} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5}>Today</Text>
+              <Text style={[type.h1, width < SMALL_PHONE && styles.todaySmall]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5}>Today</Text>
             </View>
           )}
           {diaryShortcut}
@@ -391,9 +403,9 @@ export default function TodayScreen() {
         {newVersionLine && lineFits ? <View style={{ marginHorizontal: 20, marginBottom: 6 }}>{newVersionLine}</View> : null}
         {newDayNote ? <View style={{ marginHorizontal: 20, marginBottom: 6 }}>{newDayNote}</View> : null}
         {/* The closest film stamp, only where a line fits and nothing else already takes that room. */}
-        {nextStamp && lineFits && !newVersionLine && !newDayNote && !freezeLine ? (
+        {stampLine && lineFits && !newVersionLine && !newDayNote && !freezeLine ? (
           <View style={{ marginHorizontal: 20, marginBottom: 6 }}>
-            <NextStampLine stamp={nextStamp} onPress={() => router.push('/stamps')} />
+            <NextStampLine line={stampLine} onPress={() => router.push('/stamps')} />
           </View>
         ) : null}
         {/* The new day's films didn't load: yesterday's stay on screen, so say so. The app tries again by itself too. */}
@@ -430,7 +442,7 @@ export default function TodayScreen() {
       <View style={styles.playHeader}>
         <View style={{ flex: 1 }}>
           <Text style={type.label}>Daily #{number}</Text>
-          <Text style={type.h1} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5}>Today</Text>
+          <Text style={[type.h1, width < SMALL_PHONE && styles.todaySmall]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5}>Today</Text>
         </View>
         {diaryShortcut}
         {streakPill}
@@ -564,6 +576,8 @@ const styles = StyleSheet.create({
   deckError: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44, marginHorizontal: 20, marginBottom: 6, borderRadius: radii.lg, borderWidth: 1, borderColor: colors.borderStrong, backgroundColor: colors.card, paddingHorizontal: 14 },
   deckErrorRetry: { fontFamily: fonts.bold, color: colors.lime, fontSize: 15 },
   content: { paddingHorizontal: 20, gap: 14 },
+  // Browsers don't shrink a line by themselves: beside a streak of three digits it touched the diary button.
+  todaySmall: { fontSize: 26, lineHeight: 36 },
   playHeader: { flexDirection: 'row', alignItems: 'flex-end', paddingBottom: 6 },
   diaryRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 4, marginRight: 6 },
   diaryPill: { flexDirection: 'row', alignItems: 'center', gap: 5, borderRadius: radii.pill, borderWidth: 1, borderColor: colors.borderStrong, backgroundColor: colors.card, paddingHorizontal: 12, paddingVertical: 7 },

@@ -154,6 +154,23 @@ async function mockApi(context, state) {
       state.deck = state.deck.filter((p) => p.id !== targetId)
       return json(200, { ok: true, matched: action === 'like' })
     }
+    // A long chat (runStamps): the first page, what came since, and a message of our own.
+    if (state.chat && path === '/messages/u-friend') {
+      const since = url.searchParams.get('since')
+      return json(200, { chatUnlocked: true, hasEarlier: false, messages: since ? state.chat.filter((m) => m.created_at >= since) : state.chat })
+    }
+    if (state.chat && path === '/messages' && route.request().method() === 'POST') {
+      const message = { id: 9000 + state.chat.length, from_user_id: user.id, to_user_id: 'u-friend', text: route.request().postDataJSON().text, created_at: new Date().toISOString(), read_at: null }
+      state.chat.push(message)
+      return json(201, { message })
+    }
+    // The film stamps: the one that is close, and the ones pinned for others.
+    if (path === '/users/next-stamp') return json(200, state.nextStamp || { stamp: null, near: [] })
+    if (path === '/users/stamp-pins') {
+      state.pins = route.request().postDataJSON().keys
+      if (state.pinsFail) return json(503, { message: 'Pinning stamps isn’t ready yet. Your best three show for now.' })
+      return json(200, { pins: state.pins, shown: [] })
+    }
     // A friend's chat, and a chat link with an id that doesn't exist.
     if (path === '/messages/u-friend') return json(200, { chatUnlocked: true, hasEarlier: false, messages: [{ id: 1, from_user_id: 'u-friend', to_user_id: user.id, text: 'See you at the 7pm show', created_at: '2026-12-15T10:00:00.000Z', read_at: null }] })
     if (path === '/messages/u-friend/starters') return json(200, { starters: [] })
@@ -174,7 +191,7 @@ async function mockApi(context, state) {
     // The ten for someone without an account, and the same ten once they are in (runTry).
     if (path === '/public/daily') return json(200, { number: 1, movies: guestFilms })
     if (path === '/movies/daily' && state.saved) return json(200, { number: 1, movies: guestFilms.filter((f) => !state.saved.some((a) => a.id === f.id)) })
-    if (path === '/movies/daily') return state.away ? route.abort() : json(200, { number: state.number || 1, movies: state.results ? [] : films.slice(0, 3).map((f, i) => ({ ...f, slot: daySlots[i] })) })
+    if (path === '/movies/daily') return state.away ? route.abort() : json(200, { number: state.number || 1, movies: state.results ? [] : (state.daily || films).slice(0, 3).map((f, i) => ({ ...f, slot: daySlots[i] })) })
     if (path === '/movies/daily/results') return state.results ? json(200, { results: state.results }) : json(404, { message: 'Nothing rated yet' })
     // Someone used this member's friend code: a request until it is accepted.
     if (path === '/friends' && route.request().method() === 'POST') return json(201, { friendId: 'u-cara', status: 'requested' })
@@ -627,7 +644,9 @@ async function run(name, browserType, device) {
     await page.getByRole('button', { name: 'Accept Ben' }).click()
     await page.getByRole('button', { name: 'Ben, 82% match. Long press to remove.' }).waitFor({ timeout: 15_000 })
     if (await page.getByRole('button', { name: 'Accept Ben' }).count()) throw new Error('the request is still there')
-    await page.getByPlaceholder('Their code').fill('TTCARA2222')
+    // The whole invitation, copied: only the code in it stays.
+    await page.getByPlaceholder('Their code').fill('Add me on TwoTickets with code TTCARA2222 and see how our film taste matches 🎬 https://ariyoo.app/twotickets/')
+    if ((await page.getByPlaceholder('Their code').inputValue()) !== 'TTCARA2222') throw new Error('the code was not found in the invitation')
     await page.getByRole('button', { name: 'Add', exact: true }).last().click()
     await page.getByText('Request sent.').waitFor({ timeout: 15_000 })
     await shot('7d-friend-accepted')
@@ -850,6 +869,8 @@ async function runHomeScreen(name, browserType, device) {
     await page.getByLabel('Your age').fill('31')
     await page.getByRole('checkbox').click()
     await page.getByText('Have a friend').click()
+    await page.getByPlaceholder("Friend's code").fill('Add me on TwoTickets with code TTASHA42XY and see how our film taste matches 🎬 https://ariyoo.app/twotickets/')
+    if ((await page.getByPlaceholder("Friend's code").inputValue()) !== 'TTASHA42XY') throw new Error('the code was not found in the invitation')
     await page.getByPlaceholder("Friend's code").fill('asha42')
     let trips = 0
     page.on('request', (request) => { if (request.url().startsWith('https://accounts.google.com/')) trips += 1 })
@@ -1234,6 +1255,99 @@ async function runFiles(name, browserType, device) {
     await page.getByRole('button', { name: 'Import', exact: true }).click()
     await page.getByText('Imported', { exact: true }).waitFor({ timeout: 15_000 })
     if (!JSON.stringify(state.imported || {}).includes('Drishyam')) throw new Error(`sent ${JSON.stringify(state.imported)}`)
+  })
+  if (errors.length) throw new Error(`${name}: ${errors.join('\n')}`)
+  await browser.close()
+}
+
+// Film stamps (the line above the day's films, the book, pinning) and a long chat, on a phone of the smallest width.
+const stampOf = (key, group, name, glyph, count, tier, next) => ({ key, group, name, glyph, count, tier, at: tier ? 10 : 0, next })
+const korean = stampOf('cinema:Korean', 'cinemas', 'Korean', '한', 24, 'bronze', { tier: 'silver', at: 25, left: 1 })
+const bookStats = {
+  liked: 20, disliked: 6, notSeen: 3, likeRate: 70, topGenres: [], topLanguages: [], topDecades: [], leastLikedGenres: [], stampPins: ['cinema:Korean'], shownStamps: [], nextStamp: korean,
+  stamps: [korean, stampOf('cinema:Tamil', 'cinemas', 'Tamil', 'த', 12, 'bronze', { tier: 'silver', at: 25, left: 13 }), stampOf('cinema:French', 'cinemas', 'French', 'Fr', 11, 'bronze', { tier: 'silver', at: 25, left: 14 }), stampOf('languages', 'cinemas', 'Subtitles On', '🌏', 2, null, { tier: 'bronze', at: 3, left: 1 })]
+}
+async function runStamps(name, browserType, device) {
+  if (!mine()) return
+  const browser = await browserType.launch()
+  const context = await browser.newContext({ ...devices[device], viewport: { width: 320, height: 760 }, ...MOCKED })
+  await context.addInitScript(() => localStorage.setItem('twotickets_session', JSON.stringify({ accessToken: 'test-access', refreshToken: 'test-refresh' })))
+  const page = await context.newPage()
+  const errors = []
+  page.on('pageerror', crashed(errors))
+  await onQuestion(page, (text) => { errors.push(`message: ${text}`) })
+  // The first film is a Korean one, which earns the Korean stamp.
+  const state = { signedIn: true, stats: bookStats, daily: [starterFilms[1], films[2], { ...films[2], id: 4, title: 'Tokyo Story' }], nextStamp: { stamp: korean, near: [{ key: korean.key, tier: 'silver' }] } }
+  await mockApi(context, state)
+  console.log(`${name} (${device}, 320 wide)`)
+  const step = async (label, fn) => {
+    try {
+      await fn()
+      console.log(`  ✓ ${label}`)
+    } catch (e) {
+      await page.screenshot({ path: `${OUT}/${name}-FAILED-${label.replace(/\W+/g, '-')}.png` }).catch(() => undefined)
+      throw new Error(`${name}: ${label}: ${e.message}\nAt ${page.url()}\n${errors.join('\n')}`)
+    }
+  }
+  const box = async (locator) => (await locator.boundingBox()) || { x: 0, y: 0, width: 0, height: 0 }
+  await step('the stamp one film away is there with the films, and the film that earns it says so without moving the poster', async () => {
+    await page.goto(`${APP}home/`)
+    const like = page.getByRole('button', { name: 'Liked it' }).first()
+    await like.waitFor({ timeout: 30_000 })
+    await page.getByRole('button', { name: '1 more Korean film for Silver' }).waitFor({ timeout: 3000 })
+    const before = await box(like)
+    state.nextStamp = { stamp: null, near: [] }
+    await like.click()
+    await page.getByRole('button', { name: 'Stamp earned: Korean Silver' }).waitFor({ timeout: 10_000 })
+    const after = await box(like)
+    if (Math.abs(before.y - after.y) > 1) throw new Error(`the buttons moved from ${before.y} to ${after.y}`)
+  })
+  await step('the stamp book: three in a row, and a pin that cannot be kept is taken back in plain words', async () => {
+    await page.goto(`${APP}stamps/`)
+    const cell = (label) => page.getByRole('button', { name: new RegExp(`^${label}`) })
+    await cell('Korean').waitFor({ timeout: 30_000 })
+    const tops = await Promise.all(['Korean', 'Tamil', 'French'].map(async (label) => Math.round((await box(cell(label))).y)))
+    if (new Set(tops).size !== 1) throw new Error(`not one row: ${tops}`)
+    state.pinsFail = true
+    await cell('Tamil').click()
+    const pin = page.getByRole('switch', { name: 'Pin to my profile' })
+    await pin.click()
+    await page.getByText('Pinning stamps isn’t ready yet').waitFor({ timeout: 5000 })
+    if (await pin.isChecked()) throw new Error('it still says pinned')
+    state.pinsFail = false
+    await pin.click()
+    await page.getByText('Pinning stamps isn’t ready yet').waitFor({ state: 'detached', timeout: 5000 })
+    if (JSON.stringify(state.pins) !== JSON.stringify(['cinema:Korean', 'cinema:Tamil'])) throw new Error(`pinned ${JSON.stringify(state.pins)}`)
+  })
+  await step('a long chat opens at its newest message, and stays where someone reads when another arrives', async () => {
+    const say = (id, text, from = 'u-friend') => ({ id, from_user_id: from, to_user_id: user.id, text, created_at: new Date(Date.now() - (100 - id) * 60_000).toISOString(), read_at: '2026-12-30T10:00:00.000Z' })
+    state.chat = Array.from({ length: 40 }, (_, i) => say(i + 1, i === 39 ? 'The newest one' : `Message ${i + 1}: ${'the late show again, '.repeat(i % 4)}yes`, i % 3 ? user.id : 'u-friend'))
+    await page.goto(`${APP}chat/u-friend/`)
+    const newest = page.getByText('The newest one', { exact: true })
+    await newest.waitFor({ timeout: 30_000 })
+    const composer = page.getByPlaceholder('Message', { exact: true })
+    // How far the end of a message is above the box: the list's own margin, not half behind it.
+    const above = async (message) => { const [m, c] = [await box(message), await box(composer)]; return c.y - (m.y + m.height) }
+    const settled = async (message) => {
+      const end = Date.now() + 8000
+      let room = await above(message)
+      while (!(room > 15 && room < 60) && Date.now() < end) { await page.waitForTimeout(100); room = await above(message) }
+      if (!(room > 15 && room < 60)) throw new Error(`the newest message ends ${Math.round(room)} above the box`)
+    }
+    await settled(newest)
+    // Up to read: another message must not pull them down.
+    await page.evaluate(() => { const view = [...document.querySelectorAll('div')].find((d) => d.scrollHeight > d.clientHeight + 400 && getComputedStyle(d).overflowY !== 'visible' && d.innerText.includes('The newest one')); view.scrollTop -= 700; window.__view = view })
+    await page.waitForTimeout(500)
+    const reading = await page.evaluate(() => window.__view.scrollTop)
+    state.chat.push(say(99, 'Are you there?'))
+    await page.getByText('Are you there?', { exact: true }).waitFor({ state: 'attached', timeout: 10_000 })
+    await page.waitForTimeout(500)
+    const now = await page.evaluate(() => window.__view.scrollTop)
+    if (Math.abs(now - reading) > 2) throw new Error(`pulled from ${reading} to ${now}`)
+    // What they send themselves is shown.
+    await composer.fill('On my way')
+    await page.getByRole('button', { name: 'Send' }).click()
+    await settled(page.getByText('On my way', { exact: true }).last())
   })
   if (errors.length) throw new Error(`${name}: ${errors.join('\n')}`)
   await browser.close()
@@ -2428,16 +2542,18 @@ async function runUpdate(name, browserType, device) {
     })
   }
   await signingIn.close()
-  await step('an update takes over without a reload button, and the next opening has the new version', page, async () => {
+  await step('a new version arrives: one line says so, and Restart opens it', page, async () => {
     const tookOver = page.evaluate(() => new Promise((done) => navigator.serviceWorker.addEventListener('controllerchange', () => done(true), { once: true })))
     await page.evaluate(() => navigator.serviceWorker.getRegistration().then((r) => r.update()))
     await tookOver
-    // Nothing pops up over the screen the person is using.
-    await page.waitForTimeout(1000)
-    if (await page.locator('#tt-update').count()) throw new Error('a reload button appeared')
-    await page.reload()
+    const line = page.getByRole('button', { name: 'A new version is ready. Restart' })
+    await line.waitFor({ timeout: 5000 })
+    await page.screenshot({ path: `${OUT}/${name}-new-version.png` })
+    if (await isNew(page)) throw new Error('it reloaded by itself')
+    await line.click()
     await page.waitForFunction(() => document.querySelector('meta[name="new-version"]'), null, { timeout: 15_000 })
     await page.getByText('Find your people.').waitFor({ timeout: 30_000 })
+    if (await line.count()) throw new Error('the line is still there in the new version')
   })
   const first = await open(returning, 2)
   await first.close()
@@ -2465,6 +2581,7 @@ if (only.includes('webkit')) {
   await runNewDay('iphone-new-day', webkit, 'iPhone 15')
   await runShare('iphone-share', webkit, 'iPhone 15')
   await runMeet('iphone-meet', webkit, 'iPhone 15')
+  await runStamps('iphone-stamps', webkit, 'iPhone 15')
   await runTopTen('iphone-top10', webkit, 'iPhone 15')
   await runUpdate('iphone-update', webkit, 'iPhone 15')
   await runCodeMissing('iphone-code-missing', webkit, 'iPhone 15')
@@ -2482,6 +2599,7 @@ if (only.includes('chromium')) {
   await runNewDay('android-new-day', chromium, 'Pixel 7')
   await runShare('android-share', chromium, 'Pixel 7')
   await runMeet('android-meet', chromium, 'Pixel 7')
+  await runStamps('android-stamps', chromium, 'Pixel 7')
   await runNotifications('android-notifications', chromium, 'Pixel 7')
   await runTopTen('android-top10', chromium, 'Pixel 7')
   await runTopTenComputer('computer-top10', chromium, { width: 1440, height: 900 })
@@ -2508,6 +2626,7 @@ if (only.includes('firefox')) {
     [runNewDay, 'firefox-new-day', firefoxPhone, 'Firefox phone'],
     [runShare, 'firefox-share', firefoxPhone, 'Firefox phone'],
     [runMeet, 'firefox-meet', firefoxPhone, 'Firefox phone'],
+    [runStamps, 'firefox-stamps', firefoxPhone, 'Firefox phone'],
     [runTopTen, 'firefox-top10', firefoxPhone, 'Firefox phone'],
     [runOffline, 'firefox-offline', firefoxPhone, 'Firefox phone'],
     [runUpdate, 'firefox-update', firefoxPhone, 'Firefox phone'],

@@ -1,4 +1,4 @@
-import { Ionicons } from '@expo/vector-icons'
+import Ionicons from '@expo/vector-icons/Ionicons'
 import { WatchlistButton } from './WatchlistButton'
 import { ChallengeFriend } from './ChallengeFriend'
 import { useEffect, useMemo, useState } from 'react'

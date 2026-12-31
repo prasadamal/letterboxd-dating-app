@@ -68,11 +68,12 @@ function seenFilms(films) {
   for (const film of films || []) {
     if (!film || !SEEN.has(film.rating) || byId.has(film.id)) continue
     const rich = film.title ? enrichFilm(film) : null
-    const popularity = Number(film.popularity)
+    // Nothing known isn't zero: without a year a film is not from before 1970, without a popularity no hidden gem.
+    const popularity = Number(film.popularity ?? NaN)
     byId.set(film.id, {
       language: film.origin_language || 'English',
       director: rich?.director || null,
-      year: Number(film.year),
+      year: Number(film.year) || NaN,
       genres: canonicalGenres(film.genres),
       gem: (film.tags || []).includes('underseen') || (Number.isFinite(popularity) && popularity <= 45)
     })
@@ -124,12 +125,15 @@ const tierRank = (s) => (s.tier ? TIERS.indexOf(s.tier) + 1 : 0)
 const GROUP_ORDER = ['cinemas', 'directors', 'eras', 'genres', 'habits']
 const groupRank = (s) => GROUP_ORDER.indexOf(s.group)
 
-/** The stamp closest to its next tier, for "2 more Korean films for Korean Silver"; null if none is within `within`. */
-export function closestStamp(stamps, { within = 5 } = {}) {
+/** Stamps at most `within` films from their next tier, the closest first. */
+export function nearStamps(stamps, { within = 5 } = {}) {
   const near = stamps.filter((s) => s.next && s.next.left > 0 && s.next.left <= within && s.key !== 'streak')
   near.sort((a, b) => a.next.left - b.next.left || b.count - a.count)
-  return near[0] || null
+  return near
 }
+
+/** The stamp closest to its next tier, for "2 more Korean films for Silver"; null if none is within `within`. */
+export const closestStamp = (stamps, options) => nearStamps(stamps, options)[0] || null
 
 /**
  * The stamps others see: the ones they pinned, if still held, else their best three. Only held stamps, and only what

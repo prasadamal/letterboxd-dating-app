@@ -8,7 +8,7 @@ process.env.SUPABASE_URL = 'https://example.supabase.co'
 process.env.SUPABASE_SERVICE_ROLE_KEY = 'test-only-service-role'
 delete process.env.FORCE_DATING_OPEN
 const { supabase } = await import('../supabaseClient.js')
-const { getCountryProgress, getPlatformStatus } = await import('../platformService.js')
+const { getCountryProgress, getPlatformStatus, getPlatformStatusForUser, invalidatePlatformStatus } = await import('../platformService.js')
 const { useMemoryDatabase } = await import('./memoryDatabase.js')
 
 test('the numbers the admin page shows leave suspended members out', async () => {
@@ -23,6 +23,31 @@ test('the numbers the admin page shows leave suspended members out', async () =>
     assert.equal((await getCountryProgress('India')).open, false)
   } finally {
     stand.restore()
+  }
+})
+
+test('one member’s status asks for the settings once, and an answer from before a change is not kept', async () => {
+  const stand = useMemoryDatabase(supabase, {
+    platform_settings: [{ id: 1, male_target: 2, female_target: 2, country_target: 2, open_countries: [], dating_launched_at: null, dating_closed_by_admin: true }],
+    users: [],
+    matches: [{ id: 'm', user_a: 'u1', user_b: 'u2' }]
+  })
+  const settingsRead = () => stand.log.filter((entry) => entry.table === 'platform_settings').length
+  try {
+    invalidatePlatformStatus()
+    const status = await getPlatformStatusForUser({ id: 'u1', country: 'India' }, { includeMatches: true })
+    assert.deepEqual([status.datingLaunched, status.hasMatches, status.country.name], [false, true, 'India'])
+    assert.equal(settingsRead(), 1)
+
+    invalidatePlatformStatus()
+    const before = getPlatformStatus()
+    stand.db.platform_settings[0].dating_launched_at = '2026-12-31T00:00:00Z' // opened by hand while that was on its way
+    invalidatePlatformStatus()
+    await before
+    assert.equal((await getPlatformStatus()).datingLaunched, true)
+  } finally {
+    stand.restore()
+    invalidatePlatformStatus()
   }
 })
 
