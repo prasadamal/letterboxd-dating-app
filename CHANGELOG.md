@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased — Your film personality as a picture (31 Dec 2026)
+
+- **"Share as a picture" on You,** under the film personality: a tall picture for a status or a story, in the personality's own colours
+  and with the edge of the film level, up to three traits and three favourites, and "What's yours?". It carries no name, no photo and no link to the
+  member, and the taste card stays as public or private as it is. Where a picture can't be shared, the text goes out.
+- In the web version at once, in the Android app with the next build.
+
 ## Unreleased — A check of everything: chats, photos, names, limits, and "new version" in the browser (30 Dec 2026)
 
 - **The web version says when there is a new one,** like the app: "A new version is ready. Restart" on Today and on the

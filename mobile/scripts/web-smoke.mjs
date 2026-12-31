@@ -1828,7 +1828,7 @@ const tasteStats = {
   topGenres: [{ name: 'Drama', count: 40 }], topLanguages: [{ name: 'Malayalam', count: 30 }], topDecades: [{ name: '2010s', count: 50 }],
   personality: {
     key: 'region', name: 'Southeast Asian Cinema Explorer', emoji: '🧳', ready: true, colors: ['#023E8A', '#FF6D00'],
-    tagline: 'Hindi, Tamil, Malayalam, Telugu… you book the film, not the language.',
+    tagline: 'You know one cinema inside out, its stars, its classics and its new releases.',
     traits: ['Bong Joon-ho fan 🎬', 'Films in 12 languages 🌍', '8 decades of films ⏳', 'Film buff 🎓']
   },
   level: { number: 5, key: 'cinephile', name: 'Cinephile', emoji: '🏆', finish: 'platinum', count: 263, from: 250, next: { name: 'Living Archive', emoji: '👑', at: 500, left: 237, gives: 'the rainbow card, the finest there is' } },
@@ -1881,6 +1881,25 @@ async function runShare(name, browserType, device) {
     if (given.length !== times) throw new Error(`the share sheet opened ${given.length} times, not ${times}`)
     return given.at(-1)
   }
+  const drawn = async (given) => {
+    const seen = await page.evaluate(async (address) => {
+      const image = new Image()
+      image.src = address
+      await image.decode()
+      const canvas = document.createElement('canvas')
+      canvas.width = image.naturalWidth
+      canvas.height = image.naturalHeight
+      const draw = canvas.getContext('2d')
+      draw.drawImage(image, 0, 0)
+      const data = draw.getImageData(0, 0, canvas.width, canvas.height).data
+      const colours = new Set()
+      for (let i = 0; i < data.length; i += 4 * 97) colours.add(`${data[i] >> 4},${data[i + 1] >> 4},${data[i + 2] >> 4}`)
+      return { width: canvas.width, height: canvas.height, colours: colours.size }
+    }, given.picture)
+    console.log(`    ${seen.width}x${seen.height}, ${Math.round((given.picture.length * 3) / 4096)} KB`)
+    // Story-shaped, as sharp as the screen, and not an empty rectangle.
+    if (seen.width < 700 || Math.abs(seen.height / seen.width - 533 / 300) > 0.02 || seen.colours < 20) throw new Error(JSON.stringify(seen))
+  }
   await step('the finished day is a ticket stub, and how everyone voted folds out of it', async () => {
     await page.goto(`${APP}home/`)
     await page.getByRole('button', { name: 'See how everyone voted' }).waitFor({ timeout: 60_000 })
@@ -1920,23 +1939,7 @@ async function runShare(name, browserType, device) {
     const given = await tap(null, 1)
     if (given.keys.join() !== 'files' || given.type !== 'image/png') throw new Error(`shared ${JSON.stringify({ ...given, picture: undefined })}`)
     writeFileSync(`${OUT}/${name}-shared-picture.png`, Buffer.from(given.picture.split(',')[1], 'base64'))
-    const seen = await page.evaluate(async (address) => {
-      const image = new Image()
-      image.src = address
-      await image.decode()
-      const canvas = document.createElement('canvas')
-      canvas.width = image.naturalWidth
-      canvas.height = image.naturalHeight
-      const draw = canvas.getContext('2d')
-      draw.drawImage(image, 0, 0)
-      const data = draw.getImageData(0, 0, canvas.width, canvas.height).data
-      const colours = new Set()
-      for (let i = 0; i < data.length; i += 4 * 97) colours.add(`${data[i] >> 4},${data[i + 1] >> 4},${data[i + 2] >> 4}`)
-      return { width: canvas.width, height: canvas.height, colours: colours.size }
-    }, given.picture)
-    console.log(`    ${seen.width}x${seen.height}, ${Math.round((given.picture.length * 3) / 4096)} KB`)
-    // Story-shaped, as sharp as the screen, and not an empty rectangle.
-    if (seen.width < 700 || Math.abs(seen.height / seen.width - 533 / 300) > 0.02 || seen.colours < 20) throw new Error(JSON.stringify(seen))
+    await drawn(given)
   })
   await step('closing the share sheet opens nothing else', async () => { await tap('AbortError', 2) })
   await step('when the browser wants another tap, it says so and the next one shares', async () => {
@@ -1944,6 +1947,25 @@ async function runShare(name, browserType, device) {
     await page.getByText('Your picture is ready. Tap Share once more.').waitFor({ timeout: 5_000 })
     await tap(null, 4)
     if (await page.getByText('Your picture is ready.').count()) throw new Error('still asks for another tap')
+  })
+  await step('the film personality is shared as a picture, and the taste card stays private', async () => {
+    state.stats = tasteStats
+    await page.goto(`${APP}profile/`)
+    await page.getByRole('button', { name: 'Share as a picture' }).click({ timeout: 60_000 })
+    await page.getByText('What\'s yours?').waitFor()
+    await page.waitForTimeout(600)
+    await page.screenshot({ path: `${OUT}/${name}-2-personality.png` })
+    // The longest name, line and favourites still leave room for the last two lines.
+    const box = (words) => page.getByText(words, { exact: true }).last().boundingBox()
+    const [last, ask, site] = [await box('Mohanlal'), await box('What\'s yours?'), await page.getByText('🎟️ TwoTickets ·').last().boundingBox()]
+    const card = await page.getByText('MY FILM PERSONALITY').last().evaluate((el) => { let at = el; while (at.getBoundingClientRect().height < 533) at = at.parentElement; return at.getBoundingClientRect().bottom })
+    if (last.y + last.height > ask.y || site.y + site.height > card - 12) throw new Error(`the picture is too full: ${JSON.stringify({ last, ask, site, card })}`)
+    const given = await tap(null, 1)
+    if (given.keys.join() !== 'files' || given.type !== 'image/png') throw new Error(`shared ${JSON.stringify({ ...given, picture: undefined })}`)
+    writeFileSync(`${OUT}/${name}-shared-personality.png`, Buffer.from(given.picture.split(',')[1], 'base64'))
+    await drawn(given)
+    await page.getByRole('button', { name: 'Not now' }).click()
+    await page.getByRole('button', { name: 'Make public…' }).waitFor()
   })
   if (errors.length) throw new Error(`${name}: ${errors.join('\n')}`)
   await browser.close()
