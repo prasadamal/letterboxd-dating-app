@@ -35,7 +35,7 @@ function Frame({ children }: { children: ReactNode }) {
 
 export const DailyStoryCard = forwardRef<View, { story: DailyStory }>(function DailyStoryCard({ story }, ref) {
   return (
-    <View ref={ref} collapsable={false}>
+    <View ref={ref} collapsable={false} testID="story-picture">
       <Frame>
         <DrawnText style={styles.kicker}>DAILY #{story.number}</DrawnText>
         <DrawnText style={styles.big}>My ten</DrawnText>
@@ -65,7 +65,7 @@ export const DailyStoryCard = forwardRef<View, { story: DailyStory }>(function D
 /** `score` is null while there is too little to go on: "0%" would say the opposite of a match. */
 export const MatchStoryCard = forwardRef<View, { score: number | null; line: string }>(function MatchStoryCard({ score, line }, ref) {
   return (
-    <View ref={ref} collapsable={false}>
+    <View ref={ref} collapsable={false} testID="story-picture">
       <Frame>
         <DrawnText style={styles.kicker}>🎬 IT&apos;S A</DrawnText>
         <DrawnText style={[styles.big, { fontSize: 64, lineHeight: 66, color: colors.lime }]}>MATCH</DrawnText>
@@ -81,7 +81,7 @@ export const MatchStoryCard = forwardRef<View, { score: number | null; line: str
 export const PersonalityStoryCard = forwardRef<View, { story: PersonalityStory }>(function PersonalityStoryCard({ story }, ref) {
   const edge = finishOf(story.finish)
   return (
-    <View ref={ref} collapsable={false}>
+    <View ref={ref} collapsable={false} testID="story-picture">
       <LinearGradient colors={edge ?? story.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.personalityEdge}>
         <LinearGradient colors={story.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.personality}>
           {/* White words stay readable on the light colours too. */}

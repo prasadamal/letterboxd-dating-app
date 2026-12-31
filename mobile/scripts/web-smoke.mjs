@@ -1942,8 +1942,13 @@ const tasteStats = {
 
 // The picture to share is drawn by a library, not the browser: it must look like what is on the screen.
 async function likeOnScreen(page, picture, shown, file) {
+  // On a screen tall enough to show all of it: buttons lie over the rest.
+  const size = page.viewportSize()
+  await page.setViewportSize({ width: size.width, height: 1200 })
+  await page.waitForTimeout(400)
   await shown.scrollIntoViewIfNeeded()
   const real = `data:image/png;base64,${(await shown.screenshot({ path: `${OUT}/${file}.png` })).toString('base64')}`
+  await page.setViewportSize(size)
   const apart = await page.evaluate(async (addresses) => {
     const [W, H] = [160, 284]
     const [one, two] = await Promise.all(addresses.map(async (address) => {
@@ -2074,6 +2079,7 @@ async function runShare(name, browserType, device) {
     if (given.keys.join() !== 'files' || given.type !== 'image/png') throw new Error(`shared ${JSON.stringify({ ...given, picture: undefined })}`)
     writeFileSync(`${OUT}/${name}-shared-picture.png`, Buffer.from(given.picture.split(',')[1], 'base64'))
     await drawn(given)
+    await likeOnScreen(page, given.picture, page.getByTestId('story-picture'), `${name}-ten`)
   })
   await step('closing the share sheet opens nothing else', async () => { await tap('AbortError', 2) })
   await step('when the browser wants another tap, it says so and the next one shares', async () => {
@@ -2098,6 +2104,7 @@ async function runShare(name, browserType, device) {
     if (given.keys.join() !== 'files' || given.type !== 'image/png') throw new Error(`shared ${JSON.stringify({ ...given, picture: undefined })}`)
     writeFileSync(`${OUT}/${name}-shared-personality.png`, Buffer.from(given.picture.split(',')[1], 'base64'))
     await drawn(given)
+    await likeOnScreen(page, given.picture, page.getByTestId('story-picture'), `${name}-personality`)
     await page.getByRole('button', { name: 'Not now' }).click()
     await page.getByRole('button', { name: 'Make public…' }).waitFor()
   })

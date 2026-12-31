@@ -11,9 +11,28 @@ const png = (bytes: Uint8Array<ArrayBuffer>) => new File([bytes], 'twotickets.pn
 // same: `about` says what (a name or a look can change between the two taps).
 const waiting = new WeakMap<View, { file: File; about: string }>()
 
+// The picture is drawn from a hidden copy of the page, and what slid in here slides in again there: Safari then
+// measured every line at another moment of the slide, and the picture came out squeezed. The library stops only what
+// is inside the view, so everything around it is told to take no time. (A length, not "none": that would play the
+// slide once more on the screen afterwards.)
+function atRest(view: View): () => void {
+  const moving: { style: CSSStyleDeclaration; before: string }[] = []
+  for (let around = (view as unknown as HTMLElement).parentElement; around; around = around.parentElement) {
+    if (getComputedStyle(around).animationName === 'none') continue
+    moving.push({ style: around.style, before: around.style.animationDuration })
+    around.style.animationDuration = '0s'
+  }
+  return () => moving.forEach(({ style, before }) => { style.animationDuration = before })
+}
+
 async function picture(view: View): Promise<File> {
-  const base64 = await captureRef(view, { format: 'png', quality: 1, result: 'base64' })
-  return png(Uint8Array.from(atob(base64), (letter) => letter.charCodeAt(0)))
+  const moveAgain = atRest(view)
+  try {
+    const base64 = await captureRef(view, { format: 'png', quality: 1, result: 'base64' })
+    return png(Uint8Array.from(atob(base64), (letter) => letter.charCodeAt(0)))
+  } finally {
+    moveAgain()
+  }
 }
 
 export async function shareViewAsImage(ref: RefObject<View | null>, { text, about = '' }: { text: string; title: string; about?: string }): Promise<Shared> {

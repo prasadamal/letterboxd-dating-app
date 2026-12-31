@@ -7,7 +7,7 @@ const vm = require('node:vm')
 // Sharing a card from the web version (lib/shareImage.web.ts), with a stand-in browser.
 const named = (name) => Object.assign(new Error(name), { name })
 
-function browser({ canShare = () => true, share = async () => undefined, capture = async () => Buffer.from('a picture').toString('base64') } = {}) {
+function browser({ canShare = () => true, share = async () => undefined, card = { current: {} }, capture = async () => Buffer.from('a picture').toString('base64') } = {}) {
   const calls = { shared: [], texts: [], captured: 0 }
   const navigator = { canShare, share: (what) => (calls.shared.push(what), share(calls.shared.length)) }
   const modules = {
@@ -16,8 +16,7 @@ function browser({ canShare = () => true, share = async () => undefined, capture
   }
   const exports = {}
   const code = ts.transpileModule(fs.readFileSync('lib/shareImage.web.ts', 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText
-  vm.runInNewContext(code, { exports, Error, File, Uint8Array, WeakMap, atob, navigator, require: (name) => modules[name] })
-  const card = { current: {} }
+  vm.runInNewContext(code, { exports, Error, File, Uint8Array, WeakMap, atob, navigator, getComputedStyle: (element) => element.now, require: (name) => modules[name] })
   return { calls, share: (about) => exports.shareViewAsImage(card, { text: 'My ten', title: 'Share your daily ten', about }), card }
 }
 
@@ -44,6 +43,19 @@ test('when drawing took too long for the browser, the next tap shares the same p
   assert.deepEqual(calls.texts, [])
   assert.equal(await share(), 'image')
   assert.deepEqual([calls.captured, calls.shared.length], [1, 2])
+})
+
+test('a sheet that slid in stands still while its picture is drawn, and can move again afterwards', async () => {
+  const page = { now: { animationName: 'none' }, style: { animationDuration: '' }, parentElement: null }
+  const sheet = { now: { animationName: 'slide' }, style: { animationDuration: '' }, parentElement: page }
+  const card = { current: { parentElement: { now: { animationName: 'none' }, style: { animationDuration: '' }, parentElement: sheet } } }
+  const during = []
+  const capture = async () => { during.push(sheet.style.animationDuration, page.style.animationDuration); return Buffer.from('a picture').toString('base64') }
+  assert.equal(await browser({ card, capture }).share(), 'image')
+  assert.deepEqual(during, ['0s', ''], 'only what moves is touched')
+  assert.equal(sheet.style.animationDuration, '')
+  assert.equal(await browser({ card, capture: async () => { throw new Error('no canvas') } }).share(), 'text')
+  assert.equal(sheet.style.animationDuration, '', 'also after a picture that failed')
 })
 
 test('a card that changed between the two taps is drawn again', async () => {

@@ -12,6 +12,9 @@
   shows, carries no name, photo or link to the member, and asks nothing new of the server.
 - **A picture changed between two taps is never the old one.** Where a browser wants a second tap to share, a new name or look in between
   now makes a new picture (`about` in `lib/shareImage.web.ts`).
+- **Shared pictures are straight in Safari.** The library draws from a hidden copy of the page, where the sheet slid in once more while
+  Safari was measuring it: the daily ten, the film personality and the month came out squeezed. The sheet now stands still
+  while its picture is made, and the browser test compares every shared picture with the screen.
 - In the web version at once, in the Android app with the next build.
 
 ## Unreleased — The whole screen, and a bigger poster (31 Dec 2026)
