@@ -33,8 +33,8 @@
   its preview and the compare page (with the ones you share), as name and tier only, never counts.
 - **On Today:** a line above the films names the stamp a film or two away, where there is room, and a ticket marks a new
   level once per level on the phone. The quiet level line under the day's results stays.
-- **Database:** pinning needs `supabase/migrations/20261231120000_pinned_stamps.sql`. Until it runs, everything else works,
-  everyone's best three show, and pinning says it isn't ready yet. Stamps need the new app; the server part works with old ones.
+- **Database:** pinning needs `supabase/migrations/20261231120000_pinned_stamps.sql` (on the live database since 31 December
+  2026). Without it, everything else works, everyone's best three show, and pinning says it isn't ready yet. Stamps need the new app; the server part works with old ones.
 
 ## Unreleased — Truer film personalities, film levels, and a clear "ten a day" (30 Dec 2026)
 
