@@ -1,4 +1,5 @@
 import { Platform, useWindowDimensions } from 'react-native'
+import { missingHeight } from './wholeScreen'
 
 // On a computer or tablet the web version is a phone-width column in the middle of the window (the
 // "min-width: 600px" rule in public/index.html): 480px with a 1px line down each side.
@@ -13,8 +14,30 @@ export function appWidth(windowWidth: number, web: boolean) {
   return web && windowWidth >= WEB_COLUMN_FROM ? WEB_COLUMN_WIDTH : windowWidth
 }
 
+/**
+ * How much of the screen's bottom an iPhone leaves out of the page's height when the app is opened from the Home Screen
+ * (lib/wholeScreen.web.ts); 0 when nothing is. Only what can be nothing else counts: the phone is upright, the page lies
+ * behind the clock over the whole width, what is missing is no more than the clock's strip, and the browser itself says
+ * that a full screen is that tall.
+ */
+export function missingBelow(page: { width: number; height: number; fullHeight: number; clock: number; screenWidth: number; screenHeight: number }) {
+  const tall = Math.max(page.screenWidth, page.screenHeight)
+  const narrow = Math.min(page.screenWidth, page.screenHeight)
+  const missing = tall - page.height
+  const upright = page.width === narrow && page.clock >= 20
+  return upright && missing > 0 && missing <= page.clock + 4 && Math.abs(page.fullHeight - tall) <= 1 ? missing : 0
+}
+
+/**
+ * The menu bar's distance from the bottom of the screen. Over an iPhone's home line it stands a little into that strip, as
+ * the bars of iPhone apps do; Android's own bar must stay free.
+ */
+export function menuBarGap(bottomInset: number, iphone: boolean) {
+  return iphone && bottomInset >= 20 ? bottomInset - 8 : Math.max(bottomInset, 10) + 4
+}
+
 /** Use this instead of useWindowDimensions: on a computer the window is far wider than the app. */
 export function useScreenSize() {
   const { width, height, fontScale } = useWindowDimensions()
-  return { width: appWidth(width, Platform.OS === 'web'), height, fontScale }
+  return { width: appWidth(width, Platform.OS === 'web'), height: height + missingHeight(), fontScale }
 }

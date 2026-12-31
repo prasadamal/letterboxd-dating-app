@@ -892,6 +892,87 @@ async function runHomeScreen(name, browserType, device) {
   await browser.close()
 }
 
+// An iPhone 16 Pro, opened from the Home Screen, as iOS shows it: the page lies behind the clock but is told a height that is
+// the clock's strip short (812 of 874). Playwright's Safari knows neither, so Chrome stands in for it with the same numbers.
+async function runWholeScreen(name, browserType) {
+  if (!mine()) return
+  const SCREEN = { width: 402, height: 874 }
+  const CLOCK = 62
+  const browser = await browserType.launch()
+  const context = await browser.newContext({ ...devices['iPhone 15'], defaultBrowserType: undefined, viewport: SCREEN, screen: SCREEN, deviceScaleFactor: 1, ...MOCKED })
+  await context.addInitScript(({ told }) => {
+    localStorage.setItem('twotickets_session', JSON.stringify({ accessToken: 'test-access', refreshToken: 'test-refresh' }))
+    Object.defineProperty(navigator, 'standalone', { value: true, configurable: true })
+    Object.defineProperty(window, 'innerHeight', { get: () => told, configurable: true })
+    window.testKeyboard = 0
+    Object.defineProperty(VisualViewport.prototype, 'height', { get: () => told - window.testKeyboard, configurable: true })
+    document.addEventListener('DOMContentLoaded', () => {
+      const style = document.createElement('style')
+      style.textContent = `html { height: ${told}px }`
+      document.head.append(style)
+    })
+  }, { told: SCREEN.height - CLOCK })
+  const page = await context.newPage()
+  const errors = []
+  page.on('pageerror', crashed(errors))
+  await (await context.newCDPSession(page)).send('Emulation.setSafeAreaInsetsOverride', { insets: { top: CLOCK, bottom: 34, left: 0, right: 0 } })
+  await mockApi(context, { signedIn: true, member: { streak: { current: 2, best: 3 } } })
+  console.log(`${name} (iPhone 16 Pro, opened from the Home Screen)`)
+  const step = async (label, fn) => {
+    try {
+      await fn()
+      console.log(`  ✓ ${label}`)
+    } catch (e) {
+      await page.screenshot({ path: `${OUT}/${name}-FAILED-${label.replace(/\W+/g, '-')}.png` }).catch(() => undefined)
+      throw new Error(`${name}: ${label}: ${e.message}\nAt ${page.url()}\n${errors.join('\n')}`)
+    }
+  }
+  const appHeight = () => page.evaluate(() => document.getElementById('root').offsetHeight)
+  const bottomOf = async (locator) => Math.round(await locator.evaluate((el) => el.getBoundingClientRect().bottom))
+  await step('the menu bar stands at the bottom of the screen, and the poster takes the room', async () => {
+    await page.goto(`${APP}home`)
+    await page.getByRole('button', { name: 'Liked it', exact: true }).waitFor({ timeout: 60_000 })
+    await page.waitForTimeout(500)
+    if ((await appHeight()) !== SCREEN.height) throw new Error(`the app is ${await appHeight()} high`)
+    const bar = page.getByRole('tablist')
+    const below = SCREEN.height - (await bottomOf(bar))
+    if (below !== 26) throw new Error(`${below} points below the menu bar`)
+    const later = await page.getByText('Finish later').boundingBox()
+    const top = (await bar.boundingBox()).y
+    if (later.y + later.height > top) throw new Error('“Finish later” is behind the menu bar')
+    const poster = await page.getByLabel(/Swipe right for liked it/).last().evaluate((el) => el.offsetWidth)
+    if (poster < 340) throw new Error(`the poster is ${poster} wide`)
+    await page.screenshot({ path: `${OUT}/${name}-today.png` })
+  })
+  await step('a question stands in the middle of the whole screen', async () => {
+    await page.getByLabel(/day streak/).click()
+    const box = await page.getByRole('alertdialog').boundingBox()
+    const middle = box.y + box.height / 2
+    if (Math.abs(middle - SCREEN.height / 2) > 2) throw new Error(`its middle is at ${middle}`)
+    await page.getByRole('button', { name: 'OK' }).click()
+  })
+  await step('the chat’s text box is at the bottom, moves up with the keyboard and comes back', async () => {
+    await page.goto(`${APP}chat/u-friend`)
+    const box = page.getByRole('textbox').last()
+    await box.waitFor({ timeout: 60_000 })
+    await page.waitForTimeout(300)
+    const resting = await bottomOf(box)
+    if (resting < SCREEN.height - 90) throw new Error(`the text box ends at ${resting}`)
+    const keyboard = (height) => page.evaluate((h) => { window.testKeyboard = h; window.visualViewport.dispatchEvent(new Event('resize')) }, height)
+    await box.focus()
+    await keyboard(336)
+    await page.waitForFunction((most) => document.getElementById('root').offsetHeight <= most, SCREEN.height - 336, { timeout: 5_000 })
+    if ((await bottomOf(box)) > SCREEN.height - 336) throw new Error('the text box is behind the keyboard')
+    await box.blur()
+    await keyboard(0)
+    await page.waitForFunction((all) => document.getElementById('root').offsetHeight === all, SCREEN.height, { timeout: 5_000 })
+    if ((await bottomOf(box)) !== resting) throw new Error(`the text box ends at ${await bottomOf(box)}, not ${resting}`)
+  })
+  const crashes = errors.filter((e) => e.startsWith('pageerror'))
+  if (crashes.length) throw new Error(`${name}: page errors\n${crashes.join('\n')}`)
+  await browser.close()
+}
+
 // Today's ten without an account: the answers stay on the phone, and go to the account after signing in.
 async function runTry(name, browserType, device) {
   if (!mine()) return
@@ -1714,7 +1795,8 @@ async function runExplore(name, browserType, device) {
   })
   await step('on a slow connection no answered film comes back with the new ones', async () => {
     server.wait = 2500
-    for (const n of [1, 2, 3, 4, 5, 6]) await liked(n).click()
+    // Not with the mouse: the films move up while the ones above them leave, and a tap at that very moment misses its button.
+    for (const n of [1, 2, 3, 4, 5, 6]) await liked(n).evaluate((b) => b.click())
     await page.waitForTimeout(4000)
     server.wait = 0
     const got = await order()
@@ -1828,7 +1910,7 @@ const tasteStats = {
   topGenres: [{ name: 'Drama', count: 40 }], topLanguages: [{ name: 'Malayalam', count: 30 }], topDecades: [{ name: '2010s', count: 50 }],
   personality: {
     key: 'region', name: 'Southeast Asian Cinema Explorer', emoji: '🧳', ready: true, colors: ['#023E8A', '#FF6D00'],
-    tagline: 'Hindi, Tamil, Malayalam, Telugu… you book the film, not the language.',
+    tagline: 'You know one cinema inside out, its stars, its classics and its new releases.',
     traits: ['Bong Joon-ho fan 🎬', 'Films in 12 languages 🌍', '8 decades of films ⏳', 'Film buff 🎓']
   },
   level: { number: 5, key: 'cinephile', name: 'Cinephile', emoji: '🏆', finish: 'platinum', count: 263, from: 250, next: { name: 'Living Archive', emoji: '👑', at: 500, left: 237, gives: 'the rainbow card, the finest there is' } },
@@ -1881,6 +1963,25 @@ async function runShare(name, browserType, device) {
     if (given.length !== times) throw new Error(`the share sheet opened ${given.length} times, not ${times}`)
     return given.at(-1)
   }
+  const drawn = async (given) => {
+    const seen = await page.evaluate(async (address) => {
+      const image = new Image()
+      image.src = address
+      await image.decode()
+      const canvas = document.createElement('canvas')
+      canvas.width = image.naturalWidth
+      canvas.height = image.naturalHeight
+      const draw = canvas.getContext('2d')
+      draw.drawImage(image, 0, 0)
+      const data = draw.getImageData(0, 0, canvas.width, canvas.height).data
+      const colours = new Set()
+      for (let i = 0; i < data.length; i += 4 * 97) colours.add(`${data[i] >> 4},${data[i + 1] >> 4},${data[i + 2] >> 4}`)
+      return { width: canvas.width, height: canvas.height, colours: colours.size }
+    }, given.picture)
+    console.log(`    ${seen.width}x${seen.height}, ${Math.round((given.picture.length * 3) / 4096)} KB`)
+    // Story-shaped, as sharp as the screen, and not an empty rectangle.
+    if (seen.width < 700 || Math.abs(seen.height / seen.width - 533 / 300) > 0.02 || seen.colours < 20) throw new Error(JSON.stringify(seen))
+  }
   await step('the finished day is a ticket stub, and how everyone voted folds out of it', async () => {
     await page.goto(`${APP}home/`)
     await page.getByRole('button', { name: 'See how everyone voted' }).waitFor({ timeout: 60_000 })
@@ -1920,23 +2021,7 @@ async function runShare(name, browserType, device) {
     const given = await tap(null, 1)
     if (given.keys.join() !== 'files' || given.type !== 'image/png') throw new Error(`shared ${JSON.stringify({ ...given, picture: undefined })}`)
     writeFileSync(`${OUT}/${name}-shared-picture.png`, Buffer.from(given.picture.split(',')[1], 'base64'))
-    const seen = await page.evaluate(async (address) => {
-      const image = new Image()
-      image.src = address
-      await image.decode()
-      const canvas = document.createElement('canvas')
-      canvas.width = image.naturalWidth
-      canvas.height = image.naturalHeight
-      const draw = canvas.getContext('2d')
-      draw.drawImage(image, 0, 0)
-      const data = draw.getImageData(0, 0, canvas.width, canvas.height).data
-      const colours = new Set()
-      for (let i = 0; i < data.length; i += 4 * 97) colours.add(`${data[i] >> 4},${data[i + 1] >> 4},${data[i + 2] >> 4}`)
-      return { width: canvas.width, height: canvas.height, colours: colours.size }
-    }, given.picture)
-    console.log(`    ${seen.width}x${seen.height}, ${Math.round((given.picture.length * 3) / 4096)} KB`)
-    // Story-shaped, as sharp as the screen, and not an empty rectangle.
-    if (seen.width < 700 || Math.abs(seen.height / seen.width - 533 / 300) > 0.02 || seen.colours < 20) throw new Error(JSON.stringify(seen))
+    await drawn(given)
   })
   await step('closing the share sheet opens nothing else', async () => { await tap('AbortError', 2) })
   await step('when the browser wants another tap, it says so and the next one shares', async () => {
@@ -1944,6 +2029,25 @@ async function runShare(name, browserType, device) {
     await page.getByText('Your picture is ready. Tap Share once more.').waitFor({ timeout: 5_000 })
     await tap(null, 4)
     if (await page.getByText('Your picture is ready.').count()) throw new Error('still asks for another tap')
+  })
+  await step('the film personality is shared as a picture, and the taste card stays private', async () => {
+    state.stats = tasteStats
+    await page.goto(`${APP}profile/`)
+    await page.getByRole('button', { name: 'Share as a picture' }).click({ timeout: 60_000 })
+    await page.getByText('What\'s yours?').waitFor()
+    await page.waitForTimeout(600)
+    await page.screenshot({ path: `${OUT}/${name}-2-personality.png` })
+    // The longest name, line and favourites still leave room for the last two lines.
+    const box = (words) => page.getByText(words, { exact: true }).last().boundingBox()
+    const [last, ask, site] = [await box('Mohanlal'), await box('What\'s yours?'), await page.getByText('🎟️ TwoTickets ·').last().boundingBox()]
+    const card = await page.getByText('MY FILM PERSONALITY').last().evaluate((el) => { let at = el; while (at.getBoundingClientRect().height < 533) at = at.parentElement; return at.getBoundingClientRect().bottom })
+    if (last.y + last.height > ask.y || site.y + site.height > card - 12) throw new Error(`the picture is too full: ${JSON.stringify({ last, ask, site, card })}`)
+    const given = await tap(null, 1)
+    if (given.keys.join() !== 'files' || given.type !== 'image/png') throw new Error(`shared ${JSON.stringify({ ...given, picture: undefined })}`)
+    writeFileSync(`${OUT}/${name}-shared-personality.png`, Buffer.from(given.picture.split(',')[1], 'base64'))
+    await drawn(given)
+    await page.getByRole('button', { name: 'Not now' }).click()
+    await page.getByRole('button', { name: 'Make public…' }).waitFor()
   })
   if (errors.length) throw new Error(`${name}: ${errors.join('\n')}`)
   await browser.close()
@@ -2590,6 +2694,7 @@ if (only.includes('chromium')) {
   await run('android-chrome', chromium, 'Pixel 7')
   await runLinks('android-chrome', chromium, 'Pixel 7')
   await runHomeScreen('android-home-screen', chromium, 'Pixel 7')
+  await runWholeScreen('iphone-whole-screen', chromium)
   await runTry('android-try', chromium, 'Pixel 7')
   await runInsideApp('android-instagram', chromium, 'Pixel 7', 'android')
   await runGoogleWindow('chrome-google-window', chromium, 'Desktop Chrome')

@@ -1,5 +1,21 @@
 # Changelog
 
+## Unreleased — The whole screen, and a bigger poster (31 Dec 2026)
+
+- **iPhone, opened from the Home Screen:** the web version ended a clock's height above the bottom of the screen, because iOS
+  tells it a height that is too small. The menu bar stood too high, posters were smaller and the last button of the finished Top 10 was
+  cut off. The app now takes the whole screen, on every page. Settings shows what the phone reports under the version.
+- **A bigger poster on Today:** "Undo", the swipe hint and "Finish later" share one line, and the poster gets the room of the other. "Finish
+  later" no longer repeats how many films are left; the dots above say it. On iPhones the menu bar stands a little lower.
+- In the web version at once, the bigger poster in the Android app with the next build.
+
+## Unreleased — Your film personality as a picture (31 Dec 2026)
+
+- **"Share as a picture" on You,** under the film personality: a tall picture for a status or a story, in the personality's own colours
+  and with the edge of the film level, up to three traits and three favourites, and "What's yours?". It carries no name, no photo and no link to the
+  member, and the taste card stays as public or private as it is. Where a picture can't be shared, the text goes out.
+- In the web version at once, in the Android app with the next build.
+
 ## Unreleased — A check of everything: chats, photos, names, limits, and "new version" in the browser (30 Dec 2026)
 
 - **The web version says when there is a new one,** like the app: "A new version is ready. Restart" on Today and on the

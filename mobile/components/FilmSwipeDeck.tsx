@@ -21,6 +21,8 @@ type Props = {
   // The film just answered, while it can still be taken back (a mis-swipe): shows "Undo · title".
   undoTitle?: string | null
   onUndo?: () => void
+  // Today: "Finish later", on the same line, so that the poster gets the room of a second one.
+  onLater?: () => void
 }
 
 // Web version: the browser leaves drags on the card to the app, instead of scrolling the page or zooming.
@@ -36,9 +38,11 @@ const STUB_H = 56
 // The screen the first day's line needs at the normal text size, with some to spare (its words take about 302): larger
 // text stops growing where it would be cut, and a narrower screen gets it one size smaller.
 const FIRST_DAY_W = 330
+// Narrower than this, the swipe hint is a shorter one, so that "Finish later" fits beside it.
+const HINT_W = 360
 
-export function FilmSwipeDeck({ movies, total, firstDay, onRate, undoTitle, onUndo }: Props) {
-  const { width, height } = useScreenSize()
+export function FilmSwipeDeck({ movies, total, firstDay, onRate, undoTitle, onUndo, onLater }: Props) {
+  const { width, height, fontScale } = useScreenSize()
   const fullWidth = Math.min(width - 40, 420)
   // The poster is the hero: it takes most of the screen, and gives way on short screens (below).
   const idealHeight = Math.min(Math.round(fullWidth * 1.5), Math.round(height * 0.6))
@@ -249,17 +253,26 @@ export function FilmSwipeDeck({ movies, total, firstDay, onRate, undoTitle, onUn
           <AnswerButton key={key} reaction={key} onPress={() => commit(key)} />
         ))}
       </View>
-      {/* Undo and the hint are equally tall: the card takes the room that is left, so it would change its size with them. */}
-      {undoTitle && onUndo ? (
-        <Pressable onPress={onUndo} style={styles.undo} hitSlop={8} accessibilityRole="button" accessibilityLabel={`Undo your answer for ${undoTitle}`}>
-          <Ionicons name="arrow-undo" size={14} color={colors.text} />
-          <Text style={styles.undoText} numberOfLines={1}>
-            Undo · {undoTitle}
+      {/* One line of a fixed height: the card takes the room that is left, so it would change its size with what stands here. */}
+      <View style={styles.under}>
+        {undoTitle && onUndo ? (
+          <Pressable onPress={onUndo} style={styles.undo} hitSlop={8} accessibilityRole="button" accessibilityLabel={`Undo your answer for ${undoTitle}`}>
+            <Ionicons name="arrow-undo" size={14} color={colors.text} />
+            <Text style={styles.undoText} numberOfLines={1} maxFontSizeMultiplier={1.3}>
+              Undo · {undoTitle}
+            </Text>
+          </Pressable>
+        ) : showHint ? (
+          <Text style={styles.hint} numberOfLines={1} maxFontSizeMultiplier={1.3}>
+            {width / Math.min(fontScale, 1.3) >= HINT_W ? 'Tap an answer, or swipe the poster' : 'Tap, or swipe the poster'}
           </Text>
-        </Pressable>
-      ) : (
-        <Text style={styles.hint}>{showHint ? 'Tap an answer, or swipe the poster' : ' '}</Text>
-      )}
+        ) : null}
+        {onLater ? (
+          <Pressable onPress={onLater} style={styles.later} accessibilityRole="button">
+            <Text style={styles.laterText} numberOfLines={1} maxFontSizeMultiplier={1.3}>Finish later</Text>
+          </Pressable>
+        ) : null}
+      </View>
     </View>
   )
 }
@@ -355,8 +368,11 @@ const styles = StyleSheet.create({
   answerCircle: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.cardHigh, borderWidth: 1, borderColor: colors.borderStrong },
   answerLove: { backgroundColor: colors.pink, borderColor: colors.pink },
   answerText: { fontFamily: fonts.semi, color: colors.text, fontSize: 13 },
-  hint: { marginTop: -6, color: colors.muted, fontSize: 13, lineHeight: 18, textAlign: 'center', paddingHorizontal: 24, paddingVertical: 8 },
-  undo: { marginTop: -6, flexDirection: 'row', alignItems: 'center', gap: 6, maxWidth: '80%', paddingHorizontal: 14, paddingVertical: 7, borderRadius: radii.pill, borderWidth: 1, borderColor: colors.borderStrong, backgroundColor: colors.card },
+  under: { height: 36, marginTop: -4, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 14, alignSelf: 'stretch', paddingHorizontal: 16 },
+  hint: { flexShrink: 1, color: colors.muted, fontSize: 13, lineHeight: 18 },
+  later: { height: 44, marginVertical: -4, justifyContent: 'center', paddingHorizontal: 4 },
+  laterText: { color: colors.muted, fontSize: 13, lineHeight: 18, textDecorationLine: 'underline' },
+  undo: { flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1, paddingHorizontal: 14, paddingVertical: 7, borderRadius: radii.pill, borderWidth: 1, borderColor: colors.borderStrong, backgroundColor: colors.card },
   undoText: { fontFamily: fonts.semi, color: colors.text, fontSize: 13, lineHeight: 18, flexShrink: 1 },
   error: { color: colors.red, textAlign: 'center' }
 })

@@ -2,7 +2,9 @@ import type { Tabs } from 'expo-router'
 import type { ComponentProps } from 'react'
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { appleBrowser } from '../../lib/appleBrowser'
 import { haptic } from '../../lib/haptics'
+import { menuBarGap } from '../../lib/screenSize'
 import { colors, fonts } from '../../lib/theme'
 import { DrawnText } from './DrawnText'
 
@@ -10,6 +12,11 @@ type BottomTabBarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>['tab
 
 /** Height of the floating bar plus its gap from the bottom edge: tab screens leave this much room. */
 export const TAB_BAR_SPACE = 96
+
+const gapBelow = (bottomInset: number) => menuBarGap(bottomInset, Platform.OS === 'ios' || appleBrowser())
+
+/** The room the bar really takes from the bottom of the screen, for a page that ends right above it. */
+export const tabBarRoom = (bottomInset: number) => gapBelow(bottomInset) + 74
 
 /**
  * The tab bar as a pill floating over the content: the same shape and behaviour as Wayfare's (the Ariyoo
@@ -23,7 +30,7 @@ export function FloatingTabBar({ state, descriptors, navigation }: BottomTabBarP
   })
 
   return (
-    <View pointerEvents="box-none" style={[styles.wrap, { paddingBottom: Math.max(insets.bottom, 10) + 4 }]}>
+    <View pointerEvents="box-none" style={[styles.wrap, { paddingBottom: gapBelow(insets.bottom) }]}>
       <View style={styles.bar} accessibilityRole="tablist">
         {routes.map((route) => {
           const options = descriptors[route.key].options

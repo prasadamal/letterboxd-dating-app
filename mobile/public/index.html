@@ -49,6 +49,9 @@
          once its first screen is on. Same picture and place as the iPhone launch screens (public/splash/), so
          opening from the Home Screen goes straight from one to the other. */
       #tt-splash { position: fixed; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center; background: #17151d; transition: opacity 0.22s ease-out; }
+      /* On an iPhone's Home Screen the page is told a height without the clock's strip; 100vh is the whole screen, as the
+         launch screen before it is, so the picture stays where it is (lib/wholeScreen.web.ts does the app itself). */
+      @media (display-mode: standalone) and (max-width: 599px) { #tt-splash { bottom: auto; height: 100vh; } }
       #tt-splash.tt-gone { opacity: 0; pointer-events: none; }
       #tt-splash img { width: 56vw; max-width: 240px; height: auto; }
       #tt-splash .tt-wait { position: absolute; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom, 0px) + 56px); display: flex; flex-direction: column; align-items: center; gap: 14px; }

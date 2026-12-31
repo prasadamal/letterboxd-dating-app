@@ -2,6 +2,7 @@ import { LinearGradient } from 'expo-linear-gradient'
 import type { ReactNode } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { finishOf } from '../../lib/filmLevel'
+import { FAVOURITE_LABELS, shownFavourites, shownTraits } from '../../lib/personality'
 import type { LevelBadgeData, Personality, PersonalityBadgeData } from '../../lib/types'
 import { colors, fonts, radii, type } from '../../lib/theme'
 
@@ -47,10 +48,6 @@ export function PersonalityBadge({ personality, size = 'md' }: { personality?: P
   )
 }
 
-const FAVOURITE_LABELS: Record<string, string> = { decade: 'Favourite decade', gem: 'Rarest favourite', star: 'Favourite actor', director: 'Favourite director' }
-// The film level says it (the chip is for app versions without levels).
-const LEVEL_CHIP = 'Film buff 🎓'
-
 // The full personality reveal: big emoji, name, tagline and trait chips; with a film level also its name, its edge and
 // the favourites it opened.
 export function PersonalityCard({ personality, level, favourites = [] }: { personality: Personality; level?: LevelBadgeData | null; favourites?: { key: string; value: string }[] }) {
@@ -72,8 +69,8 @@ export function PersonalityCard({ personality, level, favourites = [] }: { perso
       </View>
     )
   }
-  const traits = level ? personality.traits.filter((t) => t !== LEVEL_CHIP) : personality.traits
-  const known = favourites.filter((f) => FAVOURITE_LABELS[f.key])
+  const traits = shownTraits(personality, level)
+  const known = shownFavourites(favourites)
   const edged = Boolean(finishOf(level?.finish))
   return (
     <Finish finish={level?.finish} width={4} radius={radii.xl}>
