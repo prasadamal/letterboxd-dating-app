@@ -11,7 +11,7 @@ import { Perforation } from './Perforation'
 const WIDTH = 286
 const FIRST_H = 128
 const NUMBER_W = 78
-const BY_W = 112
+const BY_W = 100
 const ROW_W = 276
 const ROWS_H = 294
 const GAP = 3
@@ -26,7 +26,7 @@ export const TopTenTickets = forwardRef<View, { films: TicketFilm[]; name: strin
   const heading = (name ? `${name}’s top ${films.length}` : `My top ${films.length}`).toUpperCase()
   const rowHeight = Math.min(38, Math.floor(ROWS_H / Math.max(1, rest.length)) - GAP)
   const title = first.title.toUpperCase()
-  const titleSize = ticketSize(title, WIDTH - NUMBER_W - 28, 70, 32, 13)
+  const titleSize = ticketSize(title, WIDTH - NUMBER_W - 28, 66, 32, 13)
   // One name, small enough to leave the stamp its corner. A long one stays away: cut in half it is nobody's.
   const by = first.by?.split(/, | & /)[0] ?? ''
   const bySize = Math.min(23, Math.floor((BY_W / Math.max(1, by.length) / 0.37) * 2) / 2)
