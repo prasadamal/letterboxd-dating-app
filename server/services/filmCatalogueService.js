@@ -5,7 +5,7 @@
 // minutes), and what it reads from the database counts towards the monthly allowance. So the list is read once
 // per copy, not once per feature, and people's answers are read without their films (see db.js).
 import { supabase } from '../supabaseClient.js'
-import { selectAll, selectAllIn } from '../lib/paging.js'
+import { PAGE_SIZE, selectAll, selectAllIn } from '../lib/paging.js'
 
 export const FILM_COLUMNS = 'id, title, year, genres, origin_language, tags, popularity, imdb_id'
 const TTL_MS = 5 * 60_000
@@ -15,10 +15,27 @@ const NO_LIST = { byId: new Map() }
 let cached = null
 let pending = null
 
+// The database works these counts out from everybody's answers each time it is asked. So the next page starts after the
+// last film of the one before: asked for by its number, it would count all the films of the pages before it once more.
+async function readStats() {
+  const rows = []
+  for (let after = 0; ; after = rows[rows.length - 1].movie_id) {
+    const { data, error } = await supabase
+      .from('movie_rating_stats')
+      .select('movie_id, likes, dislikes, not_seen, so_so')
+      .gt('movie_id', after)
+      .order('movie_id')
+      .limit(PAGE_SIZE)
+    if (error) throw error
+    rows.push(...(data || []))
+    if (!data || data.length < PAGE_SIZE) return rows
+  }
+}
+
 async function read() {
   const [films, stats] = await Promise.all([
     selectAll(() => supabase.from('movies').select(FILM_COLUMNS).order('id')),
-    selectAll(() => supabase.from('movie_rating_stats').select('movie_id, likes, dislikes, not_seen, so_so').order('movie_id'))
+    readStats()
   ])
   const counts = new Map(
     stats.map((r) => [r.movie_id, { likes: r.likes || 0, dislikes: r.dislikes || 0, notSeen: r.not_seen || 0, soSo: r.so_so || 0 }])

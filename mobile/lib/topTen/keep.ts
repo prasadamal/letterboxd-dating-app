@@ -8,7 +8,10 @@ import type { Game } from './game'
 const KEY = 'twotickets_top10_2026'
 let inApp: string | null = null
 export type Own = { id: number; title: string }
-export type Kept = { game: Game; own: Own[]; name: string; code: string }
+/** What the picture looks like: a cinema's letter board, a stack of tickets, or one big film over a quiet list. */
+export type Look = 'board' | 'tickets' | 'minimal'
+/** `look` is missing in games kept before there was a choice: those have the letter board. */
+export type Kept = { game: Game; own: Own[]; name: string; code: string; look?: Look }
 
 export function keepGame(kept: Kept) {
   const text = JSON.stringify(kept)

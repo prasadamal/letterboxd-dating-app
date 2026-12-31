@@ -3,7 +3,9 @@ import { LinearGradient } from 'expo-linear-gradient'
 import { forwardRef, useRef, useState, type ReactNode } from 'react'
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { finishOf } from '../lib/filmLevel'
 import { haptic } from '../lib/haptics'
+import type { PersonalityStory } from '../lib/personality'
 import { WEB_URL } from '../lib/profileOptions'
 import { shareViewAsImage } from '../lib/shareImage'
 import type { DailyStory } from '../lib/storyCards'
@@ -33,7 +35,7 @@ function Frame({ children }: { children: ReactNode }) {
 
 export const DailyStoryCard = forwardRef<View, { story: DailyStory }>(function DailyStoryCard({ story }, ref) {
   return (
-    <View ref={ref} collapsable={false}>
+    <View ref={ref} collapsable={false} testID="story-picture">
       <Frame>
         <DrawnText style={styles.kicker}>DAILY #{story.number}</DrawnText>
         <DrawnText style={styles.big}>My ten</DrawnText>
@@ -63,7 +65,7 @@ export const DailyStoryCard = forwardRef<View, { story: DailyStory }>(function D
 /** `score` is null while there is too little to go on: "0%" would say the opposite of a match. */
 export const MatchStoryCard = forwardRef<View, { score: number | null; line: string }>(function MatchStoryCard({ score, line }, ref) {
   return (
-    <View ref={ref} collapsable={false}>
+    <View ref={ref} collapsable={false} testID="story-picture">
       <Frame>
         <DrawnText style={styles.kicker}>🎬 IT&apos;S A</DrawnText>
         <DrawnText style={[styles.big, { fontSize: 64, lineHeight: 66, color: colors.lime }]}>MATCH</DrawnText>
@@ -71,6 +73,53 @@ export const MatchStoryCard = forwardRef<View, { score: number | null; line: str
         <DrawnText style={styles.matchLine}>{line}</DrawnText>
         <DrawnText style={styles.invite}>Find who shares your film taste</DrawnText>
       </Frame>
+    </View>
+  )
+})
+
+/** The film personality in its own colours, with the edge of the film level. Only the taste: no name, no photo. */
+export const PersonalityStoryCard = forwardRef<View, { story: PersonalityStory }>(function PersonalityStoryCard({ story }, ref) {
+  const edge = finishOf(story.finish)
+  return (
+    <View ref={ref} collapsable={false} testID="story-picture">
+      <LinearGradient colors={edge ?? story.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.personalityEdge}>
+        <LinearGradient colors={story.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.personality}>
+          {/* White words stay readable on the light colours too. */}
+          <LinearGradient colors={['rgba(23,21,29,0.08)', 'rgba(23,21,29,0.4)']} style={StyleSheet.absoluteFill} />
+          <DrawnText style={styles.personalityKicker}>MY FILM PERSONALITY</DrawnText>
+          <View style={styles.personalityTop}>
+            <DrawnText style={styles.personalityEmoji}>{story.emoji}</DrawnText>
+            {story.level ? <DrawnText style={styles.personalityChip}>{story.level}</DrawnText> : null}
+          </View>
+          <DrawnText style={[styles.personalityName, story.name.length > 20 && styles.personalityLongName]}>{story.name}</DrawnText>
+          <DrawnText style={styles.personalityLine}>{story.tagline}</DrawnText>
+          <View style={styles.personalityChips}>
+            {story.traits.map((chip) => (
+              <DrawnText key={chip} style={styles.personalityChip}>
+                {chip}
+              </DrawnText>
+            ))}
+          </View>
+          {story.favourites.length > 0 && (
+            <View style={styles.personalityFavourites}>
+              {story.favourites.map((f) => (
+                <View key={f.label} style={styles.personalityFavourite}>
+                  <DrawnText style={styles.personalityLabel} numberOfLines={1}>
+                    {f.label}
+                  </DrawnText>
+                  <DrawnText style={styles.personalityValue} numberOfLines={1}>
+                    {f.value}
+                  </DrawnText>
+                </View>
+              ))}
+            </View>
+          )}
+          <View style={styles.personalityFoot}>
+            <DrawnText style={styles.personalityAsk}>What&apos;s yours?</DrawnText>
+            <DrawnText style={styles.personalitySite}>🎟️ TwoTickets · {site}</DrawnText>
+          </View>
+        </LinearGradient>
+      </LinearGradient>
     </View>
   )
 })
@@ -84,20 +133,26 @@ export function ShareCardSheet({
   onClose,
   text,
   title,
-  renderCard
+  about = '',
+  renderCard,
+  children
 }: {
   visible: boolean
   onClose: () => void
   text: string
   title: string
+  /** What the card shows now, where it can change while the sheet is open. */
+  about?: string
   renderCard: (ref: React.RefObject<View | null>) => ReactNode
+  /** Between the card and Share: a way to change the card. */
+  children?: ReactNode
 }) {
   const insets = useSafeAreaInsets()
   const card = useRef<View>(null)
   const sharing = useRef(false)
   const [busy, setBusy] = useState(false)
-  // Web version on a slow phone: the picture is ready, and the browser wants a fresh tap to share it.
-  const [again, setAgain] = useState(false)
+  // Web version on a slow phone: this picture is ready, and the browser wants a fresh tap to share it.
+  const [again, setAgain] = useState<string | null>(null)
 
   async function share() {
     if (sharing.current) return
@@ -105,7 +160,7 @@ export function ShareCardSheet({
     setBusy(true)
     haptic.tap()
     try {
-      setAgain((await shareViewAsImage(card, { text, title })) === 'again')
+      setAgain((await shareViewAsImage(card, { text, title, about })) === 'again' ? about : null)
     } finally {
       sharing.current = false
       setBusy(false)
@@ -113,7 +168,7 @@ export function ShareCardSheet({
   }
 
   function close() {
-    setAgain(false)
+    setAgain(null)
     onClose()
   }
 
@@ -125,7 +180,8 @@ export function ShareCardSheet({
         </Pressable>
         <ScrollView contentContainerStyle={styles.preview}>{renderCard(card)}</ScrollView>
         <View style={{ gap: 4, paddingHorizontal: 24 }}>
-          {again && (
+          {children}
+          {again === about && (
             <Text style={styles.again} accessibilityRole="alert">
               Your picture is ready. Tap Share once more.
             </Text>
@@ -153,6 +209,24 @@ const styles = StyleSheet.create({
   score: { alignSelf: 'flex-start', fontFamily: fonts.display, color: colors.onLime, backgroundColor: colors.lime, fontSize: 20, paddingHorizontal: 16, paddingVertical: 7, borderRadius: 999, overflow: 'hidden' },
   matchLine: { fontFamily: fonts.display, color: colors.text, fontSize: 28, lineHeight: 32, letterSpacing: -0.6 },
   invite: { color: colors.soft, fontSize: 14 },
+  personalityEdge: { width: W, height: H, borderRadius: radii.xl, padding: 5, overflow: 'hidden' },
+  personality: { flex: 1, borderRadius: radii.xl - 5, padding: 22, gap: 8, overflow: 'hidden' },
+  personalityKicker: { fontFamily: fonts.bold, color: 'rgba(255,255,255,0.85)', fontSize: 12, letterSpacing: 2.5 },
+  personalityTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  personalityEmoji: { fontSize: 60, lineHeight: 74 },
+  personalityName: { fontFamily: fonts.display, color: '#fff', fontSize: 38, lineHeight: 41, letterSpacing: -1.2 },
+  personalityLongName: { fontSize: 31, lineHeight: 34, letterSpacing: -0.9 },
+  personalityLine: { color: 'rgba(255,255,255,0.94)', fontSize: 15, lineHeight: 21 },
+  // Two rows: a third would push the last lines out of the picture.
+  personalityChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, maxHeight: 2 * 26 + 6, overflow: 'hidden' },
+  personalityChip: { fontFamily: fonts.semi, color: '#fff', fontSize: 12, lineHeight: 16, backgroundColor: 'rgba(23,21,29,0.34)', borderRadius: radii.pill, paddingHorizontal: 10, paddingVertical: 5, overflow: 'hidden' },
+  personalityFavourites: { gap: 4, marginTop: 2 },
+  personalityFavourite: { flexDirection: 'row', justifyContent: 'space-between', gap: 10 },
+  personalityLabel: { flexShrink: 0, color: 'rgba(255,255,255,0.85)', fontSize: 12, lineHeight: 18 },
+  personalityValue: { flexShrink: 1, fontFamily: fonts.bold, color: '#fff', fontSize: 13, lineHeight: 18 },
+  personalityFoot: { marginTop: 'auto', gap: 2 },
+  personalityAsk: { fontFamily: fonts.display, color: '#fff', fontSize: 20, letterSpacing: -0.4 },
+  personalitySite: { fontFamily: fonts.semi, color: 'rgba(255,255,255,0.85)', fontSize: 12, letterSpacing: 0.3 },
   footer: { position: 'absolute', left: 26, bottom: 22, fontFamily: fonts.semi, color: colors.muted, fontSize: 12, letterSpacing: 0.5 },
   sheet: { flex: 1, backgroundColor: 'rgba(15,13,20,0.96)', gap: 12 },
   close: { alignSelf: 'flex-end', paddingHorizontal: 20 },

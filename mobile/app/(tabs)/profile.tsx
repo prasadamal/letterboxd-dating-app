@@ -4,7 +4,9 @@ import { useCallback, useRef, useState } from 'react'
 import { Alert, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { LevelCard } from '../../components/FilmLevel'
+import { MonthCard } from '../../components/MonthInFilms'
 import { StampShelf } from '../../components/Stamps'
+import { PersonalityStoryCard, ShareCardSheet } from '../../components/StoryCards'
 import { TasteStatsCard } from '../../components/TasteStatsCard'
 import { HotTakesCard } from '../../components/HotTakesCard'
 import { PerfectShelf } from '../../components/PerfectShelf'
@@ -14,6 +16,8 @@ import { Avatar, Button, Card, IconButton, Notice, PersonalityCard, SectionTitle
 import { RefreshControl } from '../../components/ui/PullToRefresh'
 import { apiFetch } from '../../lib/api'
 import { useAuth } from '../../lib/auth'
+import { haptic } from '../../lib/haptics'
+import { personalityStory, personalityStoryText } from '../../lib/personality'
 import { WEB_URL, genderLabel } from '../../lib/profileOptions'
 import { confirmMakePublic } from '../../lib/tasteCardConsent'
 import { colors, fonts, radii, type } from '../../lib/theme'
@@ -28,6 +32,7 @@ export default function YouScreen() {
   const [refreshing, setRefreshing] = useState(false)
   // Stops a double tap from opening two confirmations or two share sheets.
   const sharing = useRef(false)
+  const [sharingPicture, setSharingPicture] = useState(false)
 
   const load = useCallback(async () => {
     const data = await apiFetch<{ stats: TasteStats }>('/users/taste-stats').catch(() => null)
@@ -104,6 +109,7 @@ export default function YouScreen() {
   const picksLeft = LOVED_PICKS + HATED_PICKS - pickCount
   const place = [user.country || user.city, user.age ? String(user.age) : '', genderLabel(user.gender)].filter(Boolean).join(' · ')
   const personality = stats?.personality
+  const story = personalityStory(personality, stats?.level, stats?.favourites)
 
   return (
     <ScrollView
@@ -143,9 +149,22 @@ export default function YouScreen() {
       </View>
 
       {personality && <PersonalityCard personality={personality} level={stats?.level} favourites={stats?.favourites} />}
+      {story ? (
+        <Button
+          title="Share as a picture"
+          icon="share-social"
+          variant="secondary"
+          size="md"
+          onPress={() => {
+            haptic.tap()
+            setSharingPicture(true)
+          }}
+        />
+      ) : null}
       {/* One goal at a time: first the personality, then the levels. */}
       {personality?.ready && stats?.level ? <LevelCard level={stats.level} /> : null}
       {personality?.ready ? <StampShelf stamps={stats?.stamps} shown={stats?.shownStamps} nextStamp={stats?.nextStamp} /> : null}
+      <MonthCard key={`month-${user.id}`} owner={user.id} picks={picks.loved.map((film) => film.id)} />
 
       <Card style={styles.tasteCard}>
         <View style={styles.tasteHead}>
@@ -255,6 +274,16 @@ export default function YouScreen() {
         </Card>
       ) : null}
       <View style={{ height: 24 }} />
+      {/* A picture of the personality alone; the taste card stays as public or private as it is. */}
+      {story ? (
+        <ShareCardSheet
+          visible={sharingPicture}
+          onClose={() => setSharingPicture(false)}
+          title="Share your film personality"
+          text={personalityStoryText(story, WEB_URL)}
+          renderCard={(ref) => <PersonalityStoryCard ref={ref} story={story} />}
+        />
+      ) : null}
     </ScrollView>
   )
 }

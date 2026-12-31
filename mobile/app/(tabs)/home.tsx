@@ -13,7 +13,7 @@ import { PeopleComingSoon } from '../../components/PeopleComingSoon'
 import { InstallAppCard } from '../../components/InstallAppCard'
 import { NewVersionLine } from '../../components/NewVersionLine'
 import { NotificationsCard } from '../../components/NotificationsCard'
-import { Avatar, Button, Card, MatchPill, SectionTitle, TAB_BAR_SPACE } from '../../components/ui'
+import { Avatar, Button, Card, MatchPill, SectionTitle, TAB_BAR_SPACE, tabBarRoom } from '../../components/ui'
 import { RefreshControl } from '../../components/ui/PullToRefresh'
 import { apiFetch } from '../../lib/api'
 import { reachedToday } from '../../lib/filmLevel'
@@ -381,11 +381,11 @@ export default function TodayScreen() {
 
   if (playing) {
     const lineFits = roomForLine(height - insets.top - insets.bottom, fontScale)
-    // The tab bar stands above Android's own bar at the bottom, so "Finish later" needs that room too.
     return (
-      <View style={[styles.screen, { paddingTop: insets.top + 8, paddingBottom: TAB_BAR_SPACE - 8 + Math.max(insets.bottom - 10, 0) }]}>
+      <View style={[styles.screen, { paddingTop: insets.top + 8, paddingBottom: tabBarRoom(insets.bottom) }]}>
         <View style={[styles.playHeader, { paddingHorizontal: 20 }]}>
-          {newVersion && !lineFits ? (
+          {/* In the heading's place, so that the poster keeps its size. */}
+          {newVersion ? (
             <NewVersionLine asHeading before={ratingsSaved} style={{ flex: 1 }} />
           ) : (
             <View style={{ flex: 1 }}>
@@ -400,10 +400,9 @@ export default function TodayScreen() {
           {streakPill}
         </View>
         {freezeLine ? <Text style={[styles.freezeLine, { marginHorizontal: 20 }]}>{freezeLine}</Text> : null}
-        {newVersionLine && lineFits ? <View style={{ marginHorizontal: 20, marginBottom: 6 }}>{newVersionLine}</View> : null}
         {newDayNote ? <View style={{ marginHorizontal: 20, marginBottom: 6 }}>{newDayNote}</View> : null}
         {/* The closest film stamp, only where a line fits and nothing else already takes that room. */}
-        {stampLine && lineFits && !newVersionLine && !newDayNote && !freezeLine ? (
+        {stampLine && lineFits && !newDayNote && !freezeLine ? (
           <View style={{ marginHorizontal: 20, marginBottom: 6 }}>
             <NextStampLine line={stampLine} onPress={() => router.push('/stamps')} />
           </View>
@@ -415,10 +414,7 @@ export default function TodayScreen() {
             <Text style={styles.deckErrorRetry}>Retry</Text>
           </Pressable>
         ) : null}
-        <FilmSwipeDeck movies={movies} total={Math.max(deckTotal, 1)} firstDay={firstDay} onRate={rate} undoTitle={lastRated?.movie.title ?? null} onUndo={undoLast} />
-        <Pressable onPress={() => setLater(true)} style={styles.laterBtn} accessibilityRole="button" hitSlop={8}>
-          <Text style={styles.laterText}>{remaining < deckTotal ? `Finish later · ${remaining} left today` : 'Finish later'}</Text>
-        </Pressable>
+        <FilmSwipeDeck movies={movies} total={Math.max(deckTotal, 1)} firstDay={firstDay} onRate={rate} undoTitle={lastRated?.movie.title ?? null} onUndo={undoLast} onLater={() => setLater(true)} />
       </View>
     )
   }
@@ -586,10 +582,8 @@ const styles = StyleSheet.create({
   streakPill: { backgroundColor: 'rgba(255,138,61,0.16)', borderRadius: radii.pill, paddingHorizontal: 14, paddingVertical: 8, marginBottom: 4 },
   freezeLine: { color: colors.cyan, fontSize: 14, lineHeight: 20 },
   streakText: { fontFamily: fonts.bold, color: colors.orange, fontSize: 16 },
-  laterBtn: { alignSelf: 'center', marginTop: 10, padding: 6 },
   undoRow: { flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start', paddingHorizontal: 14, paddingVertical: 9, borderRadius: radii.pill, borderWidth: 1, borderColor: colors.borderStrong, backgroundColor: colors.card },
   undoText: { fontFamily: fonts.semi, color: colors.text, fontSize: 14, flexShrink: 1 },
-  laterText: { color: colors.muted, fontSize: 13, textDecorationLine: 'underline' },
   leftCard: { borderColor: 'rgba(255,113,91,0.35)' },
   peopleRow: { gap: 12, paddingRight: 20 },
   person: { width: 96, alignItems: 'center', gap: 6, backgroundColor: colors.card, borderRadius: radii.lg, borderWidth: 1, borderColor: colors.border, paddingVertical: 14, paddingHorizontal: 6 },

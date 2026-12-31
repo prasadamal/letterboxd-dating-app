@@ -8,7 +8,7 @@ import { captureRef } from 'react-native-view-shot'
 /** 'closed': the share sheet was closed. 'again': the picture is ready, but the browser wants one more tap. (Both web only.) */
 export type Shared = 'image' | 'text' | 'closed' | 'again'
 
-export async function shareViewAsImage(ref: RefObject<View | null>, { text, title }: { text: string; title: string }): Promise<Shared> {
+export async function shareViewAsImage(ref: RefObject<View | null>, { text, title }: { text: string; title: string; about?: string }): Promise<Shared> {
   try {
     if (!ref.current) throw new Error('nothing to capture')
     // A tall, crisp picture: 1080 px wide whatever the screen.

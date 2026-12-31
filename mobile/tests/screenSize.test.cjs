@@ -5,10 +5,10 @@ const fs = require('node:fs')
 const path = require('node:path')
 const vm = require('node:vm')
 
-function load(os, size) {
+function load(os, size, whole = 0) {
   const exports = {}
   const code = ts.transpileModule(fs.readFileSync('lib/screenSize.ts', 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText
-  vm.runInNewContext(code, { exports, require: () => ({ Platform: { OS: os }, useWindowDimensions: () => size }) })
+  vm.runInNewContext(code, { exports, require: (name) => (name === './wholeScreen' ? { wholeHeight: () => whole } : { Platform: { OS: os }, useWindowDimensions: () => size }) })
   return exports
 }
 
@@ -36,6 +36,51 @@ test('the column in public/index.html is the one the screens reckon with', () =>
   assert.equal(max - lines, WEB_COLUMN_WIDTH)
   // Without this, only the window's edges cut what leaves the column.
   assert.match(css[2], /overflow: hidden/)
+})
+
+// An iPhone 16 Pro, opened from the Home Screen: the page is told 812 of the screen's 874 points.
+const PRO = { width: 402, height: 812, fullHeight: 874, clock: 62, screenWidth: 402, screenHeight: 874 }
+
+test('an iPhone’s Home Screen app gets the strip iOS leaves out at the bottom', () => {
+  const { wholeScreenHeight } = load('web', PRO)
+  assert.equal(wholeScreenHeight(PRO), 874)
+  // Phones whose clock strip is a little lower than the edge they keep free.
+  assert.equal(wholeScreenHeight({ width: 393, height: 798, fullHeight: 852, clock: 59, screenWidth: 393, screenHeight: 852 }), 852)
+  assert.equal(wholeScreenHeight({ width: 390, height: 797, fullHeight: 844, clock: 47, screenWidth: 390, screenHeight: 844 }), 844)
+  assert.equal(load('web', PRO, 874).useScreenSize().height, 874, 'screens reckon with the whole height')
+})
+
+test('the strip is never added twice: an iPhone that corrects itself later has the same screen', () => {
+  const right = { ...PRO, height: 874 }
+  assert.equal(load('web', right).wholeScreenHeight(right), 874)
+  // Known to be 874 tall, whatever the page says meanwhile.
+  assert.equal(load('web', right, 874).useScreenSize().height, 874)
+  assert.equal(load('web', PRO, 874).useScreenSize().height, 874)
+  // An open keyboard leaves less, and that is what screens get.
+  assert.equal(load('web', { ...PRO, height: 538 }, 874).useScreenSize().height, 538)
+  assert.equal(load('web', { ...PRO, height: 812 }, 0).useScreenSize().height, 812, 'nothing known: the page’s own word')
+})
+
+test('where it isn’t sure that the app has the whole screen, the page’s own height counts', () => {
+  const { wholeScreenHeight } = load('web', PRO)
+  const cases = {
+    'a page taller than the screen': { height: 936 },
+    'a page below the clock (no strip behind it)': { clock: 0 },
+    'a browser that says the full screen is 812 too: what lies below may not be drawn': { fullHeight: 812 },
+    'an open keyboard': { height: 476 },
+    'on its side': { width: 874, height: 402, clock: 0 },
+    'a window beside another app on an iPad': { width: 507, height: 1335, fullHeight: 1366, clock: 24, screenWidth: 1024, screenHeight: 1366 }
+  }
+  for (const [what, page] of Object.entries(cases)) assert.equal(wholeScreenHeight({ ...PRO, ...page }), 0, what)
+})
+
+test('the menu bar stands lower on an iPhone, and stays clear of Android’s own bar', () => {
+  const { menuBarGap } = load('web', PRO)
+  assert.equal(menuBarGap(34, true), 26)
+  assert.equal(menuBarGap(0, true), 14, 'an iPhone with a home button')
+  assert.equal(menuBarGap(48, false), 52, 'three buttons')
+  assert.equal(menuBarGap(24, false), 28, 'the gesture line')
+  assert.equal(menuBarGap(0, false), 14)
 })
 
 test('screens never size themselves from the browser window', () => {

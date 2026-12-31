@@ -14,6 +14,74 @@
 - **Before the first one to everyone:** the privacy policy on ariyoo.app with its new line, and the purpose "Developer
   communications" in Play's Data safety form (`docs/store/google-play/data-safety.md`).
 
+## Unreleased — Ready for many people at once, and a third look for the Top 10 picture (31 Dec 2026)
+
+- **The server asks the database half as many questions** and gives the same answers (checked against the version before: 3,375 answers from
+  135 made-up members, no difference). With 200 members using the app without a break, saving a swipe takes 0.04 s instead of 1 s;
+  with 600, nothing failed. Numbers and how it works: `docs/supabase-function.md`, "Limits to watch". Tests: `server/tests/manyPeople.test.js`.
+- **Nothing waits for ever:** a question the database doesn't answer ends after 20 seconds, and the app offers to try again.
+- **Today's films before signing in** can be opened 600 times in 15 minutes from one address (120 before): mobile carriers put many people behind one.
+- **Opening the app takes a third fewer calls to the server** (six instead of nine), so more people fit into the free plan's monthly calls: the
+  launch status comes with the member and isn't asked for twice more, and there is no separate wake-up ping.
+- **"Minimal", a third look for the Top 10 picture** (`components/topTen/TopTenMinimal.tsx`): cream paper, number 1 as big as it fits, the others
+  small below it, and "Yes, in that order." In the web version at once, in the Android app with the next build.
+- **The web version's first page says "Coming soon to Google Play and the App Store"** (`components/ComingToStores.web.tsx`; the phone apps never name a store).
+- **On the smallest phones** (iPhone SE) that page no longer draws the posters as dots on top of the name, and nothing is cut off.
+- **Trying today's films without an account:** a poster that flew out made the web page up to 562 points wider for a moment, so it could slip
+  sideways. Found by tapping at random (1,800 taps by made-up members against a copy of the server; nothing else came up).
+- **iPhone, opened from the Home Screen: the menu bar could stand 62 points too low, half off the screen.** iOS often leaves the clock's strip
+  out of the page's height, so the app added it; but iOS can correct itself later without a word (while someone types), and the strip was then
+  there twice. The app now takes the screen's own height (`lib/wholeScreen.web.ts`), which can't be added to anything.
+- **The mark at the foot of every shared picture is sharp in the web version.** The picture library shrank it to 24 x 22 dots and enlarged it
+  again (`lib/shareImage.web.ts`). The browser test compares its sharpness with the screen's, and no longer minds a picture that Safari draws
+  a point higher; a squeezed one or a missing line fails as before.
+- **"A new version is ready" takes the place of the heading on Today** while there are films to swipe, so the poster keeps its size.
+- **A refused field is explained without the server's name for it:** "Invalid email address", not "email: Invalid email address".
+
+## Unreleased — Films of 2026 on Explore, and two more in the Top 10 list (31 Dec 2026)
+
+- **13 films of 2026 can be searched, rated and logged:** Baththa, Bethlehem Kudumba Unit, Irandu Vaanam, Dorothy, Makkal Kaavalan, DC,
+  Mollywood Times, Many Many Happy Returns, Aakasamlo Oka Tara, Ramayana: Part 1, Dhurandhar: The Revenge, Bharathanatyam 2 Mohiniyattam
+  and Main Vaapas Aaunga (`server/data/catalog2026.js`). The daily ten stays as it is.
+- **Explore's picks keep three of their 15 places for them,** the first one and two further down, others on each shuffle
+  (`NEW_PLACES` in `server/lib/films/starterPicks.js`), until someone has answered them all.
+- **One film, one row:** a film Wikidata knows by another name is recognised by its IMDb number (`asStored`).
+- **The Top 10 list** has Irandu Vaanam and Many Many Happy Returns; the other eleven were there.
+- Explore and search everywhere once the server is updated; the two in the Top 10 list with the next web version and the next Android build.
+
+## Unreleased — Two looks for the Top 10 picture, and "My month in films" (31 Dec 2026)
+
+- **The Top 10 picture has two looks:** "Letter board", as before, and "Tickets", a stack of torn tickets with a big number 1 (`components/topTen/TopTenTickets.tsx`).
+  Two buttons over the picture change it; the choice is kept with the list on the device. "Share the picture" now stays in sight at
+  the bottom of the page, on small phones too.
+- **"My month in films"** (`components/MonthInFilms.tsx`, `lib/monthFilms.ts`): one tall picture with the month's name, the days that had a film, how many films, and a
+  film of the month. On You for this month (the last one, in a month's first week), and as "Share" beside every month of the diary. The film
+  of the month is the one with the most stars, then an all-time favourite, then the newest liked one; "Another film of the month" changes
+  it. A month with four films or fewer names them instead; a month without films has no picture. It counts what the diary
+  shows, carries no name, photo or link to the member, and asks nothing new of the server.
+- **A picture changed between two taps is never the old one.** Where a browser wants a second tap to share, a new name or look in between
+  now makes a new picture (`about` in `lib/shareImage.web.ts`).
+- **Shared pictures are straight in Safari.** The library draws from a hidden copy of the page, where the sheet slid in once more while
+  Safari was measuring it: the daily ten, the film personality and the month came out squeezed. The sheet now stands still
+  while its picture is made, and the browser test compares every shared picture with the screen.
+- In the web version at once, in the Android app with the next build.
+
+## Unreleased — The whole screen, and a bigger poster (31 Dec 2026)
+
+- **iPhone, opened from the Home Screen:** the web version ended a clock's height above the bottom of the screen, because iOS
+  tells it a height that is too small. The menu bar stood too high, posters were smaller and the last button of the finished Top 10 was
+  cut off. The app now takes the whole screen, on every page. Settings shows what the phone reports under the version.
+- **A bigger poster on Today:** "Undo", the swipe hint and "Finish later" share one line, and the poster gets the room of the other. "Finish
+  later" no longer repeats how many films are left; the dots above say it. On iPhones the menu bar stands a little lower.
+- In the web version at once, the bigger poster in the Android app with the next build.
+
+## Unreleased — Your film personality as a picture (31 Dec 2026)
+
+- **"Share as a picture" on You,** under the film personality: a tall picture for a status or a story, in the personality's own colours
+  and with the edge of the film level, up to three traits and three favourites, and "What's yours?". It carries no name, no photo and no link to the
+  member, and the taste card stays as public or private as it is. Where a picture can't be shared, the text goes out.
+- In the web version at once, in the Android app with the next build.
+
 ## Unreleased — A check of everything: chats, photos, names, limits, and "new version" in the browser (30 Dec 2026)
 
 - **The web version says when there is a new one,** like the app: "A new version is ready. Restart" on Today and on the

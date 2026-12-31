@@ -55,6 +55,17 @@ export function useMemoryDatabase(supabase, tables, { fail = () => null, rpc = a
     let options = {}
     let range = null
     let headOnly = false
+    const embedded = {}
+    const inside = (name) => (embedded[name] ||= { sort: null, limit: Infinity })
+    const shown = (row) => {
+      const copy = { ...row }
+      for (const [name, { sort, limit }] of Object.entries(embedded)) {
+        const list = [...(copy[name] || [])]
+        if (sort) list.sort((a, b) => (a[sort[0]] < b[sort[0]] ? -1 : a[sort[0]] > b[sort[0]] ? 1 : 0) * (sort[1] ? 1 : -1))
+        copy[name] = list.slice(0, limit)
+      }
+      return copy
+    }
 
     const run = () => {
       log.push({ table, op, values })
@@ -83,7 +94,7 @@ export function useMemoryDatabase(supabase, tables, { fail = () => null, rpc = a
       }
       const count = hit.length
       if (range) hit = hit.slice(range[0], range[1] + 1)
-      return { data: headOnly ? null : hit.map((row) => ({ ...row })), count, error: null }
+      return { data: headOnly ? null : hit.map(shown), count, error: null }
     }
     const one = async (needed) => {
       const { data, error } = run()
@@ -99,8 +110,9 @@ export function useMemoryDatabase(supabase, tables, { fail = () => null, rpc = a
       delete() { op = 'delete'; return query },
       or(filter) { filters.push(anyOf(filter)); return query },
       not(column, name, value) { filters.push((row) => !OPS[name](row[column], value)); return query },
-      order(column, { ascending = true } = {}) { sorts.push([column, ascending]); return query },
-      limit(n) { range = [0, n - 1]; return query },
+      // An order or limit of an embedded table ("each chat with its latest message") is about the rows inside a row.
+      order(column, { ascending = true, referencedTable } = {}) { if (referencedTable) inside(referencedTable).sort = [column, ascending]; else sorts.push([column, ascending]); return query },
+      limit(n, { referencedTable } = {}) { if (referencedTable) inside(referencedTable).limit = n; else range = [0, n - 1]; return query },
       range(from, to) { range = [from, to]; return query },
       abortSignal() { return query },
       maybeSingle: () => one(false),

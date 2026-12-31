@@ -2,6 +2,7 @@ import { useRouter } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { Animated, Easing, Image, Pressable, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { ComingToStores } from '../components/ComingToStores'
 import { GoogleSignIn } from '../components/GoogleSignIn'
 import { NewVersionLine } from '../components/NewVersionLine'
 import { SignInHelp } from '../components/SignInHelp'
@@ -26,6 +27,8 @@ const BASE_W = 390
 const BASE_H = 380
 const STICKER_W = 104
 const STICKER_H = 148
+// Smaller than this the posters are only dots, and their reactions lie on the logo: then the page does without them.
+const SMALLEST_SCALE = 0.2
 
 // 0 → 1 → 0 forever, eased, for bobbing and wobbling. Stays at 0 when the person asked for less motion.
 function useBob(duration: number, delay: number, still: boolean) {
@@ -85,7 +88,9 @@ function BouncyMark({ size, still }: { size: number; still: boolean }) {
 
 export default function Welcome() {
   const insets = useSafeAreaInsets()
-  const { width } = useScreenSize()
+  const { width, height } = useScreenSize()
+  // iPhone SE and phones like it: everything stays on the page, a little closer together.
+  const short = height < 600
   const still = useReduceMotion()
   // The stickers take whatever height the text leaves, so nothing overlaps on short screens.
   const [area, setArea] = useState(0)
@@ -105,11 +110,11 @@ export default function Welcome() {
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
       >
-        {area > 0 &&
+        {scale >= SMALLEST_SCALE &&
           STICKERS.map((item, index) => <Sticker key={item.film.id} item={item} index={index} scale={scale} offsetX={offsetX} still={still} />)}
       </View>
 
-      <View style={[styles.content, { paddingBottom: insets.bottom + 20 }]}>
+      <View style={[styles.content, short && styles.contentShort, { paddingBottom: insets.bottom + (short ? 10 : 20) }]}>
         <View style={styles.logoRow} accessible accessibilityRole="header" accessibilityLabel="TwoTickets">
           <BouncyMark size={56} still={still} />
           <Text style={styles.logo}>twotickets</Text>
@@ -132,6 +137,7 @@ export default function Welcome() {
         <Pressable accessibilityRole="button" onPress={() => setHelp(true)} style={styles.trouble} hitSlop={8}>
           <Text style={styles.troubleText}>Trouble signing in?</Text>
         </Pressable>
+        <ComingToStores />
         <FromAriyoo />
         <SignInHelp visible={help} onClose={() => setHelp(false)} />
       </View>
@@ -162,6 +168,7 @@ const styles = StyleSheet.create({
   stickerPoster: { borderRadius: 16, padding: 10 },
   react: { position: 'absolute', backgroundColor: CREAM, borderWidth: 3, borderColor: colors.bg, alignItems: 'center', justifyContent: 'center', elevation: 8 },
   content: { paddingHorizontal: 24, gap: 14 },
+  contentShort: { gap: 10 },
   logoRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   logo: { fontFamily: fonts.fun, fontSize: 30, color: colors.text, letterSpacing: -0.5 },
   hero: { fontFamily: fonts.fun, color: colors.text, letterSpacing: -0.5 },

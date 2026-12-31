@@ -5,7 +5,8 @@ import { AppError } from '../middleware/errors.js'
 import { selectAll, selectAllIn } from '../lib/paging.js'
 import { compareTaste, rarityWeight, rankByTaste } from '../lib/tasteMatch.js'
 import { getPersonalityBadges, withPersonalities } from './personalityService.js'
-import { filmsById, getFilmPicksForUsers, withTopFilms } from './topFilmsService.js'
+import { filmsById, getFilmPicksForUsers, readTopRows, withTopFilms } from './topFilmsService.js'
+import { readAnswers } from './answersService.js'
 import { sharedWatchlistIds } from './watchlistService.js'
 import { getCommunityOdds } from './filmOddsService.js'
 import { compareHighlights, lovedBy, newTo } from '../lib/compareHighlights.js'
@@ -126,12 +127,15 @@ async function friendRows(userId) {
   return { friends, requests: theirs.filter((id) => !mine.has(id)), sent: mine.size - friends.length }
 }
 
+/** Who they are friends with, asked or were asked by, and who is blocked: read once for the whole Friends page. */
+export const readCircle = (userId) => Promise.all([friendRows(userId), getBlockedUserIds(userId)])
+
 /**
  * Who asked to be film friends, with what it takes to recognise them and nothing more, and how many
  * people haven't answered this member yet (not who: a code's owner isn't named before they accept).
  */
-export async function listFriendRequests(userId) {
-  const [{ requests, sent }, blocked] = await Promise.all([friendRows(userId), getBlockedUserIds(userId)])
+export async function listFriendRequests(userId, circle = readCircle(userId)) {
+  const [{ requests, sent }, blocked] = await circle
   const ids = requests.filter((id) => !blocked.has(id))
   if (!ids.length) return { requests: [], sent }
   const people = await selectAllIn(ids, (part) => supabase.from('users').select(PERSON_COLUMNS).in('id', part).order('id'))
@@ -152,13 +156,20 @@ function friendCard(row) {
   return person
 }
 
-export async function listFriends(userId) {
-  const blocked = await getBlockedUserIds(userId)
-  const ids = (await friendRows(userId)).friends.filter((id) => !blocked.has(id))
+export async function listFriends(userId, circle = readCircle(userId)) {
+  const [rows, blocked] = await circle
+  const ids = rows.friends.filter((id) => !blocked.has(id))
   if (!ids.length) return []
 
-  const people = await selectAllIn(ids, (part) => supabase.from('users').select(PERSON_COLUMNS).in('id', part).order('id'))
-  const [ratings, odds] = await Promise.all([getRatingsForUsers([userId, ...ids]), getCommunityOdds()])
+  // What each part of a friend's card needs, read once for all of them.
+  const everyone = [userId, ...ids]
+  const [people, answers, accounts, odds] = await Promise.all([
+    selectAllIn(ids, (part) => supabase.from('users').select(PERSON_COLUMNS).in('id', part).order('id')),
+    readAnswers(everyone),
+    readTopRows(everyone),
+    getCommunityOdds()
+  ])
+  const ratings = await getRatingsForUsers(everyone, { answers, accounts })
   const mine = ratings.get(userId)
   const friends = people
     .filter((p) => !p.deleted_at && p.is_active !== false)
@@ -178,7 +189,7 @@ export async function listFriends(userId) {
       }
     })
     .sort(rankByTaste)
-  return withTopFilms(await withPersonalities(friends))
+  return withTopFilms(await withPersonalities(friends, { accounts, answers }), { accounts })
 }
 
 async function canCompare(userId, otherId) {

@@ -77,12 +77,11 @@ test('logout after access expiration revokes the freshly rotated refresh token',
   await api.apiFetch('/auth/logout', { method: 'POST', body: JSON.stringify({ refreshToken: 'refresh', pushToken: 'ExpoPushToken[device]' }) })
   assert.equal(revoked, 'next-refresh')
 })
-test('wakeServer pings the health endpoint once and swallows failures', async () => {
+test('without a connection, a question doesn’t knock at the server: it says so at once', async () => {
   const urls = []
   const api = client(async url => { urls.push(url); throw new Error('no connection') })
-  assert.equal(api.wakeServer(), undefined)
-  await new Promise(resolve => setTimeout(resolve, 20))
-  assert.deepEqual(urls, ['https://api.test/api/health'])
+  await assert.rejects(api.apiFetch('/platform/status'), { code: 'NETWORK' })
+  assert.deepEqual(urls, ['https://api.test/api/platform/status'])
 })
 test('a photo sent over a slow connection is not cut off after 20 seconds', async () => {
   const timers = []
@@ -150,13 +149,12 @@ test('the host turns the app away while the server is away: it knocks until the 
   const api = client(host.fetch)
   assert.deepEqual(await api.apiFetch('/auth/google', { method: 'POST', body: '{}' }), { ok: true })
   assert.deepEqual(host.calls, ['POST /auth/google', 'GET /health', 'GET /health', 'GET /health', 'GET /health', 'POST /auth/google'])
-  // Opening the app wakes the server the same way.
+  // Opening the app wakes the server the same way: with its first question.
   const early = sleeping(2, () => page(429))
-  client(early.fetch).wakeServer()
-  // As long as it takes (a busy computer), then a little more: the third knock was answered, so no fourth follows.
-  for (let i = 0; i < 200 && early.calls.length < 3; i++) await new Promise(resolve => setTimeout(resolve, 20))
+  await client(early.fetch).apiFetch('/platform/status')
+  // A little more time: the second knock was answered, so no third follows.
   await new Promise(resolve => setTimeout(resolve, 50))
-  assert.deepEqual(early.calls, ['GET /health', 'GET /health', 'GET /health'])
+  assert.deepEqual(early.calls, ['GET /platform/status', 'GET /health', 'GET /health', 'GET /platform/status'])
 })
 test('a server that stays away gets a few more knocks, each after a longer pause, and after a minute the app says so', async () => {
   const pauses = []
@@ -247,9 +245,9 @@ test('every call asks for the server beside the database', async () => {
     if (url.endsWith('/refresh')) return response(200, { token: 'new', refreshToken: 'next' })
     return options.headers.Authorization === 'Bearer new' ? response(200, {}) : response(401)
   })
-  api.wakeServer()
+  await api.apiFetch('/platform/status').catch(() => null)
   await api.apiFetch('/auth/me', { headers: { 'X-Extra': '1' } })
-  assert.deepEqual(regions.map(([path]) => path), ['/health', '/auth/me', '/auth/refresh', '/auth/me'])
+  assert.deepEqual(regions.map(([path]) => path), ['/platform/status', '/auth/refresh', '/platform/status', '/auth/me'])
   assert.ok(regions.every(([, region]) => region === 'ap-south-1'))
 })
 test('an answer about the session before neither brings it back nor ends the new one', async () => {
@@ -291,4 +289,10 @@ test('a sign-out that finishes after the phone forgot the session still ends all
   await api.endSession('refresh', 'ExpoPushToken[device]')
   assert.deepEqual(sent.at(-1), ['Bearer late', { refreshToken: 'refresh', pushToken: 'ExpoPushToken[device]' }])
   assert.deepEqual(api.stored(), [null, null])
+})
+test('a refused field is explained in a sentence, without the name the server uses for it', async () => {
+  const say = async (data) => (await client(async () => response(400, data)).apiFetch('/auth/login', { method: 'POST' }).catch(error => error)).message
+  assert.equal(await say({ message: 'email: Invalid email address', code: 'VALIDATION_ERROR' }), 'Invalid email address')
+  assert.equal(await say({ message: 'Validation failed', code: 'VALIDATION_ERROR' }), 'Validation failed')
+  assert.equal(await say({ message: 'note: kept as it is', code: 'OTHER' }), 'note: kept as it is')
 })

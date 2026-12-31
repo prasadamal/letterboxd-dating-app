@@ -7,8 +7,10 @@ import { AddFilm } from '../../components/topTen/AddFilm'
 import { ChooseFilms } from '../../components/topTen/ChooseFilms'
 import { FilmTicket, type TicketFilm } from '../../components/topTen/FilmTicket'
 import { TopTenBoard } from '../../components/topTen/TopTenBoard'
+import { TopTenMinimal } from '../../components/topTen/TopTenMinimal'
+import { TopTenTickets } from '../../components/topTen/TopTenTickets'
 import { board, hand, print, topTenFonts } from '../../components/topTen/look'
-import { Button, FormScroll, FromAriyoo, IconButton } from '../../components/ui'
+import { Button, Chip, FormScroll, FromAriyoo, IconButton } from '../../components/ui'
 import { useAuth } from '../../lib/auth'
 import { haptic } from '../../lib/haptics'
 import { WEB_URL } from '../../lib/profileOptions'
@@ -17,9 +19,14 @@ import { shareViewAsImage } from '../../lib/shareImage'
 import { colors, radii, type } from '../../lib/theme'
 import { FILMS_2026 } from '../../lib/topTen/films2026'
 import { play, settled, start, TOP, type Game, type Move } from '../../lib/topTen/game'
-import { forgetGame, keepGame, keptGame, type Own } from '../../lib/topTen/keep'
+import { forgetGame, keepGame, keptGame, type Look, type Own } from '../../lib/topTen/keep'
 import { cleanName, closeness, compareLists, decodeList, encodeList, NAME_LENGTH, type FriendList } from '../../lib/topTen/link'
 
+const LOOKS: { look: Look; label: string }[] = [
+  { look: 'board', label: 'Letter board' },
+  { look: 'tickets', label: 'Tickets' },
+  { look: 'minimal', label: 'Minimal' }
+]
 const LINES = ['fight me about number 4', 'number 1 is not up for debate', 'yes, in that order', 'I said what I said']
 
 /** Someone's name in a sentence, or "your friend" when the link has none. */
@@ -47,12 +54,13 @@ function TopTen({ code }: { code: string }) {
   const [history, setHistory] = useState<Game[]>(() => (kept ? [kept.game] : []))
   const [own, setOwn] = useState<Own[]>(kept?.own || [])
   const [name, setName] = useState(kept?.name || cleanName(user?.name?.split(' ')[0] || ''))
+  const [look, setLook] = useState<Look>(LOOKS.find((option) => option.look === kept?.look)?.look ?? 'board')
   const game = history[history.length - 1] as Game | undefined
   const filmOf = useMemo(() => new Map<number, TicketFilm>([...FILMS_2026, ...own].map((f) => [f.id, f])), [own])
 
   useEffect(() => {
-    if (game) keepGame({ game, own, name, code })
-  }, [game, own, name, code])
+    if (game) keepGame({ game, own, name, code, look })
+  }, [game, own, name, code, look])
 
   const move = (next: Move) => setHistory((all) => {
     const now = all[all.length - 1]
@@ -95,8 +103,10 @@ function TopTen({ code }: { code: string }) {
         filmOf={filmOf}
         friend={friend}
         name={name}
+        look={look}
         signedIn={Boolean(user)}
         onName={setName}
+        onLook={setLook}
         onMove={move}
         onAdd={add}
         onAgain={() => {
@@ -196,13 +206,15 @@ function Playing({ game, filmOf, onMove, onUndo, onLeave }: { game: Game; filmOf
   )
 }
 
-function Finished({ game, filmOf, friend, name, signedIn, onName, onMove, onAdd, onAgain, onLeave, onJoin }: {
+function Finished({ game, filmOf, friend, name, look, signedIn, onName, onLook, onMove, onAdd, onAgain, onLeave, onJoin }: {
   game: Game
   filmOf: Map<number, TicketFilm>
   friend: FriendList | null
   name: string
+  look: Look
   signedIn: boolean
   onName: (name: string) => void
+  onLook: (look: Look) => void
   onMove: (move: Move) => void
   onAdd: (film: Own) => void
   onAgain: () => void
@@ -213,72 +225,94 @@ function Finished({ game, filmOf, friend, name, signedIn, onName, onMove, onAdd,
   const card = useRef<View>(null)
   const sharing = useRef(false)
   const [busy, setBusy] = useState(false)
-  const [again, setAgain] = useState(false)
+  // The picture that is ready and waits for one more tap (a browser on a slow phone).
+  const [again, setAgain] = useState<string | null>(null)
   const [moving, setMoving] = useState(false)
-  const titles = game.top.map((id) => filmOf.get(id)!.title)
-  const onBoard = game.top.map((id) => filmOf.get(id)!.short || filmOf.get(id)!.title)
+  const films = game.top.map((id) => filmOf.get(id)!)
+  const titles = films.map((film) => film.title)
   const who = cleanName(name)
   const link = `${WEB_URL}/top10/?with=${encodeList(game.top, who)}`
   const canLink = game.top.filter((id) => id > 0).length >= 2
   const text = `My top ${titles.length} of 2026. Number 1 is ${titles[0]}. Make yours and see how close we are: ${canLink ? link : `${WEB_URL}/top10/`}`
+  const line = titles.length >= 4 ? LINES[game.top[0] % LINES.length] : 'small list, big opinions'
+  // Another look, name or order is another picture: one made before the change is never shared.
+  const picture = [look, who, ...game.top].join('|')
 
   async function sharePicture() {
     if (sharing.current) return
     sharing.current = true
     setBusy(true)
     try {
-      setAgain((await shareViewAsImage(card, { text, title: 'My top 10 of 2026' })) === 'again')
+      setAgain((await shareViewAsImage(card, { text, title: 'My top 10 of 2026', about: picture })) === 'again' ? picture : null)
     } finally {
       sharing.current = false
       setBusy(false)
     }
   }
 
+  const looks = (
+    <View style={styles.looks} accessibilityRole="radiogroup" accessibilityLabel="Look of the picture">
+      {LOOKS.map((option) => <Chip key={option.look} label={option.label} selected={look === option.look} onPress={() => onLook(option.look)} accessibilityRole="radio" />)}
+    </View>
+  )
+
   return (
-    <FormScroll style={styles.screen} contentContainerStyle={[styles.done, { paddingTop: insets.top + 12, paddingBottom: insets.bottom + 28 }]}>
-      <IconButton icon="close" size={42} onPress={onLeave} accessibilityLabel="Close" style={{ alignSelf: 'flex-end' }} />
-      {friend && <Against friend={friend} game={game} filmOf={filmOf} />}
+    <View style={styles.screen}>
+      <FormScroll style={{ flex: 1 }} contentContainerStyle={[styles.done, { paddingTop: insets.top + 12 }]}>
+        <View style={styles.doneTop}>
+          {friend ? <View style={{ flex: 1 }} /> : looks}
+          <IconButton icon="close" size={42} onPress={onLeave} accessibilityLabel="Close" />
+        </View>
+        {friend && <Against friend={friend} game={game} filmOf={filmOf} />}
+        {friend && looks}
 
-      <View style={{ alignSelf: 'center' }}>
-        <TopTenBoard ref={card} titles={onBoard} name={who} line={titles.length >= 4 ? LINES[game.top[0] % LINES.length] : 'small list, big opinions'} />
+        <View style={{ alignSelf: 'center' }}>
+          {look === 'tickets' && <TopTenTickets ref={card} films={films} name={who} line={line} />}
+          {look === 'minimal' && <TopTenMinimal ref={card} films={films} name={who} />}
+          {look === 'board' && <TopTenBoard ref={card} titles={films.map((film) => film.short || film.title)} name={who} line={line} />}
+        </View>
+
+        <TextInput
+          style={styles.input}
+          value={name}
+          onChangeText={onName}
+          maxLength={NAME_LENGTH}
+          placeholder="First name (optional)"
+          placeholderTextColor={colors.faint}
+          accessibilityLabel="First name for the card"
+          autoCorrect={false}
+        />
+        <Button title="Dare a friend to beat it" icon="paper-plane-outline" variant="secondary" onPress={() => Share.share({ message: text }).catch(() => null)} />
+        <Text style={[type.small, { textAlign: 'center' }]}>The link holds your ten and the name above. Your friend sees them after making their own.</Text>
+
+        <View style={styles.panel}>
+          <Text style={styles.panelTitle}>NOT QUITE RIGHT?</Text>
+          {moving ? (
+            game.top.map((id, i) => (
+              <View key={id} style={styles.moveRow}>
+                <Text style={styles.moveNumber}>{i + 1}</Text>
+                <Text style={styles.moveTitle} numberOfLines={1}>{titles[i]}</Text>
+                {i > 0 && <IconButton icon="arrow-up" size={40} onPress={() => onMove({ type: 'up', at: i })} accessibilityLabel={`Move ${titles[i]} up`} />}
+              </View>
+            ))
+          ) : (
+            <Button title="Move a film up" variant="secondary" size="md" onPress={() => setMoving(true)} />
+          )}
+          <Button title="Add or drop films" variant="secondary" size="md" onPress={() => onMove({ type: 'films' })} />
+          <AddFilm films={[...filmOf.values()]} picked={game.picked} onAdd={onAdd} />
+        </View>
+
+        <Button title={signedIn ? 'Back to TwoTickets' : 'Find people with your taste'} variant="secondary" icon="arrow-forward" onPress={onJoin} />
+        <Button title="Start again" variant="ghost" onPress={onAgain} />
+        <FromAriyoo />
+      </FormScroll>
+
+      {/* Always in sight: the picture is as tall as many phones. */}
+      <View style={[styles.foot, { paddingBottom: insets.bottom + 12 }]}>
+        {again === picture && <Text style={styles.again} accessibilityRole="alert">Your picture is ready. Tap once more to share it.</Text>}
+        <Button title="Share the picture" icon="image-outline" loading={busy} onPress={sharePicture} />
       </View>
-
-      <TextInput
-        style={styles.input}
-        value={name}
-        onChangeText={onName}
-        maxLength={NAME_LENGTH}
-        placeholder="First name (optional)"
-        placeholderTextColor={colors.faint}
-        accessibilityLabel="First name for the card"
-        autoCorrect={false}
-      />
-      {again && <Text style={styles.again} accessibilityRole="alert">Your picture is ready. Tap once more to share it.</Text>}
-      <Button title="Share the picture" icon="image-outline" loading={busy} onPress={sharePicture} />
-      <Button title="Dare a friend to beat it" icon="paper-plane-outline" variant="secondary" onPress={() => Share.share({ message: text }).catch(() => null)} />
-      <Text style={[type.small, { textAlign: 'center' }]}>The link holds your ten and the name above. Your friend sees them after making their own.</Text>
-
-      <View style={styles.panel}>
-        <Text style={styles.panelTitle}>NOT QUITE RIGHT?</Text>
-        {moving ? (
-          game.top.map((id, i) => (
-            <View key={id} style={styles.moveRow}>
-              <Text style={styles.moveNumber}>{i + 1}</Text>
-              <Text style={styles.moveTitle} numberOfLines={1}>{titles[i]}</Text>
-              {i > 0 && <IconButton icon="arrow-up" size={40} onPress={() => onMove({ type: 'up', at: i })} accessibilityLabel={`Move ${titles[i]} up`} />}
-            </View>
-          ))
-        ) : (
-          <Button title="Move a film up" variant="secondary" size="md" onPress={() => setMoving(true)} />
-        )}
-        <Button title="Add or drop films" variant="secondary" size="md" onPress={() => onMove({ type: 'films' })} />
-        <AddFilm films={[...filmOf.values()]} picked={game.picked} onAdd={onAdd} />
-      </View>
-
-      <Button title={signedIn ? 'Back to TwoTickets' : 'Find people with your taste'} variant="secondary" icon="arrow-forward" onPress={onJoin} />
-      <Button title="Start again" variant="ghost" onPress={onAgain} />
-      <FromAriyoo />
-    </FormScroll>
+    </View>
   )
 }
 
@@ -327,7 +361,10 @@ const styles = StyleSheet.create({
   seat: { flex: 1, height: 30, borderTopLeftRadius: 9, borderTopRightRadius: 8, borderBottomLeftRadius: 3, borderBottomRightRadius: 4, borderWidth: 1.5, borderColor: colors.borderStrong, alignItems: 'center', justifyContent: 'center' },
   seatTaken: { backgroundColor: colors.lime, borderColor: colors.lime },
   seatText: { fontFamily: print, fontSize: 13, color: colors.faint },
-  done: { paddingHorizontal: 20, gap: 14 },
+  done: { paddingHorizontal: 20, paddingBottom: 28, gap: 14 },
+  doneTop: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  looks: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  foot: { paddingHorizontal: 20, paddingTop: 12, gap: 10, borderTopWidth: 1, borderColor: colors.border, backgroundColor: colors.bg },
   input: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.borderStrong, borderRadius: radii.sm, color: colors.text, paddingHorizontal: 16, paddingVertical: 13, fontSize: 16, minWidth: 0 },
   again: { ...type.body, color: colors.text, textAlign: 'center' },
   panel: { backgroundColor: colors.card, borderRadius: radii.sm, padding: 18, gap: 12, borderWidth: 1, borderColor: colors.border },

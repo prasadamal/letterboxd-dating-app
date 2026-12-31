@@ -1,8 +1,9 @@
 import express from 'express'
-import { deleteUserRating, getMovieById, getUserProfile, getUserRating, rateMovie, ensureUserProfile } from '../db.js'
+import { deleteUserRating, getUserProfile, getUserRating, rateMovie, ensureUserProfile } from '../db.js'
 import { authMiddleware } from '../middleware/auth.js'
 import { AppError, asyncHandler } from '../middleware/errors.js'
-import { filmsAlreadySeenBy, getCollections, getTopFilmsPage, searchFilmsNow } from '../services/filmService.js'
+import { filmsAlreadySeenBy, filmsNotStoredYet, getCollections, getTopFilmsPage, searchFilmsNow } from '../services/filmService.js'
+import { filmRowsById } from '../services/filmCatalogueService.js'
 import { importLetterboxd } from '../services/letterboxdImportService.js'
 import { COLLECTIONS, LEGACY_COLLECTIONS } from '../data/curatedFilmsMeta.js'
 import { editorialPicks, starterPicks, tastePicks, TASTE_GENRES, TASTE_LANGUAGES } from '../lib/films/starterPicks.js'
@@ -29,7 +30,7 @@ router.get(
   '/daily/results',
   authMiddleware,
   asyncHandler(async (req, res) => {
-    return res.json({ results: await getDailyResults(req.user.id) })
+    return res.json({ results: await getDailyResults(req.user.id, undefined, { account: req.account }) })
   })
 )
 
@@ -56,8 +57,8 @@ router.get(
   authMiddleware,
   asyncHandler(async (req, res) => {
     const shuffle = Math.min(1000, Math.max(0, Math.floor(Number(req.query.shuffle)) || 0))
-    const answered = await filmsAlreadySeenBy(req.user.id)
-    const films = editorialPicks(`${req.user.id}:${shuffle}`, answered).map((f) => ({
+    const [answered, notStored] = await Promise.all([filmsAlreadySeenBy(req.user.id), filmsNotStoredYet()])
+    const films = editorialPicks(`${req.user.id}:${shuffle}`, new Set([...answered, ...notStored])).map((f) => ({
       id: f.id,
       title: f.title,
       year: f.year,
@@ -187,9 +188,9 @@ router.post('/:id/rate', authMiddleware, async (req, res) => {
     const id = Number(req.params.id)
     if (!Number.isSafeInteger(id) || id <= 0 || id > 2147483647) return res.status(400).json({ message: 'Invalid film', code: 'VALIDATION_ERROR' })
     // With the film: the answer this one replaces (null if none), so Undo can put it back instead of losing it.
-    const [movie, previous] = await Promise.all([getMovieById(id), getUserRating(req.user.id, id).catch(() => undefined)])
+    const [film, previous] = await Promise.all([filmRowsById([id], { fromList: false }), getUserRating(req.user.id, id).catch(() => undefined)])
 
-    if (!movie) {
+    if (!film.has(id)) {
       return res.status(404).json({ message: 'Movie not found' })
     }
 
@@ -198,14 +199,14 @@ router.post('/:id/rate', authMiddleware, async (req, res) => {
       return res.status(400).json({ message: 'Invalid reaction' })
     }
 
-    await rateMovie(req.user.id, movie.id, reaction)
+    await rateMovie(req.user.id, id, reaction)
     // The rest needs the answer to be saved, but not each other.
     const [user, streak] = await Promise.all([
-      getUserProfile(req.user.id),
+      getUserProfile(req.user.id, { account: req.account }),
       // A failed streak update must never lose the rating.
-      recordDailyActivity(req.user.id).catch(() => null),
+      recordDailyActivity(req.user.id, undefined, { account: req.account }).catch(() => null),
       // Loved or hated means you have seen it: it leaves your watchlist. Best effort, never fails the rating.
-      reaction === 'skip' ? null : removeFromWatchlist(req.user.id, movie.id).catch(() => null)
+      reaction === 'skip' ? null : removeFromWatchlist(req.user.id, id).catch(() => null)
     ])
     return res.json({ ok: true, user: ensureUserProfile(streak ? { ...user, streak } : user), streak, ...(previous !== undefined ? { previous } : {}) })
   } catch (error) {

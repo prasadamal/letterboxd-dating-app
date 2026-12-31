@@ -41,6 +41,7 @@ function fakeDatabase() {
       select() { return builder },
       eq(key, value) { tests.push((row) => row[key] === value); return builder },
       not(key) { tests.push((row) => row[key] != null); return builder },
+      gt(key, value) { tests.push((row) => row[key] > value); return builder },
       in(key, values) { tests.push((row) => values.includes(row[key])); return builder },
       ilike(key, pattern) {
         const re = new RegExp(`^${pattern.replace(/\\([%_\\])/g, '$1').split('%').map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('.*')}$`, 'i')

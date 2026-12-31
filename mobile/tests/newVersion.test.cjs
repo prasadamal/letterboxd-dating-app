@@ -84,7 +84,7 @@ test('a restarted app goes to the start page before anything else reads the old 
   assert.equal(intent(false).redirectSystemPath({ path: '/c/ABC', initial: true }), '/c/ABC')
 })
 
-test('on a short screen the line takes the place of the heading, so that the film keeps its room', () => {
+test('a line above the film stands there only where the film keeps its room', () => {
   // Without the bars at the top and the bottom: a usual phone, a cheaper one, an older small one.
   assert.equal(rules.roomForLine(850, 1), true)
   assert.equal(rules.roomForLine(752, 1), true)

@@ -172,15 +172,19 @@
           "text": "import { useCallback, useRef, useState } from 'react'"
         },
         {
-          "line": 27,
+          "line": 31,
           "text": "const [stats, setStats] = useState<TasteStats | null>(null)"
         },
         {
-          "line": 28,
+          "line": 32,
           "text": "const [refreshing, setRefreshing] = useState(false)"
         },
         {
-          "line": 272,
+          "line": 35,
+          "text": "const [sharingPicture, setSharingPicture] = useState(false)"
+        },
+        {
+          "line": 301,
           "text": "state: { flexDirection: 'row', alignItems: 'center', gap: 5, borderRadius: radii.pill, paddingHorizontal: 10, paddingVertical: 5, backgroundColor: colors.cardHigh },"
         }
       ]
@@ -402,35 +406,39 @@
       "path": "mobile/app/diary.tsx",
       "evidence": [
         {
-          "line": 2,
+          "line": 3,
           "text": "import { useCallback, useMemo, useRef, useState } from 'react'"
         },
         {
-          "line": 19,
+          "line": 23,
           "text": "const [entries, setEntries] = useState<DiaryEntry[]>([])"
         },
         {
-          "line": 20,
+          "line": 24,
           "text": "const [rated, setRated] = useState<DiaryRated[]>([])"
         },
         {
-          "line": 21,
+          "line": 25,
           "text": "const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading')"
         },
         {
-          "line": 22,
+          "line": 26,
           "text": "const [refreshing, setRefreshing] = useState(false)"
         },
         {
-          "line": 67,
+          "line": 28,
+          "text": "const [story, setStory] = useState<MonthStory | null>(null)"
+        },
+        {
+          "line": 74,
           "text": "data={status === 'ready' ? lines : []}"
         },
         {
-          "line": 83,
+          "line": 90,
           "text": "status === 'loading' ? ("
         },
         {
-          "line": 85,
+          "line": 92,
           "text": ") : status === 'error' ? ("
         }
       ]
@@ -724,35 +732,35 @@
           "text": "import { useEffect, useRef, useState, type ReactNode } from 'react'"
         },
         {
-          "line": 53,
+          "line": 54,
           "text": "const [loggingOut, setLoggingOut] = useState(false)"
         },
         {
-          "line": 55,
+          "line": 56,
           "text": "const [deleting, setDeleting] = useState(false)"
         },
         {
-          "line": 57,
+          "line": 58,
           "text": "const [needIdentity, setNeedIdentity] = useState(false)"
         },
         {
-          "line": 58,
+          "line": 59,
           "text": "const [feedbackOpen, setFeedbackOpen] = useState(false)"
         },
         {
-          "line": 60,
+          "line": 61,
           "text": "const [connectingTo, setConnectingTo] = useState<'google' | 'apple' | null>(null)"
         },
         {
-          "line": 65,
+          "line": 66,
           "text": "const timer = setTimeout(() => connectGoogle(), 0)"
         },
         {
-          "line": 206,
+          "line": 207,
           "text": "user.verification_status === 'verified' ? 'Verified' : user.verification_status === 'pending' ? 'Under review' : 'Not verified'"
         },
         {
-          "line": 287,
+          "line": 288,
           "text": "right={user.verification_status === 'verified' || user.verification_status === 'pending' ? undefined : <Button title=\"Request\" size=\"sm\" variant=\"secondary\" onPress={requestVerification} />}"
         }
       ]
@@ -884,55 +892,59 @@
           "text": "import { useEffect, useMemo, useRef, useState } from 'react'"
         },
         {
-          "line": 45,
+          "line": 52,
           "text": "const [kept] = useState(() => keptGame(FILMS_2026, code))"
         },
         {
-          "line": 47,
+          "line": 54,
           "text": "const [history, setHistory] = useState<Game[]>(() => (kept ? [kept.game] : []))"
         },
         {
-          "line": 48,
+          "line": 55,
           "text": "const [own, setOwn] = useState<Own[]>(kept?.own || [])"
         },
         {
-          "line": 49,
+          "line": 56,
           "text": "const [name, setName] = useState(kept?.name || cleanName(user?.name?.split(' ')[0] || ''))"
         },
         {
-          "line": 61,
+          "line": 57,
+          "text": "const [look, setLook] = useState<Look>(LOOKS.find((option) => option.look === kept?.look)?.look ?? 'board')"
+        },
+        {
+          "line": 69,
           "text": "return now.phase === 'choose' && after.phase === 'choose' ? [...all.slice(0, -1), after] : [...all, after]"
         },
         {
-          "line": 89,
+          "line": 97,
           "text": "if (game.phase === 'choose') return <ChooseFilms game={game} filmOf={filmOf} friend={friend && called(friend)} onMove={move} onAdd={add} onLeave={leave} />"
         },
         {
-          "line": 91,
+          "line": 99,
           "text": "if (game.phase === 'done') {"
         },
         {
-          "line": 116,
+          "line": 126,
           "text": "const [still, setStill] = useState(false)"
         },
         {
-          "line": 132,
+          "line": 142,
           "text": "const [picked, setPicked] = useState<number | null>(null)"
         },
         {
-          "line": 147,
+          "line": 157,
           "text": "timer.current = setTimeout(() => {"
         },
         {
-          "line": 215,
+          "line": 227,
           "text": "const [busy, setBusy] = useState(false)"
         },
         {
-          "line": 216,
-          "text": "const [again, setAgain] = useState(false)"
+          "line": 229,
+          "text": "const [again, setAgain] = useState<string | null>(null)"
         },
         {
-          "line": 217,
+          "line": 230,
           "text": "const [moving, setMoving] = useState(false)"
         }
       ]
@@ -1007,19 +1019,19 @@
           "text": "import { useEffect, useState } from 'react'"
         },
         {
-          "line": 32,
+          "line": 35,
           "text": "const [t] = useState(() => new Animated.Value(0))"
         },
         {
-          "line": 45,
+          "line": 48,
           "text": "const timer = setTimeout(() => loop.start(), delay)"
         },
         {
-          "line": 91,
+          "line": 96,
           "text": "const [area, setArea] = useState(0)"
         },
         {
-          "line": 94,
+          "line": 99,
           "text": "const [help, setHelp] = useState(false)"
         }
       ]
@@ -1230,31 +1242,31 @@
           "text": "import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'"
         },
         {
-          "line": 47,
+          "line": 51,
           "text": "const [room, setRoom] = useState(0)"
         },
         {
-          "line": 53,
+          "line": 57,
           "text": "const [queue, setQueue] = useState<Movie[]>(movies)"
         },
         {
-          "line": 54,
+          "line": 58,
           "text": "const [error, setError] = useState('')"
         },
         {
-          "line": 55,
+          "line": 59,
           "text": "const [answered, setAnswered] = useState(false)"
         },
         {
-          "line": 58,
+          "line": 62,
           "text": "const [positions] = useState(() => createPositionStore(() => new Animated.ValueXY()))"
         },
         {
-          "line": 59,
+          "line": 63,
           "text": "const [idle] = useState(() => new Animated.ValueXY())"
         },
         {
-          "line": 79,
+          "line": 83,
           "text": "const [showHint, setShowHint] = useState(false)"
         }
       ]
@@ -1418,6 +1430,39 @@
         {
           "line": 29,
           "text": "const [saving, setSaving] = useState(false)"
+        }
+      ]
+    },
+    {
+      "path": "mobile/components/MonthInFilms.tsx",
+      "evidence": [
+        {
+          "line": 3,
+          "text": "import { forwardRef, useRef, useState } from 'react'"
+        },
+        {
+          "line": 127,
+          "text": "const [at, setAt] = useState(0)"
+        },
+        {
+          "line": 145,
+          "text": "const [story, setStory] = useState<MonthStory | null>(null)"
+        },
+        {
+          "line": 146,
+          "text": "const [state, setState] = useState<'idle' | 'loading' | 'error' | 'empty'>('idle')"
+        },
+        {
+          "line": 174,
+          "text": "{state === 'error'"
+        },
+        {
+          "line": 176,
+          "text": ": state === 'empty'"
+        },
+        {
+          "line": 181,
+          "text": "{state === 'loading' ? <ActivityIndicator color={colors.lime} accessibilityLabel=\"Loading your films\" /> : <Ionicons name=\"share-social\" size={20} color={colors.muted} />}"
         }
       ]
     },
@@ -1600,12 +1645,12 @@
           "text": "import { forwardRef, useRef, useState, type ReactNode } from 'react'"
         },
         {
-          "line": 98,
+          "line": 153,
           "text": "const [busy, setBusy] = useState(false)"
         },
         {
-          "line": 100,
-          "text": "const [again, setAgain] = useState(false)"
+          "line": 155,
+          "text": "const [again, setAgain] = useState<string | null>(null)"
         }
       ]
     },
@@ -1811,47 +1856,47 @@
           "text": "this.status = status"
         },
         {
-          "line": 43,
+          "line": 45,
           "text": "type Answer = { status: number; ok: boolean; said: any }"
         },
         {
-          "line": 53,
+          "line": 55,
           "text": "return { status: res.status, ok: res.ok, said }"
         },
         {
-          "line": 78,
+          "line": 80,
           "text": "const timeout = setTimeout(() => { late = true; abort() }, timeoutMs)"
         },
         {
-          "line": 91,
+          "line": 93,
           "text": "if (pause) await new Promise((resolve) => setTimeout(resolve, pause))"
         },
         {
-          "line": 127,
+          "line": 121,
           "text": "if (res.status === 429 || res.status === 503) again = true"
         },
         {
-          "line": 171,
+          "line": 165,
           "text": "if (res.status === 400 || res.status === 401) {"
         },
         {
-          "line": 228,
+          "line": 222,
           "text": "if (res.status === 401 && !skipRefresh) {"
         },
         {
-          "line": 253,
+          "line": 247,
           "text": "(err) => err instanceof ApiError && err.status === 401"
         },
         {
-          "line": 255,
+          "line": 249,
           "text": "new Promise<boolean>((resolve) => { timer = setTimeout(() => resolve(false), SIGN_OUT_WAIT_MS) })"
         },
         {
-          "line": 284,
+          "line": 278,
           "text": "if (res.status === 401 && left.refreshToken) {"
         },
         {
-          "line": 293,
+          "line": 287,
           "text": "return res.ok || res.status === 400 || res.status === 401"
         }
       ]
@@ -2070,31 +2115,31 @@
           "text": "import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'"
         },
         {
-          "line": 19,
+          "line": 21,
           "text": "const [asked, setAsked] = useState<{ token: string | null; status: PlatformStatus } | null>(null)"
         },
         {
-          "line": 22,
+          "line": 24,
           "text": "const platform = asked && asked.token === token ? asked.status : withMember"
         },
         {
-          "line": 24,
+          "line": 26,
           "text": "// Only the newest request may set the status: after an account switch, a slow answer for the old"
         },
         {
-          "line": 32,
+          "line": 36,
           "text": "if (request === latest.current) setAsked({ token, status: data })"
         },
         {
-          "line": 38,
+          "line": 48,
           "text": "let timer: ReturnType<typeof setInterval> | null = setInterval(() => refreshPlatform().catch(() => null), ASK_AGAIN_MS)"
         },
         {
-          "line": 40,
+          "line": 50,
           "text": "if (state === 'active') {"
         },
         {
-          "line": 42,
+          "line": 52,
           "text": "if (!timer) timer = setInterval(() => refreshPlatform().catch(() => null), ASK_AGAIN_MS)"
         }
       ]
@@ -2118,6 +2163,27 @@
         {
           "line": 34,
           "text": "const timer = setTimeout(() => { silent = true }, SILENT_MS)"
+        }
+      ]
+    },
+    {
+      "path": "mobile/lib/shareImage.web.ts",
+      "evidence": [
+        {
+          "line": 33,
+          "text": "const changed: { box: HTMLElement; image: HTMLImageElement; before: { opacity: string; zIndex: string; visibility: string } }[] = []"
+        },
+        {
+          "line": 38,
+          "text": "changed.push({ box, image, before: { opacity: image.style.opacity, zIndex: image.style.zIndex, visibility: box.style.visibility } })"
+        },
+        {
+          "line": 40,
+          "text": "box.style.visibility = 'hidden'"
+        },
+        {
+          "line": 44,
+          "text": "box.style.visibility = before.visibility"
         }
       ]
     },
@@ -2314,7 +2380,7 @@
       "path": "mobile/lib/webPolyfills.web.ts",
       "evidence": [
         {
-          "line": 70,
+          "line": 79,
           "text": "window.addEventListener('focusout', () => setTimeout(update, 60))"
         }
       ]
@@ -2334,6 +2400,23 @@
         {
           "line": 14,
           "text": "setTimeout(() => splash.remove(), 300)"
+        }
+      ]
+    },
+    {
+      "path": "mobile/lib/wholeScreen.web.ts",
+      "evidence": [
+        {
+          "line": 20,
+          "text": "probe.style.cssText = 'position:fixed;top:0;left:0;width:0;height:100vh;visibility:hidden;pointer-events:none;padding-top:env(safe-area-inset-top,0px);box-sizing:content-box'"
+        },
+        {
+          "line": 50,
+          "text": "window.addEventListener('orientationchange', () => setTimeout(look, 300))"
+        },
+        {
+          "line": 51,
+          "text": "document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && setTimeout(look, 300))"
         }
       ]
     },
@@ -2362,16 +2445,16 @@
       "path": "server/db.js",
       "evidence": [
         {
-          "line": 144,
+          "line": 146,
           "text": "verification_status: row.verification_status === 'verified' ? 'verified' : 'unverified',"
         },
         {
-          "line": 177,
+          "line": 179,
           "text": "verification_status: row.verification_status || 'unverified',"
         },
         {
-          "line": 463,
-          "text": "if (!peer || peer.deleted_at || peer.is_active === false) return true"
+          "line": 468,
+          "text": "return !other || Boolean(other.deleted_at) || other.is_active === false || (data || []).length > 0"
         }
       ]
     },
@@ -2530,11 +2613,11 @@
       "path": "server/platformService.js",
       "evidence": [
         {
-          "line": 7,
+          "line": 8,
           "text": "let cached = null"
         },
         {
-          "line": 191,
+          "line": 201,
           "text": "const status = user ? await getPlatformStatusForUser(user) : await getPlatformStatus()"
         }
       ]
@@ -2810,7 +2893,7 @@
           "text": "let pending = null"
         },
         {
-          "line": 39,
+          "line": 56,
           "text": "pending = null"
         }
       ]
@@ -2880,15 +2963,15 @@
       "path": "server/services/filmService.js",
       "evidence": [
         {
-          "line": 162,
+          "line": 185,
           "text": "timer = setTimeout(() => resolve(null), ms)"
         },
         {
-          "line": 189,
+          "line": 212,
           "text": "if (result.status === 'cached' && result.found > 0 && filmIndex.readAt() < result.lookedUpAt + 5000) await filmIndex.refresh()"
         },
         {
-          "line": 192,
+          "line": 215,
           "text": ".catch(() => ({ status: 'unavailable', imported: 0 }))"
         }
       ]
@@ -2897,19 +2980,19 @@
       "path": "server/services/friendsService.js",
       "evidence": [
         {
-          "line": 76,
+          "line": 77,
           "text": "return { friendId, status: friends ? 'friends' : 'requested' }"
         },
         {
-          "line": 90,
+          "line": 91,
           "text": "if (!friend || friend.deleted_at || friend.is_active === false) throw new AppError('No one has that code', 404, 'NOT_FOUND')"
         },
         {
-          "line": 101,
+          "line": 102,
           "text": "if (!other || other.deleted_at || other.is_active === false || blocked.has(otherId) || !(await wants(otherId, userId))) {"
         },
         {
-          "line": 187,
+          "line": 198,
           "text": "if (!other || other.deleted_at || other.is_active === false) return false"
         }
       ]
@@ -2918,15 +3001,15 @@
       "path": "server/services/growthService.js",
       "evidence": [
         {
-          "line": 25,
+          "line": 24,
           "text": "const state = { current: row?.streak_current, best: row?.streak_best, lastDay: row?.streak_last_day, freezeDay: row?.streak_freeze_day }"
         },
         {
-          "line": 67,
+          "line": 66,
           "text": "if (!user || !user.taste_card_public || user.deleted_at || user.is_active === false) {"
         },
         {
-          "line": 84,
+          "line": 83,
           "text": "if (!user || user.deleted_at || user.is_active === false) throw new AppError('Taste card not found', 404, 'NOT_FOUND')"
         }
       ]

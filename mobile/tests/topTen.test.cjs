@@ -289,3 +289,34 @@ test('phones have the game’s letters before the first page is drawn', () => {
   const lazy = ['app', 'components'].flatMap((dir) => fs.readdirSync(dir, { recursive: true }).filter((f) => f.endsWith('.tsx')).map((f) => `${dir}/${f}`)).filter((f) => f !== 'app/_layout.tsx' && /useFonts\(/.test(fs.readFileSync(f, 'utf8')))
   for (const file of lazy) assert.match(fs.readFileSync(file, 'utf8'), /useFonts\(topTenFonts\)/, `${file}: load its letters in app/_layout.tsx on phones`)
 })
+
+// The third look's number 1 fills the picture: every title on the list has to fit, with nine films under it or with one.
+test('the minimal look: every title whole, as big as it can be, on at most three lines', () => {
+  const look = {}
+  const code = ts.transpileModule(fs.readFileSync('components/topTen/look.ts', 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText
+  vm.runInNewContext(code, { exports: look, require: () => ({}) })
+  for (const title of [...films.map((f) => f.title), 'ലോക: ചാപ്റ്റർ വൺ ചന്ദ്ര', 'Supercalifragilisticexpialidocious', 'Amélie', 'A']) {
+    for (const height of [132, 366]) {
+      const { size, lines } = look.bigTitle(title, 264, height)
+      assert.equal(lines.join(' '), title)
+      assert.ok(lines.length <= 3 && lines.length * size * look.PITCH <= height, `${title}: ${lines.length} lines of ${size}`)
+      for (const line of lines) assert.ok((look.groteskWidth(line) - look.TIGHT * line.length) * size <= 264, `${title}: ${line} at ${size}`)
+      if (films.some((f) => f.title === title)) assert.ok(size >= 28, `${title}: only ${size}`)
+    }
+    assert.ok(look.groteskWidth(title) * look.quietSize(title, 235, 17) <= 235, title)
+  }
+  assert.deepEqual(plain(look.bigTitle('Baththa', 264, 132)).lines, ['Baththa'])
+  assert.equal(look.bigTitle('DC', 264, 132).size, 66)
+})
+
+// "DHURANDHAR:" is wider than eleven average letters: its colon stood alone at the start of the next line.
+test('a word of wide letters makes the title smaller, not broken', () => {
+  const exports_ = {}
+  const code = ts.transpileModule(fs.readFileSync('components/topTen/look.ts', 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText
+  vm.runInNewContext(code, { exports: exports_, require: () => ({}) })
+  // Its real width in Oswald Bold: 6.25 times the size of the letters, with their spacing.
+  const size = exports_.ticketSize('DHURANDHAR: THE REVENGE', 180, 66, 32, 13)
+  assert.ok(size >= 26 && size * 6.25 <= 183, `${size}`)
+  assert.equal(exports_.ticketSize('PEDDI', 180, 66, 32, 13), 32)
+  assert.ok(exports_.boardSize('Aadarsha Kutumbam', 204, 21) * 9.75 <= 204)
+})

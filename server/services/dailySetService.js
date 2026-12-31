@@ -52,8 +52,51 @@ export async function computeDailySet(dayNumber) {
   return pickDailySet({ films, odds: oddsByFilm(films, counts), dayNumber, history, count: DAILY_COUNT })
 }
 
+// A stored set never changes, and every member asks for today's, so each copy of the server remembers it for a while.
+// Whoever asks while it is being read or worked out waits for the same answer: at the start of a day that is everyone.
+const SET_TTL_MS = 10 * 60_000
+let known = { day: null, set: null, until: 0 }
+const askedFor = new Map()
+
 /** The daily set for a UTC day ('YYYY-MM-DD'), creating it on first use. */
 export async function getDailySet(day = new Date().toISOString().slice(0, 10)) {
+  if (known.day === day && known.until > Date.now()) return known.set
+  if (!askedFor.has(day)) {
+    askedFor.set(
+      day,
+      findOrCreateSet(day)
+        .then((set) => {
+          // Only the newest day's: older ones are asked for by a challenge link now and then.
+          if (set.movie_ids?.length && (!known.day || day >= known.day)) known = { day, set, until: Date.now() + SET_TTL_MS }
+          return set
+        })
+        .finally(() => askedFor.delete(day))
+    )
+  }
+  return askedFor.get(day)
+}
+
+/** For tests: the next call asks the database again. */
+export function forgetDailySet() {
+  known = { day: null, set: null, until: 0 }
+  setFilms = { key: null, films: null, until: 0 }
+}
+
+let setFilms = { key: null, films: null, until: 0 }
+
+/** These films' whole rows, in this order. Today's ten are remembered as the set is. The rows are shared: never change one. */
+export async function filmsOfSet(ids) {
+  const key = ids.join()
+  if (setFilms.key === key && setFilms.until > Date.now()) return setFilms.films
+  const { data, error } = await supabase.from('movies').select('*').in('id', ids)
+  if (error) throw error
+  const byId = new Map((data || []).map((film) => [film.id, film]))
+  const films = ids.map((id) => byId.get(id)).filter(Boolean)
+  if (films.length === ids.length) setFilms = { key, films, until: Date.now() + SET_TTL_MS }
+  return films
+}
+
+async function findOrCreateSet(day) {
   const existing = await readSet(day)
   if (existing) return existing
 

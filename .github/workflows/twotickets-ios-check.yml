@@ -8,9 +8,9 @@ on:
   workflow_dispatch:
     inputs:
       what:
-        description: The checks (about an hour), or the App Store pictures (in the results, folder store)
+        description: The checks (about an hour), the App Store pictures (in the results, folder store), or the web version opened from the Home Screen
         type: choice
-        options: [checks, pictures]
+        options: [checks, pictures, home-screen]
         default: checks
 
 permissions:
@@ -21,7 +21,54 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # The web version, put on the Home Screen from Safari: does it fill the screen? (mobile/e2e/ios/home-screen.sh)
+  home-screen:
+    if: inputs.what == 'home-screen'
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - run: npm ci
+        working-directory: mobile
+      - run: npm run build:web
+        working-directory: mobile
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Install Maestro (scripted taps)
+        run: |
+          for try in 1 2 3; do
+            curl -fsSL --max-time 60 "https://get.maestro.mobile.dev" | bash || true
+            if [ -x "$HOME/.maestro/bin/maestro" ]; then exit 0; fi
+            sleep 15
+          done
+          echo "::error::The tool that taps (Maestro) could not be downloaded, so nothing was checked. Run this again."
+          exit 1
+      - name: Open it from the Home Screen of a simulated iPhone
+        timeout-minutes: 30
+        run: bash mobile/e2e/ios/home-screen.sh home-screen-results
+      - name: Report
+        if: always()
+        run: |
+          test -s home-screen-results/summary.md || { echo "::error title=Home Screen check::The check did not run"; exit 1; }
+          cat home-screen-results/summary.md | tee -a "$GITHUB_STEP_SUMMARY"
+          text=$(sed -e 's/%/%25/g' home-screen-results/summary.md | awk '{ printf "%s%%0A", $0 }' | cut -c1-6000)
+          if grep -q 'FAIL' home-screen-results/summary.md; then echo "::error title=Home Screen check::$text"; exit 1; fi
+          echo "::notice title=Home Screen check::$text"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: home-screen-results
+          path: home-screen-results
+          retention-days: 14
   iphone:
+    if: inputs.what != 'home-screen'
     # Expo SDK 57 needs Xcode 26.4 or newer; these machines have 26.6. When GitHub is short of them the run ends after 15
     # minutes without having started: run it again. (macos-26-intel starts at once but is no way out: two hours weren't enough.)
     runs-on: macos-26
