@@ -2,7 +2,7 @@
 
 ## Unreleased — Ready for many people at once, and a third look for the Top 10 picture (31 Dec 2026)
 
-- **The server asks the database half as many questions** and gives the same answers (checked against the version before: 3,400 answers from
+- **The server asks the database half as many questions** and gives the same answers (checked against the version before: 3,375 answers from
   135 made-up members, no difference). With 200 members using the app without a break, saving a swipe takes 0.04 s instead of 1 s;
   with 600, nothing failed. Numbers and how it works: `docs/supabase-function.md`, "Limits to watch". Tests: `server/tests/manyPeople.test.js`.
 - **Nothing waits for ever:** a question the database doesn't answer ends after 20 seconds, and the app offers to try again.
@@ -11,6 +11,11 @@
   launch status comes with the member and isn't asked for twice more, and there is no separate wake-up ping.
 - **"Minimal", a third look for the Top 10 picture** (`components/topTen/TopTenMinimal.tsx`): cream paper, number 1 as big as it fits, the others
   small below it, and "Yes, in that order." In the web version at once, in the Android app with the next build.
+- **The web version's first page says "Coming soon to Google Play and the App Store"** (`components/ComingToStores.web.tsx`; the phone apps never name a store).
+- **On the smallest phones** (iPhone SE) that page no longer draws the posters as dots on top of the name, and nothing is cut off.
+- **Trying today's films without an account:** a poster that flew out made the web page up to 562 points wider for a moment, so it could slip
+  sideways. Found by tapping at random (1,800 taps by made-up members against a copy of the server; nothing else came up).
+- **A refused field is explained without the server's name for it:** "Invalid email address", not "email: Invalid email address".
 
 ## Unreleased — Films of 2026 on Explore, and two more in the Top 10 list (31 Dec 2026)
 

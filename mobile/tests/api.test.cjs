@@ -290,3 +290,9 @@ test('a sign-out that finishes after the phone forgot the session still ends all
   assert.deepEqual(sent.at(-1), ['Bearer late', { refreshToken: 'refresh', pushToken: 'ExpoPushToken[device]' }])
   assert.deepEqual(api.stored(), [null, null])
 })
+test('a refused field is explained in a sentence, without the name the server uses for it', async () => {
+  const say = async (data) => (await client(async () => response(400, data)).apiFetch('/auth/login', { method: 'POST' }).catch(error => error)).message
+  assert.equal(await say({ message: 'email: Invalid email address', code: 'VALIDATION_ERROR' }), 'Invalid email address')
+  assert.equal(await say({ message: 'Validation failed', code: 'VALIDATION_ERROR' }), 'Validation failed')
+  assert.equal(await say({ message: 'note: kept as it is', code: 'OTHER' }), 'note: kept as it is')
+})

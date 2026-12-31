@@ -29,6 +29,8 @@ export class ApiError extends Error {
 // read, and its status says nothing about the member, so the app says this instead of "Request failed", a parsing error or
 // the host's own words, and signs nobody out over it.
 const NO_ANSWER = 'TwoTickets isn’t answering right now. Try again in a minute.'
+/** The server names the field it refused ("email: Invalid email address"): people read only the sentence. */
+const inWords = (message?: string, code?: string) => (code === 'VALIDATION_ERROR' ? message?.replace(/^[a-z][A-Za-z]*: /, '') : message)
 const NO_CONNECTION = 'No connection. Check your internet and try again.'
 
 // Our server always answers in JSON. So does Supabase when it answers instead, but it names its own failures: in a header
@@ -225,7 +227,7 @@ export async function apiFetch<T>(
     }
   }
 
-  if (!res.ok) throw new ApiError(res.said?.message || NO_ANSWER, res.status, res.said?.code, res.said ?? undefined)
+  if (!res.ok) throw new ApiError(inWords(res.said?.message, res.said?.code) || NO_ANSWER, res.status, res.said?.code, res.said ?? undefined)
   return res.said as T
 }
 

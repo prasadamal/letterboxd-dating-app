@@ -324,6 +324,23 @@ async function run(name, browserType, device) {
     const buttons = await page.getByRole('button').evaluateAll((all) => all.map((b) => b.getAttribute('aria-label') || b.textContent))
     if (JSON.stringify(buttons) !== JSON.stringify(['Swipe today’s films', 'Continue with Google', 'Trouble signing in?'])) throw new Error(`buttons: ${buttons.join(', ')}`)
   })
+  await step('the welcome screen fits on small phones too: the phone apps are coming, and nothing is cut off or lies on the name', async () => {
+    const own = page.viewportSize()
+    for (const [width, height] of [[320, 568], [360, 640], [390, 664], [own.width, own.height]]) {
+      await page.setViewportSize({ width, height })
+      await page.waitForTimeout(300)
+      const seen = await page.evaluate(() => {
+        const box = (el) => el && el.getBoundingClientRect().toJSON()
+        const text = (words) => [...document.querySelectorAll('div, span')].find((el) => el.childElementCount === 0 && el.textContent === words && el.offsetParent)
+        return { stores: box(text('Coming soon to Google Play and the App Store')), last: box(text('Ariyoo')), name: box(text('twotickets')), film: box(text('🙈')?.parentElement) }
+      })
+      const size = `${width}x${height}: ${JSON.stringify(seen)}`
+      if (!seen.stores || !seen.last || !seen.name) throw new Error(`missing at ${size}`)
+      if (seen.stores.height > 22 || seen.stores.left < 0 || seen.stores.right > width) throw new Error(`the stores' line isn't one line at ${size}`)
+      if (seen.last.bottom > height || seen.name.top < 0) throw new Error(`cut off at ${size}`)
+      if (seen.film && seen.film.bottom > seen.name.bottom) throw new Error(`a poster lies on the name at ${size}`)
+    }
+  })
   await step('page is set up for the Home Screen', async () => {
     const meta = await page.evaluate(() => ({
       manifest: document.querySelector('link[rel="manifest"]')?.getAttribute('href'),
@@ -1021,6 +1038,23 @@ async function runTry(name, browserType, device) {
     await page.reload()
     await top(4).waitFor({ timeout: 30_000 })
     if ((await kept()) !== 3) throw new Error(`${await kept()} answers kept`)
+  })
+  await step('a poster that flies out never makes the page wider than the screen', async () => {
+    await page.evaluate(() => {
+      window.widest = 0
+      const look = () => {
+        window.widest = Math.max(window.widest, document.documentElement.scrollWidth - innerWidth)
+        requestAnimationFrame(look)
+      }
+      look()
+    })
+    await answer('Liked it')
+    await top(5).waitFor()
+    await page.waitForTimeout(600)
+    const widest = await page.evaluate(() => window.widest)
+    if (widest > 0) throw new Error(`${widest} points too wide`)
+    await page.getByText('Undo · Film 4').click()
+    await top(4).waitFor()
   })
   await step('Undo takes the last answer back', async () => {
     await answer('So-so')
