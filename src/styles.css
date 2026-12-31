@@ -904,6 +904,19 @@ h1, h2, h3, h4 { font-family: var(--font-display); font-weight: 800; letter-spac
 
 .admin-note { position: sticky; top: 8px; z-index: 5; padding: 12px 16px; border: 1px solid var(--border-strong); border-radius: 14px; background: var(--card-alt); }
 
+.announce h3 { margin-top: 8px; font-size: 1rem; }
+.announce p { line-height: 1.5; overflow-wrap: anywhere; }
+.announce-field { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; font-weight: 600; }
+.announce-field input { width: 100%; font-weight: 400; }
+.announce-field small { float: right; color: var(--muted); font-weight: 400; }
+.announce-field textarea { width: 100%; padding: 10px 12px; font: inherit; font-weight: 400; resize: vertical; }
+.announce select { flex: 1 1 200px; min-width: 0; min-height: 44px; padding: 0 12px; }
+.announce-preview, .announce-confirm { display: grid; gap: 4px; padding: 12px 14px; border: 1px solid var(--border-strong); border-radius: 16px; background: var(--card-alt); }
+.announce-confirm { gap: 10px; }
+.announce summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; text-decoration: underline; }
+.announce-people { display: grid; gap: 8px; padding: 0; list-style: none; }
+.announce-sent { display: grid; gap: 4px; justify-items: start; padding: 12px 0; border-top: 1px solid var(--border); }
+
 .review-item { display: grid; gap: 10px; padding: 14px 0; border-top: 1px solid var(--border); }
 .review-item p { line-height: 1.5; overflow-wrap: anywhere; }
 .review-title { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 1.05rem; }

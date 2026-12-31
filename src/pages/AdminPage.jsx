@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import AnnouncementPanel from '../components/AnnouncementPanel.jsx'
 import InsightsPanel from '../components/InsightsPanel.jsx'
 import ReviewPanel from '../components/ReviewPanel.jsx'
 
@@ -310,6 +311,8 @@ export default function AdminPage() {
           </div>
         </section>
       )}
+
+      {workingKey && <AnnouncementPanel key={workingKey} adminKey={workingKey} adminRequest={(path, options) => adminRequest(path, options, workingKey)} />}
 
       {workingKey && <InsightsPanel adminKey={workingKey} adminRequest={(path, options) => adminRequest(path, options, workingKey)} />}
 

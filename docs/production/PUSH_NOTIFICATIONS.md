@@ -80,9 +80,9 @@ the **Firebase Installations API**. Under the app restriction, use the **app sig
    without notifications on purpose, set `TWOTICKETS_ALLOW_NO_PUSH=1` (EAS), or tick "Build without notifications"
    (GitHub).
 2. Install it from the testing track, sign in and allow notifications.
-3. In Supabase, the `push_tokens` table gets a row for your account with an `ExponentPushToken[…]` token. Send it a
-   test from Expo's [push notifications tool](https://expo.dev/notifications), or match and message a second test
-   account.
+3. In Supabase, the `push_tokens` table gets a row for your account with an `ExponentPushToken[…]` token. Then open
+   https://ariyoo.app/twotickets-admin/, **Send a notification**, choose yourself and tap **Send to me**. It says within
+   seconds whether Google accepted it, or that the key of part 3 is missing.
 4. If no row appears, connect the phone and run `adb logcat | grep "\[push\]"`. The app now logs why registration
    failed, such as a missing Firebase setup or a blocked API key.
 

@@ -91,7 +91,7 @@ export function NotificationsCard({ place }: { place: 'today' | 'settings' }) {
 }
 
 const WORDS: Record<WebPushState, string> = {
-  on: 'This browser tells you about new matches, messages, friend requests and today’s films.',
+  on: 'This browser tells you about new matches, messages, friend requests, today’s films and, now and then, news about TwoTickets.',
   off: 'Also when TwoTickets is closed. They never show what a message says.',
   blocked: 'Notifications from TwoTickets are blocked. Allow them in the settings of this browser or phone, then come back here.',
   'home-screen-first': 'On an iPhone this works once TwoTickets is on your Home Screen. Add it there, open it from there, and turn notifications on.',
