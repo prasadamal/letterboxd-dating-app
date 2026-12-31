@@ -1,0 +1,32 @@
+appId: app.ariyoo.twotickets
+name: My month in films, from You to Android's share sheet
+---
+- openLink: "twotickets://profile"
+- extendedWaitUntil:
+    visible: "Taste Card"
+    timeout: 30000
+    optional: true
+- scrollUntilVisible:
+    element: "My month in films.*"
+    direction: DOWN
+    timeout: 40000
+    centerElement: true
+- tapOn: "My month in films.*"
+- extendedWaitUntil:
+    visible: "Another film of the month"
+    timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot: 23-month
+- tapOn: "Another film of the month"
+- waitForAnimationToEnd
+- takeScreenshot: 23-month-another-film
+- tapOn: "^Share$"
+- extendedWaitUntil:
+    notVisible: "Another film of the month"
+    timeout: 20000
+- takeScreenshot: 23-month-share
+- back
+- extendedWaitUntil:
+    visible: "Not now"
+    timeout: 10000
+- tapOn: "Not now"

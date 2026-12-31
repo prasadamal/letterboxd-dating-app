@@ -94,18 +94,29 @@ while True:
 time.sleep(1)
 picture('large-text-top10-done')
 
-tap(find(r'^Share the picture$'))
-for _ in range(15):
-    # "displays" is what's on now. All of "dumpsys window" starts with how things were when an app last froze, if one
-    # did: the phone's own home app does at times, and this check then read "home screen" with the share sheet open.
-    front = re.search(r'mCurrentFocus=.*', adb('shell', 'dumpsys', 'window', 'displays'))
-    front = front or re.search(r'mCurrentFocus=.*', adb('shell', 'dumpsys', 'window', 'windows'))  # Android 9 and older say it here
-    if front and re.search(r'chooser|resolver|sharesheet', front[0], re.I):
-        break
+def share(name):
+    """Taps "Share the picture" and waits for Android's share sheet."""
+    tap(find(r'^Share the picture$'))
+    for _ in range(15):
+        # "displays" is what's on now. All of "dumpsys window" starts with how things were when an app last froze, if one
+        # did: the phone's own home app does at times, and this check then read "home screen" with the share sheet open.
+        front = re.search(r'mCurrentFocus=.*', adb('shell', 'dumpsys', 'window', 'displays'))
+        front = front or re.search(r'mCurrentFocus=.*', adb('shell', 'dumpsys', 'window', 'windows'))  # Android 9 and older say it here
+        if front and re.search(r'chooser|resolver|sharesheet', front[0], re.I):
+            break
+        time.sleep(1)
+    else:
+        fail(f'the share sheet didn’t open: {front[0][:120] if front else "?"}')
+    time.sleep(3)
+    picture(name)
+    adb('shell', 'input', 'keyevent', 'KEYCODE_BACK')
     time.sleep(1)
-else:
-    fail(f'the share sheet didn’t open: {front[0][:120] if front else "?"}')
-time.sleep(3)
-picture('large-text-top10-share')
-adb('shell', 'input', 'keyevent', 'KEYCODE_BACK')
-print(f'My top 10, from the first film to the picture: PASS (ten films, {taps} taps, then the share sheet)')
+
+
+share('large-text-top10-share')
+# The second look of the picture.
+tap(find(r'^Tickets$'))
+time.sleep(1)
+picture('large-text-top10-tickets')
+share('large-text-top10-tickets-share')
+print(f'My top 10, from the first film to the picture: PASS (ten films, {taps} taps, then the share sheet for both looks)')

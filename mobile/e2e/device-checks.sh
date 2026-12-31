@@ -483,6 +483,7 @@ if flow "Add a friend" 12-friends.yaml; then
   keyboard "the Add button" '^Add$' friend-add
 fi
 if flow "Diary entry" 13-diary.yaml; then keyboard "the diary note" '^(A note from the device test|Note)$' diary-note; fi
+flow "A month of films as a picture" 23-month.yaml
 flow "A film friend can be reported" 14-compare-report.yaml
 # The checks above don't open these.
 for screen in meet-how meet-setup top10 dating; do
