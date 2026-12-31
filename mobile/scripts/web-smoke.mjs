@@ -922,9 +922,10 @@ async function runWholeScreen(name, browserType) {
   await context.addInitScript(({ told }) => {
     localStorage.setItem('twotickets_session', JSON.stringify({ accessToken: 'test-access', refreshToken: 'test-refresh' }))
     Object.defineProperty(navigator, 'standalone', { value: true, configurable: true })
-    Object.defineProperty(window, 'innerHeight', { get: () => told, configurable: true })
+    window.testTold = told
     window.testKeyboard = 0
-    Object.defineProperty(VisualViewport.prototype, 'height', { get: () => told - window.testKeyboard, configurable: true })
+    Object.defineProperty(window, 'innerHeight', { get: () => window.testTold, configurable: true })
+    Object.defineProperty(VisualViewport.prototype, 'height', { get: () => window.testTold - window.testKeyboard, configurable: true })
     document.addEventListener('DOMContentLoaded', () => {
       const style = document.createElement('style')
       style.textContent = `html { height: ${told}px }`
@@ -964,6 +965,20 @@ async function runWholeScreen(name, browserType) {
     if (poster < 340) throw new Error(`the poster is ${poster} wide`)
     await page.screenshot({ path: `${OUT}/${name}-today.png` })
   })
+  await step('a new version is offered in the heading’s place, and the poster keeps its size', async () => {
+    const poster = () => page.getByLabel(/Swipe right for liked it/).last().evaluate((el) => `${el.offsetWidth} x ${el.offsetHeight}`)
+    const before = await poster()
+    const tell = (updated) => page.evaluate((yes) => {
+      window.twotickets = { ...window.twotickets, updated: yes }
+      window.dispatchEvent(new Event('twotickets-updated'))
+    }, updated)
+    await tell(true)
+    await page.getByRole('button', { name: 'A new version is ready. Restart' }).waitFor({ timeout: 5_000 })
+    await page.waitForTimeout(300)
+    await page.screenshot({ path: `${OUT}/${name}-new-version.png` })
+    if ((await poster()) !== before) throw new Error(`the poster was ${before} and is ${await poster()}`)
+    await tell(false)
+  })
   await step('opening the app asks for each thing once: the member brings the launch status along', async () => {
     const twice = [...new Set(asked.filter((path, i) => asked.indexOf(path) !== i))]
     const forNothing = asked.filter((path) => path.startsWith('/platform/') || path.startsWith('/health'))
@@ -993,6 +1008,31 @@ async function runWholeScreen(name, browserType) {
     await page.waitForFunction((all) => document.getElementById('root').offsetHeight === all, SCREEN.height, { timeout: 5_000 })
     if ((await bottomOf(box)) !== resting) throw new Error(`the text box ends at ${await bottomOf(box)}, not ${resting}`)
   })
+  // An iPhone can find the right height by itself later, for example while someone types. It was then added a second time,
+  // and the menu bar stood below the screen (31 December 2026).
+  await step('when the iPhone corrects its height by itself, the menu bar stays on the screen', async () => {
+    const says = (height, event) => page.evaluate(([told, name]) => {
+      window.testTold = told
+      if (name) (name === 'resize' ? window : window.visualViewport).dispatchEvent(new Event('resize'))
+    }, [height, event])
+    const settled = async (what) => {
+      await page.waitForTimeout(500)
+      const below = SCREEN.height - (await bottomOf(page.getByRole('tablist').last()))
+      if ((await appHeight()) !== SCREEN.height || below !== 26) throw new Error(`${what}: the app is ${await appHeight()} high, ${below} points below the menu bar`)
+    }
+    for (const event of ['', 'resize', 'viewport']) {
+      await page.goto(`${APP}discover`)
+      const box = page.getByRole('textbox').first()
+      await box.waitFor({ timeout: 60_000 })
+      await settled('at the start')
+      await box.focus()
+      await says(SCREEN.height, event)
+      await box.blur()
+      await settled(`corrected while typing (${event || 'no word of it'})`)
+      await says(SCREEN.height - CLOCK, 'viewport')
+      await settled('and back again')
+    }
+  })
   const crashes = errors.filter((e) => e.startsWith('pageerror'))
   if (crashes.length) throw new Error(`${name}: page errors\n${crashes.join('\n')}`)
   await browser.close()
@@ -1006,6 +1046,13 @@ async function runTry(name, browserType, device) {
   const page = await context.newPage()
   const errors = []
   page.on('pageerror', crashed(errors))
+  // Every call the page has made is answered, and no new one came for a moment.
+  let open = 0
+  let last = Date.now()
+  for (const [event, change] of [['request', 1], ['requestfinished', -1], ['requestfailed', -1]]) page.on(event, () => { open += change; last = Date.now() })
+  const quiet = async () => {
+    for (const end = Date.now() + 15_000; open > 0 || Date.now() - last < 400; await page.waitForTimeout(50)) if (Date.now() > end) throw new Error(`${open} calls still open`)
+  }
   const state = { signedIn: false, returning: true, saved: [] }
   await mockApi(context, state)
   const step = async (label, fn) => {
@@ -1083,13 +1130,16 @@ async function runTry(name, browserType, device) {
     if ((await kept()) !== 1) throw new Error(`${await kept()} answers kept for later`)
   })
   await step('answered again, every film is saved once, with its own answer', async () => {
-    const results = page.waitForRequest((request) => request.url().endsWith('/movies/daily/results'))
+    const results = page.waitForResponse((response) => response.url().endsWith('/movies/daily/results'))
     await answer('So-so')
     await results
     const got = Object.fromEntries(state.saved.map((a) => [a.id - 100, a.reaction]))
     const want = { 1: 'love', 2: 'hate', 3: 'skip', 4: 'love', 5: 'love', 6: 'love', 7: 'love', 8: 'love', 9: 'meh', 10: 'love' }
     if (state.saved.length !== 10 || JSON.stringify(got) !== JSON.stringify(want)) throw new Error(`saved ${JSON.stringify(state.saved)}`)
-    // Opened again, nothing is sent a second time and nothing stays on the phone.
+    // Opened again, nothing is sent a second time and nothing stays on the phone. First the finished day is there with all it
+    // asks for: a reload cuts open calls off, which Safari's engine reports as errors of the page (see CUT_OFF).
+    await page.getByText('Your film people').first().waitFor({ timeout: 30_000 })
+    await quiet()
     await page.reload()
     await page.getByText('Your film people').first().waitFor({ timeout: 30_000 })
     await until(page, () => !localStorage.getItem('twotickets_guest_answers'))

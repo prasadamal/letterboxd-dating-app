@@ -2386,15 +2386,15 @@
       "path": "mobile/lib/wholeScreen.web.ts",
       "evidence": [
         {
-          "line": 17,
+          "line": 20,
           "text": "probe.style.cssText = 'position:fixed;top:0;left:0;width:0;height:100vh;visibility:hidden;pointer-events:none;padding-top:env(safe-area-inset-top,0px);box-sizing:content-box'"
         },
         {
-          "line": 47,
+          "line": 50,
           "text": "window.addEventListener('orientationchange', () => setTimeout(look, 300))"
         },
         {
-          "line": 48,
+          "line": 51,
           "text": "document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && setTimeout(look, 300))"
         }
       ]

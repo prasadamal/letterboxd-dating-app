@@ -15,6 +15,10 @@
 - **On the smallest phones** (iPhone SE) that page no longer draws the posters as dots on top of the name, and nothing is cut off.
 - **Trying today's films without an account:** a poster that flew out made the web page up to 562 points wider for a moment, so it could slip
   sideways. Found by tapping at random (1,800 taps by made-up members against a copy of the server; nothing else came up).
+- **iPhone, opened from the Home Screen: the menu bar could stand 62 points too low, half off the screen.** iOS often leaves the clock's strip
+  out of the page's height, so the app added it; but iOS can correct itself later without a word (while someone types), and the strip was then
+  there twice. The app now takes the screen's own height (`lib/wholeScreen.web.ts`), which can't be added to anything.
+- **"A new version is ready" takes the place of the heading on Today** while there are films to swipe, so the poster keeps its size.
 - **A refused field is explained without the server's name for it:** "Invalid email address", not "email: Invalid email address".
 
 ## Unreleased — Films of 2026 on Explore, and two more in the Top 10 list (31 Dec 2026)
