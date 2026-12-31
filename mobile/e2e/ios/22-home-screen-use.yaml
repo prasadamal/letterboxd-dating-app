@@ -1,0 +1,18 @@
+appId: com.apple.springboard
+name: A question, the keyboard, and the whole height again after it
+---
+- tapOn: ".*day streak.*"
+- extendedWaitUntil:
+    visible: "OK"
+    timeout: 15000
+- takeScreenshot: 24-question
+- tapOn: "OK"
+- tapOn: "Explore"
+- waitForAnimationToEnd
+- takeScreenshot: 25-explore
+- tapOn: ".*[Ss]earch.*"
+- waitForAnimationToEnd
+- takeScreenshot: 26-keyboard
+- hideKeyboard
+- waitForAnimationToEnd
+- takeScreenshot: 27-keyboard-gone

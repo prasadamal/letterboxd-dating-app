@@ -892,6 +892,87 @@ async function runHomeScreen(name, browserType, device) {
   await browser.close()
 }
 
+// An iPhone 16 Pro, opened from the Home Screen, as iOS shows it: the page lies behind the clock but is told a height that is
+// the clock's strip short (812 of 874). Playwright's Safari knows neither, so Chrome stands in for it with the same numbers.
+async function runWholeScreen(name, browserType) {
+  if (!mine()) return
+  const SCREEN = { width: 402, height: 874 }
+  const CLOCK = 62
+  const browser = await browserType.launch()
+  const context = await browser.newContext({ ...devices['iPhone 15'], defaultBrowserType: undefined, viewport: SCREEN, screen: SCREEN, deviceScaleFactor: 1, ...MOCKED })
+  await context.addInitScript(({ told }) => {
+    localStorage.setItem('twotickets_session', JSON.stringify({ accessToken: 'test-access', refreshToken: 'test-refresh' }))
+    Object.defineProperty(navigator, 'standalone', { value: true, configurable: true })
+    Object.defineProperty(window, 'innerHeight', { get: () => told, configurable: true })
+    window.testKeyboard = 0
+    Object.defineProperty(VisualViewport.prototype, 'height', { get: () => told - window.testKeyboard, configurable: true })
+    document.addEventListener('DOMContentLoaded', () => {
+      const style = document.createElement('style')
+      style.textContent = `html { height: ${told}px }`
+      document.head.append(style)
+    })
+  }, { told: SCREEN.height - CLOCK })
+  const page = await context.newPage()
+  const errors = []
+  page.on('pageerror', crashed(errors))
+  await (await context.newCDPSession(page)).send('Emulation.setSafeAreaInsetsOverride', { insets: { top: CLOCK, bottom: 34, left: 0, right: 0 } })
+  await mockApi(context, { signedIn: true, member: { streak: { current: 2, best: 3 } } })
+  console.log(`${name} (iPhone 16 Pro, opened from the Home Screen)`)
+  const step = async (label, fn) => {
+    try {
+      await fn()
+      console.log(`  ✓ ${label}`)
+    } catch (e) {
+      await page.screenshot({ path: `${OUT}/${name}-FAILED-${label.replace(/\W+/g, '-')}.png` }).catch(() => undefined)
+      throw new Error(`${name}: ${label}: ${e.message}\nAt ${page.url()}\n${errors.join('\n')}`)
+    }
+  }
+  const appHeight = () => page.evaluate(() => document.getElementById('root').offsetHeight)
+  const bottomOf = async (locator) => Math.round(await locator.evaluate((el) => el.getBoundingClientRect().bottom))
+  await step('the menu bar stands at the bottom of the screen, and the poster takes the room', async () => {
+    await page.goto(`${APP}home`)
+    await page.getByRole('button', { name: 'Liked it', exact: true }).waitFor({ timeout: 60_000 })
+    await page.waitForTimeout(500)
+    if ((await appHeight()) !== SCREEN.height) throw new Error(`the app is ${await appHeight()} high`)
+    const bar = page.getByRole('tablist')
+    const below = SCREEN.height - (await bottomOf(bar))
+    if (below !== 26) throw new Error(`${below} points below the menu bar`)
+    const later = await page.getByText('Finish later').boundingBox()
+    const top = (await bar.boundingBox()).y
+    if (later.y + later.height > top) throw new Error('“Finish later” is behind the menu bar')
+    const poster = await page.getByLabel(/Swipe right for liked it/).last().evaluate((el) => el.offsetWidth)
+    if (poster < 340) throw new Error(`the poster is ${poster} wide`)
+    await page.screenshot({ path: `${OUT}/${name}-today.png` })
+  })
+  await step('a question stands in the middle of the whole screen', async () => {
+    await page.getByLabel(/day streak/).click()
+    const box = await page.getByRole('alertdialog').boundingBox()
+    const middle = box.y + box.height / 2
+    if (Math.abs(middle - SCREEN.height / 2) > 2) throw new Error(`its middle is at ${middle}`)
+    await page.getByRole('button', { name: 'OK' }).click()
+  })
+  await step('the chat’s text box is at the bottom, moves up with the keyboard and comes back', async () => {
+    await page.goto(`${APP}chat/u-friend`)
+    const box = page.getByRole('textbox').last()
+    await box.waitFor({ timeout: 60_000 })
+    await page.waitForTimeout(300)
+    const resting = await bottomOf(box)
+    if (resting < SCREEN.height - 90) throw new Error(`the text box ends at ${resting}`)
+    const keyboard = (height) => page.evaluate((h) => { window.testKeyboard = h; window.visualViewport.dispatchEvent(new Event('resize')) }, height)
+    await box.focus()
+    await keyboard(336)
+    await page.waitForFunction((most) => document.getElementById('root').offsetHeight <= most, SCREEN.height - 336, { timeout: 5_000 })
+    if ((await bottomOf(box)) > SCREEN.height - 336) throw new Error('the text box is behind the keyboard')
+    await box.blur()
+    await keyboard(0)
+    await page.waitForFunction((all) => document.getElementById('root').offsetHeight === all, SCREEN.height, { timeout: 5_000 })
+    if ((await bottomOf(box)) !== resting) throw new Error(`the text box ends at ${await bottomOf(box)}, not ${resting}`)
+  })
+  const crashes = errors.filter((e) => e.startsWith('pageerror'))
+  if (crashes.length) throw new Error(`${name}: page errors\n${crashes.join('\n')}`)
+  await browser.close()
+}
+
 // Today's ten without an account: the answers stay on the phone, and go to the account after signing in.
 async function runTry(name, browserType, device) {
   if (!mine()) return
@@ -2612,6 +2693,7 @@ if (only.includes('chromium')) {
   await run('android-chrome', chromium, 'Pixel 7')
   await runLinks('android-chrome', chromium, 'Pixel 7')
   await runHomeScreen('android-home-screen', chromium, 'Pixel 7')
+  await runWholeScreen('iphone-whole-screen', chromium)
   await runTry('android-try', chromium, 'Pixel 7')
   await runInsideApp('android-instagram', chromium, 'Pixel 7', 'android')
   await runGoogleWindow('chrome-google-window', chromium, 'Desktop Chrome')

@@ -1,0 +1,34 @@
+appId: com.apple.mobilesafari
+name: Put the web version on the Home Screen, from Safari
+---
+- launchApp:
+    clearState: false
+- openLink: http://localhost:4173/twotickets/home
+- tapOn:
+    text: "Continue|Not Now"
+    optional: true
+- extendedWaitUntil:
+    visible: "Finish later"
+    timeout: 90000
+- takeScreenshot: 20-safari
+# Safari 26 keeps Share behind the button with three dots; before that it stood in the bar.
+- tapOn:
+    text: "More|Page Menu|MoreMenuButton|More Options"
+    optional: true
+- tapOn:
+    text: "Share|ShareButton"
+    optional: true
+- takeScreenshot: 21-share
+- tapOn:
+    text: "View More|More"
+    optional: true
+- scrollUntilVisible:
+    element: "Add to Home Screen"
+    direction: DOWN
+    timeout: 30000
+- tapOn: "Add to Home Screen"
+- extendedWaitUntil:
+    visible: "Add"
+    timeout: 20000
+- takeScreenshot: 22-add
+- tapOn: "^Add$"

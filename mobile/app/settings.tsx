@@ -10,6 +10,7 @@ import { MeetPreferences } from '../components/MeetPreferences'
 import { Button, Card, FormScroll, FromAriyoo, SectionTitle, Tag, Toggle } from '../components/ui'
 import { apiFetch } from '../lib/api'
 import { APP_VERSION } from '../lib/appVersion'
+import { screenNote } from '../lib/wholeScreen'
 import { appleEnabled, appleGoodbyeCode, askApple } from '../lib/appleAuth'
 import { useAuth } from '../lib/auth'
 import { getGoogleIdToken, googleCredentials, googleEnabled, googleRedirectWaiting } from '../lib/googleAuth'
@@ -328,6 +329,8 @@ function SettingsForm() {
       <Button title="Delete account" variant="danger" onPress={deleteAccount} loading={deleting} disabled={deleting || loggingOut} />
       <FromAriyoo style={{ marginTop: 12 }} />
       <Text style={styles.version}>TwoTickets {APP_VERSION}</Text>
+      {/* Only on an iPhone's Home Screen: which height iOS gave the page, for when something ends in the wrong place. */}
+      {screenNote() ? <Text style={styles.version}>{screenNote()}</Text> : null}
       <Text style={styles.credits}>Film data from Wikidata. Posters from the OMDb API and Wikimedia Commons; poster artwork belongs to its rights holders.</Text>
       <FeedbackSheet visible={feedbackOpen} onClose={() => setFeedbackOpen(false)} />
     </FormScroll>

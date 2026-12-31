@@ -728,35 +728,35 @@
           "text": "import { useEffect, useRef, useState, type ReactNode } from 'react'"
         },
         {
-          "line": 53,
+          "line": 54,
           "text": "const [loggingOut, setLoggingOut] = useState(false)"
         },
         {
-          "line": 55,
+          "line": 56,
           "text": "const [deleting, setDeleting] = useState(false)"
         },
         {
-          "line": 57,
+          "line": 58,
           "text": "const [needIdentity, setNeedIdentity] = useState(false)"
         },
         {
-          "line": 58,
+          "line": 59,
           "text": "const [feedbackOpen, setFeedbackOpen] = useState(false)"
         },
         {
-          "line": 60,
+          "line": 61,
           "text": "const [connectingTo, setConnectingTo] = useState<'google' | 'apple' | null>(null)"
         },
         {
-          "line": 65,
+          "line": 66,
           "text": "const timer = setTimeout(() => connectGoogle(), 0)"
         },
         {
-          "line": 206,
+          "line": 207,
           "text": "user.verification_status === 'verified' ? 'Verified' : user.verification_status === 'pending' ? 'Under review' : 'Not verified'"
         },
         {
-          "line": 287,
+          "line": 288,
           "text": "right={user.verification_status === 'verified' || user.verification_status === 'pending' ? undefined : <Button title=\"Request\" size=\"sm\" variant=\"secondary\" onPress={requestVerification} />}"
         }
       ]
@@ -1234,31 +1234,31 @@
           "text": "import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'"
         },
         {
-          "line": 47,
+          "line": 51,
           "text": "const [room, setRoom] = useState(0)"
         },
         {
-          "line": 53,
+          "line": 57,
           "text": "const [queue, setQueue] = useState<Movie[]>(movies)"
         },
         {
-          "line": 54,
+          "line": 58,
           "text": "const [error, setError] = useState('')"
         },
         {
-          "line": 55,
+          "line": 59,
           "text": "const [answered, setAnswered] = useState(false)"
         },
         {
-          "line": 58,
+          "line": 62,
           "text": "const [positions] = useState(() => createPositionStore(() => new Animated.ValueXY()))"
         },
         {
-          "line": 59,
+          "line": 63,
           "text": "const [idle] = useState(() => new Animated.ValueXY())"
         },
         {
-          "line": 79,
+          "line": 83,
           "text": "const [showHint, setShowHint] = useState(false)"
         }
       ]
@@ -2318,7 +2318,7 @@
       "path": "mobile/lib/webPolyfills.web.ts",
       "evidence": [
         {
-          "line": 70,
+          "line": 79,
           "text": "window.addEventListener('focusout', () => setTimeout(update, 60))"
         }
       ]
@@ -2338,6 +2338,23 @@
         {
           "line": 14,
           "text": "setTimeout(() => splash.remove(), 300)"
+        }
+      ]
+    },
+    {
+      "path": "mobile/lib/wholeScreen.web.ts",
+      "evidence": [
+        {
+          "line": 17,
+          "text": "probe.style.cssText = 'position:fixed;top:0;left:0;width:0;height:100vh;visibility:hidden;pointer-events:none;padding-top:env(safe-area-inset-top,0px);box-sizing:content-box'"
+        },
+        {
+          "line": 47,
+          "text": "window.addEventListener('orientationchange', () => setTimeout(look, 300))"
+        },
+        {
+          "line": 48,
+          "text": "document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && setTimeout(look, 300))"
         }
       ]
     },
