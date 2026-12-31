@@ -96,6 +96,16 @@ opens. `mobile/lib/webPush.web.ts`, `mobile/components/NotificationsCard.tsx`, `
 `server/services/webPushService.js`. Checked in `mobile/tests/webNotifications.test.cjs`, `server/tests/webPush.test.js` and,
 in Chrome, the notifications part of `mobile/scripts/web-smoke.mjs`. A real iPhone still has to confirm it.
 
+**R25, a message of the owner's to everyone (31 Dec 2026).** written → on one member's devices (the owner's) → refused (says
+why; not a try-out) / accepted → reviewed (the number of people is read again) → confirmed → noted as "sending" → sent /
+failed (nobody was reached, so the same words may go again). The server holds the guards, not the page: the same words tried
+within 24 hours and not refused by Google since, the confirmed number still right (`AUDIENCE_CHANGED`), and one row of the same
+words to everyone, by a unique index (`ALREADY_SENT`), so two taps, two pages or a retry send once. A worker that stops half
+way leaves "sending": some miss it, nobody gets it twice, and nothing sends it again by itself. Expo's receipts are asked
+afterwards, because Expo accepting a message doesn't mean that Google did. Event `announcement`; the daily reminder keeps its
+own event, hours and note of the day. `server/services/announcementService.js`, `src/components/AnnouncementPanel.jsx`, covered
+by `server/tests/announcements.test.js`. Not seen yet: one arriving on a real phone.
+
 **Questions in a browser (29 Dec 2026).** `Alert.alert` → one box at a time, the next waits (`mobile/lib/webDialog.ts`) → a
 button, or away (Escape, a tap beside it): "Cancel" when there is one, otherwise nothing. Pull to refresh in a browser: at
 the top of the list only, downwards, one finger, not while a refresh runs (`mobile/components/ui/PullToRefresh.web.tsx`).

@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased — The owner's own notification to everyone (31 Dec 2026)
+
+- **"Send a notification" on the admin page:** a title and a message of the owner's, on the phones and browsers of members
+  who allowed notifications. It shows how many people that is and who they are, goes to the owner's own phone first, and asks
+  once more before it goes to everyone. Then it says whether Google accepted it, or why not.
+- **The server insists on it:** only words that were tried within a day, only to the number of people that was confirmed, and
+  never the same words twice. What was sent is kept with its counts, never with who got it. It has nothing to do with the
+  daily reminder, which stays off until its own switch is set.
+- **No new app needed:** every version that gets notifications shows it, and a tap opens TwoTickets.
+- **Database:** `supabase/migrations/20261231140000_announcements.sql`, before or after the merge. Until it is applied, the
+  page says that it isn't switched on yet.
+- **Before the first one to everyone:** the privacy policy on ariyoo.app with its new line, and the purpose "Developer
+  communications" in Play's Data safety form (`docs/store/google-play/data-safety.md`).
+
 ## Unreleased — A check of everything: chats, photos, names, limits, and "new version" in the browser (30 Dec 2026)
 
 - **The web version says when there is a new one,** like the app: "A new version is ready. Restart" on Today and on the

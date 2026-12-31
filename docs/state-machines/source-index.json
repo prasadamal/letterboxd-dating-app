@@ -2521,7 +2521,7 @@
       "path": "server/openapi/spec.js",
       "evidence": [
         {
-          "line": 76,
+          "line": 80,
           "text": "'/admin/feedback': { get: { summary: 'Feedback inbox (x-admin-key, ?status=new|read|done)' } },"
         }
       ]
@@ -2543,31 +2543,31 @@
       "path": "server/routes/admin.js",
       "evidence": [
         {
-          "line": 30,
+          "line": 31,
           "text": "const status = typeof req.query.status === 'string' ? req.query.status : 'open'"
         },
         {
-          "line": 36,
+          "line": 37,
           "text": "const statusSchema = z.object({ status: z.enum(['open', 'reviewing', 'resolved', 'dismissed']) })"
         },
         {
-          "line": 63,
+          "line": 64,
           "text": "status: z.enum(['unverified', 'pending', 'verified', 'rejected']),"
         },
         {
-          "line": 76,
+          "line": 77,
           "text": "metadata: { status: req.body.status },"
         },
         {
-          "line": 192,
+          "line": 222,
           "text": "const status = ['new', 'read', 'done'].includes(req.query.status) ? req.query.status : 'new'"
         },
         {
-          "line": 206,
+          "line": 236,
           "text": "validateBody(z.object({ status: z.enum(['new', 'read', 'done']) })),"
         },
         {
-          "line": 208,
+          "line": 238,
           "text": "const { error } = await supabase.from('feedback').update({ status: req.body.status }).eq('id', Number(req.params.id))"
         }
       ]
@@ -2677,6 +2677,39 @@
         {
           "line": 19,
           "text": "if (res.status === 429 || res.status >= 500) {"
+        }
+      ]
+    },
+    {
+      "path": "server/services/announcementService.js",
+      "evidence": [
+        {
+          "line": 33,
+          "text": "function check(error) {"
+        },
+        {
+          "line": 58,
+          "text": "status: row.status,"
+        },
+        {
+          "line": 106,
+          "text": "check(error)"
+        },
+        {
+          "line": 112,
+          "text": "status: reachedNobody ? 'failed' : 'sent',"
+        },
+        {
+          "line": 153,
+          "text": "check(error)"
+        },
+        {
+          "line": 168,
+          "text": "check(error)"
+        },
+        {
+          "line": 178,
+          "text": "else if (answer.status === 'ok') receipts.ok += 1"
         }
       ]
     },
@@ -2939,47 +2972,51 @@
       "path": "server/services/notificationService.js",
       "evidence": [
         {
-          "line": 60,
+          "line": 61,
           "text": "return { delivered: 0, failed: batch.length, errors: { RequestFailed: batch.length } }"
         },
         {
-          "line": 66,
-          "text": "const total = { delivered: 0, failed: 0, errors: {} }"
+          "line": 68,
+          "text": "const total = { delivered: 0, failed: 0, errors: {}, tickets: [] }"
         },
         {
-          "line": 76,
+          "line": 79,
           "text": "if (!messages.length) return { delivered: 0, failed: 0, errors: {} }"
         },
         {
-          "line": 78,
+          "line": 81,
           "text": "if (summary.failed) logger.warn('Web push rejected', { failed: summary.failed, errors: summary.errors })"
         },
         {
-          "line": 100,
+          "line": 103,
           "text": "logger.warn('Expo push failed', { status: response.status, text: text.slice(0, 500) })"
         },
         {
-          "line": 101,
+          "line": 104,
           "text": "return { delivered: 0, failed: tokens.length, errors: { [`Http${response.status}`]: tokens.length } }"
         },
         {
-          "line": 108,
+          "line": 111,
           "text": "logger.warn('Expo push rejected', { failed: summary.failed, errors: summary.errors })"
         },
         {
-          "line": 111,
-          "text": "return { delivered: summary.delivered, failed: summary.failed, errors: summary.errors }"
+          "line": 114,
+          "text": "const tickets = (Array.isArray(result?.data) ? result.data : []).filter((ticket) => ticket?.status === 'ok' && ticket.id).map((ticket) => ticket.id)"
         },
         {
-          "line": 124,
+          "line": 115,
+          "text": "return { delivered: summary.delivered, failed: summary.failed, errors: summary.errors, tickets }"
+        },
+        {
+          "line": 143,
           "text": "return { delivered: 0, failed: tokens.length, errors, dead: [] }"
         },
         {
-          "line": 131,
+          "line": 150,
           "text": "if (ticket?.status === 'ok') return void (delivered += 1)"
         },
         {
-          "line": 137,
+          "line": 156,
           "text": "return { delivered, failed: tokens.length - delivered, errors, dead }"
         }
       ]
@@ -3058,6 +3095,59 @@
         {
           "line": 16,
           "text": "const [ready, setReady] = useState(false)"
+        }
+      ]
+    },
+    {
+      "path": "src/components/AnnouncementPanel.jsx",
+      "evidence": [
+        {
+          "line": 1,
+          "text": "import { useEffect, useRef, useState } from 'react'"
+        },
+        {
+          "line": 36,
+          "text": "if (sent.status === 'sending') return 'It stopped half way, so some people may not have it. It won’t be sent again.'"
+        },
+        {
+          "line": 56,
+          "text": "const [state, setState] = useState(null)"
+        },
+        {
+          "line": 57,
+          "text": "const [title, setTitle] = useState('')"
+        },
+        {
+          "line": 58,
+          "text": "const [body, setBody] = useState('')"
+        },
+        {
+          "line": 59,
+          "text": "const [me, setMe] = useState(remembered)"
+        },
+        {
+          "line": 60,
+          "text": "const [confirming, setConfirming] = useState(false)"
+        },
+        {
+          "line": 61,
+          "text": "const [busy, setBusy] = useState(false)"
+        },
+        {
+          "line": 62,
+          "text": "const [error, setError] = useState('')"
+        },
+        {
+          "line": 63,
+          "text": "const [result, setResult] = useState(null)"
+        },
+        {
+          "line": 108,
+          "text": "if (announcement.canCheck) timers.current = ASK_AFTER_MS.map((ms) => setTimeout(() => ask(announcement.id).catch(() => undefined), ms))"
+        },
+        {
+          "line": 116,
+          "text": "if (sent.status === 'failed') return"
         }
       ]
     },
@@ -3189,75 +3279,75 @@
           "text": "import { useEffect, useState } from 'react'"
         },
         {
-          "line": 12,
+          "line": 13,
           "text": "const [adminKey, setAdminKey] = useState('')"
         },
         {
-          "line": 13,
+          "line": 14,
           "text": "const [items, setItems] = useState([])"
         },
         {
-          "line": 14,
+          "line": 15,
           "text": "const [verifications, setVerifications] = useState([])"
         },
         {
-          "line": 15,
+          "line": 16,
           "text": "const [error, setError] = useState('')"
         },
         {
-          "line": 16,
+          "line": 17,
           "text": "const [notice, setNotice] = useState('')"
         },
         {
-          "line": 17,
+          "line": 18,
           "text": "const [platform, setPlatform] = useState(null)"
         },
         {
-          "line": 18,
+          "line": 19,
           "text": "const [targets, setTargets] = useState({ male: '', female: '' })"
         },
         {
-          "line": 19,
+          "line": 20,
           "text": "const [region, setRegion] = useState({ target: '', open: '', lookup: '', result: null })"
         },
         {
-          "line": 20,
+          "line": 21,
           "text": "const [plusGrant, setPlusGrant] = useState({ userId: '', days: '30' })"
         },
         {
-          "line": 21,
+          "line": 22,
           "text": "const [feedback, setFeedback] = useState([])"
         },
         {
-          "line": 22,
+          "line": 23,
           "text": "const [feedbackStatus, setFeedbackStatus] = useState('new')"
         },
         {
-          "line": 24,
+          "line": 25,
           "text": "const [workingKey, setWorkingKey] = useState('')"
         },
         {
-          "line": 32,
+          "line": 33,
           "text": "if (res.status === 401) throw new Error('This key isn’t right. It is the ADMIN_API_KEY you saved in Supabase, Edge Functions, Secrets.')"
         },
         {
-          "line": 65,
+          "line": 66,
           "text": "async function loadFeedback(key = adminKey, status = feedbackStatus) {"
         },
         {
-          "line": 66,
+          "line": 67,
           "text": "const data = await adminRequest(`/feedback?status=${status}`, {}, key)"
         },
         {
-          "line": 103,
+          "line": 104,
           "text": "const [queue, waiting] = await Promise.all([adminRequest('/moderation/queue?status=open', {}, key), adminRequest('/verifications', {}, key)])"
         },
         {
-          "line": 322,
+          "line": 325,
           "text": "className={status === feedbackStatus ? 'primary-button' : 'ghost-button'}"
         },
         {
-          "line": 326,
+          "line": 329,
           "text": "{status === 'new' ? 'New' : status === 'read' ? 'Read' : 'Done'}"
         }
       ]
@@ -3691,6 +3781,27 @@
         {
           "line": 40,
           "text": "UPDATE public.refresh_tokens SET revoked_at = now(), replaced_by = v_next WHERE id = v_live;"
+        }
+      ]
+    },
+    {
+      "path": "supabase/migrations/20261231140000_announcements.sql",
+      "evidence": [
+        {
+          "line": 10,
+          "text": "audience text NOT NULL CHECK (audience IN ('test', 'everyone')),"
+        },
+        {
+          "line": 11,
+          "text": "title text NOT NULL CHECK (char_length(title) BETWEEN 1 AND 60),"
+        },
+        {
+          "line": 12,
+          "text": "body text NOT NULL CHECK (char_length(body) BETWEEN 1 AND 180),"
+        },
+        {
+          "line": 14,
+          "text": "status text NOT NULL DEFAULT 'sending' CHECK (status IN ('sending', 'sent', 'failed')),"
         }
       ]
     }

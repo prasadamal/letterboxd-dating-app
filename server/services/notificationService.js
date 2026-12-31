@@ -5,6 +5,7 @@ import { isWebPushToken } from '../lib/webPushToken.js'
 import { sendWebPush } from './webPushService.js'
 
 const EXPO_PUSH_URL = 'https://exp.host/--/api/v2/push/send'
+const EXPO_RECEIPTS_URL = 'https://exp.host/--/api/v2/push/getReceipts'
 // Expo takes at most 100 messages in one request.
 export const PUSH_BATCH = 100
 // Requests that wait for a push (a like that makes a match) must not hang if Expo does.
@@ -63,10 +64,12 @@ export async function sendPushMessages(messages) {
     sendToBrowsers(messages.filter(({ to }) => isWebPushToken(to)))
   ])
   results.push(browsers)
-  const total = { delivered: 0, failed: 0, errors: {} }
+  // `tickets`: Expo's receipt numbers, for getPushReceipts.
+  const total = { delivered: 0, failed: 0, errors: {}, tickets: [] }
   for (const result of results) {
     total.delivered += result.delivered
     total.failed += result.failed
+    total.tickets.push(...(result.tickets || []))
     for (const [code, count] of Object.entries(result.errors)) total.errors[code] = (total.errors[code] || 0) + count
   }
   return total
@@ -108,7 +111,23 @@ async function sendPushBatch(messages) {
     logger.warn('Expo push rejected', { failed: summary.failed, errors: summary.errors })
   }
   await pruneDeadTokens(summary.dead)
-  return { delivered: summary.delivered, failed: summary.failed, errors: summary.errors }
+  const tickets = (Array.isArray(result?.data) ? result.data : []).filter((ticket) => ticket?.status === 'ok' && ticket.id).map((ticket) => ticket.id)
+  return { delivered: summary.delivered, failed: summary.failed, errors: summary.errors, tickets }
+}
+
+/**
+ * Whether Google and Apple took the messages Expo accepted: { [ticket]: { status, details } }. A ticket without an
+ * answer is still on its way. Expo takes up to 1,000 at a time and forgets them after a day.
+ */
+export async function getPushReceipts(ids) {
+  const response = await fetch(EXPO_RECEIPTS_URL, {
+    method: 'POST',
+    headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ids }),
+    signal: AbortSignal.timeout(PUSH_TIMEOUT_MS)
+  })
+  if (!response.ok) throw new Error(`Expo receipts: HTTP ${response.status}`)
+  return (await response.json())?.data || {}
 }
 
 /**
