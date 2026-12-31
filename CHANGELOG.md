@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased — Irandu Vaanam where people find it (31 Dec 2026)
+
+- **Explore opens with Irandu Vaanam** until someone has answered it (`leadFilm` in `server/data/catalog2026.js`). It was there before, but in
+  only about one mix of four. Each shuffle now brings the next three films of 2026, so five mixes show all 13; they used to be drawn anew.
+- **The Top 10 list has it among the first twenty films.** It was listed as little known and came after four taps on "Show me 20 more".
+- Explore everywhere once the server is updated; the Top 10 list with the next web version and the next Android build.
+
 ## Unreleased — The owner's own notification to everyone (31 Dec 2026)
 
 - **"Send a notification" on the admin page:** a title and a message of the owner's, on the phones and browsers of members

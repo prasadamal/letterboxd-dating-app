@@ -11,7 +11,7 @@
 //     better-known films.
 // No director, franchise or lead star twice, South Asian places spread over its cinemas. Searching finds
 // anything else.
-import { films2026 } from '../../data/catalog2026.js'
+import { films2026, leadFilm } from '../../data/catalog2026.js'
 import { movieCatalog } from '../../movieCatalog.js'
 import { enrichFilm, posterUrl } from './filmFeatures.js'
 import { seededRandom } from './dailyPicker.js'
@@ -188,17 +188,21 @@ const isSeries = (row) => Boolean(row.kind) && row.kind !== 'film'
  * Explore's editorial picks: 15 films (and series, as far as the catalogue has them; see config/deckMix.js)
  * the member hasn't answered, as a global mix of every kind of fan's films, modern and classic, with a new film
  * first and two more further down (NEW_PLACES) as long as there are some they haven't answered. A new mix for each
- * shuffle; the same seed always gives the same picks.
+ * shuffle; the same member and shuffle always give the same picks. The new films stand in one order per member, the film
+ * people talk about now (leadFilm) in front, and each shuffle takes the next three: Explore opens with that film, and a
+ * few shuffles show them all.
  */
-export function editorialPicks(seed, answered = new Set(), { count = EDITORIAL_COUNT, films = catalog(), fresh = newFilms() } = {}) {
+export function editorialPicks(member, answered = new Set(), { shuffle = 0, count = EDITORIAL_COUNT, films = catalog(), fresh = newFilms() } = {}) {
+  const seed = `${member}:${shuffle}`
   const open = films.filter(({ row }) => !answered.has(row.id))
-  const rng = seededRandom(`editorial-new:${seed}`)
-  const news = fresh
-    .filter(({ row }) => !answered.has(row.id))
-    .map((entry) => ({ entry, r: rng() }))
+  const rng = seededRandom(`editorial-new:${member}`)
+  const line = fresh
+    .map((entry) => ({ entry, r: entry.row.id === leadFilm ? -1 : rng() }))
+    .filter(({ entry }) => !answered.has(entry.row.id))
     .sort((a, b) => a.r - b.r)
-    .slice(0, Math.min(NEW_PLACES, count))
     .map(({ entry }) => asPick(entry))
+  const from = line.length ? (shuffle * NEW_PLACES) % line.length : 0
+  const news = [...line.slice(from), ...line.slice(0, from)].slice(0, Math.min(NEW_PLACES, count))
   const series = open.filter(({ row }) => isSeries(row))
   const wantSeries = seriesPlaces(count, series.length)
   const seriesPicks = wantSeries ? starterPicks(`editorial-series:${seed}`, { count: wantSeries, films: series }) : []
