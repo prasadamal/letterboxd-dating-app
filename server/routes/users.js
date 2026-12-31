@@ -54,7 +54,7 @@ router.get(
   '/profile',
   authMiddleware,
   asyncHandler(async (req, res) => {
-    const user = await getUserProfile(req.user.id)
+    const user = await getUserProfile(req.user.id, { account: req.account })
     if (!user) throw new AppError('User not found', 404, 'NOT_FOUND')
     return res.json({ user: ensureUserProfile(user) })
   })
@@ -218,7 +218,7 @@ router.get(
   '/taste-stats',
   authMiddleware,
   asyncHandler(async (req, res) => {
-    return res.json({ stats: await getTasteStats(req.user.id) })
+    return res.json({ stats: await getTasteStats(req.user.id, { account: req.account }) })
   })
 )
 
@@ -226,7 +226,7 @@ router.get(
 router.get(
   '/next-stamp',
   authMiddleware,
-  asyncHandler(async (req, res) => res.json(await getNextStamp(req.user.id)))
+  asyncHandler(async (req, res) => res.json(await getNextStamp(req.user.id, { account: req.account })))
 )
 
 // Pins up to three held film stamps for others to see (an empty list shows their best three).

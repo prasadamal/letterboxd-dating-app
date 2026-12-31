@@ -9,7 +9,7 @@ import { Alert, Share } from 'react-native'
 import { appleBrowser } from './appleBrowser'
 import { copyText } from './ownBrowser'
 import { showDialog, type DialogButton } from './webDialog'
-import { missingHeight, watchMissingHeight } from './wholeScreen'
+import { watchWholeHeight, wholeHeight } from './wholeScreen'
 
 function webAlert(title: string, message?: string, buttons?: DialogButton[]) {
   const shown = buttons?.length ? buttons : [{ text: 'OK' }]
@@ -52,8 +52,8 @@ function fitAboveKeyboard() {
       const field = document.activeElement
       const typing = field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement || (field instanceof HTMLElement && field.isContentEditable)
       const keyboard = window.innerHeight - viewport.height
-      // Without a keyboard: the page's own height, or the whole screen where iOS leaves a strip out (lib/wholeScreen.web.ts).
-      const whole = missingHeight() ? `${window.innerHeight + missingHeight()}px` : ''
+      // Without a keyboard: the page's own height, or the screen's where iOS leaves a strip out (lib/wholeScreen.web.ts).
+      const whole = wholeHeight() ? `${wholeHeight()}px` : ''
       if (typing && keyboard > 120) {
         const height = `${Math.round(viewport.height)}px`
         if (root.style.height !== height) root.style.height = height
@@ -67,10 +67,10 @@ function fitAboveKeyboard() {
       }
     })
   }
-  watchMissingHeight(() => {
-    // Panels and questions are placed in the window, which is the short one; this places them in the app's full height.
-    document.body.style.transform = missingHeight() ? 'translateZ(0)' : ''
-    root.style.height = missingHeight() ? `${window.innerHeight + missingHeight()}px` : ''
+  watchWholeHeight(() => {
+    // Panels and questions are placed in the window, which can be the short one; this places them in the app's full height.
+    document.body.style.transform = wholeHeight() ? 'translateZ(0)' : ''
+    root.style.height = wholeHeight() ? `${wholeHeight()}px` : ''
     // Screens that work out a size from the height (Today's poster) ask again.
     viewport.dispatchEvent(new Event('resize'))
   })

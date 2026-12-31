@@ -148,7 +148,8 @@ export default function TryToday() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.bg },
+  // Swiped posters fly past the edge: cut them there, so the browser page never gets wider than the screen.
+  screen: { flex: 1, backgroundColor: colors.bg, overflow: 'hidden' },
   top: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingBottom: 6 },
   signInLink: { fontFamily: fonts.semi, color: colors.lime, fontSize: 15 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 12 },

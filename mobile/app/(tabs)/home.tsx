@@ -384,7 +384,8 @@ export default function TodayScreen() {
     return (
       <View style={[styles.screen, { paddingTop: insets.top + 8, paddingBottom: tabBarRoom(insets.bottom) }]}>
         <View style={[styles.playHeader, { paddingHorizontal: 20 }]}>
-          {newVersion && !lineFits ? (
+          {/* In the heading's place, so that the poster keeps its size. */}
+          {newVersion ? (
             <NewVersionLine asHeading before={ratingsSaved} style={{ flex: 1 }} />
           ) : (
             <View style={{ flex: 1 }}>
@@ -399,10 +400,9 @@ export default function TodayScreen() {
           {streakPill}
         </View>
         {freezeLine ? <Text style={[styles.freezeLine, { marginHorizontal: 20 }]}>{freezeLine}</Text> : null}
-        {newVersionLine && lineFits ? <View style={{ marginHorizontal: 20, marginBottom: 6 }}>{newVersionLine}</View> : null}
         {newDayNote ? <View style={{ marginHorizontal: 20, marginBottom: 6 }}>{newDayNote}</View> : null}
         {/* The closest film stamp, only where a line fits and nothing else already takes that room. */}
-        {stampLine && lineFits && !newVersionLine && !newDayNote && !freezeLine ? (
+        {stampLine && lineFits && !newDayNote && !freezeLine ? (
           <View style={{ marginHorizontal: 20, marginBottom: 6 }}>
             <NextStampLine line={stampLine} onPress={() => router.push('/stamps')} />
           </View>

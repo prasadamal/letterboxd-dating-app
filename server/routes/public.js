@@ -47,11 +47,11 @@ async function optionalViewer(req) {
 }
 
 // Today's ten for someone who hasn't made an account yet: they swipe first and sign in at "See how everyone
-// voted". Their answers stay on their phone until then; this only reads. A generous allowance per address,
-// since a whole office or hostel can share one.
+// voted". Their answers stay on their phone until then; this only reads, mostly from memory. A generous allowance per
+// address: mobile carriers put many people behind one, and a link that goes round brings them all at once.
 const dailyLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  limit: 120,
+  limit: 600,
   keyGenerator: (req) => `public-daily:${ipKeyGenerator(req.ip || '')}`,
   standardHeaders: false,
   legacyHeaders: false,

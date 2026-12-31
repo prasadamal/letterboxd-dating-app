@@ -142,7 +142,8 @@ Turned away at the door (429, 503) → knocking (`GET /health`, shared by all wh
 once more → done, or "isn't answering". Lost half-way (any other answer of the host's, or no answer in a browser) → the
 same, but only for reading, signing in and swapping the sign-in; everything else might arrive twice. No connection on the
 phone, or no answer within 70 seconds → says so without knocking. A host's answer never signs anyone out. Opening the app
-knocks the same way (`wakeServer`). Sign-up, log-in and Today say "This is taking longer than usual" after five seconds. Checked in `tests/api.test.cjs` and, on the phone, in `mobile/e2e/device-checks.sh`.
+asks one question (`GET /auth/me`, or `GET /platform/status` for a guest), which wakes the server the same way.
+The launch status comes with the member and is asked for again after five minutes (`mobile/lib/platform.tsx`). Sign-up, log-in and Today say "This is taking longer than usual" after five seconds. Checked in `tests/api.test.cjs` and, on the phone, in `mobile/e2e/device-checks.sh`.
 
 **R01–R04, a connection that dies without a word (27 Dec 2026).** Android sends all of the app's requests over one open
 connection. After a tunnel or a lift it can be dead without anyone saying so, while new connections work. Giving up on a

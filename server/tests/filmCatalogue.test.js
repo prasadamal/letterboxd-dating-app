@@ -41,6 +41,8 @@ supabase.from = (table) => {
     select(columns) { question.columns = columns; return builder },
     eq(key, value) { question.whole = false; tests.push((row) => row[key] === value); return builder },
     in(key, values) { if (key !== 'rating') question.whole = false; tests.push((row) => values.includes(row[key])); return builder },
+    gt(key, value) { tests.push((row) => row[key] > value); return builder },
+    limit(n) { range = [0, n - 1]; return builder },
     not() { return builder },
     order() { return builder },
     range(a, b) { range = [a, b]; return builder },

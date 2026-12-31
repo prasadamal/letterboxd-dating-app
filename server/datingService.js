@@ -504,8 +504,8 @@ export async function undoLastSwipe(userId) {
   return { ok: true, targetId: swipe.target_id, action: swipe.action }
 }
 
-export async function getReferralInfo(userId) {
-  const user = await findUserById(userId)
+export async function getReferralInfo(userId, { account = null } = {}) {
+  const user = account || (await findUserById(userId))
   if (!user) throw new Error('User not found')
 
   let code = user.referral_code

@@ -106,6 +106,7 @@ app build workflows, or revert the web version's commit in `ariyoo-clone`. No da
 - **500,000 function calls a month for the whole organisation**, shared with Wayfare, and 5 GB of data out. Every request
   is a call, each poster image too, and an open app asks for the platform status every five minutes. A browser's own
   question before a call (OPTIONS) [isn't counted](https://supabase.com/docs/guides/platform/manage-your-usage/edge-function-invocations).
+  Above the limit Supabase first writes to the billing address and gives a grace period; Pro has 2 million.
 - **2 seconds of processor time per worker**, 256 MB of memory, 150 seconds per request. A worker that comes near takes no
   new requests; one that reaches the 2 seconds stops, and what it was still doing fails (status 546). Measured on the live
   function: 0.1 to 0.4 s in a worker's whole life, and 27 MB. Measured on a test machine with 1,000 members and Supabase's
@@ -120,6 +121,21 @@ app build workflows, or revert the web version's commit in `ariyoo-clone`. No da
   | A 6,800-row Letterboxd import | 0.16 s |
   | The daily reminder for 1,000 members | 0.07 s, without sending |
 
+- **Many people at once.** Measured on a test machine (31 Dec 2026) with 20,000 made-up members, 800,000 answers, four workers, and a
+  database held to one or two processors. "At once" means all of them opening the app within five seconds and then using it without a break:
+
+  | | 200 at once, before | 200 at once, now | 600 at once, now |
+  |---|---|---|---|
+  | Requests that failed | 0 | 0 | 0 |
+  | Requests a second | 113 | 200 | 199 |
+  | Saving a swipe, half the time within | 1.0 s | 0.04 s | 2.0 s |
+  | Opening Today, half the time within | 4.1 s | 1.3 s | 7.1 s |
+  | Database questions for one request | 8.4 | 4.2 | 4.4 |
+
+  Each copy of the server remembers what is the same for everybody: the day's ten films (10 minutes), everyone's answers about them once
+  more than 1,000 are in (30 seconds, `communityCounts`), the launch status (1 minute). A member's own row is read once per
+  request, with the sign-in check, and handed on (`req.account`); that check itself is never remembered. A question to the database that
+  gets no answer ends after 20 seconds (`fetchInTime`). The daily reminder for 20,000 members takes 27 s and 0.8 s of processor time.
 - **What the function reads from the database** goes over the internet as well and may count towards the 5 GB. So films are
   read once per worker (`server/services/filmCatalogueService.js`), and people's answers without their films.
 - **Logs are kept [for a day](https://supabase.com/docs/guides/observability/logs)** (seven on Pro). The app's own crash

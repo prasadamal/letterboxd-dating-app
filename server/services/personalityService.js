@@ -22,11 +22,11 @@ export async function getPersonalityBadges(userIds) {
 
 // Adds a compact `personality` badge (or null while someone is still a Fresh Reel) to each person.
 // Also adds `hotTake`: their hot-take badge ({ name, emoji, count }) or null. Only the badge: which films
-// they answered against the crowd stays private.
-export async function withPersonalities(people) {
+// they answered against the crowd stays private. `accounts` and `answers`: see getAnswers.
+export async function withPersonalities(people, { accounts = null, answers = null } = {}) {
   if (!people.length) return people
   const ids = people.map((p) => p.id)
-  const [byUser, films, prefs] = await Promise.all([getAnswers(ids), chartFilmsById().catch(() => new Map()), prefsFor(ids)])
+  const [byUser, films, prefs] = await Promise.all([getAnswers(ids, { accounts, answers }), chartFilmsById().catch(() => new Map()), prefsFor(ids)])
   return people.map((p) => {
     const person = byUser.get(p.id) || { rows: [], films: [], picks: {} }
     const opinions = person.rows.filter((r) => r.movies && (r.rating === 'love' || r.rating === 'hate'))

@@ -90,6 +90,7 @@ async function mockApi(context, state) {
   await context.route(`${API}/**`, async (route) => {
     const url = new URL(route.request().url())
     const path = url.pathname.replace(new URL(API).pathname, '')
+    if (route.request().method() !== 'OPTIONS') state.asked?.push(path)
     const json = (status, body) => route.fulfill({ status, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': site }, body: JSON.stringify(body) })
     // The host answers in the server's place this many times. It doesn't name our website, so the browser tells the app only
     // that the request failed.
@@ -268,10 +269,10 @@ async function mockApi(context, state) {
 const MOCKED = { serviceWorkers: 'block' }
 
 // Safari's engine writes a red console line for every call that is still open when its page is left, and Playwright reports
-// that line as an error of the page. The app asks after the server each time it opens (wakeServer in lib/api.ts), so a run
+// that line as an error of the page. The app asks for the launch status each time a guest opens it (lib/platform.tsx), so a run
 // that goes straight on to the next page cuts that one call off now and then. The app expects it, and only that call is
 // let through: the same line about any other address still fails the run.
-const CUT_OFF = /\/api\/v1\/health due to access control checks\.$/
+const CUT_OFF = /\/api\/v1\/platform\/status due to access control checks\.$/
 const crashed = (errors) => (e) => { if (!CUT_OFF.test(e.message)) errors.push(`pageerror: ${e.message}`) }
 
 // For questions with an async answer (what the offline helper has stored): Playwright's waitForFunction takes
@@ -322,6 +323,23 @@ async function run(name, browserType, device) {
   await step('the welcome screen has two ways in: today\'s films without an account, or Google', async () => {
     const buttons = await page.getByRole('button').evaluateAll((all) => all.map((b) => b.getAttribute('aria-label') || b.textContent))
     if (JSON.stringify(buttons) !== JSON.stringify(['Swipe today’s films', 'Continue with Google', 'Trouble signing in?'])) throw new Error(`buttons: ${buttons.join(', ')}`)
+  })
+  await step('the welcome screen fits on small phones too: the phone apps are coming, and nothing is cut off or lies on the name', async () => {
+    const own = page.viewportSize()
+    for (const [width, height] of [[320, 568], [360, 640], [390, 664], [own.width, own.height]]) {
+      await page.setViewportSize({ width, height })
+      await page.waitForTimeout(300)
+      const seen = await page.evaluate(() => {
+        const box = (el) => el && el.getBoundingClientRect().toJSON()
+        const text = (words) => [...document.querySelectorAll('div, span')].find((el) => el.childElementCount === 0 && el.textContent === words && el.offsetParent)
+        return { stores: box(text('Coming soon to Google Play and the App Store')), last: box(text('Ariyoo')), name: box(text('twotickets')), film: box(text('🙈')?.parentElement) }
+      })
+      const size = `${width}x${height}: ${JSON.stringify(seen)}`
+      if (!seen.stores || !seen.last || !seen.name) throw new Error(`missing at ${size}`)
+      if (seen.stores.height > 22 || seen.stores.left < 0 || seen.stores.right > width) throw new Error(`the stores' line isn't one line at ${size}`)
+      if (seen.last.bottom > height || seen.name.top < 0) throw new Error(`cut off at ${size}`)
+      if (seen.film && seen.film.bottom > seen.name.bottom) throw new Error(`a poster lies on the name at ${size}`)
+    }
   })
   await step('page is set up for the Home Screen', async () => {
     const meta = await page.evaluate(() => ({
@@ -904,9 +922,10 @@ async function runWholeScreen(name, browserType) {
   await context.addInitScript(({ told }) => {
     localStorage.setItem('twotickets_session', JSON.stringify({ accessToken: 'test-access', refreshToken: 'test-refresh' }))
     Object.defineProperty(navigator, 'standalone', { value: true, configurable: true })
-    Object.defineProperty(window, 'innerHeight', { get: () => told, configurable: true })
+    window.testTold = told
     window.testKeyboard = 0
-    Object.defineProperty(VisualViewport.prototype, 'height', { get: () => told - window.testKeyboard, configurable: true })
+    Object.defineProperty(window, 'innerHeight', { get: () => window.testTold, configurable: true })
+    Object.defineProperty(VisualViewport.prototype, 'height', { get: () => window.testTold - window.testKeyboard, configurable: true })
     document.addEventListener('DOMContentLoaded', () => {
       const style = document.createElement('style')
       style.textContent = `html { height: ${told}px }`
@@ -917,7 +936,8 @@ async function runWholeScreen(name, browserType) {
   const errors = []
   page.on('pageerror', crashed(errors))
   await (await context.newCDPSession(page)).send('Emulation.setSafeAreaInsetsOverride', { insets: { top: CLOCK, bottom: 34, left: 0, right: 0 } })
-  await mockApi(context, { signedIn: true, member: { streak: { current: 2, best: 3 } } })
+  const asked = []
+  await mockApi(context, { signedIn: true, member: { streak: { current: 2, best: 3 } }, asked })
   console.log(`${name} (iPhone 16 Pro, opened from the Home Screen)`)
   const step = async (label, fn) => {
     try {
@@ -945,6 +965,25 @@ async function runWholeScreen(name, browserType) {
     if (poster < 340) throw new Error(`the poster is ${poster} wide`)
     await page.screenshot({ path: `${OUT}/${name}-today.png` })
   })
+  await step('a new version is offered in the heading’s place, and the poster keeps its size', async () => {
+    const poster = () => page.getByLabel(/Swipe right for liked it/).last().evaluate((el) => `${el.offsetWidth} x ${el.offsetHeight}`)
+    const before = await poster()
+    const tell = (updated) => page.evaluate((yes) => {
+      window.twotickets = { ...window.twotickets, updated: yes }
+      window.dispatchEvent(new Event('twotickets-updated'))
+    }, updated)
+    await tell(true)
+    await page.getByRole('button', { name: 'A new version is ready. Restart' }).waitFor({ timeout: 5_000 })
+    await page.waitForTimeout(300)
+    await page.screenshot({ path: `${OUT}/${name}-new-version.png` })
+    if ((await poster()) !== before) throw new Error(`the poster was ${before} and is ${await poster()}`)
+    await tell(false)
+  })
+  await step('opening the app asks for each thing once: the member brings the launch status along', async () => {
+    const twice = [...new Set(asked.filter((path, i) => asked.indexOf(path) !== i))]
+    const forNothing = asked.filter((path) => path.startsWith('/platform/') || path.startsWith('/health'))
+    if (twice.length || forNothing.length || !asked.includes('/auth/me')) throw new Error(`asked: ${asked.join(' ')}`)
+  })
   await step('a question stands in the middle of the whole screen', async () => {
     await page.getByLabel(/day streak/).click()
     const box = await page.getByRole('alertdialog').boundingBox()
@@ -969,6 +1008,31 @@ async function runWholeScreen(name, browserType) {
     await page.waitForFunction((all) => document.getElementById('root').offsetHeight === all, SCREEN.height, { timeout: 5_000 })
     if ((await bottomOf(box)) !== resting) throw new Error(`the text box ends at ${await bottomOf(box)}, not ${resting}`)
   })
+  // An iPhone can find the right height by itself later, for example while someone types. It was then added a second time,
+  // and the menu bar stood below the screen (31 December 2026).
+  await step('when the iPhone corrects its height by itself, the menu bar stays on the screen', async () => {
+    const says = (height, event) => page.evaluate(([told, name]) => {
+      window.testTold = told
+      if (name) (name === 'resize' ? window : window.visualViewport).dispatchEvent(new Event('resize'))
+    }, [height, event])
+    const settled = async (what) => {
+      await page.waitForTimeout(500)
+      const below = SCREEN.height - (await bottomOf(page.getByRole('tablist').last()))
+      if ((await appHeight()) !== SCREEN.height || below !== 26) throw new Error(`${what}: the app is ${await appHeight()} high, ${below} points below the menu bar`)
+    }
+    for (const event of ['', 'resize', 'viewport']) {
+      await page.goto(`${APP}discover`)
+      const box = page.getByRole('textbox').first()
+      await box.waitFor({ timeout: 60_000 })
+      await settled('at the start')
+      await box.focus()
+      await says(SCREEN.height, event)
+      await box.blur()
+      await settled(`corrected while typing (${event || 'no word of it'})`)
+      await says(SCREEN.height - CLOCK, 'viewport')
+      await settled('and back again')
+    }
+  })
   const crashes = errors.filter((e) => e.startsWith('pageerror'))
   if (crashes.length) throw new Error(`${name}: page errors\n${crashes.join('\n')}`)
   await browser.close()
@@ -982,6 +1046,13 @@ async function runTry(name, browserType, device) {
   const page = await context.newPage()
   const errors = []
   page.on('pageerror', crashed(errors))
+  // Every call the page has made is answered, and no new one came for a moment.
+  let open = 0
+  let last = Date.now()
+  for (const [event, change] of [['request', 1], ['requestfinished', -1], ['requestfailed', -1]]) page.on(event, () => { open += change; last = Date.now() })
+  const quiet = async () => {
+    for (const end = Date.now() + 15_000; open > 0 || Date.now() - last < 400; await page.waitForTimeout(50)) if (Date.now() > end) throw new Error(`${open} calls still open`)
+  }
   const state = { signedIn: false, returning: true, saved: [] }
   await mockApi(context, state)
   const step = async (label, fn) => {
@@ -1015,6 +1086,23 @@ async function runTry(name, browserType, device) {
     await top(4).waitFor({ timeout: 30_000 })
     if ((await kept()) !== 3) throw new Error(`${await kept()} answers kept`)
   })
+  await step('a poster that flies out never makes the page wider than the screen', async () => {
+    await page.evaluate(() => {
+      window.widest = 0
+      const look = () => {
+        window.widest = Math.max(window.widest, document.documentElement.scrollWidth - innerWidth)
+        requestAnimationFrame(look)
+      }
+      look()
+    })
+    await answer('Liked it')
+    await top(5).waitFor()
+    await page.waitForTimeout(600)
+    const widest = await page.evaluate(() => window.widest)
+    if (widest > 0) throw new Error(`${widest} points too wide`)
+    await page.getByText('Undo · Film 4').click()
+    await top(4).waitFor()
+  })
   await step('Undo takes the last answer back', async () => {
     await answer('So-so')
     await page.getByText('Undo · Film 4').click()
@@ -1042,13 +1130,16 @@ async function runTry(name, browserType, device) {
     if ((await kept()) !== 1) throw new Error(`${await kept()} answers kept for later`)
   })
   await step('answered again, every film is saved once, with its own answer', async () => {
-    const results = page.waitForRequest((request) => request.url().endsWith('/movies/daily/results'))
+    const results = page.waitForResponse((response) => response.url().endsWith('/movies/daily/results'))
     await answer('So-so')
     await results
     const got = Object.fromEntries(state.saved.map((a) => [a.id - 100, a.reaction]))
     const want = { 1: 'love', 2: 'hate', 3: 'skip', 4: 'love', 5: 'love', 6: 'love', 7: 'love', 8: 'love', 9: 'meh', 10: 'love' }
     if (state.saved.length !== 10 || JSON.stringify(got) !== JSON.stringify(want)) throw new Error(`saved ${JSON.stringify(state.saved)}`)
-    // Opened again, nothing is sent a second time and nothing stays on the phone.
+    // Opened again, nothing is sent a second time and nothing stays on the phone. First the finished day is there with all it
+    // asks for: a reload cuts open calls off, which Safari's engine reports as errors of the page (see CUT_OFF).
+    await page.getByText('Your film people').first().waitFor({ timeout: 30_000 })
+    await quiet()
     await page.reload()
     await page.getByText('Your film people').first().waitFor({ timeout: 30_000 })
     await until(page, () => !localStorage.getItem('twotickets_guest_answers'))
@@ -1949,29 +2040,55 @@ async function likeOnScreen(page, picture, shown, file) {
   await shown.scrollIntoViewIfNeeded()
   const real = `data:image/png;base64,${(await shown.screenshot({ path: `${OUT}/${file}.png` })).toString('base64')}`
   await page.setViewportSize(size)
-  const apart = await page.evaluate(async (addresses) => {
+  // Where TwoTickets' mark stands, in parts of the picture.
+  const mark = await shown.evaluate((card) => {
+    const [all, one] = [card, [...card.querySelectorAll('img')].at(-1)].map((el) => el?.getBoundingClientRect())
+    return one && [(one.left - all.left) / all.width, (one.top - all.top) / all.height, one.width / all.width, one.height / all.height]
+  })
+  const { apart, sharp } = await page.evaluate(async ([addresses, place]) => {
     const [W, H] = [160, 284]
-    const [one, two] = await Promise.all(addresses.map(async (address) => {
+    const images = await Promise.all(addresses.map(async (address) => {
       const image = new Image()
       image.src = address
       await image.decode()
+      return image
+    }))
+    const small = (image, right = 0, down = 0) => {
       const canvas = Object.assign(document.createElement('canvas'), { width: W, height: H })
       const draw = canvas.getContext('2d')
       draw.imageSmoothingQuality = 'high'
-      draw.drawImage(image, 0, 0, W, H)
+      draw.drawImage(image, right, down, W, H)
       return draw.getImageData(0, 0, W, H).data
-    }))
+    }
+    const [picture, screen] = images
+    const two = small(screen)
     // The worst tenth of the picture, so a missing title can't hide in the average.
-    return Math.max(...Array.from({ length: 10 }, (_, band) => {
+    const worst = (one) => Math.max(...Array.from({ length: 10 }, (_, band) => {
       let sum = 0
       const from = Math.floor((band * H) / 10) * W * 4
       const to = Math.floor(((band + 1) * H) / 10) * W * 4
       for (let i = from; i < to; i++) sum += Math.abs(one[i] - two[i])
       return sum / (to - from)
     }))
-  }, [picture, real])
-  console.log(`    apart from the screen by ${apart.toFixed(1)} of 255 at worst`)
-  if (apart > 14) throw new Error(`the picture doesn't look like the one on the screen: ${apart.toFixed(1)}`)
+    // Safari draws all of it a point (half of one here) higher or lower than its screen: nobody sees that, but heavy letters
+    // made it count more than a missing line. A squeezed picture fits nowhere, however it is moved.
+    const apart = Math.min(...[-0.5, 0, 0.5].flatMap((right) => [-0.5, 0, 0.5].map((down) => worst(small(picture, right, down)))))
+    // How much changes from dot to dot where the mark is, against the same place on the screen: a blurred one changes little.
+    const edges = (image) => {
+      const [w, h] = [96, 88]
+      const canvas = Object.assign(document.createElement('canvas'), { width: w, height: h })
+      const draw = canvas.getContext('2d')
+      draw.drawImage(image, place[0] * image.naturalWidth, place[1] * image.naturalHeight, place[2] * image.naturalWidth, place[3] * image.naturalHeight, 0, 0, w, h)
+      const { data } = draw.getImageData(0, 0, w, h)
+      let sum = 0
+      for (let i = 4; i < data.length; i++) if (i % (w * 4) > 3) sum += (data[i] - data[i - 4]) ** 2
+      return sum
+    }
+    return { apart, sharp: place ? edges(picture) / edges(screen) : 1 }
+  }, [[picture, real], mark])
+  console.log(`    apart from the screen by ${apart.toFixed(1)} of 255 at worst; the mark is ${Math.round(sharp * 100)} % as sharp`)
+  if (apart > 12) throw new Error(`the picture doesn't look like the one on the screen: ${apart.toFixed(1)}`)
+  if (sharp < 0.6) throw new Error(`TwoTickets' mark is blurred: ${Math.round(sharp * 100)} % as sharp as on the screen`)
 }
 
 // "Share my results" hands the phone's share sheet the picture itself, and closing the sheet doesn't open another. The
@@ -2142,7 +2259,8 @@ async function runShare(name, browserType, device) {
     // Only the rows near the screen are drawn: down to the month before.
     const quiet = page.getByRole('button', { name: `Share ${state.diary.before} as a picture` })
     for (let i = 0; i < 40 && !(await quiet.count()); i++) {
-      await page.getByRole('button', { name: /^Rated/ }).last().scrollIntoViewIfNeeded()
+      // At once: the list may draw its rows again while Playwright waits for one to stand still.
+      await page.getByRole('button', { name: /^Rated/ }).last().evaluate((row) => row.scrollIntoView())
       await page.waitForTimeout(100)
     }
     await quiet.click()
@@ -2301,33 +2419,39 @@ async function runTopTen(name, browserType, device) {
     if (size[0] < 700 || Math.abs(size[1] / size[0] - 569 / 320) > 0.02) throw new Error(size.join('x'))
     await likeOnScreen(page, given.picture, page.getByTestId('top10-board'), `${name}-board`)
   })
-  await step('the tickets, a second look: shared as they stand there, and still chosen after a reload', async () => {
-    if (!(await page.getByRole('radio', { name: 'Letter board', checked: true }).count())) throw new Error('the letter board isn’t the first look')
-    await page.getByRole('radio', { name: 'Tickets' }).click()
-    const shown = page.getByTestId('top10-tickets')
-    await shown.waitFor()
-    // Every title whole, on its own ticket.
-    const cut = await shown.evaluate((el) => [...el.querySelectorAll('[dir=auto]')].filter((t) => t.scrollWidth > t.clientWidth + 1).map((t) => t.textContent))
-    if (cut.length) throw new Error(`cut off: ${cut.join(', ')}`)
-    const [bar, { height }] = [await share.boundingBox(), page.viewportSize()]
-    if (bar.y + bar.height > height) throw new Error(`Share is off the screen: ${JSON.stringify(bar)}`)
-    await page.screenshot({ path: `${OUT}/${name}-3-tickets.png` })
-    await share.click()
-    await page.waitForFunction(() => window.__given.length === 2, null, { timeout: 30_000 })
-    const given = await page.evaluate(() => window.__given[1])
-    writeFileSync(`${OUT}/${name}-tickets-picture.png`, Buffer.from(given.picture.split(',')[1], 'base64'))
-    await likeOnScreen(page, given.picture, shown, `${name}-tickets`)
-    await page.reload()
-    await page.getByRole('radio', { name: 'Tickets', checked: true }).waitFor({ timeout: 60_000 })
-    await shown.waitFor()
-    await page.evaluate(() => { window.__given = [{}, {}] })
-  })
+  if (!(await page.getByRole('radio', { name: 'Letter board', checked: true }).count())) throw new Error('the letter board isn’t the first look')
+  for (const [label, what] of [['Tickets', 'the tickets, a second look'], ['Minimal', 'one big film, the third look']]) {
+    await step(`${what}: shared as it stands there, and still chosen after a reload`, async () => {
+      const id = label.toLowerCase()
+      await page.getByRole('radio', { name: label }).click()
+      const shown = page.getByTestId(`top10-${id}`)
+      await shown.waitFor()
+      // Every title whole, and nothing over the edge of the picture.
+      const cut = await shown.evaluate((el) => [...el.querySelectorAll('[dir=auto]')].filter((t) => t.scrollWidth > t.clientWidth + 1).map((t) => t.textContent))
+      if (cut.length) throw new Error(`cut off: ${cut.join(', ')}`)
+      const [foot, picture] = [await shown.getByText(/\/top10$/).boundingBox(), await shown.boundingBox()]
+      if (foot.y + foot.height > picture.y + picture.height - 10) throw new Error(`the address stands at ${JSON.stringify(foot)} in ${JSON.stringify(picture)}`)
+      const [bar, { height }] = [await share.boundingBox(), page.viewportSize()]
+      if (bar.y + bar.height > height) throw new Error(`Share is off the screen: ${JSON.stringify(bar)}`)
+      await page.screenshot({ path: `${OUT}/${name}-3-${id}.png` })
+      await share.click()
+      await page.waitForFunction(() => window.__given.length === 2, null, { timeout: 30_000 })
+      const given = await page.evaluate(() => window.__given[1])
+      writeFileSync(`${OUT}/${name}-${id}-picture.png`, Buffer.from(given.picture.split(',')[1], 'base64'))
+      await likeOnScreen(page, given.picture, shown, `${name}-${id}`)
+      await page.reload()
+      await page.getByRole('radio', { name: label, checked: true }).waitFor({ timeout: 60_000 })
+      await shown.waitFor()
+      await page.evaluate(() => { window.__given = [{}] })
+    })
+  }
+  await page.evaluate(() => { window.__given = [{}, {}] })
   await step('a film we missed plays its way in', async () => {
     await page.getByPlaceholder('A 2026 film we missed').fill('Aaaah!')
     await page.getByRole('button', { name: 'Add', exact: true }).click()
     const taps = await playOut(false)
     if (taps > 6) throw new Error(`${taps} taps`)
-    await page.getByText('AAAAH!', { exact: true }).waitFor()
+    await page.getByText(/^aaaah!$/i).first().waitFor()
   })
   await step('the friend’s link hides the list until they have made theirs, then compares', async () => {
     await page.getByRole('button', { name: 'Dare a friend to beat it' }).click()

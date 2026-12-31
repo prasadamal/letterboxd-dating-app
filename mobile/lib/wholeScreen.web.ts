@@ -2,14 +2,17 @@
 // a height without the clock's strip (812 points on a screen of 874). The app ended that much too early: the menu bar
 // stood too high, posters were smaller, and the last button of a full page was cut off. Here the app gets the height that
 // is really there. Several reports to Apple describe it (WebKit bugs 313800 and 301994); there is no switch for it.
+//
+// It is the screen's height as it is, never "what the page says, and the strip on top": the iPhone can correct itself later
+// (while someone types, say, and without a word), and the strip would then be there twice, with the menu bar below the screen.
 import { appleBrowser } from './appleBrowser'
-import { missingBelow } from './screenSize'
+import { wholeScreenHeight } from './screenSize'
 
-let missing = 0
+let whole = 0
 let measured = ''
 
-export const missingHeight = () => missing
-export const screenNote = () => measured
+export const wholeHeight = () => whole
+export const screenNote = () => (measured ? `${measured}, page ${window.innerHeight}, app ${document.documentElement.offsetHeight}` : '')
 
 /** In points: how tall the browser says a full screen is (100vh), and how far the page lies behind the clock. */
 function measure() {
@@ -22,8 +25,8 @@ function measure() {
   return { clock, fullHeight }
 }
 
-/** Finds out what is missing, now and after every turn of the phone, and tells `apply` when that changes. */
-export function watchMissingHeight(apply: () => void) {
+/** Finds out how tall the screen is, now and after every turn of the phone, and tells `apply` when that changes. */
+export function watchWholeHeight(apply: () => void) {
   const fromHomeScreen = (navigator as Navigator & { standalone?: boolean }).standalone === true
   if (!appleBrowser() || !fromHomeScreen) return
   let width = 0
@@ -35,10 +38,10 @@ export function watchMissingHeight(apply: () => void) {
     width = window.innerWidth
     const { clock, fullHeight } = measure()
     const page = { width, height: window.innerHeight, fullHeight, clock, screenWidth: window.screen.width, screenHeight: window.screen.height }
-    const now = missingBelow(page)
-    measured = `Screen ${page.screenWidth} × ${page.screenHeight}, page ${page.height} + ${now}, full ${fullHeight}, clock ${clock}`
-    if (now === missing) return
-    missing = now
+    const now = wholeScreenHeight(page)
+    measured = `Screen ${page.screenWidth} × ${page.screenHeight}, full ${fullHeight}, clock ${clock}`
+    if (now === whole) return
+    whole = now
     apply()
   }
   look()

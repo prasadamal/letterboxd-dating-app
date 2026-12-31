@@ -2,8 +2,9 @@ import { supabase } from './supabaseClient.js'
 import { env } from './config/env.js'
 import { countryAllowed, countryProgress, ilikeExact, normalizeCountry, parseCountryList } from './lib/regionLaunch.js'
 
-// Every open app polls the launch status, so serve it from memory for a short while.
-const STATUS_TTL_MS = 15_000
+// Every open app polls the launch status, and it changes a few times in the app's life: each copy of the server asks the
+// database once a minute at most. A change made in /admin reaches everybody within that minute.
+const STATUS_TTL_MS = 60_000
 let cached = null
 // The question on its way to the database: whoever asks meanwhile waits for the same answer.
 let loading = null
@@ -77,37 +78,46 @@ async function currentSettings() {
   return settings
 }
 
-async function loadPlatformStatus() {
-  const [settings, maleCount, femaleCount, otherCount] = await Promise.all([currentSettings(), countUsers('male'), countUsers('female'), countOthers()])
+// How many people there are is for /admin alone, and counting them reads every member: only its question (`fresh`) does.
+async function loadPlatformStatus({ counted }) {
+  const [settings, maleCount, femaleCount, otherCount] = await Promise.all([
+    currentSettings(),
+    ...(counted ? [countUsers('male'), countUsers('female'), countOthers()] : [])
+  ])
   const maleTarget = settings?.male_target ?? env.LAUNCH_MALE_TARGET
   const femaleTarget = settings?.female_target ?? env.LAUNCH_FEMALE_TARGET
   const forced = env.FORCE_DATING_OPEN
   const datingLaunched = forced || Boolean(settings?.dating_launched_at)
 
   return {
-    maleCount,
-    femaleCount,
-    otherCount,
+    ...(counted
+      ? {
+          maleCount,
+          femaleCount,
+          otherCount,
+          totalRegistered: maleCount + femaleCount + otherCount,
+          progressPercent: Math.min(
+            100,
+            Math.round(((Math.min(maleCount, maleTarget) / maleTarget + Math.min(femaleCount, femaleTarget) / femaleTarget) / 2) * 100)
+          )
+        }
+      : {}),
     maleTarget,
     femaleTarget,
-    totalRegistered: maleCount + femaleCount + otherCount,
     countryTarget: settings?.country_target ?? 150,
     openCountries: settings?.open_countries || [],
     closedByAdmin: Boolean(settings?.dating_closed_by_admin),
     datingLaunched,
     datingLaunchedAt: settings?.dating_launched_at || null,
-    forcedOpenLocally: forced,
-    progressPercent: Math.min(
-      100,
-      Math.round(((Math.min(maleCount, maleTarget) / maleTarget + Math.min(femaleCount, femaleTarget) / femaleTarget) / 2) * 100)
-    )
+    forcedOpenLocally: forced
   }
 }
 
+/** The launch status. `fresh`: asked anew, with how many members there are (for /admin). */
 export async function getPlatformStatus({ fresh = false } = {}) {
   if (!fresh && cached && cached.expires > Date.now()) return cached.value
   if (!fresh && loading) return loading
-  const load = loadPlatformStatus().then((value) => {
+  const load = loadPlatformStatus({ counted: fresh }).then((value) => {
     // The settings may have changed while this was on its way (invalidatePlatformStatus): then it isn't kept.
     if (fresh || loading === load) cached = { value, expires: Date.now() + STATUS_TTL_MS }
     return value

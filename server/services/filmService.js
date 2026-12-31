@@ -22,7 +22,7 @@ import { runInBackground } from '../lib/host.js'
 import { filmRowsById, getFilmCatalogue } from './filmCatalogueService.js'
 import { getAnswers } from './answersService.js'
 import { closestStamp } from '../lib/filmStamps.js'
-import { getStampPrefs, stampsFor } from './stampService.js'
+import { stampPrefsOf, stampsFor } from './stampService.js'
 
 let chartCache = { catalogue: null, films: null }
 let orderCache = { source: null, lists: new Map() }
@@ -401,11 +401,12 @@ export async function chartFilmsById() {
   return chartFilmsById.value
 }
 
-export async function getTasteStats(userId) {
+// `account`: the member's row, when the request has just read it.
+export async function getTasteStats(userId, { account = null } = {}) {
   const filmsById = chartFilmsById().catch(() => new Map())
-  const prefs = getStampPrefs([userId]).catch(() => new Map())
-  const { rows, films, picks } = (await getAnswers([userId])).get(userId)
-  const { stamps, pins, shown } = stampsFor(films, (await prefs).get(userId))
+  const prefs = stampPrefsOf(userId, account).catch(() => undefined)
+  const { rows, films, picks } = (await getAnswers([userId], { accounts: account && [account] })).get(userId)
+  const { stamps, pins, shown } = stampsFor(films, await prefs)
   const level = filmLevel(seenCount(rows))
   const open = openFavourites(level)
   const favourites = open.length ? filmFavourites(films, { picks }) : {}

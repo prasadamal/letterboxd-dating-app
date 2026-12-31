@@ -1,5 +1,29 @@
 # Changelog
 
+## Unreleased — Ready for many people at once, and a third look for the Top 10 picture (31 Dec 2026)
+
+- **The server asks the database half as many questions** and gives the same answers (checked against the version before: 3,375 answers from
+  135 made-up members, no difference). With 200 members using the app without a break, saving a swipe takes 0.04 s instead of 1 s;
+  with 600, nothing failed. Numbers and how it works: `docs/supabase-function.md`, "Limits to watch". Tests: `server/tests/manyPeople.test.js`.
+- **Nothing waits for ever:** a question the database doesn't answer ends after 20 seconds, and the app offers to try again.
+- **Today's films before signing in** can be opened 600 times in 15 minutes from one address (120 before): mobile carriers put many people behind one.
+- **Opening the app takes a third fewer calls to the server** (six instead of nine), so more people fit into the free plan's monthly calls: the
+  launch status comes with the member and isn't asked for twice more, and there is no separate wake-up ping.
+- **"Minimal", a third look for the Top 10 picture** (`components/topTen/TopTenMinimal.tsx`): cream paper, number 1 as big as it fits, the others
+  small below it, and "Yes, in that order." In the web version at once, in the Android app with the next build.
+- **The web version's first page says "Coming soon to Google Play and the App Store"** (`components/ComingToStores.web.tsx`; the phone apps never name a store).
+- **On the smallest phones** (iPhone SE) that page no longer draws the posters as dots on top of the name, and nothing is cut off.
+- **Trying today's films without an account:** a poster that flew out made the web page up to 562 points wider for a moment, so it could slip
+  sideways. Found by tapping at random (1,800 taps by made-up members against a copy of the server; nothing else came up).
+- **iPhone, opened from the Home Screen: the menu bar could stand 62 points too low, half off the screen.** iOS often leaves the clock's strip
+  out of the page's height, so the app added it; but iOS can correct itself later without a word (while someone types), and the strip was then
+  there twice. The app now takes the screen's own height (`lib/wholeScreen.web.ts`), which can't be added to anything.
+- **The mark at the foot of every shared picture is sharp in the web version.** The picture library shrank it to 24 x 22 dots and enlarged it
+  again (`lib/shareImage.web.ts`). The browser test compares its sharpness with the screen's, and no longer minds a picture that Safari draws
+  a point higher; a squeezed one or a missing line fails as before.
+- **"A new version is ready" takes the place of the heading on Today** while there are films to swipe, so the poster keeps its size.
+- **A refused field is explained without the server's name for it:** "Invalid email address", not "email: Invalid email address".
+
 ## Unreleased — Films of 2026 on Explore, and two more in the Top 10 list (31 Dec 2026)
 
 - **13 films of 2026 can be searched, rated and logged:** Baththa, Bethlehem Kudumba Unit, Irandu Vaanam, Dorothy, Makkal Kaavalan, DC,

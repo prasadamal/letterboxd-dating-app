@@ -11,7 +11,7 @@ const WAIT_MS = 5_000
 /**
  * "A new version is ready. Restart": one tap, and the app starts again with it (lib/newVersion.ts says when). Never by
  * itself, and only on pages where nothing half-written can be open. `before`: what has to be saved first. `asHeading`: as
- * tall as a page's heading and in its place, where the page has no room for a line of its own.
+ * tall as a page's heading and in its place, where a line of its own would make something else smaller (Today's poster).
  */
 export function NewVersionLine({ before, style, asHeading = false }: { before?: () => Promise<unknown>; style?: StyleProp<ViewStyle>; asHeading?: boolean }) {
   const [restarting, setRestarting] = useState(false)
