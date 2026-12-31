@@ -777,7 +777,7 @@ export async function seedMoviesIfEmpty() {
     // The Wikidata id itself is linked on the first Wikidata search that finds the film
     // (import_wikidata_films matches title and year), so it can never clash with an imported row.
     // search_terms is left out on purpose: a database trigger fills it from the title.
-    imdb_id: wikidataFacts(movie)?.imdb || null
+    imdb_id: movie.imdb_id || wikidataFacts(movie)?.imdb || null
   }))
 
   const chunkSize = 100

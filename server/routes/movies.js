@@ -2,7 +2,7 @@ import express from 'express'
 import { deleteUserRating, getMovieById, getUserProfile, getUserRating, rateMovie, ensureUserProfile } from '../db.js'
 import { authMiddleware } from '../middleware/auth.js'
 import { AppError, asyncHandler } from '../middleware/errors.js'
-import { filmsAlreadySeenBy, getCollections, getTopFilmsPage, searchFilmsNow } from '../services/filmService.js'
+import { filmsAlreadySeenBy, filmsNotStoredYet, getCollections, getTopFilmsPage, searchFilmsNow } from '../services/filmService.js'
 import { importLetterboxd } from '../services/letterboxdImportService.js'
 import { COLLECTIONS, LEGACY_COLLECTIONS } from '../data/curatedFilmsMeta.js'
 import { editorialPicks, starterPicks, tastePicks, TASTE_GENRES, TASTE_LANGUAGES } from '../lib/films/starterPicks.js'
@@ -56,8 +56,8 @@ router.get(
   authMiddleware,
   asyncHandler(async (req, res) => {
     const shuffle = Math.min(1000, Math.max(0, Math.floor(Number(req.query.shuffle)) || 0))
-    const answered = await filmsAlreadySeenBy(req.user.id)
-    const films = editorialPicks(`${req.user.id}:${shuffle}`, answered).map((f) => ({
+    const [answered, notStored] = await Promise.all([filmsAlreadySeenBy(req.user.id), filmsNotStoredYet()])
+    const films = editorialPicks(`${req.user.id}:${shuffle}`, new Set([...answered, ...notStored])).map((f) => ({
       id: f.id,
       title: f.title,
       year: f.year,

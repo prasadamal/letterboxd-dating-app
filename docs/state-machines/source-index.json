@@ -2909,15 +2909,15 @@
       "path": "server/services/filmService.js",
       "evidence": [
         {
-          "line": 162,
+          "line": 185,
           "text": "timer = setTimeout(() => resolve(null), ms)"
         },
         {
-          "line": 189,
+          "line": 212,
           "text": "if (result.status === 'cached' && result.found > 0 && filmIndex.readAt() < result.lookedUpAt + 5000) await filmIndex.refresh()"
         },
         {
-          "line": 192,
+          "line": 215,
           "text": ".catch(() => ({ status: 'unavailable', imported: 0 }))"
         }
       ]

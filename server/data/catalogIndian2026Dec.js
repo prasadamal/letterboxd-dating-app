@@ -2,7 +2,8 @@
 // and found nothing. Every title and year below was checked against Wikipedia's list of that language's films of
 // that year (24 Dec 2026). Language is the list's, genre and how well known a film is (1 very, 2 well, 3 fairly)
 // are editorial. They are for search, rating, diaries and matching; none joins the daily ten (in_deck false).
-// movieCatalog.js appends them with ids from FIRST_ID in this order: only ever add at the end of APPENDED.
+// movieCatalog.js appends them with ids from FIRST_ID in this order, and data/catalog2026.js runs on from the last one:
+// add nothing here, or every later film would change its id.
 const FIRST_ID = 888
 const GENRES = { A: 'Action', Ad: 'Adventure', An: 'Animation', C: 'Comedy', Cr: 'Crime', D: 'Drama', F: 'Fantasy', H: 'Horror', M: 'Mystery', Mu: 'Musical', R: 'Romance', S: 'Sci-Fi', T: 'Thriller', W: 'War' }
 // Level with the middle of the catalog's own films of that language, so the best known stay first in charts.
@@ -170,9 +171,6 @@ const KANNADA = {
   2025: 'Su From So @C1 ; Kantara: Chapter 1 @F1 ; Ekka @A1 ; Junior @R2'
 }
 
-/** Later additions go here, so ids already given never move: ['Title', year, 'Language', 'Genre', popularity]. */
-const APPENDED = []
-
 // How many people outside its own language know a film, roughly: keeps levels comparable across cinemas.
 const REACH = { Hindi: 0, Malayalam: -6, Tamil: -5, Telugu: -5, Kannada: -8 }
 
@@ -190,8 +188,7 @@ const ROWS = [
   ...expand('Malayalam', MALAYALAM),
   ...expand('Tamil', TAMIL),
   ...expand('Telugu', TELUGU),
-  ...expand('Kannada', KANNADA),
-  ...APPENDED
+  ...expand('Kannada', KANNADA)
 ]
 
 export const indianFilms = ROWS.map(([title, year, language, genre, popularity], i) => ({

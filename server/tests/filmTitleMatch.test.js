@@ -3,6 +3,8 @@ import assert from 'node:assert/strict'
 import { indexNames, matchTier, prepareQuery, prefixDistance, TIER } from '../lib/films/titleMatch.js'
 import { createFilmIndex } from '../services/filmIndexService.js'
 import { coreCatalog, movieCatalog } from '../movieCatalog.js'
+import { filmDetails } from '../lib/films/filmFeatures.js'
+import { films2026 } from '../data/catalog2026.js'
 import { indianFilms } from '../data/catalogIndian2026Dec.js'
 
 const film = (title, year, popularity = 50, more = {}) => ({ id: `${title}|${year}`, title, year, popularity, ...more })
@@ -88,12 +90,14 @@ test('the film list is read once, refreshed in the background, and an older read
   assert.equal((await index.match('one')).length, 2)
 })
 
-test('the added Indian films: every id once, each film once, none in the daily ten', () => {
-  assert.equal(movieCatalog.length, coreCatalog.length + indianFilms.length)
+test('the added films: every id once, each film once, none in the daily ten', () => {
+  assert.equal(movieCatalog.length, coreCatalog.length + indianFilms.length + films2026.length)
   assert.deepEqual(movieCatalog.map((f) => f.id), movieCatalog.map((_, i) => i + 1), 'ids run on without a gap, so a stored film never changes id')
   // The first and last id of each language, as stored: a film added in the middle would move the ones after it.
   const ends = {}
   for (const f of indianFilms) (ends[f.origin_language] ||= [f.id, f.id])[1] = f.id
+  assert.equal(films2026[0].id, 2730)
+  assert.equal(films2026.find((f) => f.title === 'Main Vaapas Aaunga').id, 2742)
   assert.deepEqual(ends, { Hindi: [888, 1427], Malayalam: [1428, 1806], Tamil: [1807, 2234], Telugu: [2235, 2597], Kannada: [2598, 2729] })
 
   const seen = new Map()
@@ -103,11 +107,26 @@ test('the added Indian films: every id once, each film once, none in the daily t
     if (f.id > coreCatalog.length) assert.equal(twin, undefined, `${f.title} (${f.year}) is there twice`)
     seen.set(key, [...(seen.get(key) || []), f.year])
   }
-  for (const f of indianFilms) {
+  for (const f of [...indianFilms, ...films2026]) {
     assert.ok(f.title && f.title === f.title.trim(), f.id)
     assert.ok(f.year >= 1950 && f.year <= 2026, `${f.title} ${f.year}`)
     assert.ok(f.genres.length && f.genres.every(Boolean), f.title)
     assert.equal(f.in_deck, false)
     assert.ok(f.popularity >= 5 && f.popularity <= 60)
   }
+})
+
+test('the films of 2026 are found by name, with a poster id and a director', async () => {
+  assert.equal(new Set(films2026.map((f) => f.imdb_id)).size, films2026.length)
+  for (const f of films2026) {
+    assert.match(f.imdb_id, /^tt\d{7,9}$/, f.title)
+    assert.ok(filmDetails(f).director, `${f.title}: no director`)
+  }
+  assert.ok((await titles('dc')).includes('DC'), 'dc')
+  assert.ok((await titles('bathha')).includes('Baththa'), 'bathha')
+  assert.ok((await titles('makkal kavalan')).includes('Makkal Kaavalan'), 'makkal kavalan')
+  assert.ok((await titles('main vaapas aunga')).includes('Main Vaapas Aaunga'), 'main vaapas aunga')
+  assert.ok((await titles('mohiniyattam')).includes('Bharathanatyam 2 Mohiniyattam'), 'mohiniyattam')
+  assert.ok((await titles('dhurandhar revenge')).includes('Dhurandhar: The Revenge'), 'dhurandhar revenge')
+  assert.ok((await titles('ramayana part 1')).includes('Ramayana: Part 1'), 'ramayana part 1')
 })
