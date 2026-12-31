@@ -172,19 +172,19 @@
           "text": "import { useCallback, useRef, useState } from 'react'"
         },
         {
-          "line": 30,
+          "line": 31,
           "text": "const [stats, setStats] = useState<TasteStats | null>(null)"
         },
         {
-          "line": 31,
+          "line": 32,
           "text": "const [refreshing, setRefreshing] = useState(false)"
         },
         {
-          "line": 34,
+          "line": 35,
           "text": "const [sharingPicture, setSharingPicture] = useState(false)"
         },
         {
-          "line": 299,
+          "line": 301,
           "text": "state: { flexDirection: 'row', alignItems: 'center', gap: 5, borderRadius: radii.pill, paddingHorizontal: 10, paddingVertical: 5, backgroundColor: colors.cardHigh },"
         }
       ]
@@ -406,35 +406,39 @@
       "path": "mobile/app/diary.tsx",
       "evidence": [
         {
-          "line": 2,
+          "line": 3,
           "text": "import { useCallback, useMemo, useRef, useState } from 'react'"
         },
         {
-          "line": 19,
+          "line": 23,
           "text": "const [entries, setEntries] = useState<DiaryEntry[]>([])"
         },
         {
-          "line": 20,
+          "line": 24,
           "text": "const [rated, setRated] = useState<DiaryRated[]>([])"
         },
         {
-          "line": 21,
+          "line": 25,
           "text": "const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading')"
         },
         {
-          "line": 22,
+          "line": 26,
           "text": "const [refreshing, setRefreshing] = useState(false)"
         },
         {
-          "line": 67,
+          "line": 28,
+          "text": "const [story, setStory] = useState<MonthStory | null>(null)"
+        },
+        {
+          "line": 74,
           "text": "data={status === 'ready' ? lines : []}"
         },
         {
-          "line": 83,
+          "line": 90,
           "text": "status === 'loading' ? ("
         },
         {
-          "line": 85,
+          "line": 92,
           "text": ") : status === 'error' ? ("
         }
       ]
@@ -888,55 +892,59 @@
           "text": "import { useEffect, useMemo, useRef, useState } from 'react'"
         },
         {
-          "line": 45,
+          "line": 50,
           "text": "const [kept] = useState(() => keptGame(FILMS_2026, code))"
         },
         {
-          "line": 47,
+          "line": 52,
           "text": "const [history, setHistory] = useState<Game[]>(() => (kept ? [kept.game] : []))"
         },
         {
-          "line": 48,
+          "line": 53,
           "text": "const [own, setOwn] = useState<Own[]>(kept?.own || [])"
         },
         {
-          "line": 49,
+          "line": 54,
           "text": "const [name, setName] = useState(kept?.name || cleanName(user?.name?.split(' ')[0] || ''))"
         },
         {
-          "line": 61,
+          "line": 55,
+          "text": "const [look, setLook] = useState<Look>(kept?.look === 'tickets' ? 'tickets' : 'board')"
+        },
+        {
+          "line": 67,
           "text": "return now.phase === 'choose' && after.phase === 'choose' ? [...all.slice(0, -1), after] : [...all, after]"
         },
         {
-          "line": 89,
+          "line": 95,
           "text": "if (game.phase === 'choose') return <ChooseFilms game={game} filmOf={filmOf} friend={friend && called(friend)} onMove={move} onAdd={add} onLeave={leave} />"
         },
         {
-          "line": 91,
+          "line": 97,
           "text": "if (game.phase === 'done') {"
         },
         {
-          "line": 116,
+          "line": 124,
           "text": "const [still, setStill] = useState(false)"
         },
         {
-          "line": 132,
+          "line": 140,
           "text": "const [picked, setPicked] = useState<number | null>(null)"
         },
         {
-          "line": 147,
+          "line": 155,
           "text": "timer.current = setTimeout(() => {"
         },
         {
-          "line": 215,
+          "line": 225,
           "text": "const [busy, setBusy] = useState(false)"
         },
         {
-          "line": 216,
-          "text": "const [again, setAgain] = useState(false)"
+          "line": 227,
+          "text": "const [again, setAgain] = useState<string | null>(null)"
         },
         {
-          "line": 217,
+          "line": 228,
           "text": "const [moving, setMoving] = useState(false)"
         }
       ]
@@ -1426,6 +1434,39 @@
       ]
     },
     {
+      "path": "mobile/components/MonthInFilms.tsx",
+      "evidence": [
+        {
+          "line": 3,
+          "text": "import { forwardRef, useRef, useState } from 'react'"
+        },
+        {
+          "line": 127,
+          "text": "const [at, setAt] = useState(0)"
+        },
+        {
+          "line": 145,
+          "text": "const [story, setStory] = useState<MonthStory | null>(null)"
+        },
+        {
+          "line": 146,
+          "text": "const [state, setState] = useState<'idle' | 'loading' | 'error' | 'empty'>('idle')"
+        },
+        {
+          "line": 174,
+          "text": "{state === 'error'"
+        },
+        {
+          "line": 176,
+          "text": ": state === 'empty'"
+        },
+        {
+          "line": 181,
+          "text": "{state === 'loading' ? <ActivityIndicator color={colors.lime} accessibilityLabel=\"Loading your films\" /> : <Ionicons name=\"share-social\" size={20} color={colors.muted} />}"
+        }
+      ]
+    },
+    {
       "path": "mobile/components/NewVersionLine.tsx",
       "evidence": [
         {
@@ -1604,12 +1645,12 @@
           "text": "import { forwardRef, useRef, useState, type ReactNode } from 'react'"
         },
         {
-          "line": 147,
+          "line": 153,
           "text": "const [busy, setBusy] = useState(false)"
         },
         {
-          "line": 149,
-          "text": "const [again, setAgain] = useState(false)"
+          "line": 155,
+          "text": "const [again, setAgain] = useState<string | null>(null)"
         }
       ]
     },

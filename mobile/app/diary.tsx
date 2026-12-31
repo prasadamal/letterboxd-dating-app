@@ -1,11 +1,15 @@
+import Ionicons from '@expo/vector-icons/Ionicons'
 import { router, useFocusEffect } from 'expo-router'
 import { useCallback, useMemo, useRef, useState } from 'react'
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native'
+import { MonthSheet } from '../components/MonthInFilms'
+import { currentPicks } from '../components/FilmPicksPicker'
 import { Button, EmptyState, Poster, StatTile, Tag } from '../components/ui'
 import { RefreshControl } from '../components/ui/PullToRefresh'
 import { useAuth } from '../lib/auth'
 import { loadDiaryWithRatings, type DiaryEntry, type DiaryRated } from '../lib/diary'
 import { dayLabel, diaryRows, diaryStats, groupRowsByMonth, starsSpoken, starsText, weekdayShort, type DiaryRow } from '../lib/diaryFormat'
+import { monthStory, type MonthStory } from '../lib/monthFilms'
 import { colors, fonts, radii, type } from '../lib/theme'
 
 // Your film diary: every film you watched, when, how much you liked it and what you thought. Films you rated in
@@ -20,6 +24,8 @@ export default function DiaryScreen() {
   const [rated, setRated] = useState<DiaryRated[]>([])
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading')
   const [refreshing, setRefreshing] = useState(false)
+  // The month whose picture is open.
+  const [story, setStory] = useState<MonthStory | null>(null)
   const request = useRef(0)
 
   const load = useCallback(async () => {
@@ -61,64 +67,78 @@ export default function DiaryScreen() {
   const log = () => router.push('/diary-log')
 
   return (
-    <FlatList
-      style={styles.screen}
-      contentContainerStyle={styles.content}
-      data={status === 'ready' ? lines : []}
-      keyExtractor={(line) => line.key}
-      initialNumToRender={12}
-      windowSize={9}
-      refreshControl={
-        <RefreshControl
-          refreshing={refreshing}
-          tintColor={colors.lime}
-          onRefresh={async () => {
-            setRefreshing(true)
-            await load()
-            setRefreshing(false)
-          }}
-        />
-      }
-      ListHeaderComponent={
-        status === 'loading' ? (
-          <ActivityIndicator color={colors.lime} style={{ marginTop: 40 }} accessibilityLabel="Loading your diary" />
-        ) : status === 'error' ? (
-          <EmptyState emoji="📡" title="Could not load your diary" body="Check your connection and try again.">
-            <Button title="Try again" onPress={() => { setStatus('loading'); void load() }} />
-          </EmptyState>
-        ) : rows.length === 0 ? (
-          <EmptyState
-            emoji="📓"
-            title="Start your film diary"
-            body="Log every film you watch: the day, a star rating and a few words. It's private to you, and it's yours even without a single match."
-          >
-            <Button title="Log a film" icon="add" onPress={log} />
-            <Button title="Import from Letterboxd" variant="ghost" icon="download-outline" onPress={() => router.push('/import-letterboxd')} />
-          </EmptyState>
-        ) : (
-          <View style={styles.top}>
-            <View style={styles.tiles}>
-              <StatTile value={stats.thisYear} label={`In ${today.getFullYear()}`} color={colors.lime} />
-              <StatTile value={stats.thisMonth} label="This month" />
-              <StatTile value={stats.films} label="Films" />
-              <StatTile value={stats.average == null ? '–' : `${stats.average}★`} label="Average" color={colors.gold} />
+    <>
+      <FlatList
+        style={styles.screen}
+        contentContainerStyle={styles.content}
+        data={status === 'ready' ? lines : []}
+        keyExtractor={(line) => line.key}
+        initialNumToRender={12}
+        windowSize={9}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            tintColor={colors.lime}
+            onRefresh={async () => {
+              setRefreshing(true)
+              await load()
+              setRefreshing(false)
+            }}
+          />
+        }
+        ListHeaderComponent={
+          status === 'loading' ? (
+            <ActivityIndicator color={colors.lime} style={{ marginTop: 40 }} accessibilityLabel="Loading your diary" />
+          ) : status === 'error' ? (
+            <EmptyState emoji="📡" title="Could not load your diary" body="Check your connection and try again.">
+              <Button title="Try again" onPress={() => { setStatus('loading'); void load() }} />
+            </EmptyState>
+          ) : rows.length === 0 ? (
+            <EmptyState
+              emoji="📓"
+              title="Start your film diary"
+              body="Log every film you watch: the day, a star rating and a few words. It's private to you, and it's yours even without a single match."
+            >
+              <Button title="Log a film" icon="add" onPress={log} />
+              <Button title="Import from Letterboxd" variant="ghost" icon="download-outline" onPress={() => router.push('/import-letterboxd')} />
+            </EmptyState>
+          ) : (
+            <View style={styles.top}>
+              <View style={styles.tiles}>
+                <StatTile value={stats.thisYear} label={`In ${today.getFullYear()}`} color={colors.lime} />
+                <StatTile value={stats.thisMonth} label="This month" />
+                <StatTile value={stats.films} label="Films" />
+                <StatTile value={stats.average == null ? '–' : `${stats.average}★`} label="Average" color={colors.gold} />
+              </View>
+              <Button title="Log a film" icon="add" onPress={log} />
             </View>
-            <Button title="Log a film" icon="add" onPress={log} />
-          </View>
-        )
-      }
-      renderItem={({ item }) =>
-        item.kind === 'month' ? (
-          <Text style={styles.month} accessibilityRole="header">
-            {item.title}
-          </Text>
-        ) : (
-          <View style={styles.line}>
-            {item.row.kind === 'entry' ? <EntryRow entry={item.row.entry} today={today} /> : <RatedRow row={item.row} today={today} />}
-          </View>
-        )
-      }
-    />
+          )
+        }
+        renderItem={({ item }) =>
+          item.kind === 'month' ? (
+            <View style={styles.monthLine}>
+              <Text style={styles.month} accessibilityRole="header">
+                {item.title}
+              </Text>
+              <Pressable
+                onPress={() => setStory(monthStory(rows, item.key, new Date(), user ? currentPicks(user).loved.map((film) => film.id) : []))}
+                accessibilityRole="button"
+                accessibilityLabel={`Share ${item.title.replace(/ · .*/, '')} as a picture`}
+                style={({ pressed }) => [styles.share, pressed && { opacity: 0.6 }]}
+              >
+                <Ionicons name="share-social" size={16} color={colors.lime} />
+                <Text style={styles.shareText}>Share</Text>
+              </Pressable>
+            </View>
+          ) : (
+            <View style={styles.line}>
+              {item.row.kind === 'entry' ? <EntryRow entry={item.row.entry} today={today} /> : <RatedRow row={item.row} today={today} />}
+            </View>
+          )
+        }
+      />
+      {story && <MonthSheet key={story.key} story={story} onClose={() => setStory(null)} />}
+    </>
   )
 }
 
@@ -194,7 +214,10 @@ const styles = StyleSheet.create({
   content: { padding: 16, paddingBottom: 48 },
   top: { gap: 12 },
   tiles: { flexDirection: 'row', gap: 8 },
-  month: { ...type.label, marginTop: 30 },
+  monthLine: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginTop: 14 },
+  month: { ...type.label, flexShrink: 1 },
+  share: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: 6 },
+  shareText: { fontFamily: fonts.semi, fontSize: 14, color: colors.lime },
   line: { marginTop: 10 },
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, backgroundColor: colors.card, borderRadius: radii.lg, borderWidth: 1, borderColor: colors.border, padding: 12 },
   date: { width: 34, alignItems: 'center', paddingTop: 2 },

@@ -289,3 +289,15 @@ test('phones have the game’s letters before the first page is drawn', () => {
   const lazy = ['app', 'components'].flatMap((dir) => fs.readdirSync(dir, { recursive: true }).filter((f) => f.endsWith('.tsx')).map((f) => `${dir}/${f}`)).filter((f) => f !== 'app/_layout.tsx' && /useFonts\(/.test(fs.readFileSync(f, 'utf8')))
   for (const file of lazy) assert.match(fs.readFileSync(file, 'utf8'), /useFonts\(topTenFonts\)/, `${file}: load its letters in app/_layout.tsx on phones`)
 })
+
+// "DHURANDHAR:" is wider than eleven average letters: its colon stood alone at the start of the next line.
+test('a word of wide letters makes the title smaller, not broken', () => {
+  const exports_ = {}
+  const code = ts.transpileModule(fs.readFileSync('components/topTen/look.ts', 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText
+  vm.runInNewContext(code, { exports: exports_, require: () => ({}) })
+  // Its real width in Oswald Bold: 6.25 times the size of the letters, with their spacing.
+  const size = exports_.ticketSize('DHURANDHAR: THE REVENGE', 180, 66, 32, 13)
+  assert.ok(size >= 26 && size * 6.25 <= 183, `${size}`)
+  assert.equal(exports_.ticketSize('PEDDI', 180, 66, 32, 13), 32)
+  assert.ok(exports_.boardSize('Aadarsha Kutumbam', 204, 21) * 9.75 <= 204)
+})

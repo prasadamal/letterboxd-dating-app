@@ -35,7 +35,7 @@ function Frame({ children }: { children: ReactNode }) {
 
 export const DailyStoryCard = forwardRef<View, { story: DailyStory }>(function DailyStoryCard({ story }, ref) {
   return (
-    <View ref={ref} collapsable={false}>
+    <View ref={ref} collapsable={false} testID="story-picture">
       <Frame>
         <DrawnText style={styles.kicker}>DAILY #{story.number}</DrawnText>
         <DrawnText style={styles.big}>My ten</DrawnText>
@@ -65,7 +65,7 @@ export const DailyStoryCard = forwardRef<View, { story: DailyStory }>(function D
 /** `score` is null while there is too little to go on: "0%" would say the opposite of a match. */
 export const MatchStoryCard = forwardRef<View, { score: number | null; line: string }>(function MatchStoryCard({ score, line }, ref) {
   return (
-    <View ref={ref} collapsable={false}>
+    <View ref={ref} collapsable={false} testID="story-picture">
       <Frame>
         <DrawnText style={styles.kicker}>🎬 IT&apos;S A</DrawnText>
         <DrawnText style={[styles.big, { fontSize: 64, lineHeight: 66, color: colors.lime }]}>MATCH</DrawnText>
@@ -81,7 +81,7 @@ export const MatchStoryCard = forwardRef<View, { score: number | null; line: str
 export const PersonalityStoryCard = forwardRef<View, { story: PersonalityStory }>(function PersonalityStoryCard({ story }, ref) {
   const edge = finishOf(story.finish)
   return (
-    <View ref={ref} collapsable={false}>
+    <View ref={ref} collapsable={false} testID="story-picture">
       <LinearGradient colors={edge ?? story.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.personalityEdge}>
         <LinearGradient colors={story.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.personality}>
           {/* White words stay readable on the light colours too. */}
@@ -133,20 +133,26 @@ export function ShareCardSheet({
   onClose,
   text,
   title,
-  renderCard
+  about = '',
+  renderCard,
+  children
 }: {
   visible: boolean
   onClose: () => void
   text: string
   title: string
+  /** What the card shows now, where it can change while the sheet is open. */
+  about?: string
   renderCard: (ref: React.RefObject<View | null>) => ReactNode
+  /** Between the card and Share: a way to change the card. */
+  children?: ReactNode
 }) {
   const insets = useSafeAreaInsets()
   const card = useRef<View>(null)
   const sharing = useRef(false)
   const [busy, setBusy] = useState(false)
-  // Web version on a slow phone: the picture is ready, and the browser wants a fresh tap to share it.
-  const [again, setAgain] = useState(false)
+  // Web version on a slow phone: this picture is ready, and the browser wants a fresh tap to share it.
+  const [again, setAgain] = useState<string | null>(null)
 
   async function share() {
     if (sharing.current) return
@@ -154,7 +160,7 @@ export function ShareCardSheet({
     setBusy(true)
     haptic.tap()
     try {
-      setAgain((await shareViewAsImage(card, { text, title })) === 'again')
+      setAgain((await shareViewAsImage(card, { text, title, about })) === 'again' ? about : null)
     } finally {
       sharing.current = false
       setBusy(false)
@@ -162,7 +168,7 @@ export function ShareCardSheet({
   }
 
   function close() {
-    setAgain(false)
+    setAgain(null)
     onClose()
   }
 
@@ -174,7 +180,8 @@ export function ShareCardSheet({
         </Pressable>
         <ScrollView contentContainerStyle={styles.preview}>{renderCard(card)}</ScrollView>
         <View style={{ gap: 4, paddingHorizontal: 24 }}>
-          {again && (
+          {children}
+          {again === about && (
             <Text style={styles.again} accessibilityRole="alert">
               Your picture is ready. Tap Share once more.
             </Text>

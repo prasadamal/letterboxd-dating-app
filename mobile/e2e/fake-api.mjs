@@ -44,6 +44,8 @@ const diary = [
   { id: 'd-2', watchedOn: day(2), stars: 9, note: 'With Meera, second row.', rewatch: false, loggedAt: `${day(2)}T18:00:00.000Z`, film: films[1] },
   { id: 'd-1', watchedOn: day(45), stars: null, note: null, rewatch: true, loggedAt: `${day(45)}T18:00:00.000Z`, film: films[0] }
 ]
+// Films rated on each of the last 24 days, for "My month in films".
+const rated = Array.from({ length: 24 }, (_, i) => ({ rating: i % 4 === 3 ? 'meh' : 'love', ratedAt: `${day(i)}T10:00:00.000Z`, film: { ...films[i % films.length], id: 5000 + i } }))
 const personality = { key: 'thrill-seeker', name: 'Thrill Seeker', emoji: '🔪', colors: ['#7A1F3D', '#D9485F'], tagline: 'You like to be kept guessing.', traits: ['Twists', 'Late nights'], ready: true }
 const stats = {
   liked: 12, disliked: 3, notSeen: 5, likeRate: 80, topGenres: [{ name: 'Thriller', count: 7 }, { name: 'Drama', count: 4 }],
@@ -98,7 +100,7 @@ const routes = {
   'GET /movies/editorial': () => ({ films, nextOffset: null }),
   'GET /movies/starter-picks': () => ({ films }),
   'GET /movies/watchlist': () => ({ films: [{ ...films[2], addedAt: `${day(3)}T10:00:00.000Z` }] }),
-  'GET /movies/diary': () => ({ entries: diary }),
+  'GET /movies/diary': () => ({ entries: diary, rated }),
   'POST /movies/import/letterboxd': () => ({ result: { rated: 0, liked: 0, disliked: 0, logged: 0, watchlisted: 0, diaryFull: false, watchlistFull: false, notFoundCount: 0, notFound: [], films: [] } }),
   'POST /movies/:id/rate': (body, id) => { answers.set(id, body.reaction); return { ok: true, streak: streak(), previous: null } },
   'DELETE /movies/:id/rate': (body, id) => { answers.delete(id); return { ok: true } },

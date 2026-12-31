@@ -204,6 +204,7 @@ async function mockApi(context, state) {
       return json(200, { friends: state.ben === 'friend' ? [{ ...ben, score: 82, scored: true, sharedCount: 4 }] : [], requests: state.ben === 'asked' ? [ben] : [], sent: 0, myCode: 'ASHA42' })
     }
     if (path === '/movies/watchlist') return json(200, { films: [] })
+    if (path === '/movies/diary') return state.diary === 'fails' ? json(500, { message: 'Not now' }) : json(200, state.diary || { entries: [], rated: [] })
     if (path === '/movies/top' || path === '/movies/search' || path === '/movies/editorial') return json(200, { films, nextOffset: null })
     if (path === '/challenges/three/films') return json(200, { films: films.map((f) => ({ ...f, answer: 'love' })) })
     if (path === '/challenges/three') return json(200, { challenges: [] })
@@ -1905,6 +1906,28 @@ const dailyResults = {
 }
 
 // Someone who has rated a lot: the longest names and every favourite.
+// A diary with 40 films on 16 days of last month and 3 films the month before: whatever day it is today, last month is the
+// one to show.
+function monthsOfFilms() {
+  const now = new Date()
+  const at = (back, day) => new Date(now.getFullYear(), now.getMonth() - back, day, 12)
+  const iso = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+  const film = (id, title) => ({ id, title, year: 2026, genres: ['Drama'], origin_language: 'ml' })
+  const days = [1, 2, 3, 5, 6, 8, 9, 10, 12, 13, 14, 15, 19, 20, 24, 28]
+  return {
+    month: at(1, 1).toLocaleDateString('en', { month: 'long' }),
+    before: at(2, 1).toLocaleDateString('en', { month: 'long', year: 'numeric' }),
+    entries: [
+      { id: 'e1', watchedOn: iso(at(1, 24)), stars: 9, note: null, rewatch: false, loggedAt: '', film: film(901, 'The Hunger Games: Sunrise on the Reaping') },
+      { id: 'e2', watchedOn: iso(at(1, 12)), stars: 10, note: null, rewatch: false, loggedAt: '', film: film(902, 'Drishyam 3') }
+    ],
+    rated: [
+      ...Array.from({ length: 38 }, (_, i) => ({ rating: i % 3 ? 'love' : 'meh', ratedAt: at(1, days[i % 16]).toISOString(), film: film(910 + i, `Rated ${i}`) })),
+      ...[['Bethlehem Kudumba Unit', 'love'], ['The Odyssey', 'love'], ['Toy Story 5', 'hate']].map(([title, rating], i) => ({ rating, ratedAt: at(2, 20 - i * 6).toISOString(), film: film(960 + i, title) }))
+    ]
+  }
+}
+
 const tasteStats = {
   liked: 188, disliked: 61, notSeen: 40, soSo: 14, likeRate: 71, leastLikedGenres: [],
   topGenres: [{ name: 'Drama', count: 40 }], topLanguages: [{ name: 'Malayalam', count: 30 }], topDecades: [{ name: '2010s', count: 50 }],
@@ -1915,6 +1938,40 @@ const tasteStats = {
   },
   level: { number: 5, key: 'cinephile', name: 'Cinephile', emoji: '🏆', finish: 'platinum', count: 263, from: 250, next: { name: 'Living Archive', emoji: '👑', at: 500, left: 237, gives: 'the rainbow card, the finest there is' } },
   favourites: [{ key: 'decade', value: 'The 1990s' }, { key: 'gem', value: 'The Umbrellas of Cherbourg and Other Stories' }, { key: 'star', value: 'Mohanlal' }, { key: 'director', value: 'Lijo Jose Pellissery' }]
+}
+
+// The picture to share is drawn by a library, not the browser: it must look like what is on the screen.
+async function likeOnScreen(page, picture, shown, file) {
+  // On a screen tall enough to show all of it: buttons lie over the rest.
+  const size = page.viewportSize()
+  await page.setViewportSize({ width: size.width, height: 1200 })
+  await page.waitForTimeout(400)
+  await shown.scrollIntoViewIfNeeded()
+  const real = `data:image/png;base64,${(await shown.screenshot({ path: `${OUT}/${file}.png` })).toString('base64')}`
+  await page.setViewportSize(size)
+  const apart = await page.evaluate(async (addresses) => {
+    const [W, H] = [160, 284]
+    const [one, two] = await Promise.all(addresses.map(async (address) => {
+      const image = new Image()
+      image.src = address
+      await image.decode()
+      const canvas = Object.assign(document.createElement('canvas'), { width: W, height: H })
+      const draw = canvas.getContext('2d')
+      draw.imageSmoothingQuality = 'high'
+      draw.drawImage(image, 0, 0, W, H)
+      return draw.getImageData(0, 0, W, H).data
+    }))
+    // The worst tenth of the picture, so a missing title can't hide in the average.
+    return Math.max(...Array.from({ length: 10 }, (_, band) => {
+      let sum = 0
+      const from = Math.floor((band * H) / 10) * W * 4
+      const to = Math.floor(((band + 1) * H) / 10) * W * 4
+      for (let i = from; i < to; i++) sum += Math.abs(one[i] - two[i])
+      return sum / (to - from)
+    }))
+  }, [picture, real])
+  console.log(`    apart from the screen by ${apart.toFixed(1)} of 255 at worst`)
+  if (apart > 14) throw new Error(`the picture doesn't look like the one on the screen: ${apart.toFixed(1)}`)
 }
 
 // "Share my results" hands the phone's share sheet the picture itself, and closing the sheet doesn't open another. The
@@ -2022,6 +2079,7 @@ async function runShare(name, browserType, device) {
     if (given.keys.join() !== 'files' || given.type !== 'image/png') throw new Error(`shared ${JSON.stringify({ ...given, picture: undefined })}`)
     writeFileSync(`${OUT}/${name}-shared-picture.png`, Buffer.from(given.picture.split(',')[1], 'base64'))
     await drawn(given)
+    await likeOnScreen(page, given.picture, page.getByTestId('story-picture'), `${name}-ten`)
   })
   await step('closing the share sheet opens nothing else', async () => { await tap('AbortError', 2) })
   await step('when the browser wants another tap, it says so and the next one shares', async () => {
@@ -2046,8 +2104,56 @@ async function runShare(name, browserType, device) {
     if (given.keys.join() !== 'files' || given.type !== 'image/png') throw new Error(`shared ${JSON.stringify({ ...given, picture: undefined })}`)
     writeFileSync(`${OUT}/${name}-shared-personality.png`, Buffer.from(given.picture.split(',')[1], 'base64'))
     await drawn(given)
+    await likeOnScreen(page, given.picture, page.getByTestId('story-picture'), `${name}-personality`)
     await page.getByRole('button', { name: 'Not now' }).click()
     await page.getByRole('button', { name: 'Make public…' }).waitFor()
+  })
+  await step('a month of films is shared as a picture, from You: the last month with films, and another film of the month', async () => {
+    const card = page.getByRole('button', { name: /^My month in films/ }).or(page.getByText('My month in films')).first()
+    await card.click()
+    await page.getByText('No films yet.').waitFor()
+    state.diary = 'fails'
+    await card.click()
+    await page.getByText('Could not load your films.').waitFor({ timeout: 30_000 })
+    state.diary = monthsOfFilms()
+    await card.click()
+    const shown = page.getByTestId('month-picture')
+    await shown.waitFor()
+    await page.waitForTimeout(600)
+    const text = await shown.innerText()
+    for (const words of [state.diary.month.toUpperCase(), 'my month in films', '40', 'FILMS', '16', 'DAYS', 'DRISHYAM 3', '5 STARS']) if (!text.includes(words)) throw new Error(`"${words}" is missing: ${text.replace(/\s+/g, ' ')}`)
+    await page.screenshot({ path: `${OUT}/${name}-3-month.png` })
+    const given = await tap(null, 2) // the personality was the first
+    if (given.type !== 'image/png') throw new Error(`shared ${given.type}`)
+    writeFileSync(`${OUT}/${name}-shared-month.png`, Buffer.from(given.picture.split(',')[1], 'base64'))
+    await drawn(given)
+    await likeOnScreen(page, given.picture, shown, `${name}-month`)
+    await page.getByRole('button', { name: 'Another film of the month' }).click()
+    await shown.getByText('THE HUNGER GAMES: SUNRISE ON THE REAPING').waitFor()
+    await page.screenshot({ path: `${OUT}/${name}-3-month-other.png` })
+    await page.getByRole('button', { name: 'Not now' }).click()
+    await shown.waitFor({ state: 'detached' })
+  })
+  await step('every month in the diary has its picture; a quiet one names its films', async () => {
+    await page.goto(`${APP}diary/`)
+    const months = page.getByRole('button', { name: /^Share .* as a picture$/ })
+    await months.first().waitFor({ timeout: 60_000 })
+    await page.screenshot({ path: `${OUT}/${name}-3-diary.png` })
+    // Only the rows near the screen are drawn: down to the month before.
+    const quiet = page.getByRole('button', { name: `Share ${state.diary.before} as a picture` })
+    for (let i = 0; i < 40 && !(await quiet.count()); i++) {
+      await page.getByRole('button', { name: /^Rated/ }).last().scrollIntoViewIfNeeded()
+      await page.waitForTimeout(100)
+    }
+    await quiet.click()
+    const shown = page.getByTestId('month-picture')
+    await shown.getByText('2 OUT OF 3 LOVED').waitFor()
+    await page.waitForTimeout(600)
+    if (await page.getByRole('button', { name: 'Another film of the month' }).count()) throw new Error('a quiet month has no film of the month to change')
+    await page.screenshot({ path: `${OUT}/${name}-3-month-quiet.png` })
+    const given = await tap(null, 1)
+    writeFileSync(`${OUT}/${name}-shared-quiet-month.png`, Buffer.from(given.picture.split(',')[1], 'base64'))
+    await likeOnScreen(page, given.picture, shown, `${name}-quiet-month`)
   })
   if (errors.length) throw new Error(`${name}: ${errors.join('\n')}`)
   await browser.close()
@@ -2193,33 +2299,28 @@ async function runTopTen(name, browserType, device) {
     const size = await page.evaluate(async (address) => { const image = new Image(); image.src = address; await image.decode(); return [image.naturalWidth, image.naturalHeight] }, given.picture)
     console.log(`    ${size.join('x')}, ${Math.round((given.picture.length * 3) / 4096)} KB`)
     if (size[0] < 700 || Math.abs(size[1] / size[0] - 569 / 320) > 0.02) throw new Error(size.join('x'))
-    // The picture is drawn by a library, not the browser: it must look like the board on the screen.
-    const board = page.getByTestId('top10-board')
-    await board.scrollIntoViewIfNeeded()
-    const real = `data:image/png;base64,${(await board.screenshot({ path: `${OUT}/${name}-board.png` })).toString('base64')}`
-    const apart = await page.evaluate(async (addresses) => {
-      const [W, H] = [160, 284]
-      const [one, two] = await Promise.all(addresses.map(async (address) => {
-        const image = new Image()
-        image.src = address
-        await image.decode()
-        const canvas = Object.assign(document.createElement('canvas'), { width: W, height: H })
-        const draw = canvas.getContext('2d')
-        draw.imageSmoothingQuality = 'high'
-        draw.drawImage(image, 0, 0, W, H)
-        return draw.getImageData(0, 0, W, H).data
-      }))
-      // The worst tenth of the board, so a missing title can't hide in the average.
-      return Math.max(...Array.from({ length: 10 }, (_, band) => {
-        let sum = 0
-        const from = Math.floor((band * H) / 10) * W * 4
-        const to = Math.floor(((band + 1) * H) / 10) * W * 4
-        for (let i = from; i < to; i++) sum += Math.abs(one[i] - two[i])
-        return sum / (to - from)
-      }))
-    }, [given.picture, real])
-    console.log(`    apart from the screen by ${apart.toFixed(1)} of 255 at worst`)
-    if (apart > 14) throw new Error(`the picture doesn't look like the board: ${apart.toFixed(1)}`)
+    await likeOnScreen(page, given.picture, page.getByTestId('top10-board'), `${name}-board`)
+  })
+  await step('the tickets, a second look: shared as they stand there, and still chosen after a reload', async () => {
+    if (!(await page.getByRole('radio', { name: 'Letter board', checked: true }).count())) throw new Error('the letter board isn’t the first look')
+    await page.getByRole('radio', { name: 'Tickets' }).click()
+    const shown = page.getByTestId('top10-tickets')
+    await shown.waitFor()
+    // Every title whole, on its own ticket.
+    const cut = await shown.evaluate((el) => [...el.querySelectorAll('[dir=auto]')].filter((t) => t.scrollWidth > t.clientWidth + 1).map((t) => t.textContent))
+    if (cut.length) throw new Error(`cut off: ${cut.join(', ')}`)
+    const [bar, { height }] = [await share.boundingBox(), page.viewportSize()]
+    if (bar.y + bar.height > height) throw new Error(`Share is off the screen: ${JSON.stringify(bar)}`)
+    await page.screenshot({ path: `${OUT}/${name}-3-tickets.png` })
+    await share.click()
+    await page.waitForFunction(() => window.__given.length === 2, null, { timeout: 30_000 })
+    const given = await page.evaluate(() => window.__given[1])
+    writeFileSync(`${OUT}/${name}-tickets-picture.png`, Buffer.from(given.picture.split(',')[1], 'base64'))
+    await likeOnScreen(page, given.picture, shown, `${name}-tickets`)
+    await page.reload()
+    await page.getByRole('radio', { name: 'Tickets', checked: true }).waitFor({ timeout: 60_000 })
+    await shown.waitFor()
+    await page.evaluate(() => { window.__given = [{}, {}] })
   })
   await step('a film we missed plays its way in', async () => {
     await page.getByPlaceholder('A 2026 film we missed').fill('Aaaah!')
@@ -2230,8 +2331,8 @@ async function runTopTen(name, browserType, device) {
   })
   await step('the friend’s link hides the list until they have made theirs, then compares', async () => {
     await page.getByRole('button', { name: 'Dare a friend to beat it' }).click()
-    await page.waitForFunction(() => window.__given.length === 2)
-    link = (await page.evaluate(() => window.__given[1].text)).match(/https:\/\/\S+$/)[0]
+    await page.waitForFunction(() => window.__given.length === 3)
+    link = (await page.evaluate(() => window.__given[2].text)).match(/https:\/\/\S+$/)[0]
     const { search } = new URL(link)
     await page.goto(`${APP}top10/${search}`)
     await page.getByText('Asha went first').waitFor({ timeout: 60_000 })

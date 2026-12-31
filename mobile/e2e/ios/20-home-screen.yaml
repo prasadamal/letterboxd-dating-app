@@ -29,6 +29,11 @@ name: The web version, put on the Home Screen from Safari and opened from there
     point: "50%,62%"
 - waitForAnimationToEnd:
     timeout: 6000
+# The share menu comes with grey circles; a tap before its real buttons are there closes it.
+- extendedWaitUntil:
+    visible: "nothing is called this, so it waits"
+    timeout: 10000
+    optional: true
 - takeScreenshot: 3-share
 - tapOn:
     text: "View More"
