@@ -270,9 +270,11 @@ const MOCKED = { serviceWorkers: 'block' }
 
 // Safari's engine writes a red console line for every call that is still open when its page is left, and Playwright reports
 // that line as an error of the page. The app asks for the launch status each time a guest opens it (lib/platform.tsx), so a run
-// that goes straight on to the next page cuts that one call off now and then. The app expects it, and only that call is
-// let through: the same line about any other address still fails the run.
-const CUT_OFF = /\/api\/v1\/platform\/status due to access control checks\.$/
+// that goes straight on to the next page cuts that one call off now and then. To the app a cut-off call looks like a server
+// that didn't answer, so it asks for the server's health (send in lib/api.ts), and leaving the page cuts that off as well.
+// The app expects both, and only these two are let through: the same line about any other address still fails the run, and
+// the step "opening the app asks for each thing once" fails if the health is asked for without a reason.
+const CUT_OFF = /\/api\/v1\/(platform\/status|health) due to access control checks\.$/
 const crashed = (errors) => (e) => { if (!CUT_OFF.test(e.message)) errors.push(`pageerror: ${e.message}`) }
 
 // For questions with an async answer (what the offline helper has stored): Playwright's waitForFunction takes
