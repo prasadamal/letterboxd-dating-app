@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased — The Top 10 for film fans outside India (1 Jan 2027)
+
+- **Outside India, 16 of the first 20 films come from the rest of the world** (12 before), and 4 from four Indian cinemas.
+  "Show me 20 more" stays international until somebody chooses an Indian film; then it leans that way at once.
+- **In India nothing changes,** nor for anyone whose phone shows a sign of India: its time zone, India as the region, or an Indian
+  language (`lib/topTen/abroad.ts`). Only the phone's own settings are read; nothing is asked and nothing is sent.
+- A friend's ten are always among the first twenty, wherever they come from. Games already begun stay as they are.
+- With the next web version and the next quick update or Android build.
+
 ## Unreleased — Irandu Vaanam where people find it (31 Dec 2026)
 
 - **Explore opens with Irandu Vaanam** until someone has answered it (`leadFilm` in `server/data/catalog2026.js`). It was there before, but in

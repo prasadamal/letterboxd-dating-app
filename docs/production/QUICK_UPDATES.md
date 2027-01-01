@@ -1,6 +1,6 @@
 # Quick updates: changing the app without a new Play build
 
-Builds made since this was added (the first one after build 16) check Expo at every start for a newer copy of the app's
+Builds made since this was added (18, made on GitHub on 28 December 2026, and 19 from 1 January 2027) check Expo at every start for a newer copy of the app's
 own code. A change in screens, wording or logic then reaches phones without a new build or a Play review: the app
 downloads it in the background and uses it from the start after. Opening the app never waits for it. Builds 16 and
 older can't receive any.

@@ -892,59 +892,59 @@
           "text": "import { useEffect, useMemo, useRef, useState } from 'react'"
         },
         {
-          "line": 52,
+          "line": 53,
           "text": "const [kept] = useState(() => keptGame(FILMS_2026, code))"
         },
         {
-          "line": 54,
+          "line": 55,
           "text": "const [history, setHistory] = useState<Game[]>(() => (kept ? [kept.game] : []))"
         },
         {
-          "line": 55,
+          "line": 56,
           "text": "const [own, setOwn] = useState<Own[]>(kept?.own || [])"
         },
         {
-          "line": 56,
+          "line": 57,
           "text": "const [name, setName] = useState(kept?.name || cleanName(user?.name?.split(' ')[0] || ''))"
         },
         {
-          "line": 57,
+          "line": 58,
           "text": "const [look, setLook] = useState<Look>(LOOKS.find((option) => option.look === kept?.look)?.look ?? 'board')"
         },
         {
-          "line": 69,
+          "line": 70,
           "text": "return now.phase === 'choose' && after.phase === 'choose' ? [...all.slice(0, -1), after] : [...all, after]"
         },
         {
-          "line": 97,
+          "line": 98,
           "text": "if (game.phase === 'choose') return <ChooseFilms game={game} filmOf={filmOf} friend={friend && called(friend)} onMove={move} onAdd={add} onLeave={leave} />"
         },
         {
-          "line": 99,
+          "line": 100,
           "text": "if (game.phase === 'done') {"
         },
         {
-          "line": 126,
+          "line": 127,
           "text": "const [still, setStill] = useState(false)"
         },
         {
-          "line": 142,
+          "line": 143,
           "text": "const [picked, setPicked] = useState<number | null>(null)"
         },
         {
-          "line": 157,
+          "line": 158,
           "text": "timer.current = setTimeout(() => {"
         },
         {
-          "line": 227,
+          "line": 228,
           "text": "const [busy, setBusy] = useState(false)"
         },
         {
-          "line": 229,
+          "line": 230,
           "text": "const [again, setAgain] = useState<string | null>(null)"
         },
         {
-          "line": 230,
+          "line": 231,
           "text": "const [moving, setMoving] = useState(false)"
         }
       ]
@@ -2204,43 +2204,43 @@
       "path": "mobile/lib/topTen/game.ts",
       "evidence": [
         {
-          "line": 18,
+          "line": 21,
           "text": "phase: 'choose' | 'rank' | 'done'"
         },
         {
-          "line": 157,
+          "line": 175,
           "text": "if (game.phase === 'done') game.top.forEach((id, i) => places.set(i + 1, id))"
         },
         {
-          "line": 170,
+          "line": 188,
           "text": "if (pair) return { ...game, phase: 'rank', pair }"
         },
         {
-          "line": 173,
+          "line": 191,
           "text": "return { ...game, phase: 'done', pair: null, top }"
         },
         {
-          "line": 192,
-          "text": "return { phase: 'choose', shown: shuffle(firstPage(films, friends), seed), picked: [], pair: null, answers: [], top: [], seed }"
+          "line": 210,
+          "text": "return { phase: 'choose', shown: shuffle(firstPage(films, friends, abroad), seed), picked: [], pair: null, answers: [], top: [], seed, abroad }"
         },
         {
-          "line": 208,
+          "line": 226,
           "text": "return phase === 'choose' && picked.length >= 2 ? rank(game) : game"
         },
         {
-          "line": 215,
+          "line": 233,
           "text": "if (phase === 'choose') return game"
         },
         {
-          "line": 216,
+          "line": 234,
           "text": "return { ...game, phase: 'choose', pair: null, top: [], answers: phase === 'done' ? asAnswers(game.top, picked) : game.answers }"
         },
         {
-          "line": 218,
+          "line": 236,
           "text": "if (phase === 'rank' || picked.includes(move.id)) return game"
         },
         {
-          "line": 220,
+          "line": 238,
           "text": "return phase === 'choose' ? next : rank({ ...next, answers: asAnswers(game.top, picked), top: [] })"
         }
       ]

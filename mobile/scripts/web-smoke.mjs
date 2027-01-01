@@ -270,9 +270,11 @@ const MOCKED = { serviceWorkers: 'block' }
 
 // Safari's engine writes a red console line for every call that is still open when its page is left, and Playwright reports
 // that line as an error of the page. The app asks for the launch status each time a guest opens it (lib/platform.tsx), so a run
-// that goes straight on to the next page cuts that one call off now and then. The app expects it, and only that call is
-// let through: the same line about any other address still fails the run.
-const CUT_OFF = /\/api\/v1\/platform\/status due to access control checks\.$/
+// that goes straight on to the next page cuts that one call off now and then. To the app a cut-off call looks like a server
+// that didn't answer, so it asks for the server's health (send in lib/api.ts), and leaving the page cuts that off as well.
+// The app expects both, and only these two are let through: the same line about any other address still fails the run, and
+// the step "opening the app asks for each thing once" fails if the health is asked for without a reason.
+const CUT_OFF = /\/api\/v1\/(platform\/status|health) due to access control checks\.$/
 const crashed = (errors) => (e) => { if (!CUT_OFF.test(e.message)) errors.push(`pageerror: ${e.message}`) }
 
 // For questions with an async answer (what the offline helper has stored): Playwright's waitForFunction takes
@@ -2282,7 +2284,7 @@ async function runShare(name, browserType, device) {
 async function runTopTen(name, browserType, device) {
   if (!mine()) return
   const browser = await browserType.launch()
-  const context = await browser.newContext({ ...devices[device], ...MOCKED, serviceWorkers: 'block' })
+  const context = await browser.newContext({ ...devices[device], ...MOCKED, serviceWorkers: 'block', timezoneId: 'Asia/Kolkata', locale: 'en-IN' })
   await context.addInitScript(() => {
     window.__given = []
     const define = (key, value) => Object.defineProperty(Navigator.prototype, key, { configurable: true, value })
@@ -2347,6 +2349,7 @@ async function runTopTen(name, browserType, device) {
     await page.getByRole('button', { name: 'Start', exact: true }).click({ timeout: 60_000 })
     await films.nth(19).waitFor()
     if ((await films.count()) !== 20) throw new Error(`${await films.count()} films`)
+    if ((await indianFilms(films)) < 7) throw new Error(`only ${await indianFilms(films)} Indian films in India`)
     const { width, height } = page.viewportSize()
     const box = await page.getByRole('button', { name: 'Tap at least two' }).boundingBox()
     if (!box || box.y + box.height > height) throw new Error(`the button is off the screen: ${JSON.stringify(box)}`)
@@ -2475,11 +2478,15 @@ async function runTopTen(name, browserType, device) {
   await browser.close()
 }
 
+// How many of the films laid out are Indian: somebody in India sees more of them than somebody abroad (lib/topTen/abroad.ts).
+const indianFilms = async (films) => (await films.filter({ hasText: /^(HINDI|MALAYALAM|TAMIL|TELUGU|KANNADA)/ }).count())
+
 // Computers have scrollbars that take up room (hidden here unless asked for): the films must still lie two in a row.
+// This one stands in New York, the phones in India.
 async function runTopTenComputer(name, browserType, viewport) {
   if (!mine()) return
   const browser = await browserType.launch({ ignoreDefaultArgs: ['--hide-scrollbars'] })
-  const context = await browser.newContext({ viewport, ...MOCKED, serviceWorkers: 'block' })
+  const context = await browser.newContext({ viewport, ...MOCKED, serviceWorkers: 'block', timezoneId: 'America/New_York', locale: 'en-US' })
   await context.route(`${API}/**`, (route) => route.abort())
   const page = await context.newPage()
   console.log(`${name} (${viewport.width}x${viewport.height})`)
@@ -2496,6 +2503,9 @@ async function runTopTenComputer(name, browserType, viewport) {
     if (Math.abs(left.y - right.y) > 12 || right.x < left.x + left.width) throw new Error(`${name}: films ${i} and ${i + 1} aren't side by side: ${JSON.stringify([left, right])}`)
   }
   console.log(`  ✓ films lie two in a row beside a ${bar} px scrollbar`)
+  const indian = await indianFilms(films)
+  if (indian !== 4) throw new Error(`${name}: ${indian} of the 20 films are Indian in New York, not 4`)
+  console.log('  ✓ 16 of the first 20 films are from the rest of the world, in New York')
   await browser.close()
 }
 
