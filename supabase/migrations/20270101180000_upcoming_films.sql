@@ -29,7 +29,10 @@ REVOKE ALL ON public.film_credits FROM anon, authenticated;
 CREATE TABLE IF NOT EXISTS public.film_news_runs (
   job text PRIMARY KEY CHECK (char_length(job) BETWEEN 1 AND 40),
   started_at timestamptz NOT NULL DEFAULT now(),
-  finished boolean NOT NULL DEFAULT false
+  finished boolean NOT NULL DEFAULT false,
+  -- The announced films (Wikidata ids) as last read, for the rounds after.
+  listed text[] NOT NULL DEFAULT '{}',
+  listed_at timestamptz
 );
 ALTER TABLE public.film_news_runs ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.film_news_runs FROM anon, authenticated;

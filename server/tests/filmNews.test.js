@@ -110,12 +110,28 @@ function places({ items = {}, articles = {}, dated = [], listed = [], down = () 
 
 test('announced films come from both lists, each once, and one place being down leaves the other', async () => {
   const world = { dated: ['Q1', 'Q2'], listed: ['Q2', 'Q3', null, 'Q4', 'Q5'] }
-  const ids = (more) => announcedIds({ now: NOW, fetchImpl: places({ ...world, ...more }).fetchImpl })
+  const ids = (more) => announcedIds({ now: NOW, pauseMs: 1, fetchImpl: places({ ...world, ...more }).fetchImpl })
   assert.deepEqual(await ids(), ['Q1', 'Q2', 'Q3', 'Q4', 'Q5'])
   assert.deepEqual(await ids({ down: (url) => url.includes('query.wikidata') }), ['Q2', 'Q3', 'Q4', 'Q5'])
   assert.deepEqual(await ids({ down: (url) => url.includes('wikipedia') }), ['Q1', 'Q2'])
   await assert.rejects(ids({ down: () => true }), (error) => error.status === 503)
   assert.match(datedQuery(NOW), /\?d >= "2026-11-03T00:00:00Z".*\?d < "2033-01-01T00:00:00Z"/)
+})
+
+test('"too many requests" is waited out, a few times and no longer', async () => {
+  const world = places({ items: { Q1: item('Q1', 'Arasan', { P577: [date('2027-04-14')] }) } })
+  let refused = 0
+  const busy = (times, headers = {}) => async (url) => (refused < times ? ((refused += 1), { ...json({}, 429), headers: new Headers(headers) }) : world.fetchImpl(url))
+  assert.equal((await readFilms(['Q1'], { now: NOW, pauseMs: 1, fetchImpl: busy(3) })).length, 1)
+  refused = 0
+  await assert.rejects(readFilms(['Q1'], { now: NOW, pauseMs: 1, fetchImpl: busy(99) }), (error) => error.status === 429)
+  assert.equal(refused, 6)
+  refused = 0
+  await assert.rejects(readFilms(['Q1'], { now: NOW, pauseMs: 1, until: Date.now() + 2000, fetchImpl: busy(99, { 'retry-after': '3' }) }), (error) => error.status === 429)
+  assert.equal(refused, 1, 'no time left to wait: the next round asks again')
+  refused = 0
+  await assert.rejects(readFilms(['Q1'], { now: NOW, pauseMs: 1, fetchImpl: busy(99, { 'retry-after': '600' }) }), (error) => error.status === 429)
+  assert.equal(refused, 1, 'told to stay away for long: it does')
 })
 
 test('what is known of a film: its article first, Wikidata where that says nothing', async () => {
@@ -146,9 +162,9 @@ test('what is known of a film: its article first, Wikidata where that says nothi
   assert.deepEqual(films[0].genres, ['Action'])
   assert.match(films[0].search_terms, /^arasan/)
   assert.ok(asked.length <= 3, `${asked.length} requests for a batch`)
-  const without = await readFilms(['Q1'], { now: NOW, fetchImpl: places({ items, articles, down: (url) => url.includes('wikipedia') }).fetchImpl })
+  const without = await readFilms(['Q1'], { now: NOW, pauseMs: 1, fetchImpl: places({ items, articles, down: (url) => url.includes('wikipedia') }).fetchImpl })
   assert.deepEqual([without[0].out_on, without[0].actors], ['2027', ['B. Star', 'C. Star']], 'without Wikipedia, Wikidata’s own')
-  await assert.rejects(readFilms(['Q1'], { fetchImpl: places({ down: () => true }).fetchImpl }), (error) => error.status === 503)
+  await assert.rejects(readFilms(['Q1'], { pauseMs: 1, fetchImpl: places({ down: () => true }).fetchImpl }), (error) => error.status === 503)
 })
 
 // The daily check ----------------------------------------------------------------------------------------------------------
@@ -168,6 +184,8 @@ function bench({ announced = [], known = [], due = [], claimed = true, ...more }
     store: {
       claim: async () => claimed,
       finish: async () => { log.finished += 1 },
+      listed: async () => log.list || null,
+      keep: async (list) => { log.list = list; log.kept = (log.kept || 0) + 1 },
       missing: async (ids) => ids.filter((id) => !have.has(id)),
       due: async (limit) => ({ ids: [...waiting].slice(0, limit), waiting: waiting.size }),
       save: async (films) => {
@@ -198,6 +216,7 @@ test('a thousand new films are taken in small rounds, and none is left behind', 
   while (!log.finished) rounds.push((await news.run()).read)
   assert.deepEqual(rounds, [200, 200, 200, 200, 200, 130])
   assert.ok(log.read.every((n) => n <= 50))
+  assert.equal(log.kept, 1, 'the list is read once')
   assert.equal(new Set(log.saved.map((film) => film.wikidata_id)).size, 1130)
   const late = bench({ announced: ids(1, 1000), options: { now: (() => { let t = 0; return () => (t += 20_000) })() } })
   const slow = await late.news.run()
@@ -212,6 +231,8 @@ test('not its turn, nothing new, or the source is down: nothing is changed', asy
   const down = bench({ announcedIds: async () => { throw Object.assign(new Error('x'), { status: 503 }) } })
   assert.deepEqual([await down.news.run(), down.log.finished, down.log.said.length], [{ status: 'failed' }, 0, 1])
   const halfway = bench({ announced: ids(1, 60), readFilms: async (some) => { if (some.length < 50) throw new Error('stopped'); return some.map((id) => ({ wikidata_id: id })) } })
+  const busy = bench({ announced: ids(1, 60), readFilms: async (some) => { if (some.length < 50) throw Object.assign(new Error('x'), { status: 429 }); return some.map((id) => ({ wikidata_id: id })) } })
+  assert.deepEqual([await busy.news.run(), busy.log.saved.length, busy.log.finished, busy.log.after, busy.log.said.length], [{ status: 'done', read: 50, added: 50, left: 10 }, 50, 0, 1, 0], 'told to slow down: the rest comes next time')
   assert.deepEqual([await halfway.news.run(), halfway.log.saved.length, halfway.log.finished], [{ status: 'failed' }, 50, 0], 'what was read is kept, and it goes on next time')
 })
 

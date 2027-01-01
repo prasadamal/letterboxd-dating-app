@@ -251,13 +251,13 @@ export function parseItems(items, labelOf, { undatedYear = null } = {}) {
 // Names of genres and languages, kept while the server runs: a few hundred cover nearly every film.
 const labelCache = new Map()
 
-/** Learns the names of these items (genres, languages, people), 50 a request; afterwards `labelOf` knows them. */
-export async function learnLabels(ids, options) {
+/** Learns the names of these items (genres, languages, people), 50 a request with `get(url)`; afterwards `labelOf` knows them. */
+export async function learnLabels(ids, get) {
   const unknown = [...new Set(ids)].filter((id) => !labelCache.has(id))
   if (labelCache.size > 5000) labelCache.clear()
   for (let i = 0; i < unknown.length; i += 50) {
     const part = unknown.slice(i, i + 50)
-    const named = await ask(itemsUrl(part, 'labels', ['en', 'mul']), { ...options(), accept: 'application/json' })
+    const named = await get(itemsUrl(part, 'labels', ['en', 'mul']))
     for (const id of part) {
       const labels = named?.entities?.[id]?.labels
       labelCache.set(id, labels?.en?.value || labels?.mul?.value || '')

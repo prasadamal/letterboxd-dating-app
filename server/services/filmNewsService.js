@@ -23,14 +23,21 @@ const AGAIN_MINUTES = 5
 const STORED_AT_ONCE = 25
 
 /**
- * `source`: announcedIds and readFilms. `store`: claim, finish, missing (of these ids, the ones we don't have), due
- * (`{ ids, waiting }`), save and skip. `filmsARun` and `maxMs` keep one round small: it runs beside people's requests.
+ * `source`: announcedIds and readFilms. `store`: claim, finish, listed (the announced ids, when they were read a short while
+ * ago, else null), keep (those ids), missing (of these ids, the ones we don't have), due (`{ ids, waiting }`), save and skip.
+ * `filmsARun` and `maxMs` keep one round small: it runs beside people's requests.
  */
-export function createFilmNews({ source, store, after = async () => null, filmsARun = 200, maxMs = 90_000, now = Date.now, log = (message) => console.warn(message) }) {
+export function createFilmNews({ source, store, after = async () => null, filmsARun = 200, maxMs = 110_000, now = Date.now, log = (message) => console.warn(message) }) {
   async function run() {
     if (!(await store.claim())) return { status: 'not-now' }
     const until = now() + maxMs
-    const announced = new Set(await source.announcedIds({ now: now() }))
+    // The list takes the source half a minute, so the rounds after the first use the same one.
+    let list = await store.listed()
+    if (!list) {
+      list = await source.announcedIds({ now: now(), until })
+      await store.keep(list)
+    }
+    const announced = new Set(list)
     const unknown = await store.missing([...announced])
     const due = await store.due(filmsARun)
     // New films first, then those to read again.
@@ -39,7 +46,14 @@ export function createFilmNews({ source, store, after = async () => null, filmsA
     let added = 0
     for (const part of chunk(ids, AT_ONCE)) {
       if (now() >= until) break
-      const films = await source.readFilms(part, { announced: (id) => announced.has(id), now: now() })
+      let films
+      try {
+        films = await source.readFilms(part, { announced: (id) => announced.has(id), now: now(), until })
+      } catch (error) {
+        // Too many questions for now: what is stored stays, and the next round goes on from here.
+        if (error?.status === 429) break
+        throw error
+      }
       // Ours under our own name and year; a new one only when it isn't out or has just come out, as the list says.
       for (const few of chunk(films, STORED_AT_ONCE)) await store.save(few)
       const found = new Set(films.map((film) => film.wikidata_id))
@@ -79,6 +93,16 @@ export const filmNews = createFilmNews({
     claim: () => rpc('claim_film_news', { p_job: JOB, p_minutes: EVERY_MINUTES, p_again: AGAIN_MINUTES }),
     finish: async () => {
       const { error } = await supabase.from('film_news_runs').update({ finished: true }).eq('job', JOB)
+      if (error) throw error
+    },
+    listed: async () => {
+      const since = new Date(Date.now() - (EVERY_MINUTES / 2) * 60_000).toISOString()
+      const { data, error } = await supabase.from('film_news_runs').select('listed').eq('job', JOB).gt('listed_at', since).maybeSingle()
+      if (error) throw error
+      return data?.listed?.length ? data.listed : null
+    },
+    keep: async (ids) => {
+      const { error } = await supabase.from('film_news_runs').update({ listed: ids, listed_at: new Date().toISOString() }).eq('job', JOB)
       if (error) throw error
     },
     // The database answers with at most 1000 rows, so it is asked about fewer.
