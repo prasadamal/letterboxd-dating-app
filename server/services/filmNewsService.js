@@ -7,14 +7,15 @@
 import { env } from '../config/env.js'
 import { supabase } from '../supabaseClient.js'
 import { runInBackground } from '../lib/host.js'
-import { chunk } from '../lib/paging.js'
+import { chunk, selectAll } from '../lib/paging.js'
 import { announcedIds, AT_ONCE, readFilms } from '../lib/films/announcedFilms.js'
 import { latestYear } from '../lib/films/releaseDate.js'
+import { plainName } from '../lib/films/titleMatch.js'
 import { DEFAULT_USER_AGENT } from '../lib/films/wikidataSearch.js'
 import { forgetReleaseDates } from './comingService.js'
-import { forgetCredits } from './creditsService.js'
+import { allCredits, creditsOf, forgetCredits } from './creditsService.js'
 import { forgetFilmCatalogue } from './filmCatalogueService.js'
-import { asStored, filmIndex, inTurn } from './filmService.js'
+import { asStored, filmIndex, inTurn, isSameFilm } from './filmService.js'
 
 const JOB = 'announced'
 const EVERY_MINUTES = 12 * 60
@@ -25,9 +26,20 @@ const STORED_AT_ONCE = 25
 // An old film shown in cinemas again has a new date too. Whoever looks for it finds it by its name; the list doesn't take it in.
 const NEW_FOR_YEARS = 2
 
+const lower = (name) => String(name).toLowerCase()
+/**
+ * One film that stands at the source twice, under two numbers: same name and language, at most a year apart, and a director
+ * in common. Two IMDb ids are two films, and so is the same name by somebody else.
+ */
+const isSecondEntry = (film, other) =>
+  isSameFilm(film, other) &&
+  !(film.imdb_id && other.imdb_id && film.imdb_id !== other.imdb_id) &&
+  (film.directors || []).some((name) => (other.directors || []).some((theirs) => lower(theirs) === lower(name)))
+
 /**
  * `source`: announcedIds and readFilms. `store`: claim, finish, listed (the announced ids, when they were read a short while
- * ago, else null), keep (those ids), missing (of these ids, the ones we don't have), due (`{ ids, waiting }`), save and skip.
+ * ago, else null), keep (those ids), missing (of these ids, the ones we don't have), linked (the films we have from there, with
+ * their directors), due (`{ ids, waiting }`), save and skip.
  * `filmsARun` and `maxMs` keep one round small: it runs beside people's requests.
  */
 export function createFilmNews({ source, store, after = async () => null, filmsARun = 200, maxMs = 110_000, now = Date.now, log = (message) => console.warn(message) }) {
@@ -45,6 +57,9 @@ export function createFilmNews({ source, store, after = async () => null, filmsA
     const due = await store.due(filmsARun)
     // New films first, then those to read again.
     const ids = [...unknown, ...due.ids].slice(0, filmsARun)
+    const have = new Map()
+    const remember = (film) => have.set(plainName(film.title), [...(have.get(plainName(film.title)) || []), film])
+    if (unknown.length) for (const film of await store.linked()) remember(film)
     let read = 0
     let added = 0
     for (const part of chunk(ids, AT_ONCE)) {
@@ -58,6 +73,13 @@ export function createFilmNews({ source, store, after = async () => null, filmsA
         throw error
       }
       films = films.filter((film) => film.coming || film.year >= latestYear(now()) - NEW_FOR_YEARS || !unknown.includes(film.wikidata_id))
+      // Of two new entries of one film, the better known one stays; of a new one and one we have, ours.
+      const twice = new Set()
+      for (const film of films.filter((one) => unknown.includes(one.wikidata_id)).sort((a, b) => (b.popularity || 0) - (a.popularity || 0))) {
+        if ((have.get(plainName(film.title)) || []).some((other) => isSecondEntry(film, other))) twice.add(film)
+        else remember(film)
+      }
+      films = films.filter((film) => !twice.has(film))
       // Ours under our own name and year.
       for (const few of chunk(films, STORED_AT_ONCE)) await store.save(few)
       const found = new Set(films.map((film) => film.wikidata_id))
@@ -114,6 +136,14 @@ export const filmNews = createFilmNews({
       const missing = []
       for (const part of chunk(ids, 500)) missing.push(...((await rpc('film_news_missing', { qids: part })) || []))
       return missing
+    },
+    linked: async () => {
+      forgetCredits()
+      const [films, credits] = await Promise.all([
+        selectAll(() => supabase.from('movies').select('id, title, year, origin_language, imdb_id').not('wikidata_id', 'is', null).order('id')),
+        allCredits()
+      ])
+      return films.map((film) => ({ ...film, directors: creditsOf(film, credits).directors }))
     },
     due: async (limit) => {
       const rows = (await rpc('film_news_due', { p_limit: limit })) || []

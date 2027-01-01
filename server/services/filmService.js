@@ -148,7 +148,7 @@ export const filmLookup = createFilmLookup({
 const sameName = (a, b) => plainName(a) === plainName(b)
 const sameLanguage = (a, b) => !a || !b || a === b
 /** One film under two rows: the same name and language, released within a year (festival, then cinemas). */
-const isSameFilm = (a, b) => sameName(a.title, b.title) && sameLanguage(a.origin_language, b.origin_language) && Math.abs((a.year || 0) - (b.year || 0)) <= 1
+export const isSameFilm = (a, b) => sameName(a.title, b.title) && sameLanguage(a.origin_language, b.origin_language) && Math.abs((a.year || 0) - (b.year || 0)) <= 1
 
 /**
  * The one film among Wikidata's answers that is this catalog film, under the catalog's own title and year, so

@@ -3093,19 +3093,19 @@
       "path": "server/services/filmNewsService.js",
       "evidence": [
         {
-          "line": 35,
+          "line": 47,
           "text": "if (!(await store.claim())) return { status: 'not-now' }"
         },
         {
-          "line": 57,
+          "line": 72,
           "text": "if (error?.status === 429) break"
         },
         {
-          "line": 71,
+          "line": 93,
           "text": "return { status: 'done', read, added, left: Math.max(0, left) }"
         },
         {
-          "line": 78,
+          "line": 100,
           "text": "return { status: 'failed' }"
         }
       ]

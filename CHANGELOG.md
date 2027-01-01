@@ -1,6 +1,13 @@
 # Changelog
 
-## Unreleased — Films that aren't out yet, found by themselves (1 Jan 2027)
+## Unreleased — One film, one entry (1 Jan 2027)
+
+- **A film that Wikidata has twice is added once.** "Gatto" (2027) stands there under two numbers, so it came into the list twice. The daily
+  check now leaves out a new entry with the name, language, year (or the one beside it) and a director of a film we have. Two films that only
+  share a name stay two films. Server only (`server/services/filmNewsService.js`); nothing changes in the database's structure.
+- **Once, when it goes live:** take the second "Gatto" out of the live database.
+
+## Live since 1 January 2027 — Films that aren't out yet, found by themselves
 
 - **Announced films are added by themselves.** Twice a day the server looks at Wikidata and at English Wikipedia's list of upcoming films and
   adds the new ones (`server/services/filmNewsService.js`). Nobody has to add a film by hand. In a trial with the real lists on
@@ -16,9 +23,9 @@
 - **Nobody is asked about a film nobody has seen:** no rating buttons, no diary, no favourite, no charts or suggestions before its day.
   The server refuses it as well, so older versions of the app say so instead of saving it. From its day on it is a film like any other.
 - A film found on Wikidata before it is out keeps its date as well, and follows it when the film is put off.
-- **To go live, in this order:** run `supabase/migrations/20270101180000_upcoming_films.sql` in the database, deploy the API function with this
-  code (workflow "API on Supabase"; its `SUPABASE_ACCESS_TOKEN` has to work), then merge, then the web version. The old server on Render
-  adds new films to the database by itself as soon as it starts after a merge, and an API without this code would let people rate them.
+- **How it went live:** `supabase/migrations/20270101180000_upcoming_films.sql` and our 59 films in the database, then the API function, then the
+  merge, then the web version. Our own films have to be there before the check first runs, or it adds them a second time.
+- **On Android phones** it comes with the first quick update after Play build 19, or with the next build.
 
 ## In the browser since 1 January 2027 — A bigger poster on Today in a browser tab
 
