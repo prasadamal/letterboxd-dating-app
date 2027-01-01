@@ -40,15 +40,19 @@ export function scrollToShow({ top, height, offset, room, grew }: { top: number;
 }
 
 // These have a use here already.
-type PageScrollProps = Omit<ScrollViewProps, 'onScroll' | 'onLayout' | 'onContentSizeChange' | 'onFocus'>
+type PageScrollProps = Omit<ScrollViewProps, 'onScroll' | 'onLayout' | 'onContentSizeChange' | 'onFocus'> & {
+  /** For a page that scrolls itself, such as to its top (lib/useTopOnTab.ts). */
+  page?: RefObject<ScrollView | null>
+}
 
 /**
  * Scrolls to the box being typed in, on the iPhone. Android does so by itself once there is less room. The iPhone doesn't
  * (under "Report", half of the box lay behind the keyboard), or only as far as the first line of it (a note in the diary).
  * `under`: the page goes on underneath the keyboard, so that much of it doesn't show.
  */
-function TypingScroll({ children, under = false, ...props }: PageScrollProps & { under?: boolean }) {
-  const scroll = useRef<ScrollView>(null)
+function TypingScroll({ children, under = false, page, ...props }: PageScrollProps & { under?: boolean }) {
+  const own = useRef<ScrollView>(null)
+  const scroll = page ?? own
   const content = useRef<View>(null)
   const at = useRef({ offset: 0, height: 0, length: 0, keyboard: 0 })
   const show = useCallback((grew?: number) => {
@@ -57,13 +61,13 @@ function TypingScroll({ children, under = false, ...props }: PageScrollProps & {
     box.measureLayout(
       content.current,
       (_left, top, _width, height) => {
-        const { offset, height: page, keyboard } = at.current
-        const y = scrollToShow({ top, height, offset, room: under ? page - keyboard : page, grew })
+        const { offset, height: room, keyboard } = at.current
+        const y = scrollToShow({ top, height, offset, room: under ? room - keyboard : room, grew })
         if (y !== null) scroll.current?.scrollTo({ y, animated: grew === undefined })
       },
       () => {} // a box somewhere else
     )
-  }, [under])
+  }, [under, scroll])
   const ios = Platform.OS === 'ios'
   useEffect(() => {
     if (!ios) return

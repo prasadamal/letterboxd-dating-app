@@ -631,6 +631,54 @@ async function run(name, browserType, device) {
     }
     if (await page.getByText('Something went wrong').count()) throw new Error('error screen shown')
   })
+  await step('a button of the menu bar shows its page from the top, and Back leaves it where it was', async () => {
+    const own = page.viewportSize()
+    await page.setViewportSize({ width: own.width, height: 560 }) // every page is longer than this
+    const button = (tab) => page.getByRole('tab', { name: tab, exact: true })
+    // The box that scrolls in the page that shows (the other pages are kept, hidden). `to`: moves it there first.
+    const offset = (to) =>
+      page.evaluate((y) => {
+        const boxes = [...document.querySelectorAll('div')].filter((d) => d.clientHeight > 300 && d.scrollHeight > d.clientHeight + 40 && getComputedStyle(d).overflowY !== 'visible' && !d.closest('[aria-hidden=true]'))
+        const box = boxes.sort((one, two) => two.scrollHeight - one.scrollHeight)[0]
+        if (!box) return null
+        if (y !== undefined) box.scrollTop = y // its scrollTo is React Native's
+        return Math.round(box.scrollTop)
+      }, to)
+    const atTop = async (what) => {
+      for (let i = 0; i < 20 && (await offset()); i++) await page.waitForTimeout(100)
+      if ((await offset()) !== 0) throw new Error(`${what}: ${await offset()} px down`)
+    }
+    const down = async (tab) => {
+      const y = await offset(250)
+      if (!(y > 30)) throw new Error(`${tab} doesn't scroll (${y})`)
+      await page.waitForTimeout(150)
+    }
+    for (const tab of ['Explore', 'People', 'You']) {
+      await button(tab).click()
+      await page.waitForTimeout(700)
+      await down(tab)
+      await button(tab).click()
+      await atTop(`${tab}, tapped while it was open`)
+      await down(tab)
+      await button('Today').click()
+      await page.waitForTimeout(300)
+      await button(tab).click()
+      await page.waitForTimeout(150)
+      await atTop(`${tab}, opened from Today`)
+    }
+    await button('Explore').click()
+    await page.waitForTimeout(300)
+    await offset(60)
+    await page.getByRole('button', { name: 'Watchlist', exact: true }).click()
+    await page.waitForURL(/watchlist/)
+    await page.goBack()
+    await button('Explore').waitFor()
+    await page.waitForTimeout(500)
+    if ((await offset()) !== 60) throw new Error(`Back from the watchlist: ${await offset()} px down, not 60`)
+    await page.setViewportSize(own)
+    await button('You').click()
+    await page.waitForTimeout(500)
+  })
   await step('the four picks stay inside their card on narrow and wide phones', async () => {
     const own = page.viewportSize()
     for (const width of [320, 360, 412]) {

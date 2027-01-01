@@ -22,9 +22,11 @@ import { WEB_URL, genderLabel } from '../../lib/profileOptions'
 import { confirmMakePublic } from '../../lib/tasteCardConsent'
 import { colors, fonts, radii, type } from '../../lib/theme'
 import type { TasteStats } from '../../lib/types'
+import { useTopOnTab } from '../../lib/useTopOnTab'
 
 // Your profile as others see it (plus your stats). Editing and settings live on their own screens.
 export default function YouScreen() {
+  const page = useTopOnTab()
   const router = useRouter()
   const insets = useSafeAreaInsets()
   const { user, refreshUser } = useAuth()
@@ -113,6 +115,7 @@ export default function YouScreen() {
 
   return (
     <ScrollView
+      ref={page}
       style={styles.screen}
       contentContainerStyle={[styles.content, { paddingTop: insets.top + 8 }]}
       refreshControl={
