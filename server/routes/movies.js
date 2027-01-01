@@ -4,6 +4,7 @@ import { authMiddleware } from '../middleware/auth.js'
 import { AppError, asyncHandler } from '../middleware/errors.js'
 import { filmsAlreadySeenBy, filmsNotStoredYet, getCollections, getTopFilmsPage, searchFilmsNow } from '../services/filmService.js'
 import { filmRowsById } from '../services/filmCatalogueService.js'
+import { assertOut, comingFilms } from '../services/comingService.js'
 import { importLetterboxd } from '../services/letterboxdImportService.js'
 import { COLLECTIONS, LEGACY_COLLECTIONS } from '../data/curatedFilmsMeta.js'
 import { editorialPicks, newFilmsWith, starterPicks, tastePicks, TASTE_GENRES, TASTE_LANGUAGES } from '../lib/films/starterPicks.js'
@@ -58,8 +59,9 @@ router.get(
   authMiddleware,
   asyncHandler(async (req, res) => {
     const shuffle = Math.min(1000, Math.max(0, Math.floor(Number(req.query.shuffle)) || 0))
-    const [answered, notStored, added] = await Promise.all([filmsAlreadySeenBy(req.user.id), filmsNotStoredYet(), addedForExplore().catch(() => [])])
-    const films = editorialPicks(req.user.id, new Set([...answered, ...notStored]), { shuffle, fresh: newFilmsWith(added) }).map((f) => ({
+    const [answered, notStored, added, coming] = await Promise.all([filmsAlreadySeenBy(req.user.id), filmsNotStoredYet(), addedForExplore().catch(() => []), comingFilms()])
+    const fresh = newFilmsWith(added.filter((film) => !coming(film)))
+    const films = editorialPicks(req.user.id, new Set([...answered, ...notStored]), { shuffle, fresh }).map((f) => ({
       id: f.id,
       title: f.title,
       year: f.year,
@@ -200,6 +202,7 @@ router.post('/:id/rate', authMiddleware, async (req, res) => {
       return res.status(400).json({ message: 'Invalid reaction' })
     }
 
+    await assertOut([film.get(id)])
     await rateMovie(req.user.id, id, reaction)
     // The rest needs the answer to be saved, but not each other.
     const [user, streak] = await Promise.all([
@@ -211,6 +214,7 @@ router.post('/:id/rate', authMiddleware, async (req, res) => {
     ])
     return res.json({ ok: true, user: ensureUserProfile(streak ? { ...user, streak } : user), streak, ...(previous !== undefined ? { previous } : {}) })
   } catch (error) {
+    if (error.code === 'FILM_NOT_OUT') return res.status(error.status).json({ message: error.message, code: error.code })
     console.error(error)
     return res.status(500).json({ message: 'Could not save rating' })
   }

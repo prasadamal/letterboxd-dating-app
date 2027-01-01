@@ -69,6 +69,22 @@ export function matchLanguage(term, languages) {
   return [...(languages || [])].find((language) => fold(language).startsWith(q)) || null
 }
 
+/**
+ * The films that aren't out yet, asked for as such: "upcoming", "coming soon", "upcoming malayalam films", or a year that
+ * has just begun or is still to come ("2028"). `{ language, year }` (each may be null), or null for any other search.
+ */
+export function matchComing(term, languages, thisYear) {
+  const asked = fold(term).replace(/\s+/g, ' ').trim()
+  const words = asked.replace(/\b(upcoming|coming soon|films?|movies?)\b/g, ' ').replace(/\s+/g, ' ').trim()
+  const named = /\b(upcoming|coming soon)\b/.test(asked)
+  const year = Number(/^20\d\d$/.exec(words)?.[0]) || null
+  if (year && (named || year >= thisYear)) return { language: null, year }
+  if (!named) return null
+  if (!words) return { language: null, year: null }
+  const language = matchLanguage(words, languages)
+  return language ? { language, year: null } : null
+}
+
 const letters = (text) => fold(text).replace(/[^a-z]/g, '')
 const GENRE_WORDS = { sciencefiction: 'Sci-Fi', scifi: 'Sci-Fi', romcom: 'Romance', animated: 'Animation', anime: 'Animation', scary: 'Horror', funny: 'Comedy', musicals: 'Musical', documentaries: 'Documentary' }
 

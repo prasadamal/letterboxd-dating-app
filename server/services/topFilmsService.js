@@ -3,6 +3,7 @@ import { AppError } from '../middleware/errors.js'
 import { canonicalGenres } from '../lib/genres.js'
 import { posterUrl } from '../lib/films/filmFeatures.js'
 import { selectAllIn } from '../lib/paging.js'
+import { assertOut } from './comingService.js'
 import { filmRowsById } from './filmCatalogueService.js'
 
 // "Your picks": the two films a member loves most and the two they can't stand. Matching leads with
@@ -100,12 +101,14 @@ export async function withTopFilms(people, { accounts = null } = {}) {
   return people.map((p) => ({ ...p, topFilms: map.get(p.id)?.loved || [], hatedFilms: map.get(p.id)?.hated || [] }))
 }
 
-async function assertFilmsExist(ids) {
+// A film nobody has seen yet can't be one you love or can't stand.
+async function assertFilmsToPick(ids) {
   if (!ids.length) return
-  const { data, error } = await supabase.from('movies').select('id').in('id', ids)
+  const { data, error } = await supabase.from('movies').select('id, title, year').in('id', ids)
   if (error) throw error
   const found = new Set((data || []).map((row) => row.id))
   if (ids.some((id) => !found.has(id))) throw new AppError('Film not found', 404, 'NOT_FOUND')
+  await assertOut(data)
 }
 
 async function update(userId, fields) {
@@ -148,7 +151,7 @@ export async function setFilmPicks(userId, { loved = [], hated = [] }) {
   if (lovedIds.some((id) => hatedIds.includes(id))) {
     throw new AppError('A film can’t be one you love and one you can’t stand', 400, 'VALIDATION_ERROR')
   }
-  await assertFilmsExist([...lovedIds, ...hatedIds])
+  await assertFilmsToPick([...lovedIds, ...hatedIds])
   await savePicks(userId, lovedIds, hatedIds)
   return { loved: lovedIds, hated: hatedIds }
 }
@@ -159,14 +162,14 @@ export async function setTopFilms(userId, movieIds) {
   if (ids.length !== movieIds.length) throw new AppError('Each film can only be picked once', 400, 'VALIDATION_ERROR')
   if (ids.length > MAX_LEGACY_TOP) throw new AppError(`Pick up to ${MAX_LEGACY_TOP} films`, 400, 'VALIDATION_ERROR')
   const loved = ids.slice(0, MAX_LOVED_PICKS)
-  await assertFilmsExist(loved)
+  await assertFilmsToPick(loved)
   await savePicks(userId, loved, await hatedWithout(userId, loved))
   return loved
 }
 
 // The old single-favourite call, kept for app versions before the top list.
 export async function setFavoriteFilm(userId, movieId) {
-  if (movieId != null) await assertFilmsExist([movieId])
+  if (movieId != null) await assertFilmsToPick([movieId])
   const [row] = await readTopRows([userId])
   const loved = topWithFavorite(topIdsOf(row), movieId)
   await savePicks(userId, loved, row && 'hated_movie_ids' in row ? hatedIdsOf(row).filter((id) => !loved.includes(id)) : null)

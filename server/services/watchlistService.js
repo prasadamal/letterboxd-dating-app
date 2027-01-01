@@ -2,6 +2,7 @@ import { supabase } from '../supabaseClient.js'
 import { AppError } from '../middleware/errors.js'
 import { canonicalGenres } from '../lib/genres.js'
 import { posterUrl } from '../lib/films/filmFeatures.js'
+import { comingFilms } from './comingService.js'
 
 // Generous for a real watchlist, small enough that one member cannot fill the database.
 export const WATCHLIST_LIMIT = 500
@@ -12,14 +13,17 @@ export function parseMovieId(value) {
   return id
 }
 
-/** Newest first, with just what a film row needs. Films removed from the catalogue drop out. */
+/** Newest first, with just what a film row needs, and when it comes out if it hasn't yet. Films removed from the catalogue drop out. */
 export async function listWatchlist(userId) {
-  const { data, error } = await supabase
-    .from('watchlist')
-    .select('created_at, movies(id, title, year, genres, origin_language, imdb_id)')
-    .eq('user_id', userId)
-    .order('created_at', { ascending: false })
-    .limit(WATCHLIST_LIMIT)
+  const [{ data, error }, coming] = await Promise.all([
+    supabase
+      .from('watchlist')
+      .select('created_at, movies(id, title, year, genres, origin_language, imdb_id)')
+      .eq('user_id', userId)
+      .order('created_at', { ascending: false })
+      .limit(WATCHLIST_LIMIT),
+    comingFilms()
+  ])
   if (error) throw error
   return (data || [])
     .filter((row) => row.movies)
@@ -30,6 +34,7 @@ export async function listWatchlist(userId) {
       genres: canonicalGenres(row.movies.genres),
       origin_language: row.movies.origin_language,
       poster_url: posterUrl(row.movies),
+      ...(coming(row.movies) ? { upcoming: coming(row.movies) } : {}),
       addedAt: row.created_at
     }))
 }

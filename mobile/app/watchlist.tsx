@@ -64,7 +64,7 @@ export default function WatchlistScreen() {
       ) : (
         <View style={{ gap: 10 }}>
           <Text style={styles.count}>
-            {visible.length === 1 ? '1 film to watch' : `${visible.length} films to watch`}. Watched one? Tap ✓ to log it in your diary.
+            {visible.length === 1 ? '1 film to watch' : `${visible.length} films to watch`}.{visible.some((film) => !film.upcoming) ? ' Watched one? Tap ✓ to log it in your diary.' : ''}
           </Text>
           {visible.map((film) => (
             <FilmRow

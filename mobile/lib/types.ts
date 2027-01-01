@@ -1,3 +1,5 @@
+import type { Upcoming } from './outDate'
+
 export type PlatformStatus = {
   datingLaunched: boolean
   datingLaunchedAt: string | null
@@ -151,6 +153,8 @@ export type FilmItem = {
   myRating: Reaction | null
   // Search only: why a film matched when it wasn't its title ("Directed by Christopher Nolan").
   matchNote?: string
+  // Only on a film that isn't out yet: it can be saved for later, but not rated, logged or picked.
+  upcoming?: Upcoming
   // People's chart only
   rank?: number | null
   likedPercent?: number | null

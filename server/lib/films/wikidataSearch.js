@@ -3,6 +3,7 @@
 //  1. Wikidata's own search and item API: search, then read the items found (two or three small requests).
 //  2. The SPARQL query service, one big request. It was the only way until 24 Dec 2026, but it often took
 //     more than six seconds, so it is now the spare for when the first way gives an answer we can't use.
+import { lastDayOf } from './releaseDate.js'
 import { foldName, indexNames, matchTier, prepareQuery } from './titleMatch.js'
 
 export { foldName }
@@ -188,6 +189,24 @@ const statements = (item, property) =>
     .filter((c) => c?.rank !== 'deprecated')
     .map((c) => c?.mainsnak?.datavalue?.value)
     .filter(Boolean)
+
+/**
+ * The first day in cinemas as exactly as Wikidata has it (2027-04-14, 2027-05 or 2027), or null. A date its editors
+ * prefer comes before the others: for a film put off, the old one often stays there.
+ */
+function firstRelease(item) {
+  const claims = (Array.isArray(item?.claims?.P577) ? item.claims.P577 : []).filter((c) => c?.rank !== 'deprecated')
+  const preferred = claims.filter((c) => c?.rank === 'preferred')
+  const dates = (preferred.length ? preferred : claims)
+    .map((c) => c?.mainsnak?.datavalue?.value)
+    .map((v) => {
+      const date = /^\+?(\d{4}-\d{2}-\d{2})T/.exec(v?.time || '')?.[1]
+      // Precision: 11 is a day, 10 a month, anything less a year.
+      return date ? date.slice(0, v.precision >= 11 ? 10 : v.precision === 10 ? 7 : 4) : null
+    })
+    .filter(Boolean)
+  return dates.sort((a, b) => (lastDayOf(a) < lastDayOf(b) ? -1 : 1))[0] || null
+}
 const linkedIds = (item, property) => statements(item, property).map((v) => v.id).filter(Boolean)
 
 /** Wikidata items (wbgetentities) in the shape the catalog stores; `labelOf` names genres and languages. */
@@ -213,6 +232,7 @@ export function parseItems(items, labelOf) {
       year: Math.min(...years),
       // Every year it came out in somewhere: a festival film is often in cinemas the year after.
       years: [...new Set(years)].sort(),
+      out_on: firstRelease(item),
       origin_language: catalogLanguage(linkedIds(item, 'P364').map(labelOf).find(Boolean)),
       genres: catalogGenres(genreLabels, types),
       imdb_id: imdb || null,

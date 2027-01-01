@@ -1,5 +1,6 @@
 import { films2026 } from './data/catalog2026.js'
 import { indianFilms } from './data/catalogIndian2026Dec.js'
+import { upcomingFilms } from './data/upcomingFilms.js'
 
 // The films the daily ten, the starter picks and the taste personalities were tuned on.
 export const coreCatalog = [
@@ -12062,3 +12063,6 @@ export const coreCatalog = [
 // Everything stored. The Indian films and those of 2026 are found by search and rated like any film, but never in the
 // daily ten.
 export const movieCatalog = [...coreCatalog, ...indianFilms, ...films2026]
+
+/** And the films that aren't out yet: everything the database should have, but nothing to choose films to rate from. */
+export const everyFilm = [...movieCatalog, ...upcomingFilms]

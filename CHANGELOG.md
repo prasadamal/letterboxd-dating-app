@@ -1,6 +1,18 @@
 # Changelog
 
-## Unreleased — A bigger poster on Today in a browser tab (1 Jan 2027)
+## Unreleased — Films that aren't out yet (1 Jan 2027)
+
+- **59 films of 2027 and later** are in the film list: 11 Malayalam, 6 Tamil, 8 Telugu, 9 Hindi, 1 Kannada, 18 in English and 6
+  from Korea and Japan; one of them (Mysaa) came out today (`server/data/upcomingFilms.js`). Until now the newest film was from 2026.
+- **Find and save them:** the search shows when each one is out, with the bookmark to save it. The watchlist shows the date too.
+  Searching "upcoming", "upcoming malayalam" or "2028" lists them, the next one first.
+- **Nobody is asked about a film nobody has seen:** no rating buttons, no diary, no favourite, no charts or suggestions before its day.
+  The server refuses it as well, so older versions of the app say so instead of saving it. From its day on it is a film like any other.
+- A film found on Wikidata before it is out keeps its date as well, and follows it when the film is put off.
+- **To go live, in this order:** run `supabase/migrations/20270101180000_upcoming_films.sql` in the database, merge, and only once the new server
+  answers add the films to the database (`npm run db:seed`): an older server would let people rate them. Then the next web version.
+
+## In the browser since 1 January 2027 — A bigger poster on Today in a browser tab
 
 - **In a browser tab** (Safari, Chrome) Today no longer shows the stamp line above the film: the browser's own bars already take
   their share of the screen, and the poster gets that room (on an iPhone in Safari 294 x 367 points instead of 254 x 317).
