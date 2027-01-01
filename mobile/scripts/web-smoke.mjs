@@ -1494,13 +1494,16 @@ async function runStamps(name, browserType, device) {
   if (!mine()) return
   const browser = await browserType.launch()
   const context = await browser.newContext({ ...devices[device], viewport: { width: 320, height: 760 }, ...MOCKED })
-  await context.addInitScript(() => localStorage.setItem('twotickets_session', JSON.stringify({ accessToken: 'test-access', refreshToken: 'test-refresh' })))
+  await context.addInitScript(() => {
+    localStorage.setItem('twotickets_session', JSON.stringify({ accessToken: 'test-access', refreshToken: 'test-refresh' }))
+    Object.defineProperty(navigator, 'standalone', { get: () => !sessionStorage.getItem('test-in-a-tab'), configurable: true })
+  })
   const page = await context.newPage()
   const errors = []
   page.on('pageerror', crashed(errors))
   await onQuestion(page, (text) => { errors.push(`message: ${text}`) })
   // The first film is a Korean one, which earns the Korean stamp.
-  const state = { signedIn: true, stats: bookStats, daily: [starterFilms[1], films[2], { ...films[2], id: 4, title: 'Tokyo Story' }], nextStamp: { stamp: korean, near: [{ key: korean.key, tier: 'silver' }] } }
+  const state = { asked: [], signedIn: true, stats: bookStats, daily: [starterFilms[1], films[2], { ...films[2], id: 4, title: 'Tokyo Story' }], nextStamp: { stamp: korean, near: [{ key: korean.key, tier: 'silver' }] } }
   await mockApi(context, state)
   console.log(`${name} (${device}, 320 wide)`)
   const step = async (label, fn) => {
@@ -1524,6 +1527,30 @@ async function runStamps(name, browserType, device) {
     await page.getByRole('button', { name: 'Stamp earned: Korean Silver' }).waitFor({ timeout: 10_000 })
     const after = await box(like)
     if (Math.abs(before.y - after.y) > 1) throw new Error(`the buttons moved from ${before.y} to ${after.y}`)
+  })
+  await step('in a browser tab that room belongs to the poster, and the stamp isn’t even asked for', async () => {
+    const poster = () => page.getByLabel(/Swipe right for liked it/).last().evaluate((el) => el.offsetHeight)
+    const look = async () => {
+      await page.goto(`${APP}home/`)
+      await page.getByRole('button', { name: 'Liked it' }).first().waitFor({ timeout: 30_000 })
+      await page.waitForTimeout(500)
+      return poster()
+    }
+    state.nextStamp = { stamp: korean, near: [{ key: korean.key, tier: 'silver' }] }
+    const app = await look()
+    await page.getByRole('button', { name: '1 more Korean film for Silver' }).waitFor({ timeout: 3000 })
+    await page.evaluate(() => sessionStorage.setItem('test-in-a-tab', '1'))
+    state.asked.length = 0
+    const tab = await look()
+    if (tab < app + 40) throw new Error(`the poster is ${tab} high in a tab, ${app} in the app`)
+    // Not after an answer that earns it either.
+    await page.getByRole('button', { name: 'Liked it' }).first().click()
+    await page.getByRole('button', { name: /^Undo your answer/ }).waitFor({ timeout: 10_000 })
+    await page.waitForTimeout(500)
+    if (await page.getByRole('button', { name: /for Silver|Stamp earned/ }).count()) throw new Error('the line is there')
+    if (state.asked.includes('/users/next-stamp')) throw new Error('asked for the stamp')
+    if ((await poster()) !== tab) throw new Error(`the poster was ${tab} high and is ${await poster()}`)
+    await page.evaluate(() => sessionStorage.removeItem('test-in-a-tab'))
   })
   await step('the stamp book: three in a row, and a pin that cannot be kept is taken back in plain words', async () => {
     await page.goto(`${APP}stamps/`)

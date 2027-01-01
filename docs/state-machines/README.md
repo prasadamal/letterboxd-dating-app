@@ -128,7 +128,8 @@ half-written. It looks for a new version at opening, after ten minutes away and 
 **The stamp line on Today (30 Dec 2026).** Films asked for → the closest stamp asked for with them, 300 ms at most after them →
 line or no line, for as long as this day's films are open, so the poster never moves. An answer that may count for a stamp →
 the server is asked again → fewer films left, "Stamp earned", or the next closest one. Undo → the line as the server sees it
-then. `mobile/lib/filmStamps.ts` (`stampLineAfter`), `mobile/app/(tabs)/home.tsx`, `server/services/stampService.js`; checked
+then. In a browser tab (web, not opened from the Home Screen) there is never a line and the server isn't asked: the poster gets
+that room (1 Jan 2027). `mobile/lib/filmStamps.ts` (`stampLineAfter`), `mobile/app/(tabs)/home.tsx`, `server/services/stampService.js`; checked
 in `mobile/tests/filmStamps.test.cjs`, `server/tests/filmStamps.test.js` and `runStamps` in `mobile/scripts/web-smoke.mjs`.
 
 **One window at a time (28 Dec 2026).** Text or display size, or the language, changes in the phone's settings → Android builds

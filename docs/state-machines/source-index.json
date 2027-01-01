@@ -62,79 +62,79 @@
           "text": "import { useCallback, useEffect, useRef, useState } from 'react'"
         },
         {
-          "line": 53,
+          "line": 54,
           "text": "const [movies, setMovies] = useState<Movie[] | null>(null)"
         },
         {
-          "line": 54,
+          "line": 55,
           "text": "const [number, setNumber] = useState<number | null>(null)"
         },
         {
-          "line": 55,
+          "line": 56,
           "text": "const [results, setResults] = useState<DailyResults | null>(null)"
         },
         {
-          "line": 56,
+          "line": 57,
           "text": "const [friends, setFriends] = useState<Friend[]>([])"
         },
         {
-          "line": 57,
+          "line": 58,
           "text": "const [requests, setRequests] = useState<FriendRequest[]>([])"
         },
         {
-          "line": 58,
+          "line": 59,
           "text": "const [myCode, setMyCode] = useState('')"
         },
         {
-          "line": 59,
+          "line": 60,
           "text": "const [streak, setStreak] = useState<Streak | null>(null)"
         },
         {
-          "line": 60,
+          "line": 61,
           "text": "const [later, setLater] = useState(false)"
         },
         {
-          "line": 61,
+          "line": 62,
           "text": "const [refreshing, setRefreshing] = useState(false)"
         },
         {
-          "line": 62,
+          "line": 63,
           "text": "const [error, setError] = useState('')"
         },
         {
-          "line": 65,
+          "line": 66,
           "text": "const [lastRated, setLastRated] = useState<{ movie: Movie; answer: Reaction; previous?: Answer | null; wasSaved: boolean } | null>(null)"
         },
         {
-          "line": 76,
+          "line": 77,
           "text": "const [savingEarlier, setSavingEarlier] = useState(false)"
         },
         {
-          "line": 81,
+          "line": 82,
           "text": "const [newDay, setNewDay] = useState<{ label: string; savedFirst: boolean } | null>(null)"
         },
         {
-          "line": 85,
+          "line": 86,
           "text": "const [stampLine, setStampLine] = useState<StampLine | null>(null)"
         },
         {
-          "line": 134,
+          "line": 137,
           "text": "todaysFilms.then(() => new Promise<null>((done) => setTimeout(() => done(null), STAMP_WAIT_MS))).catch(() => null)"
         },
         {
-          "line": 180,
+          "line": 183,
           "text": "const timer = setTimeout(() => setNewDay(null), 8_000)"
         },
         {
-          "line": 189,
+          "line": 192,
           "text": "const timer = setInterval(() => {"
         },
         {
-          "line": 210,
+          "line": 213,
           "text": "if (state === 'active') pickUpNewDay().catch(() => null)"
         },
         {
-          "line": 248,
+          "line": 251,
           "text": "const timer = setTimeout(() => setLastRated(null), UNDO_MS)"
         }
       ]

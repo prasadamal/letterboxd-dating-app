@@ -1,6 +1,13 @@
 # Changelog
 
-## Unreleased — Change a film you added (1 Jan 2027)
+## Unreleased — A bigger poster on Today in a browser tab (1 Jan 2027)
+
+- **In a browser tab** (Safari, Chrome) Today no longer shows the stamp line above the film: the browser's own bars already take
+  their share of the screen, and the poster gets that room (on an iPhone in Safari 294 x 367 points instead of 254 x 317).
+- **The line stays** in the Android app and in the web app opened from the Home Screen. In a tab the stamps are on You, as before.
+- With the next web version. Nothing changes on the server or in the Android app.
+
+## In the browser since 1 January 2027 — Change a film you added
 
 - **"Added by you" in "My top 10 of 2026":** the films someone added by hand, each with Edit and a way to take it out, on the choosing
   page and on the finished list. Only their own: nobody can change what others added.
