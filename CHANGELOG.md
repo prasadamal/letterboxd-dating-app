@@ -7,6 +7,8 @@
 - **Films without an IMDb number get a poster too:** some 410 of them, many Hindi films and most of the announced Malayalam ones. They are
   looked up by name, and a poster is taken only when name, language and year fit one film alone. The wrong poster is worse than none.
 - **Where nobody has a poster yet, we ask again after three days**, not after thirty: an announced film gets its poster any day.
+- **A film typed into "My top 10 of 2026"** is looked up in TMDB too; OMDb is asked only when TMDB finds nothing or can't be reached
+  (`server/lib/films/tmdbFilms.js`).
 - **TMDB's logo and its sentence** stand at the end of Settings, as its rules ask. Its free key is for an app that earns nothing: before ads
   or anything paid, TwoTickets needs TMDB's written agreement (`WHATS_LEFT.md`, 13).
 - **To go live, in this order:** `TMDB_API_KEY` among the secrets in Supabase (`docs/supabase-function.md`),
