@@ -9,8 +9,8 @@ export function fold(text) {
 }
 
 /**
- * Everyone named in the catalog's film facts: name → the films they directed or acted in.
- * `wikidataFilms` and `curatedFacts` are keyed by 'Title|Year'. Directors win over cast for a film.
+ * Everyone named in the films' facts: name → the films they directed, acted in or made the music for.
+ * `wikidataFilms` and `curatedFacts` have the same key for the same film. Directors win over cast for a film.
  */
 export function buildPeopleIndex(wikidataFilms = {}, curatedFacts = {}) {
   const index = new Map()
@@ -25,6 +25,7 @@ export function buildPeopleIndex(wikidataFilms = {}, curatedFacts = {}) {
   for (const [key, facts] of Object.entries(wikidataFilms || {})) {
     for (const director of facts?.directors || []) add(director, key, 'director')
     for (const actor of (facts?.cast || []).slice(0, 5)) add(actor, key, 'cast')
+    for (const composer of facts?.music || []) add(composer, key, 'music')
   }
   for (const [key, facts] of Object.entries(curatedFacts || {})) {
     if (facts?.d) for (const director of String(facts.d).split(' & ')) add(director, key, 'director')
@@ -49,12 +50,12 @@ export function matchPeople(term, index, max = 6) {
   return hits.sort((a, b) => b.films.size - a.films.size || a.name.localeCompare(b.name)).slice(0, max)
 }
 
-/** The matched people's films: 'Title|Year' → why it matched ("Directed by …", "With …"). */
+/** The matched people's films: key → why it matched ("Directed by …", "With …", "Music by …"). */
 export function peopleFilms(people) {
   const out = new Map()
   for (const person of people || []) {
     for (const [key, role] of person.films) {
-      const note = role === 'director' ? `Directed by ${person.name}` : `With ${person.name}`
+      const note = `${{ director: 'Directed by', cast: 'With', music: 'Music by' }[role]} ${person.name}`
       const before = out.get(key)
       if (!before || (role === 'director' && !before.startsWith('Directed'))) out.set(key, note)
     }
@@ -67,6 +68,22 @@ export function matchLanguage(term, languages) {
   const q = fold(term).trim()
   if (q.length < 3) return null
   return [...(languages || [])].find((language) => fold(language).startsWith(q)) || null
+}
+
+/**
+ * The films that aren't out yet, asked for as such: "upcoming", "coming soon", "upcoming malayalam films", or a year that
+ * has just begun or is still to come ("2028"). `{ language, year }` (each may be null), or null for any other search.
+ */
+export function matchComing(term, languages, thisYear) {
+  const asked = fold(term).replace(/\s+/g, ' ').trim()
+  const words = asked.replace(/\b(upcoming|coming soon|films?|movies?)\b/g, ' ').replace(/\s+/g, ' ').trim()
+  const named = /\b(upcoming|coming soon)\b/.test(asked)
+  const year = Number(/^20\d\d$/.exec(words)?.[0]) || null
+  if (year && (named || year >= thisYear)) return { language: null, year }
+  if (!named) return null
+  if (!words) return { language: null, year: null }
+  const language = matchLanguage(words, languages)
+  return language ? { language, year: null } : null
 }
 
 const letters = (text) => fold(text).replace(/[^a-z]/g, '')

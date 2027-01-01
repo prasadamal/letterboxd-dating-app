@@ -10,7 +10,7 @@ const { createFilmLookup } = await import('../services/filmLookupService.js')
 const { asStored, filmIndex, filmsNotStoredYet, linkFilm, sameFilm, searchFilmsNow } = await import('../services/filmService.js')
 const { linkFilms, needsLink } = await import('../jobs/linkFilmsJob.js')
 const { seedMoviesIfEmpty, IMPORTED_FILM_ID_START } = await import('../db.js')
-const { movieCatalog } = await import('../movieCatalog.js')
+const { everyFilm, movieCatalog } = await import('../movieCatalog.js')
 const { supabase } = await import('../supabaseClient.js')
 const { forgetFilmCatalogue } = await import('../services/filmCatalogueService.js')
 
@@ -31,7 +31,7 @@ const thugs = {
   sitelinks: { enwiki: {}, hiwiki: {} },
   claims: {
     P31: [claim({ id: 'Q11424' })],
-    P577: [claim({ time: '+2018-11-08T00:00:00Z' }), claim({ time: '+2017-01-01T00:00:00Z' }, 'deprecated')],
+    P577: [claim({ time: '+2018-11-08T00:00:00Z', precision: 11 }), claim({ time: '+2017-01-01T00:00:00Z' }, 'deprecated')],
     P136: [claim({ id: 'Q1' })],
     P364: [claim({ id: 'Q2' })],
     P345: [claim('tt5970844')]
@@ -64,7 +64,7 @@ test('the quick way: search, read the films found, name their genres and languag
   assert.deepEqual(asked, ['search', 'items', 'labels'])
   assert.deepEqual(
     { ...film, search_terms: undefined },
-    { wikidata_id: 'Q28870388', title: 'Thugs of Hindostan', year: 2018, years: [2018], origin_language: 'Hindi', genres: ['Action'], imdb_id: 'tt5970844', popularity: 7, search_terms: undefined }
+    { wikidata_id: 'Q28870388', title: 'Thugs of Hindostan', year: 2018, years: [2018], out_on: '2018-11-08', origin_language: 'Hindi', genres: ['Action'], imdb_id: 'tt5970844', popularity: 7, search_terms: undefined }
   )
   assert.ok(film.search_terms.includes('thugs of hindustan') && film.search_terms.includes('ठग्स'))
 
@@ -304,9 +304,9 @@ test('a top-up adds only the films that are missing and touches no other row', a
   const movies = [kept, ...movieCatalog.slice(1, 887), imported]
   await withMovies(movies, async (db) => {
     const { seeded, total } = await seedMoviesIfEmpty()
-    assert.equal(seeded, movieCatalog.length - 887)
-    assert.equal(total, movieCatalog.length)
-    assert.equal(movies.length, movieCatalog.length + 1)
+    assert.equal(seeded, everyFilm.length - 887)
+    assert.equal(total, everyFilm.length)
+    assert.equal(movies.length, everyFilm.length + 1)
     assert.equal(movies[0], kept)
     assert.equal(movies.find((film) => film.title === 'Ramayana: Part 1').imdb_id, 'tt27988879', 'its poster is found through this id')
     db.calls.length = 0

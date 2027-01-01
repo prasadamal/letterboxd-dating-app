@@ -3,7 +3,7 @@ import { notifyUser } from './services/notificationService.js'
 import { broadcastChatEvent, chatChannelName } from './services/realtimeService.js'
 import { runInBackground } from './lib/host.js'
 import { AppError } from './middleware/errors.js'
-import { movieCatalog } from './movieCatalog.js'
+import { everyFilm, movieCatalog } from './movieCatalog.js'
 import { pendingDailyMovies } from './lib/dailyMovies.js'
 import { filmsOfSet, getDailySet, slotInfo } from './services/dailySetService.js'
 import { filmDetails, posterUrl, wikidataFacts } from './lib/films/filmFeatures.js'
@@ -750,14 +750,14 @@ export async function seedMoviesIfEmpty() {
     .select('*', { count: 'exact', head: true })
     .lt('id', IMPORTED_FILM_ID_START)
   if (countError) throw countError
-  if (count && count >= movieCatalog.length) return { seeded: 0, total: count }
+  if (count && count >= everyFilm.length) return { seeded: 0, total: count }
 
   // Only films that aren't there yet: rows already stored keep what was added to them since (IMDb ids filled in
   // by hand, Wikidata links).
   const stored = new Set(
     (await selectAll(() => supabase.from('movies').select('id').lt('id', IMPORTED_FILM_ID_START).order('id'))).map((row) => row.id)
   )
-  const rows = movieCatalog.filter((movie) => !stored.has(movie.id)).map((movie) => ({
+  const rows = everyFilm.filter((movie) => !stored.has(movie.id)).map((movie) => ({
     id: movie.id,
     title: movie.title,
     year: movie.year,

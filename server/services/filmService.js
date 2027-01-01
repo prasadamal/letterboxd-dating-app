@@ -1,7 +1,6 @@
 import { supabase } from '../supabaseClient.js'
 import { selectAll, selectAllIn } from '../lib/paging.js'
 import { CINEMA_COLLECTIONS, COLLECTIONS } from '../data/curatedFilmsMeta.js'
-import wikidataFile from '../data/wikidataFacts.json' with { type: 'json' }
 import { canonicalGenres, GENRE_ALIASES } from '../lib/genres.js'
 import { filmFavourites, filmPersonality } from '../lib/filmPersonality.js'
 import { filmLevel, openFavourites, seenCount } from '../lib/filmLevel.js'
@@ -9,13 +8,16 @@ import { languageGroup, posterUrl } from '../lib/films/filmFeatures.js'
 import { filmOdds, informativeness } from '../lib/films/filmStats.js'
 import { hotTakes } from '../lib/hotTakes.js'
 import { tasteNumbers } from '../lib/tasteNumbers.js'
-import { buildPeopleIndex, matchGenre, matchLanguage, matchPeople, mergeResults, peopleFilms } from '../lib/filmSearch.js'
-import { filmFacts } from '../data/filmFacts.js'
+import { buildPeopleIndex, matchComing, matchGenre, matchLanguage, matchPeople, mergeResults, peopleFilms } from '../lib/filmSearch.js'
 import { films2026, LIST_YEAR } from '../data/catalog2026.js'
-import { movieCatalog } from '../movieCatalog.js'
+import { upcomingFilms } from '../data/upcomingFilms.js'
+import { everyFilm, movieCatalog } from '../movieCatalog.js'
 import { env } from '../config/env.js'
 import { DEFAULT_USER_AGENT, fetchWikidataFilms } from '../lib/films/wikidataSearch.js'
+import { lastDayOf, latestYear } from '../lib/films/releaseDate.js'
 import { indexNames, matchTier, plainName, prepareQuery, TIER } from '../lib/films/titleMatch.js'
+import { comingFilms, rememberReleaseDates } from './comingService.js'
+import { allCredits, creditsOf, shownCredits } from './creditsService.js'
 import { createFilmIndex } from './filmIndexService.js'
 import { createFilmLookup } from './filmLookupService.js'
 import { runInBackground } from '../lib/host.js'
@@ -55,6 +57,8 @@ export const REMOTE_LOOKUP_BELOW = 3
 export const LOOKUP_WAIT_MS = { guess: 1500, nothing: 3500 }
 // A member has stopped typing once this long passes without another letter (the apps wait 300 ms themselves).
 const SETTLE_MS = 500
+/** "upcoming" shows more at once than a search for a title: people read it as a list. */
+const COMING_LIMIT = 80
 
 /**
  * Every film with all its names. The rows come from the list everything else shares (filmCatalogueService), so
@@ -131,6 +135,8 @@ export const filmLookup = createFilmLookup({
     if (error) throw error
     const early = new Set(premieredEarly(films).map((found) => found.wikidata_id))
     await markPremieredEarly((data || []).filter((row) => early.has(row.qid)).map((row) => row.movie_id))
+    const released = new Map(films.map((found) => [found.wikidata_id, found]))
+    await rememberReleaseDates((data || []).map((row) => ({ ...released.get(row.qid), id: row.movie_id }))).catch(() => null)
     // A film someone is looking for has to show now; an id for a film we have can wait for the next refresh.
     if (!film) await filmIndex.refresh().catch(() => null)
     return (data || []).map((row) => row.movie_id)
@@ -169,12 +175,13 @@ export async function filmsNotStoredYet() {
 
 /**
  * Wikidata's films, with the ones we have under another name ("Ramayana: Rise of a Legend" is our "Ramayana: Part 1")
- * under our title and year: import_wikidata_films then links the two instead of storing the film a second time.
+ * under our title and year: import_wikidata_films then links the two instead of storing the film a second time. Most of
+ * the films that aren't out yet have no IMDb id with us: those are known by any of their names and about their year.
  */
-export function asStored(films, catalog = movieCatalog) {
+export function asStored(films, catalog = everyFilm) {
   const ours = new Map(catalog.filter((f) => f.imdb_id).map((f) => [f.imdb_id, f]))
   return films.map((film) => {
-    const known = film.imdb_id && ours.get(film.imdb_id)
+    const known = (film.imdb_id && ours.get(film.imdb_id)) || upcomingFilms.find((mine) => sameFilm([film], mine).length)
     return known ? { ...film, title: known.title, year: known.year } : film
   })
 }
@@ -204,17 +211,20 @@ export function rankSearchResults(films, query) {
     .map(({ film }) => film)
 }
 
-// Who made each film, and the catalog's languages and genres: built once, on the first search.
-let searchIndex = null
-function getSearchIndex() {
-  if (searchIndex) return searchIndex
-  const wikidataFilms = wikidataFile.films || {}
-  searchIndex = {
-    people: buildPeopleIndex(wikidataFilms, filmFacts),
-    languages: new Set(movieCatalog.map((film) => film.origin_language).filter(Boolean)),
-    genres: new Set(movieCatalog.flatMap((film) => canonicalGenres(film.genres)))
+const catalogLanguages = new Set(movieCatalog.map((film) => film.origin_language).filter(Boolean))
+const catalogGenreNames = new Set(movieCatalog.flatMap((film) => canonicalGenres(film.genres)))
+
+// Who made each film, by name: built again when the films or their credits were read again.
+let peopleIndex = { stored: null, credits: null, people: null }
+function getPeople(stored, credits) {
+  if (peopleIndex.stored !== stored || peopleIndex.credits !== credits) {
+    const facts = stored.map(({ film }) => {
+      const { directors, actors, music } = creditsOf(film, credits)
+      return [film.id, { directors, cast: actors, music }]
+    })
+    peopleIndex = { stored, credits, people: buildPeopleIndex(Object.fromEntries(facts)) }
   }
-  return searchIndex
+  return peopleIndex.people
 }
 
 // Search for rating any film, logging it or picking favourites. By every name a film has (Drishyam and
@@ -226,16 +236,17 @@ export async function searchFilmsNow(userId, query, limit = 20, { lookup = filmL
   const term = String(query || '').normalize('NFC').trim().slice(0, 60)
   if ([...term].length < 2) return { films: [], more: false }
   lookup?.typed?.(userId, term)
-  const index = getSearchIndex()
-  const people = peopleFilms(matchPeople(term, index.people))
-  const language = matchLanguage(term, index.languages)
-  const genre = matchGenre(term, index.genres)
+  const [coming, credits, known] = await Promise.all([comingFilms(), allCredits(), filmIndex.all()])
+  const people = peopleFilms(matchPeople(term, getPeople(known, credits)))
+  const language = matchLanguage(term, catalogLanguages)
+  const genre = matchGenre(term, catalogGenreNames)
+  const asComing = matchComing(term, catalogLanguages, latestYear())
   let byTitle = await filmIndex.match(term)
   let more = false
-  // A language or a genre is an answer in itself. A person's name can be a film too ("Guru", "Vikram"), so that
+  // A language, a genre or what is still to come is an answer in itself. A person's name can be a film too ("Guru", "Vikram"), so that
   // one is asked, without making anyone wait.
   const sure = byTitle.filter((hit) => hit.tier < TIER.TYPO).length
-  if (sure < REMOTE_LOOKUP_BELOW && !language && !genre && lookup && !lookup.knows?.(term)) {
+  if (sure < REMOTE_LOOKUP_BELOW && !language && !genre && !asComing && lookup && !lookup.knows?.(term)) {
     const asked = Promise.resolve(lookup.lookup(term, userId))
       .then(async (result) => {
         // Another copy of the server got the films after this one read its list.
@@ -255,20 +266,39 @@ export async function searchFilmsNow(userId, query, limit = 20, { lookup = filmL
   }
   const stored = await filmIndex.all()
   const byPopularity = (a, b) => (b.popularity ?? 0) - (a.popularity ?? 0)
-  const where = (test) => stored.map(({ film }) => film).filter(test).sort(byPopularity)
+  const where = (test) => stored.map(({ film }) => film).filter((film) => test(film) && !coming(film)).sort(byPopularity)
+  // The next one to come out first.
+  const next = (film) => lastDayOf(coming(film).on)
+  const soonest = (test) =>
+    withoutDuplicates(stored.map(({ film }) => film).filter((film) => coming(film) && test(film))).sort((a, b) =>
+      next(a) < next(b) ? -1 : next(a) > next(b) ? 1 : byPopularity(a, b)
+    )
+  const stillToCome = asComing
+    ? soonest((film) => (!asComing.language || film.origin_language === asComing.language) && (!asComing.year || film.year === asComing.year))
+    : []
+  const why = (film) => people.get(String(film.id))
   const spellings = genre ? genreSpellings(genre) : []
   const merged = mergeResults(
     [
       withoutDuplicates(byTitle.map(({ film }) => film)).map((film) => ({ film, note: null })),
-      people.size ? where((m) => people.has(`${m.title}|${m.year}`)).map((film) => ({ film, note: people.get(`${film.title}|${film.year}`) })) : [],
+      stillToCome.map((film) => ({ film, note: null })),
+      // What somebody made, and then what they are making now.
+      people.size ? [...where(why), ...soonest(why)].map((film) => ({ film, note: why(film) })) : [],
       genre ? where((m) => (m.genres || []).some((g) => spellings.includes(g))).map((film) => ({ film, note: null })) : [],
       language ? where((m) => m.origin_language === language).map((film) => ({ film, note: null })) : []
     ],
-    limit
+    asComing ? Math.max(limit, COMING_LIMIT) : limit
   )
   const ratings = await myRatings(userId, merged.map(({ film }) => film.id))
   return {
-    films: merged.map(({ film, note }) => ({ ...publicFilm(film), ...(note ? { matchNote: note } : {}), myRating: ratings.get(film.id) || null })),
+    films: merged.map(({ film, note }) => ({
+      ...publicFilm(film),
+      ...(note ? { matchNote: note } : {}),
+      credits: shownCredits(film, credits),
+      // Not out yet: the apps show when it is instead of asking what you thought of it.
+      ...(coming(film) ? { upcoming: coming(film) } : {}),
+      myRating: ratings.get(film.id) || null
+    })),
     more
   }
 }
@@ -291,7 +321,9 @@ export function peopleScore(likes, dislikes) {
 async function loadChart() {
   const catalogue = await getFilmCatalogue()
   if (chartCache.catalogue === catalogue) return chartCache.films
-  const films = catalogue.films.map((film) => {
+  // What isn't out yet is in no chart, collection or list of films to rate.
+  const coming = await comingFilms()
+  const films = catalogue.films.filter((film) => !coming(film)).map((film) => {
     const { likes, dislikes, notSeen, soSo } = catalogue.counts.get(film.id) || { likes: 0, dislikes: 0, notSeen: 0, soSo: 0 }
     const votes = likes + dislikes
     return {

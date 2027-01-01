@@ -1,5 +1,6 @@
 import express from 'express'
 import { createHealthHandler } from './health.js'
+import { touchFilmNews } from './services/filmNewsService.js'
 import cors from 'cors'
 import path from 'path'
 import fs from 'fs'
@@ -94,8 +95,13 @@ export function createApp() {
   app.use('/api', (_req, res, next) => { res.set('Cache-Control', 'no-store'); next() })
 
   const ready = createHealthHandler({ database: supabase, configuration: env, missingConfig: missingProductionConfig })
-  app.get('/api/health', ready)
-  app.get('/api/v1/health', ready)
+  // GitHub's keep-alive asks here every day, so the film list is looked after even when nobody opens the app.
+  const alive = (_req, _res, next) => {
+    touchFilmNews()
+    next()
+  }
+  app.get('/api/health', alive, ready)
+  app.get('/api/v1/health', alive, ready)
   app.get('/api/v1/health/live', (_req, res) => res.json({ ok: true }))
 
   app.get('/api/v1/health/db', asyncHandler(async (req, res) => {

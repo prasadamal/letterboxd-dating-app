@@ -1,6 +1,26 @@
 # Changelog
 
-## Unreleased — A bigger poster on Today in a browser tab (1 Jan 2027)
+## Unreleased — Films that aren't out yet, found by themselves (1 Jan 2027)
+
+- **Announced films are added by themselves.** Twice a day the server looks at Wikidata and at English Wikipedia's list of upcoming films and
+  adds the new ones (`server/services/filmNewsService.js`). Nobody has to add a film by hand. In a trial with the real lists on
+  1 January 2027 nearly 800 announced films were found, among them those Wikidata still calls a "film project".
+- **Date, name, cast and crew stay up to date.** A film that isn't out yet, or has just come out, is read again every two days: put off,
+  renamed (a working title gets its real one), new people. Every other film we can look up is read again every three months.
+- **Cast, director and music** show under a film in the search and on the watchlist, and searching for a person finds what they made and
+  what they are making now.
+- **59 films of 2027 and later** are there from the first minute: 11 Malayalam, 6 Tamil, 8 Telugu, 9 Hindi, 1 Kannada, 18 in English and 6
+  from Korea and Japan; one of them (Mysaa) came out today (`server/data/upcomingFilms.js`). Until now the newest film was from 2026.
+- **Find and save them:** the search shows when each one is out, with the bookmark to save it. The watchlist shows the date too.
+  Searching "upcoming", "upcoming malayalam" or "2028" lists them, the next one first.
+- **Nobody is asked about a film nobody has seen:** no rating buttons, no diary, no favourite, no charts or suggestions before its day.
+  The server refuses it as well, so older versions of the app say so instead of saving it. From its day on it is a film like any other.
+- A film found on Wikidata before it is out keeps its date as well, and follows it when the film is put off.
+- **To go live, in this order:** run `supabase/migrations/20270101180000_upcoming_films.sql` in the database, deploy the API function with this
+  code (workflow "API on Supabase"; its `SUPABASE_ACCESS_TOKEN` has to work), then merge, then the web version. The old server on Render
+  adds new films to the database by itself as soon as it starts after a merge, and an API without this code would let people rate them.
+
+## In the browser since 1 January 2027 — A bigger poster on Today in a browser tab
 
 - **In a browser tab** (Safari, Chrome) Today no longer shows the stamp line above the film: the browser's own bars already take
   their share of the screen, and the poster gets that room (on an iPhone in Safari 294 x 367 points instead of 254 x 317).

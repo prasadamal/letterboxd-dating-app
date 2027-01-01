@@ -65,7 +65,8 @@ export function TopFourPicker({ picks, onChange, onSaved }: Props) {
   const loading = starter?.path !== path
   const q = query.trim()
   const searching = q.length >= MIN_SEARCH
-  const results = searching && found?.q === q ? found.films : []
+  // A film that isn't out yet can't be one you love or can't stand.
+  const results = searching && found?.q === q ? found.films.filter((f) => !f.upcoming) : []
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
   // The film being changed from the check screen; the four stay as they are until another one is picked.

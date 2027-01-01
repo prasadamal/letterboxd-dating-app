@@ -2,7 +2,9 @@ import Ionicons from '@expo/vector-icons/Ionicons'
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native'
 import { haptic } from '../lib/haptics'
 import { colors, fonts, radii } from '../lib/theme'
+import { creditLines, extraNote } from '../lib/credits'
 import { crowdLine } from '../lib/matchScore'
+import { outLabel } from '../lib/outDate'
 import { SMALL_PHONE, useScreenSize } from '../lib/screenSize'
 import type { FilmItem, Reaction } from '../lib/types'
 import { Button, IconButton, Poster, type IconName } from './ui'
@@ -32,20 +34,33 @@ const CHOICES: { reaction: Reaction; icon: IconName; label: string; color: strin
   { reaction: 'skip', icon: 'eye-off', label: 'Not seen', color: colors.cyan }
 ]
 
-export function FilmRow({ film, onRate, onPick, pickLabel = 'Pick', showSave = false, onLog, editorial = false }: Props) {
+export function FilmRow({ film, pickLabel = 'Pick', showSave = false, editorial = false, ...actions }: Props) {
   const small = useScreenSize().width < SMALL_PHONE
+  // Nobody has seen a film that isn't out yet: it shows when it is, and can only be saved for later.
+  const { onRate, onPick, onLog }: Pick<Props, 'onRate' | 'onPick' | 'onLog'> = film.upcoming ? {} : actions
   const meta = [film.genres?.[0], film.origin_language].filter(Boolean).join(' · ')
+  // Without a date the year is only when it was announced for.
+  const year = film.upcoming && !film.upcoming.on ? null : film.year
+  const makers = creditLines(film.credits)
+  const note = extraNote(film.matchNote, film.credits)
   if (editorial) {
     const labels: Record<Reaction, string> = { love: 'Liked it', hate: 'Didn’t like', meh: 'So-so', skip: 'Not seen' }
-    const crowd = crowdLine(film.votes, film.likedPercent)
+    const crowd = film.upcoming ? null : crowdLine(film.votes, film.likedPercent)
     return (
       <View style={editorialStyles.card} testID="explore-editorial-tile">
         <View style={editorialStyles.header}>
           <Poster film={film} width={72} height={100} variant="thumb" />
           <View style={editorialStyles.info}>
             <Text numberOfLines={2} style={editorialStyles.title}>{film.title}</Text>
-            <Text style={editorialStyles.meta}>{[film.year, meta].filter(Boolean).join(' · ')}</Text>
-            {film.matchNote ? <Text numberOfLines={2} style={editorialStyles.meta}>{film.matchNote}</Text> : null}
+            <Text style={editorialStyles.meta}>{[year, meta].filter(Boolean).join(' · ')}</Text>
+            {makers.map((line) => <Text key={line} numberOfLines={2} style={editorialStyles.meta}>{line}</Text>)}
+            {note ? <Text numberOfLines={2} style={editorialStyles.meta}>{note}</Text> : null}
+            {film.upcoming ? (
+              <View style={styles.out}>
+                <Ionicons name="calendar-outline" size={14} color="#782B46" />
+                <Text style={[editorialStyles.meta, editorialStyles.out]}>{outLabel(film.upcoming)}</Text>
+              </View>
+            ) : null}
             {crowd?.kind === 'none' ? <Text style={editorialStyles.meta}>No ratings yet</Text> : null}
             {crowd?.kind === 'few' ? <Text style={editorialStyles.meta}>{crowd.votes} {crowd.votes === 1 ? 'rating' : 'ratings'} so far</Text> : null}
             {crowd && crowd.kind !== 'none' && crowd.kind !== 'few' ? <Text style={editorialStyles.meta}>{crowd.percent}% liked</Text> : null}
@@ -84,14 +99,25 @@ export function FilmRow({ film, onRate, onPick, pickLabel = 'Pick', showSave = f
       <Poster film={film} width={52} height={72} variant="thumb" />
       <View style={styles.info}>
         <Text style={styles.title} numberOfLines={2}>
-          {film.title} <Text style={styles.year}>{film.year}</Text>
+          {film.title} <Text style={styles.year}>{year}</Text>
         </Text>
         {!!meta && <Text style={styles.meta}>{meta}</Text>}
-        {!!film.matchNote && (
+        {makers.map((line) => (
+          <Text key={line} style={styles.meta} numberOfLines={2}>
+            {line}
+          </Text>
+        ))}
+        {!!note && (
           <Text style={styles.matchNote} numberOfLines={1}>
-            {film.matchNote}
+            {note}
           </Text>
         )}
+        {film.upcoming ? (
+          <View style={styles.out}>
+            <Ionicons name="calendar-outline" size={13} color={colors.lime} />
+            <Text style={[styles.matchNote, { flexShrink: 1 }]}>{outLabel(film.upcoming)}</Text>
+          </View>
+        ) : null}
         {(() => {
           // A few ratings say little (one vote reads as 100%), so until there are enough the count is shown.
           const crowd = crowdLine(film.votes, film.likedPercent)
@@ -154,6 +180,7 @@ const styles = StyleSheet.create({
   crowdFill: { height: 5, borderRadius: 3, backgroundColor: colors.lime },
   crowdText: { fontFamily: fonts.semi, color: colors.soft, fontSize: 12 },
   first: { color: colors.faint, fontSize: 12, fontStyle: 'italic' },
+  out: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   choices: { flexDirection: 'row', gap: 8, marginTop: 6 },
   choice: { width: 36, height: 36, borderRadius: 18, borderWidth: 1, borderColor: colors.borderStrong, alignItems: 'center', justifyContent: 'center' }
 })
@@ -165,6 +192,7 @@ const editorialStyles = StyleSheet.create({
   side: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   title: { fontFamily: Platform.select({ ios: 'Georgia', default: 'serif' }), color: '#272021', fontSize: 24, lineHeight: 29 },
   meta: { fontFamily: fonts.medium, color: '#675B55', fontSize: 12, lineHeight: 17 },
+  out: { fontFamily: fonts.bold, color: '#782B46', flexShrink: 1 },
   reactions: { flexDirection: 'row', flexWrap: 'wrap', borderTopWidth: 1, borderTopColor: '#E1D7CE', padding: 4 },
   reaction: { flex: 1, minWidth: 56, minHeight: 48, paddingVertical: 5, paddingHorizontal: 2, alignItems: 'center', justifyContent: 'center', gap: 3, borderBottomWidth: 2, borderBottomColor: 'transparent' },
   separator: { borderLeftWidth: 1, borderLeftColor: '#E1D7CE' },

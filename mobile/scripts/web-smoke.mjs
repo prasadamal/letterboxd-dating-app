@@ -1862,6 +1862,11 @@ async function runExplore(name, browserType, device) {
   page.on('pageerror', crashed(errors))
   await mockApi(context, { signedIn: true })
   const all = Array.from({ length: 60 }, (_, i) => ({ id: 200 + i, title: `Pick ${i + 1}`, year: 1990 + (i % 30), genres: ['Drama'], origin_language: 'English', myRating: null }))
+  const coming = [
+    { id: 3025, title: 'Love & War', year: 2027, genres: ['Romance'], origin_language: 'Hindi', myRating: null, upcoming: { on: '2027-01-21' }, credits: { directors: ['Sanjay Leela Bhansali'], cast: ['Ranbir Kapoor', 'Alia Bhatt', 'Vicky Kaushal'], music: [] } },
+    { id: 3022, title: 'Varanasi', year: 2027, genres: ['Action'], origin_language: 'Telugu', myRating: null, upcoming: { on: '2027' }, credits: { directors: ['S. S. Rajamouli'], cast: ['Mahesh Babu'], music: ['M. M. Keeravani'] } },
+    { id: 3009, title: 'Odiyan: The Age of Illusion', year: 2027, genres: ['Horror'], origin_language: 'Malayalam', myRating: null, upcoming: { on: null } }
+  ]
   const server = { answers: new Map(), saved: new Set([207]), diary: [], rated: [], wait: 0, fail: false }
   await page.route(`${API}/movies/**`, async (route) => {
     const url = new URL(route.request().url())
@@ -1874,7 +1879,8 @@ async function runExplore(name, browserType, device) {
       const open = all.filter((f) => !server.answers.has(f.id))
       return json(200, { films: url.searchParams.get('shuffle') === '0' ? open.slice(0, 15) : [...open.slice(0, 6), ...open.slice(15, 24)] })
     }
-    if (path === '/movies/watchlist') return json(200, { films: all.filter((f) => server.saved.has(f.id)) })
+    if (path === '/movies/search') return json(200, { films: url.searchParams.get('q') === 'upcoming' ? coming : all.slice(0, 1), more: false })
+    if (path === '/movies/watchlist') return json(200, { films: [...coming, ...all].filter((f) => server.saved.has(f.id)) })
     if (path === '/movies/diary') return json(200, { entries: server.diary, rated: server.rated })
     const [, id, what] = path.match(/^\/movies\/(\d+)\/(rate|watchlist|diary)$/) || []
     if (!id) return route.fallback()
@@ -2001,6 +2007,24 @@ async function runExplore(name, browserType, device) {
       await page.waitForTimeout(100)
     }
     await later.waitFor()
+  })
+  await step('a film that isn’t out yet shows when it is, and can be saved but not rated, reviewed or picked', async () => {
+    await page.goto(`${APP}taste/`)
+    await page.getByRole('textbox', { name: 'Search films' }).fill('upcoming', { timeout: 60_000 })
+    for (const words of ['Out 21 January 2027', 'Coming in 2027', 'Not out yet', 'With Ranbir Kapoor, Alia Bhatt, Vicky Kaushal', 'Directed by S. S. Rajamouli · Music by M. M. Keeravani']) await page.getByText(words, { exact: true }).waitFor()
+    const asked = await page.getByRole('button', { name: /^(Liked it|Didn’t like|So-so|Not seen): |^Review / }).count()
+    if (asked) throw new Error(`${asked} buttons ask about films nobody has seen`)
+    await shot('5-upcoming')
+    await page.getByRole('button', { name: 'Save Love & War to your watchlist' }).click()
+    await page.getByRole('button', { name: 'Remove Love & War from your watchlist' }).waitFor()
+    await page.goto(`${APP}watchlist/`)
+    await page.getByText('Out 21 January 2027', { exact: true }).waitFor({ timeout: 60_000 })
+    if (await page.getByRole('button', { name: /^Watched Love & War/ }).count()) throw new Error('it can be logged as watched')
+    await shot('6-watchlist')
+    await page.goto(`${APP}diary-log/`)
+    await page.getByRole('textbox', { name: 'Search films' }).fill('upcoming', { timeout: 60_000 })
+    await page.getByText('Coming in 2027', { exact: true }).waitFor()
+    if (await page.getByRole('button', { name: /^Log: / }).count()) throw new Error('it can be logged in the diary')
   })
   await step('choosing a film for the top four offers the five-star film first', async () => {
     await page.goto(`${APP}edit-profile/`)

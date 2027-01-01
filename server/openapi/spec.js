@@ -35,7 +35,7 @@ export const openApiDocument = {
     '/auth/me': { get: { summary: 'Current user + platform' } },
     '/movies/daily': { get: { summary: 'Daily taste game films' } },
     '/movies/{id}/rate': {
-      post: { summary: 'Rate film love/hate/meh (seen, so-so)/skip (not seen); answers `previous` (the answer it replaced, or null)' },
+      post: { summary: 'Rate film love/hate/meh (seen, so-so)/skip (not seen); answers `previous` (the answer it replaced, or null). 409 FILM_NOT_OUT before the film is out' },
       delete: { summary: 'Undo a fresh answer: the film is unanswered again' }
     },
     '/dating/deck': { get: { summary: 'Next dating profile + meta' } },
@@ -62,7 +62,7 @@ export const openApiDocument = {
     '/users/avatar': { post: { summary: 'Upload avatar (base64)' } },
     '/users/verification/request': { post: { summary: 'Request manual age/location verification' } },
     '/movies/starter-picks': { get: { summary: 'Sign-up top four: a random mix of well-known films from every region (?shuffle=N for a new mix)' } },
-    '/movies/search': { get: { summary: 'Search films by any of their names (?q=), in any common spelling, with your rating. Films not stored yet are looked up on Wikidata once and then kept: `more` is true while that goes on, so ask again shortly' } },
+    '/movies/search': { get: { summary: 'Search films by any of their names (?q=), in any common spelling, with your rating. Films not stored yet are looked up on Wikidata once and then kept: `more` is true while that goes on, so ask again shortly. A film that isn’t out yet has `upcoming: { on }` (2027-04-14, 2027-05, 2027 or null) and takes no answers; “upcoming”, “upcoming malayalam” or a year to come list them' } },
     '/movies/top': { get: { summary: "People's chart: films ranked by community likes (?collection=, ?limit=, ?offset=). ?fresh=1 leaves out films you already answered or logged; nextOffset is where the next page starts (null at the end)" } },
     '/movies/import/letterboxd': { post: { summary: 'Import from your own Letterboxd export, read on the phone ({ ratings: [{ name, year, rating 0.5-5, date }], likes: [{ name, year, date }], diary: [{ name, year, watchedOn, rating, rewatch }], watchlist: [{ name, year }] }). Matched by title and year; nothing already in TwoTickets changes; films not in the catalogue are listed back. One import per member every 30 seconds' } },
     '/movies/collections': { get: { summary: 'Film collections with counts' } },

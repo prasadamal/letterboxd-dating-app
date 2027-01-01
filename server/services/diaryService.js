@@ -1,6 +1,7 @@
 import { supabase } from '../supabaseClient.js'
 import { AppError } from '../middleware/errors.js'
 import { canonicalGenres } from '../lib/genres.js'
+import { assertOut } from './comingService.js'
 import { parseMovieId, removeFromWatchlist } from './watchlistService.js'
 import { posterUrl } from '../lib/films/filmFeatures.js'
 import { selectAll } from '../lib/paging.js'
@@ -141,9 +142,10 @@ export async function addDiaryEntry(userId, movieIdValue, body) {
   const movieId = parseMovieId(movieIdValue)
   const fields = parseDiaryInput(body)
 
-  const { data: movie, error: movieError } = await supabase.from('movies').select('id').eq('id', movieId).maybeSingle()
+  const { data: movie, error: movieError } = await supabase.from('movies').select('id, title, year').eq('id', movieId).maybeSingle()
   if (movieError) throw movieError
   if (!movie) throw new AppError('Film not found', 404, 'NOT_FOUND')
+  await assertOut([movie])
 
   const { count, error: countError } = await supabase
     .from('diary_entries').select('id', { count: 'exact', head: true }).eq('user_id', userId)
