@@ -81,6 +81,11 @@ const envSchema = z.object({
   OMDB_API_KEY: optional(z.string().min(6).max(100)),
   // Kill switch: "off" stops serving OMDb posters at once (the apps fall back to typographic posters).
   OMDB_POSTERS: optional(z.enum(['on', 'off'])).default('on'),
+  // TMDB key (themoviedb.org → Settings → API; the "API Key" or the longer "API Read Access Token"). Asked for posters before
+  // OMDb, and the only one that finds films without an IMDb id. Free for an app that earns nothing. A mistyped one must not stop
+  // the server, so nothing about it is checked here.
+  TMDB_API_KEY: optional(z.string().trim()),
+  TMDB_POSTERS: optional(z.enum(['on', 'off'])).default('on'),
   // Signs poster links (/api/v1/posters/…?s=…). Unset: JWT_SECRET signs them, as before. Once set, links
   // signed with JWT_SECRET keep working too, so phones' cached poster links never break.
   POSTER_SIGNING_SECRET: optional(z.string().min(32)),
