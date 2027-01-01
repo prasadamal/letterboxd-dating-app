@@ -34,6 +34,7 @@ import { SLOW_HINT, useSlowHint } from '../../lib/useSlowHint'
 import { createNewDayCheck, createSaveTracker, shortDay, utcDayKey } from '../../lib/todayRollover'
 import { scoreKnown } from '../../lib/matchScore'
 import type { DailyResults, Friend, FriendRequest, FriendsAnswer, Movie, Reaction, Streak } from '../../lib/types'
+import { useTopOnTab } from '../../lib/useTopOnTab'
 
 const DEFAULT_DAILY_COUNT = 10
 const UNDO_MS = 12_000
@@ -41,6 +42,7 @@ const UNDO_MS = 12_000
 const STAMP_WAIT_MS = 300
 
 export default function TodayScreen() {
+  const page = useTopOnTab()
   const router = useRouter()
   const insets = useSafeAreaInsets()
   const { user, refreshUser } = useAuth()
@@ -421,6 +423,7 @@ export default function TodayScreen() {
 
   return (
     <ScrollView
+      ref={page}
       style={styles.screen}
       contentContainerStyle={[styles.content, { paddingTop: insets.top + 8, paddingBottom: TAB_BAR_SPACE }]}
       refreshControl={

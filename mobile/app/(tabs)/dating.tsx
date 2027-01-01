@@ -18,11 +18,13 @@ import { FILMS_2026 } from '../../lib/topTen/films2026'
 import { keptGame, type Kept } from '../../lib/topTen/keep'
 import type { Friend, FriendRequest, FriendsAnswer } from '../../lib/types'
 import { deckLine, useMeetDeck } from '../../lib/useMeetDeck'
+import { useTopOnTab } from '../../lib/useTopOnTab'
 
 // People: Meet people first (the app's main feature, whether or not it has opened), then what you can do with
 // friends today: the Top 10 game, challenges and film friends. The deck itself is app/meet.tsx, so this page looks
 // the same before and after it opens.
 export default function PeopleScreen() {
+  const page = useTopOnTab()
   const router = useRouter()
   const { user, refreshUser } = useAuth()
   const { platform } = usePlatform()
@@ -81,7 +83,7 @@ export default function PeopleScreen() {
 
   const count = friends?.length ?? 0
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={{ paddingBottom: TAB_BAR_SPACE + 16 }}>
+    <ScrollView ref={page} style={styles.screen} contentContainerStyle={{ paddingBottom: TAB_BAR_SPACE + 16 }}>
       <ScreenHeader
         title="People"
         subtitle={(open && deckLine(meta, platform?.regionOnly ? platform.country?.name : null)) || 'Find out whose taste fits yours.'}

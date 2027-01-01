@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — The menu buttons lead to the top of a page (1 Jan 2027)
+
+- **Today, Explore, People, Chats and You** show their page from the top when their button is tapped, whether the page was open already or not
+  (`lib/useTopOnTab.ts`). Coming back from a film, a list or a chat leaves the page where it was.
+- With the next web version and the next quick update or Android build.
+
 ## Unreleased — The Top 10 for film fans outside India (1 Jan 2027)
 
 - **Outside India, 16 of the first 20 films come from the rest of the world** (12 before), and 4 from four Indian cinemas.

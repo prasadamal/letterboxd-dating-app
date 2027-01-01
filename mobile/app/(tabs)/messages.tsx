@@ -11,9 +11,11 @@ import { shortTime } from '../../lib/format'
 import { haptic } from '../../lib/haptics'
 import { colors, fonts, radii, type } from '../../lib/theme'
 import type { ConversationPreview, LikesYou, Match } from '../../lib/types'
+import { useTopOnTab } from '../../lib/useTopOnTab'
 
 // Chats: who likes you, new matches waiting for a hello, and conversations (newest activity first).
 export default function ChatsScreen() {
+  const page = useTopOnTab()
   const router = useRouter()
   const [inbox, setInbox] = useState<InboxView<ConversationPreview>>({ items: null, failed: false })
   const [likes, setLikes] = useState<LikesYou | null>(null)
@@ -67,6 +69,7 @@ export default function ChatsScreen() {
 
   return (
     <ScrollView
+      ref={page}
       style={styles.screen}
       contentContainerStyle={{ paddingBottom: TAB_BAR_SPACE + 16 }}
       refreshControl={
