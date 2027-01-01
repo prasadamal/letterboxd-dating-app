@@ -1,6 +1,6 @@
 # Privacy Policy — TwoTickets
 
-**Effective date:** December 31, 2026  
+**Effective date:** January 1, 2027  
 **Contact and Grievance Officer:** Amal Prasad, support@ariyoo.app
 
 TwoTickets is an app from Ariyoo, made and run by **Amal Prasad**, India (“we”, “us”). Amal Prasad operates the TwoTickets mobile app and related services (formerly called ReelMates) and is responsible for your data. (Ariyoo is the name the apps are published under, not a registered company.) This policy explains what we collect, why, and your choices.
@@ -18,7 +18,7 @@ TwoTickets is an app from Ariyoo, made and run by **Amal Prasad**, India (“we�
 - **Messages:** text you send to matches through in-app chat.
 - **Feedback:** what you write to us in Settings → Send feedback, with the app version and platform. It stays when you delete your account, without your name or account.
 - **Device data:** a push notification token, if you allow notifications.
-- **App update checks:** when the Android app starts, it asks Expo whether a newer copy of the app's code is ready, so we can fix problems without waiting for a store update. The check carries a random ID for this installation (not linked to you or your account), your IP address, the platform and which copy of the app is running. If a downloaded copy ever fails to start, the next check also says which one and its error message.
+- **App update checks:** when the Android app starts, and at most once an hour when you come back to it, it asks Expo whether a newer copy of the app's code is ready, so we can fix problems without waiting for a store update. The check carries a random ID for this installation (not linked to you or your account), your IP address, the platform and which copy of the app is running. If a downloaded copy ever fails to start, the next check also says which one and its error message.
 - **Technical data:** basic logs needed to operate the service (errors, timestamps, IP address for abuse prevention). When something goes wrong in the app, it sends us an error report: what kind of error, a short message, where in the app's code it happened, the app version and the platform. Error reports carry no account details, and we remove any email address or long number in them before they are stored.
 
 - **Film challenges:** when you make a challenge (today's films, or three films you pick) and share its link, we keep the films, your answers and the link's code. When someone answers your challenge, we keep the name they type and their answers, and you see them. A three-film link takes answers for 30 days and up to 200 answers. Challenges you made, and the answers to them, are deleted when you delete your account.

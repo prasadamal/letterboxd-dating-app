@@ -6,10 +6,10 @@ Where things stand on 31 December 2026, and what is still to do before the publi
 
 | Area | State |
 |---|---|
-| Code | `main` has the launch audit, friend requests, the Top 10 game, the new People tab, the server's move to Supabase, the corrections of 23 to 25 December, those of the final audit of 26 December and of the full test of 29 December, and, since 30 December truer film personalities, film levels and a clear "ten a day", and since 31 December film stamps, the check of everything, and pictures to share (film personality, two Top 10 looks, "My month in films") (`CHANGELOG.md`). Android phones got the new names with the server; levels, stamps, the pictures to share, the bigger poster, smaller profile photos and the clearer first day reach them with the next Play build. The server and the web version run it. All tests pass, and the screens are checked on Android 9, 10, 14 and 16 emulators (`twotickets-device-check.yml`). |
-| Server (Supabase function `api`) | Updates itself from `main` after each merge (`docs/supabase-function.md`). The web version and the admin page use it since 25 December. Installed Android versions still use the copy on Render until they get build 16; then Render's `reelmates-api-kshi` can go. |
+| Code | `main` has the launch audit, friend requests, the Top 10 game, the new People tab, the server's move to Supabase, the corrections of 23 to 25 December, those of the final audit of 26 December and of the full test of 29 December, and, since 30 December truer film personalities, film levels and a clear "ten a day", and since 31 December film stamps, the check of everything, and pictures to share (film personality, two Top 10 looks, "My month in films") (`CHANGELOG.md`). Android phones got the new names with the server; levels, stamps, the pictures to share, the bigger poster, smaller profile photos and the clearer first day reach them with Play build 17. The server and the web version run it. All tests pass, and the screens are checked on Android 9, 10, 14 and 16 emulators (`twotickets-device-check.yml`). |
+| Server (Supabase function `api`) | Updates itself from `main` after each merge (`docs/supabase-function.md`). The web version and the admin page use it since 25 December. Installed Android versions still use the copy on Render until they get build 17; then Render's `reelmates-api-kshi` can go. |
 | Database (Supabase) | Every migration is applied (checked on 31 December, when the one for pinned stamps came) but one: `20261225140000_apple_sign_in.sql`, on hold with the iPhone app. Pro plan since 28 December: a copy every day, kept for seven days, and no more pauses. |
-| Android app | Closed test on Google Play with build 15 (1.6.8, 23 December). Build 16 (1.6.9) is finished and waits to be uploaded (step 1). Builds up to 16 change only with a new Play build; from the next one on, most changes go out as quick updates (`docs/production/QUICK_UPDATES.md`). |
+| Android app | Closed test on Google Play with build 15 (1.6.8, 23 December). Build 17 (1.6.10, made from `main` on 1 January 2027) waits to be uploaded (step 1). It takes the place of build 16, which needn't be uploaded any more. Builds up to 16 change only with a new Play build; from 17 on, most changes go out as quick updates (`docs/production/QUICK_UPDATES.md`). |
 | Web version | https://ariyoo.app/twotickets/, copied by hand into the `ariyoo-clone` repository. New on 29 December: notifications in browsers and on an iPhone's Home Screen, pull to refresh, questions in the app's own look. Since 31 December it fills the whole screen when it is opened from an iPhone's Home Screen. Still to do, on a real iPhone: look whether the menu bar stands at the bottom, and try a notification. |
 | iPhone | Written and tried on a simulated iPhone, not in the App Store ("The iPhone app" below). iPhone users have the web version until then. |
 
@@ -17,23 +17,22 @@ Where things stand on 31 December 2026, and what is still to do before the publi
 
 These need the owner's accounts. Best done in this order.
 
-1. **Upload Play build 16** (1.6.9, finished from `main` on 25 December). **Test two things first,** because this build
+1. **Upload Play build 17** (1.6.10, made from `main` on 1 January 2027), in place of build 16. **Test two things first,** because this build
    uses only the server on Supabase: sign out and in again with Google on https://ariyoo.app/twotickets/, and open
    https://ariyoo.app/twotickets-admin/ with the admin key. If one of them fails, don't upload yet. Then, on expo.dev, open the project, Builds, and
-   download the `.aab` (Expo keeps it until 24 January 2027). In Play Console: TwoTickets, Test and release, Testing, Closed testing, Create new release, Upload, then send it
+   download the `.aab` (Expo keeps it until 31 January 2027). In Play Console: TwoTickets, Test and release, Testing, Closed testing, Create new release, Upload, then send it
    for review. (Expo can only do this itself once its account has a Google service account key for Play.)
+   - **Change the Data safety form in the same visit:** Play Console, Policy and programs, App content, Data safety. "Device or other IDs" becomes
+     required, for App functionality and Analytics (`docs/store/google-play/data-safety.md`). The privacy policy on ariyoo.app says it since 1 January.
    - **It takes the app off Render's free server.** Installed versions still call it, and it sleeps after 15 minutes
      without visitors: whoever opens the app next waits for it, or is turned away by Render meanwhile and reads
-     "TwoTickets isn't answering right now". Until nearly everyone has build 16, Render has to keep running. (Render's
+     "TwoTickets isn't answering right now". Until nearly everyone has build 17, Render has to keep running. (Render's
      paid plan, about $7 a month, would spare them the wait, but it isn't needed once the build is out.)
    - It brings everything finished since build 15: friend requests can be accepted in the app (until then the web version
      does it), the new People tab, signing in through the browser also when Android closed the app meanwhile, and the
      other fixes in the first entries of `CHANGELOG.md`.
-   - It was the last of the 15 Android builds that Expo's free plan has each month for all apps together. They renew in
-     January.
-   - **The next build brings quick updates.** Before it goes to testers, put the new privacy policy on ariyoo.app (draft
-     pull request #106 in `ariyoo-clone`) and change the Device IDs answer in Play's Data safety form
-     (`docs/store/google-play/data-safety.md`).
+   - **It brings quick updates,** and all the film personalities, levels, stamps, pictures to share and the bigger poster that the web version has.
+   - Expo's free plan has 15 Android builds each month for all apps together.
    - **It also brings two repairs,** in `main` since 25 December: a tapped message always opens its chat, where
      now and then Today opened instead, and the app no longer closes while it opens on some virtual phones. If Google's
      pre-launch report shows a crash in `android_unsafe_frame_pointer_chase`, it is this one. From the engine's code it
@@ -49,13 +48,13 @@ These need the owner's accounts. Best done in this order.
      (`CHANGELOG.md`, 28 December). Until then: close it and open it again.
    - **Google wants it by 15 February 2027:** from then on, apps with much code have to be
      [shrunk](https://support.google.com/googleplay/android-developer/answer/18852573), or Play may show them less or hold back
-     updates. Builds up to 16 aren't (45 MB of code); the next one is (17 MB).
-2. **Decide whether the server gets an address of ours**, before the next build. The app has the server's address inside it, and
+     updates. Builds up to 16 aren't (45 MB of code); 17 is (17 MB).
+2. **Decide whether the server gets an address of ours.** The app has the server's address inside it, and
    that is Supabase's now: `kounpkxjjkuoabbofgay.supabase.co`. If Supabase has to be left one day, or its address is
    blocked somewhere (Indian providers did that to `supabase.co` for about a week from 24 February 2026), every installed
    app stops until it is updated. With `api.ariyoo.app` in the app, the address can be pointed elsewhere the same day.
    Supabase sells this as a [custom domain](https://supabase.com/docs/guides/platform/custom-domains): $10 a month, on the
-   paid plan only, which we have since 28 December. From the next build on, a quick update can change the address too, as long as people still open the app.
+   paid plan only, which we have since 28 December. From build 17 on, a quick update can change the address too, as long as people still open the app.
 3. **Google sign-in for everyone.** Google is the only way to join. Seen on the live site on 24 December: sign-up on
    https://ariyoo.app/twotickets/ reaches Google's own page on phones and computers, and Google accepts the address it
    comes back to (`https://ariyoo.app/twotickets/google-callback.html`), which the app uses too when it signs in through
@@ -147,10 +146,6 @@ iPhone and the finished Apple account.
 
 Good to know: Apple's button is only in the iPhone app. Whoever joins with it has to connect Google in Settings to get in
 on another phone or the web. And "Meet people: coming soon" could make Apple's reviewer ask for a finished app.
-
-## Waiting for a yes
-
-- **#106 in `ariyoo-clone`, the privacy policy for quick updates:** goes with the next build, not earlier (step 1).
 
 ## Later, when there are more members
 
