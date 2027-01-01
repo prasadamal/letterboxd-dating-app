@@ -56,6 +56,8 @@ test('Wikidata answers become catalog-shaped films; unusable ones are dropped', 
   assert.deepEqual(catalogGenres(['romantic comedy film', 'crime thriller film'], ['Q202866']), ['Animation', 'Romance', 'Thriller'])
   assert.equal(catalogLanguage('Mandarin Chinese'), 'Mandarin')
   assert.equal(catalogLanguage(undefined), null)
+  const said = ['Brazilian Portuguese', 'Quebec French', 'British English', 'Swiss German', 'Egyptian Arabic', 'Bangla', 'Old English', 'Low German', 'Multiple languages', 'Tamil language']
+  assert.deepEqual(said.map(catalogLanguage), ['Portuguese', 'French', 'English', 'German', 'Arabic', 'Bengali', 'Old English', 'Low German', null, 'Tamil'])
 })
 
 test('pornographic films are never stored; erotic thrillers are ordinary films', () => {

@@ -3,7 +3,8 @@
 ## Unreleased — Films that aren't out yet, found by themselves (1 Jan 2027)
 
 - **Announced films are added by themselves.** Twice a day the server looks at Wikidata and at English Wikipedia's list of upcoming films and
-  adds the new ones (`server/services/filmNewsService.js`). Nobody has to add a film by hand.
+  adds the new ones (`server/services/filmNewsService.js`). Nobody has to add a film by hand. In a trial with the real lists on
+  1 January 2027 nearly 800 announced films were found, among them those Wikidata still calls a "film project".
 - **Date, name, cast and crew stay up to date.** A film that isn't out yet, or has just come out, is read again every two days: put off,
   renamed (a working title gets its real one), new people. Every other film we can look up is read again every three months.
 - **Cast, director and music** show under a film in the search and on the watchlist, and searching for a person finds what they made and

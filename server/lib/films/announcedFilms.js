@@ -9,6 +9,9 @@ const SPARQL = 'https://query.wikidata.org/sparql'
 const WIKIPEDIA = 'https://en.wikipedia.org/w/api.php'
 // Wikipedia's editors put a film here once it is really being made, with or without a date, and take it out when it is out.
 const CATEGORY = 'Category:Upcoming films'
+// Wikidata calls many a film that is still being made a "film project"; it is renamed once it is out. A search doesn't look for
+// those: most of them are plans of long ago. These are on a list of films that are coming.
+const ANNOUNCED_TYPES = [...FILM_TYPES, 'Q18011172']
 const DAY = 24 * 60 * 60 * 1000
 // Films that came out this long ago are looked for too: many get a page, or a date, only around their release.
 const LOOK_BACK_DAYS = 60
@@ -40,7 +43,7 @@ const day = (time) => new Date(time).toISOString().slice(0, 10)
 /** Films with a release date from two months ago on, that at least one Wikipedia has an article about. */
 export function datedQuery(now = Date.now()) {
   return `SELECT DISTINCT ?f WHERE {
-  VALUES ?type { ${FILM_TYPES.map((q) => `wd:${q}`).join(' ')} }
+  VALUES ?type { ${ANNOUNCED_TYPES.map((q) => `wd:${q}`).join(' ')} }
   ?f wdt:P577 ?d . FILTER(?d >= "${day(now - LOOK_BACK_DAYS * DAY)}T00:00:00Z"^^xsd:dateTime && ?d < "${latestYear(now) + 6}-01-01T00:00:00Z"^^xsd:dateTime)
   ?f wdt:P31 ?type ; wikibase:sitelinks ?links . FILTER(?links > 0)
 }`
@@ -96,6 +99,12 @@ async function articles(titles, options) {
 const bestDate = (article, item) => (article && item?.startsWith(article) ? item : article || item || null)
 
 /**
+ * Put off without a new date: its article names none, and Wikidata still has the old one ("Dhruva Natchathiram", 2017).
+ * A date of the last weeks stands: a film that has just come out can be there first.
+ */
+const putOff = (box, item, now) => Boolean(box && !box.out_on && item && isOut(item, now) && item < day(now - LOOK_BACK_DAYS * DAY))
+
+/**
  * What is known of these films (at most 50 ids), as store_film_news takes it. `announced` tells of an id whether the film
  * is on the list of announced ones: without a date, only that says it isn't out. Ids that are no film (any more) are left out.
  */
@@ -124,11 +133,13 @@ export async function readFilms(ids, { announced = () => false, now = Date.now()
   const names = (item, property, max) => [...new Set(people(item, property, max).map(labelOf).filter(Boolean))]
 
   const byId = new Map(items.map((item) => [item.id, item]))
-  return parseItems(items, labelOf, { undatedYear: latestYear(now) }).map((film) => {
+  return parseItems(items, labelOf, { undatedYear: latestYear(now), filmTypes: ANNOUNCED_TYPES }).map((film) => {
     const item = byId.get(film.wikidata_id)
     const box = boxes.get(item.id)
-    const on = bestDate(box?.out_on, film.out_on)
-    const title = item.labels?.en || item.labels?.mul ? film.title : articleFilmTitle(pageOf(item)) || film.title
+    const undated = announced(item.id) && putOff(box, film.out_on, now)
+    const on = undated ? null : bestDate(box?.out_on, film.out_on)
+    // "untitled Ocean's Eleven prequel" begins a line here.
+    const title = (item.labels?.en || item.labels?.mul ? film.title : articleFilmTitle(pageOf(item)) || film.title).replace(/^untitled /, 'Untitled ')
     const coming = on ? !isOut(on, now) : announced(item.id)
     return {
       ...film,
@@ -136,7 +147,7 @@ export async function readFilms(ids, { announced = () => false, now = Date.now()
       source_title: title,
       search_terms: searchTermsFor([...new Set([title, articleFilmTitle(pageOf(item)), ...film.search_terms.split(' | ')])]),
       // A film put off is a film of its new year.
-      year: coming && on ? Number(on.slice(0, 4)) : film.year,
+      year: undated ? latestYear(now) : coming && on ? Number(on.slice(0, 4)) : film.year,
       out_on: on,
       coming,
       origin_language: film.origin_language || catalogLanguage(box?.language),

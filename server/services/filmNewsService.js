@@ -9,6 +9,7 @@ import { supabase } from '../supabaseClient.js'
 import { runInBackground } from '../lib/host.js'
 import { chunk } from '../lib/paging.js'
 import { announcedIds, AT_ONCE, readFilms } from '../lib/films/announcedFilms.js'
+import { latestYear } from '../lib/films/releaseDate.js'
 import { DEFAULT_USER_AGENT } from '../lib/films/wikidataSearch.js'
 import { forgetReleaseDates } from './comingService.js'
 import { forgetCredits } from './creditsService.js'
@@ -21,6 +22,8 @@ const EVERY_MINUTES = 12 * 60
 const AGAIN_MINUTES = 5
 // store_film_news takes this many at a time.
 const STORED_AT_ONCE = 25
+// An old film shown in cinemas again has a new date too. Whoever looks for it finds it by its name; the list doesn't take it in.
+const NEW_FOR_YEARS = 2
 
 /**
  * `source`: announcedIds and readFilms. `store`: claim, finish, listed (the announced ids, when they were read a short while
@@ -54,7 +57,8 @@ export function createFilmNews({ source, store, after = async () => null, filmsA
         if (error?.status === 429) break
         throw error
       }
-      // Ours under our own name and year; a new one only when it isn't out or has just come out, as the list says.
+      films = films.filter((film) => film.coming || film.year >= latestYear(now()) - NEW_FOR_YEARS || !unknown.includes(film.wikidata_id))
+      // Ours under our own name and year.
       for (const few of chunk(films, STORED_AT_ONCE)) await store.save(few)
       const found = new Set(films.map((film) => film.wikidata_id))
       await store.skip(part.filter((id) => !found.has(id)))

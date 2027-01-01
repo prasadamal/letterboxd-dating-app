@@ -49,12 +49,14 @@ const plain = (text) =>
     .replace(/<ref\b[^>]*\/>/gi, '')
     .replace(/<ref\b[^>]*>[\s\S]*?<\/ref>/gi, '')
 
+// Written as a template although it is one sign: Ajay{{ndash}}Atul.
+const SIGNS = [[/\{\{\s*(?:ndash|en ?dash|dash|–)\s*\}\}|&ndash;/gi, '–'], [/\{\{\s*'\s*\}\}/g, "'"], [/\{\{\s*(?:nbsp|sp|spaces)\s*(?:\|\s*\d*\s*)?\}\}|&nbsp;/gi, ' ']]
 const LISTS = /^(ubl|ubil|unbulleted ?list|plain ?list|flat ?list|hlist|cast ?listing|collapsible ?list)\b/i
 const KEPT = /^(nowrap|nobold|small|smaller|sortname|ill|interlanguage link|lang)\b/i
 
 // Templates that hold names are opened, all others (notes, citations, flags) go. From the inside out.
 function openTemplates(text) {
-  let out = text
+  let out = SIGNS.reduce((words, [written, sign]) => words.replace(written, sign), text)
   for (let round = 0; round < 6 && out.includes('{{'); round += 1) {
     out = out.replace(/\{\{([^{}]*)\}\}/g, (_all, inside) => {
       // Of a link with a label the bar is no cut: [[Ajay (actor)|Ajay]].
@@ -70,7 +72,7 @@ function openTemplates(text) {
   return out
 }
 
-const NAME = /^[\p{Lu}\p{Lt}\p{Lo}\p{N}][\p{L}\p{M}\p{N}.'’\- ]*$/u
+const NAME = /^[\p{Lu}\p{Lt}\p{Lo}\p{N}][\p{L}\p{M}\p{N}.'’–\- ]*$/u
 /** The names in a field, in their order: lists, links and line breaks opened, notes and roles taken off. */
 export function namesIn(value, max = 5) {
   const names = openTemplates(plain(value || ''))
@@ -79,7 +81,7 @@ export function namesIn(value, max = 5) {
     .split(/<br\s*\/?>|\n|\s\*\s|^\*|;/i)
     // "Mohanlal, Mammootty" in one line; "Robert Downey, Jr." is one person.
     .flatMap((line) => line.replace(/,\s*(Jr|Sr)\b/g, ' $1').split(/,|\s&\s|\sand\s/))
-    .map((name) => name.replace(/\([^)]*\)/g, ' ').replace(/'{2,}/g, '').replace(/^[*•\s]+/, '').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim())
+    .map((name) => name.replace(/\([^)]*\)/g, ' ').replace(/'{2,}/g, '').replace(/^[*•\s]+/, '').replace(/\s+/g, ' ').trim())
     .filter((name) => NAME.test(name) && name.length >= 2 && name.length <= 60 && name.split(' ').length <= 6)
     .filter((name) => !/^(see below|tba|tbd|various|songs?|score|background score|n\/a)$/i.test(name))
   return [...new Set(names)].slice(0, max)

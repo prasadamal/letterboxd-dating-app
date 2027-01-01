@@ -109,13 +109,16 @@ export function isAdultFilm(labels) {
   return labels.some((label) => ADULT_GENRE.test(label))
 }
 
-const LANGUAGE_NAMES = { 'Mandarin Chinese': 'Mandarin', 'Standard Chinese': 'Mandarin', Chinese: 'Mandarin', 'Yue Chinese': 'Cantonese', 'Modern Standard Arabic': 'Arabic' }
+const LANGUAGE_NAMES = { 'Mandarin Chinese': 'Mandarin', 'Standard Chinese': 'Mandarin', Chinese: 'Mandarin', 'Yue Chinese': 'Cantonese', 'Modern Standard Arabic': 'Arabic', Bangla: 'Bengali', Castilian: 'Spanish' }
+// The way a country speaks it: "Brazilian Portuguese", "Quebec French", "British English". Old and Low ones are languages of their own.
+const COUNTRYS_OWN = /^(?!(?:Old|Middle|Low|Ancient) )\S+ (English|French|German|Portuguese|Spanish|Arabic|Dutch)$/
 export function catalogLanguage(label) {
   if (!label) return null
   const name = label.replace(/ language$/i, '').trim()
   const titled = name.charAt(0).toUpperCase() + name.slice(1)
   if (/mandarin/i.test(titled)) return 'Mandarin' // "Standard Taiwanese Mandarin"
-  return LANGUAGE_NAMES[titled] || titled
+  if (/^(?:multiple|various|no|undetermined)\b/i.test(titled)) return null
+  return LANGUAGE_NAMES[titled] || COUNTRYS_OWN.exec(titled)?.[1] || titled
 }
 
 // Sitelinks (how many Wikipedias cover the film) as a rough 5-60 popularity. Imported films stay
@@ -212,13 +215,13 @@ export const linkedIds = (item, property) => statements(item, property).map((v) 
 
 /**
  * Wikidata items (wbgetentities) in the shape the catalog stores; `labelOf` names genres and languages. A film without a
- * date is left out, unless `undatedYear` says which year to give it (a film just announced).
+ * date is left out, unless `undatedYear` says which year to give it (a film just announced). `filmTypes`: what counts as a film.
  */
-export function parseItems(items, labelOf, { undatedYear = null } = {}) {
+export function parseItems(items, labelOf, { undatedYear = null, filmTypes = FILM_TYPES } = {}) {
   const films = []
   for (const item of items) {
     const types = linkedIds(item, 'P31')
-    if (!/^Q\d{1,12}$/.test(item?.id || '') || !types.some((t) => FILM_TYPES.includes(t))) continue
+    if (!/^Q\d{1,12}$/.test(item?.id || '') || !types.some((t) => filmTypes.includes(t))) continue
     const labels = item.labels || {}
     const names = [
       ...Object.values(labels).map((l) => l?.value),

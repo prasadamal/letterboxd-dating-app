@@ -2592,7 +2592,15 @@
       "path": "server/lib/films/announcedFilms.js",
       "evidence": [
         {
-          "line": 57,
+          "line": 21,
+          "text": "const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms))"
+        },
+        {
+          "line": 31,
+          "text": "const busy = error.status === 429 || error.status === 503"
+        },
+        {
+          "line": 82,
           "text": "if (answers.every((answer) => answer.status === 'rejected')) throw answers[0].reason"
         }
       ]
@@ -2631,15 +2639,15 @@
           "text": "this.status = status"
         },
         {
-          "line": 169,
+          "line": 172,
           "text": "if (!res.ok) throw new WikidataError(`Wikidata ${res.status}`, { status: res.status, retryAfterMs: retryAfterMs(res.headers?.get?.('retry-after')) })"
         },
         {
-          "line": 173,
+          "line": 176,
           "text": "throw new WikidataError('Wikidata sent an unreadable answer', { status: res.status })"
         },
         {
-          "line": 305,
+          "line": 308,
           "text": "if (error?.status === 429) throw error"
         }
       ]
@@ -3085,15 +3093,19 @@
       "path": "server/services/filmNewsService.js",
       "evidence": [
         {
-          "line": 31,
+          "line": 35,
           "text": "if (!(await store.claim())) return { status: 'not-now' }"
         },
         {
-          "line": 53,
+          "line": 57,
+          "text": "if (error?.status === 429) break"
+        },
+        {
+          "line": 71,
           "text": "return { status: 'done', read, added, left: Math.max(0, left) }"
         },
         {
-          "line": 60,
+          "line": 78,
           "text": "return { status: 'failed' }"
         }
       ]
@@ -4077,7 +4089,7 @@
           "text": "job text PRIMARY KEY CHECK (char_length(job) BETWEEN 1 AND 40),"
         },
         {
-          "line": 171,
+          "line": 174,
           "text": "qid text PRIMARY KEY CHECK (qid ~ '^Q[0-9]{1,12}$'),"
         }
       ]

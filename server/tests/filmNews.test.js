@@ -57,6 +57,7 @@ test('the ways editors write lists of names', () => {
   assert.deepEqual(namesIn("'''Songs:'''<br>[[Anirudh Ravichander]]<br>'''Score:'''<br>[[Anirudh Ravichander]]"), ['Anirudh Ravichander'])
   assert.deepEqual(namesIn('Robert Downey, Jr.<br>Chris Evans'), ['Robert Downey Jr.', 'Chris Evans'])
   assert.deepEqual(namesIn('{{ubl|A. R. Rahman|G. V. Prakash Kumar|Vijay–Ajay}}', 2), ['A. R. Rahman', 'G. V. Prakash Kumar'])
+  assert.deepEqual(namesIn('{{ubl|[[Ajay–Atul|Ajay{{ndash}}Atul]]|Vishal&ndash;Shekhar|Shankar–Ehsaan–Loy|Madonna{{nbsp}}Sebastian}}'), ['Ajay–Atul', 'Vishal–Shekhar', 'Shankar–Ehsaan–Loy', 'Madonna Sebastian'])
   assert.deepEqual(namesIn('TBA'), [])
   assert.deepEqual(namesIn('see below'), [])
   assert.deepEqual(namesIn('https://spam.example/buy now'), [])
@@ -167,6 +168,26 @@ test('what is known of a film: its article first, Wikidata where that says nothi
   await assert.rejects(readFilms(['Q1'], { pauseMs: 1, fetchImpl: places({ down: () => true }).fetchImpl }), (error) => error.status === 503)
 })
 
+test('announced again and again: an old date is no date, one of the last weeks is', async () => {
+  const at = (title) => ({ sitelinks: { enwiki: { title } } })
+  const items = {
+    Q1: item('Q1', 'Waiting Since 2017', { P577: [date('2017-08-11')] }, at('Waiting Since 2017')),
+    Q2: item('Q2', 'Just Out', { P577: [date('2026-12-18')] }, at('Just Out')),
+    Q3: item('Q3', 'Shown Again', { P577: [date('1986-08-08'), date('2027-03-05')] }, at('Shown Again')),
+    Q4: item('Q4', 'No Article', { P577: [date('2017-08-11')] }),
+    Q5: { ...item('Q5', 'untitled Project', {}), claims: { P31: [link('Q18011172')] } }
+  }
+  const articles = { 'Waiting Since 2017': '{{Infobox film|released=}}', 'Just Out': '{{Infobox film|released=}}', 'Shown Again': '{{Infobox film|released={{Film date|1986|8|8}}}}' }
+  const films = await readFilms(Object.keys(items), { now: NOW, announced: () => true, fetchImpl: places({ items, articles }).fetchImpl })
+  assert.deepEqual(films.map((f) => [f.title, f.year, f.out_on, f.coming]), [
+    ['Waiting Since 2017', 2027, null, true],
+    ['Just Out', 2026, '2026-12-18', false],
+    ['Shown Again', 1986, '1986-08-08', false],
+    ['No Article', 2017, '2017-08-11', false],
+    ['Untitled Project', 2027, null, true]
+  ])
+})
+
 // The daily check ----------------------------------------------------------------------------------------------------------
 
 function bench({ announced = [], known = [], due = [], claimed = true, ...more } = {}) {
@@ -223,6 +244,13 @@ test('a thousand new films are taken in small rounds, and none is left behind', 
   assert.ok(slow.read > 0 && slow.read < 200 && late.log.finished === 0, 'a slow source: it stops in time and goes on later')
 })
 
+test('an old film shown again is no new film, unless we have it already', async () => {
+  const years = { Q1: 1986, Q2: 2026, Q3: 1986, Q4: 2028 }
+  const { news, log } = bench({ announced: ['Q1', 'Q2', 'Q4'], due: ['Q3'], options: { now: () => NOW }, readFilms: async (some) => some.map((id) => ({ wikidata_id: id, year: years[id], coming: years[id] > 2027 })) })
+  assert.deepEqual(await news.run(), { status: 'done', read: 4, added: 2, left: 0 })
+  assert.deepEqual([log.saved.map((film) => film.wikidata_id), log.skipped], [['Q2', 'Q4', 'Q3'], ['Q1']])
+})
+
 test('not its turn, nothing new, or the source is down: nothing is changed', async () => {
   const other = bench({ announced: ['Q1'], claimed: false })
   assert.deepEqual([await other.news.run(), other.log.saved], [{ status: 'not-now' }, []])
@@ -230,8 +258,8 @@ test('not its turn, nothing new, or the source is down: nothing is changed', asy
   assert.deepEqual([(await quiet.news.run()).read, quiet.log.finished, quiet.log.after], [0, 1, 0])
   const down = bench({ announcedIds: async () => { throw Object.assign(new Error('x'), { status: 503 }) } })
   assert.deepEqual([await down.news.run(), down.log.finished, down.log.said.length], [{ status: 'failed' }, 0, 1])
-  const halfway = bench({ announced: ids(1, 60), readFilms: async (some) => { if (some.length < 50) throw new Error('stopped'); return some.map((id) => ({ wikidata_id: id })) } })
-  const busy = bench({ announced: ids(1, 60), readFilms: async (some) => { if (some.length < 50) throw Object.assign(new Error('x'), { status: 429 }); return some.map((id) => ({ wikidata_id: id })) } })
+  const halfway = bench({ announced: ids(1, 60), readFilms: async (some) => { if (some.length < 50) throw new Error('stopped'); return some.map((id) => ({ wikidata_id: id, coming: true })) } })
+  const busy = bench({ announced: ids(1, 60), readFilms: async (some) => { if (some.length < 50) throw Object.assign(new Error('x'), { status: 429 }); return some.map((id) => ({ wikidata_id: id, coming: true })) } })
   assert.deepEqual([await busy.news.run(), busy.log.saved.length, busy.log.finished, busy.log.after, busy.log.said.length], [{ status: 'done', read: 50, added: 50, left: 10 }, 50, 0, 1, 0], 'told to slow down: the rest comes next time')
   assert.deepEqual([await halfway.news.run(), halfway.log.saved.length, halfway.log.finished], [{ status: 'failed' }, 50, 0], 'what was read is kept, and it goes on next time')
 })
