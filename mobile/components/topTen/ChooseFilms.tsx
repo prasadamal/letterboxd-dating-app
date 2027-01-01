@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Button, DrawnText, FormScroll, IconButton } from '../ui'
@@ -13,7 +14,7 @@ import { board, hand, ink, print, red, stock, ticketSize, tilt } from './look'
 const HEIGHT = 112
 
 // Before the game: twenty films on the table in no order. Tap the ones that could make the ten, add any we missed.
-export function ChooseFilms({ game, films, adds, filmOf, friend, onMove, onLeave }: { game: Game; films: TopFilm[]; adds: Adds; filmOf: Map<number, TicketFilm>; friend: string | null; onMove: (move: Move) => void; onLeave: () => void }) {
+export function ChooseFilms({ game, films, adds, bar, filmOf, friend, onMove, onLeave }: { game: Game; films: TopFilm[]; adds: Adds; bar: ReactNode; filmOf: Map<number, TicketFilm>; friend: string | null; onMove: (move: Move) => void; onLeave: () => void }) {
   const insets = useSafeAreaInsets()
   const { width } = useScreenSize()
   const { page, onPanel, onGrow } = useBoxInSight()
@@ -49,6 +50,7 @@ export function ChooseFilms({ game, films, adds, filmOf, friend, onMove, onLeave
       </FormScroll>
 
       <View style={[styles.foot, { paddingBottom: insets.bottom + 12 }]}>
+        {bar}
         {/* The same ten seats as in the game, filling up. */}
         <View style={styles.seats} accessible accessibilityLabel={`${count} films chosen`}>
           {Array.from({ length: TOP }, (_, i) => <View key={i} style={[styles.seat, i < count && styles.seatTaken]} />)}

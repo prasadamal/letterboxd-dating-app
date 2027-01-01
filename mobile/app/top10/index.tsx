@@ -1,11 +1,12 @@
 import { useFonts } from 'expo-font'
 import { useLocalSearchParams, useRouter } from 'expo-router'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { AccessibilityInfo, ScrollView, Share, StyleSheet, Text, TextInput, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { AddFilm, useBoxInSight, type Adds } from '../../components/topTen/AddFilm'
 import { ChooseFilms } from '../../components/topTen/ChooseFilms'
 import { FilmTicket, type TicketFilm } from '../../components/topTen/FilmTicket'
+import { TakenOut } from '../../components/topTen/TakenOut'
 import { TopTenBoard } from '../../components/topTen/TopTenBoard'
 import { TopTenMinimal } from '../../components/topTen/TopTenMinimal'
 import { TopTenTickets } from '../../components/topTen/TopTenTickets'
@@ -63,6 +64,9 @@ function TopTen({ code, also }: { code: string; also: string }) {
   const [own, setOwn] = useState<Own[]>(kept?.own || [])
   // The films this person added by hand, ours among them: theirs to change or take out, unlike anyone else's.
   const [added, setAdded] = useState(() => addedIn(kept))
+  // The film just taken out, with everything as it was before, for a moment: Undo puts it back in its old place.
+  const [out, setOut] = useState<{ title: string; history: Game[]; own: Own[]; added: number[] } | null>(null)
+  const noWayBack = useCallback(() => setOut(null), [])
   const [name, setName] = useState(kept?.name || cleanName(user?.name?.split(' ')[0] || ''))
   const [look, setLook] = useState<Look>(LOOKS.find((option) => option.look === kept?.look)?.look ?? 'board')
   const game = history[history.length - 1] as Game | undefined
@@ -95,12 +99,15 @@ function TopTen({ code, also }: { code: string; also: string }) {
     keepGame({ game, own: [...own, ...theirs], name, code: from, look, added })
   }, [game, own, shared, name, from, look, added])
 
-  const move = (next: Move) => setHistory((all) => {
-    const now = all[all.length - 1]
-    const after = play(now, next, films)
-    if (after === now) return all
-    return now.phase === 'choose' && after.phase === 'choose' ? [...all.slice(0, -1), after] : [...all, after]
-  })
+  const move = (next: Move) => {
+    noWayBack()
+    setHistory((all) => {
+      const now = all[all.length - 1]
+      const after = play(now, next, films)
+      if (after === now) return all
+      return now.phase === 'choose' && after.phase === 'choose' ? [...all.slice(0, -1), after] : [...all, after]
+    })
+  }
   const hold = (film: Own, instead = film.id) => setOwn((all) => {
     const rest = all.filter((mine) => mine.id !== film.id && mine.id !== instead)
     return FILMS_2026.some((ours) => ours.id === film.id) ? rest : [...rest, film]
@@ -116,6 +123,7 @@ function TopTen({ code, also }: { code: string; also: string }) {
       move({ type: 'add', id: film.id })
     },
     onChange: (was, film) => {
+      noWayBack()
       hold(film, was)
       // Corrected to a film that is in already: that one stays what it was, theirs or not.
       const merged = film.id !== was && game?.picked.includes(film.id)
@@ -123,11 +131,24 @@ function TopTen({ code, also }: { code: string; also: string }) {
       if (film.id !== was) fix({ type: 'swap', from: was, to: film.id })
     },
     onRemove: (id) => {
+      setOut({ title: filmOf.get(id)!.title, history, own, added })
       setOwn((all) => all.filter((mine) => mine.id !== id))
       setAdded((all) => all.filter((mine) => mine !== id))
       fix({ type: 'drop', id })
     }
   }
+  const bar = out && (
+    <TakenOut
+      title={out.title}
+      onGone={noWayBack}
+      onUndo={() => {
+        setHistory(out.history)
+        setOwn(out.own)
+        setAdded(out.added)
+        noWayBack()
+      }}
+    />
+  )
   const leave = () => (router.canGoBack() ? router.back() : router.replace(user ? '/(tabs)/home' : '/welcome'))
 
   if (!game) {
@@ -150,7 +171,7 @@ function TopTen({ code, also }: { code: string; also: string }) {
     )
   }
 
-  if (game.phase === 'choose') return <ChooseFilms game={game} films={films} adds={adds} filmOf={filmOf} friend={friend && called(friend)} onMove={move} onLeave={leave} />
+  if (game.phase === 'choose') return <ChooseFilms game={game} films={films} adds={adds} bar={bar} filmOf={filmOf} friend={friend && called(friend)} onMove={move} onLeave={leave} />
 
   if (game.phase === 'done') {
     return (
@@ -158,6 +179,7 @@ function TopTen({ code, also }: { code: string; also: string }) {
         game={game}
         filmOf={filmOf}
         adds={adds}
+        bar={bar}
         friend={friend}
         name={name}
         look={look}
@@ -169,6 +191,7 @@ function TopTen({ code, also }: { code: string; also: string }) {
           forgetGame()
           setOwn([])
           setAdded([])
+          noWayBack()
           setHistory([])
         }}
         onLeave={leave}
@@ -176,7 +199,7 @@ function TopTen({ code, also }: { code: string; also: string }) {
       />
     )
   }
-  return <Playing game={game} filmOf={filmOf} onMove={move} onUndo={() => (history.length > 1 ? setHistory((all) => all.slice(0, -1)) : move({ type: 'films' }))} onLeave={leave} />
+  return <Playing game={game} filmOf={filmOf} bar={bar} onMove={move} onUndo={() => (history.length > 1 ? setHistory((all) => all.slice(0, -1)) : move({ type: 'films' }))} onLeave={leave} />
 }
 
 function useStill() {
@@ -191,7 +214,7 @@ function useStill() {
   return still
 }
 
-function Playing({ game, filmOf, onMove, onUndo, onLeave }: { game: Game; filmOf: Map<number, TicketFilm>; onMove: (move: Move) => void; onUndo: () => void; onLeave: () => void }) {
+function Playing({ game, filmOf, bar, onMove, onUndo, onLeave }: { game: Game; filmOf: Map<number, TicketFilm>; bar: ReactNode; onMove: (move: Move) => void; onUndo: () => void; onLeave: () => void }) {
   const insets = useSafeAreaInsets()
   const { width, height } = useScreenSize()
   const still = useStill()
@@ -246,6 +269,7 @@ function Playing({ game, filmOf, onMove, onUndo, onLeave }: { game: Game; filmOf
         })}
       </ScrollView>
 
+      {bar}
       <Text style={styles.note} maxFontSizeMultiplier={1.25}>{places.size === 0 ? 'sorting out your ten…' : `${places.size} of ${size} in their seats`}</Text>
 
       {/* The ten seats: each is taken once its film's place is certain. */}
@@ -263,10 +287,11 @@ function Playing({ game, filmOf, onMove, onUndo, onLeave }: { game: Game; filmOf
   )
 }
 
-function Finished({ game, filmOf, adds, friend, name, look, signedIn, onName, onLook, onMove, onAgain, onLeave, onJoin }: {
+function Finished({ game, filmOf, adds, bar, friend, name, look, signedIn, onName, onLook, onMove, onAgain, onLeave, onJoin }: {
   game: Game
   filmOf: Map<number, TicketFilm>
   adds: Adds
+  bar: ReactNode
   friend: FriendList | null
   name: string
   look: Look
@@ -367,6 +392,7 @@ function Finished({ game, filmOf, adds, friend, name, look, signedIn, onName, on
 
       {/* Always in sight: the picture is as tall as many phones. */}
       <View style={[styles.foot, { paddingBottom: insets.bottom + 12 }]}>
+        {bar}
         {again === picture && <Text style={styles.again} accessibilityRole="alert">Your picture is ready. Tap once more to share it.</Text>}
         <Button title="Share the picture" icon="image-outline" loading={busy} onPress={sharePicture} />
       </View>

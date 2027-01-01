@@ -6,6 +6,8 @@
   page and on the finished list. Only their own: nobody can change what others added.
 - **Edit** uses the same box and the same check. The corrected film keeps its place in the list and every answer given about it.
   Saving a film that was typed without a connection looks it up again. Taken out of a finished list, the others close up.
+- **Undo** stands at the bottom for 8 seconds after a film is taken out, and puts it back in its old place with every answer.
+- Under each of these films stands who can find it: "Everyone can find it" or "Only on your list".
 - A film already shared stays there for others when the person who added it changes their own list: it is a real film of 2026.
 - **Found with real films after the release, and repaired:** a film that only IMDb's data knows ("With Love") was stored but missing in
   that same answer; Wikidata and IMDb's data are now asked at the same time (one film took 13.5 seconds, longer than the app

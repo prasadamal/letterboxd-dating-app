@@ -889,78 +889,82 @@
       "evidence": [
         {
           "line": 3,
-          "text": "import { useEffect, useMemo, useRef, useState } from 'react'"
+          "text": "import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'"
         },
         {
-          "line": 60,
+          "line": 61,
           "text": "const [kept] = useState(() => keptGame(FILMS_2026, from))"
         },
         {
-          "line": 62,
+          "line": 63,
           "text": "const [history, setHistory] = useState<Game[]>(() => (kept ? [kept.game] : []))"
         },
         {
-          "line": 63,
+          "line": 64,
           "text": "const [own, setOwn] = useState<Own[]>(kept?.own || [])"
         },
         {
-          "line": 65,
+          "line": 66,
           "text": "const [added, setAdded] = useState(() => addedIn(kept))"
         },
         {
-          "line": 66,
-          "text": "const [name, setName] = useState(kept?.name || cleanName(user?.name?.split(' ')[0] || ''))"
-        },
-        {
-          "line": 67,
-          "text": "const [look, setLook] = useState<Look>(LOOKS.find((option) => option.look === kept?.look)?.look ?? 'board')"
+          "line": 68,
+          "text": "const [out, setOut] = useState<{ title: string; history: Game[]; own: Own[]; added: number[] } | null>(null)"
         },
         {
           "line": 70,
-          "text": "const [shared, setShared] = useState<SharedFilm[]>([])"
+          "text": "const [name, setName] = useState(kept?.name || cleanName(user?.name?.split(' ')[0] || ''))"
         },
         {
           "line": 71,
-          "text": "const [waiting, setWaiting] = useState(Boolean(also))"
+          "text": "const [look, setLook] = useState<Look>(LOOKS.find((option) => option.look === kept?.look)?.look ?? 'board')"
         },
         {
           "line": 74,
+          "text": "const [shared, setShared] = useState<SharedFilm[]>([])"
+        },
+        {
+          "line": 75,
+          "text": "const [waiting, setWaiting] = useState(Boolean(also))"
+        },
+        {
+          "line": 78,
           "text": "const enough = setTimeout(() => live && setWaiting(false), FRIENDS_FILMS_MS)"
         },
         {
-          "line": 102,
+          "line": 108,
           "text": "return now.phase === 'choose' && after.phase === 'choose' ? [...all.slice(0, -1), after] : [...all, after]"
         },
         {
-          "line": 153,
-          "text": "if (game.phase === 'choose') return <ChooseFilms game={game} films={films} adds={adds} filmOf={filmOf} friend={friend && called(friend)} onMove={move} onLeave={leave} />"
+          "line": 174,
+          "text": "if (game.phase === 'choose') return <ChooseFilms game={game} films={films} adds={adds} bar={bar} filmOf={filmOf} friend={friend && called(friend)} onMove={move} onLeave={leave} />"
         },
         {
-          "line": 155,
+          "line": 176,
           "text": "if (game.phase === 'done') {"
         },
         {
-          "line": 183,
+          "line": 206,
           "text": "const [still, setStill] = useState(false)"
         },
         {
-          "line": 199,
+          "line": 222,
           "text": "const [picked, setPicked] = useState<number | null>(null)"
         },
         {
-          "line": 214,
+          "line": 237,
           "text": "timer.current = setTimeout(() => {"
         },
         {
-          "line": 285,
+          "line": 310,
           "text": "const [busy, setBusy] = useState(false)"
         },
         {
-          "line": 287,
+          "line": 312,
           "text": "const [again, setAgain] = useState<string | null>(null)"
         },
         {
-          "line": 288,
+          "line": 313,
           "text": "const [moving, setMoving] = useState(false)"
         }
       ]
@@ -1800,6 +1804,15 @@
         {
           "line": 16,
           "text": "const [stamp] = useState(() => new Animated.Value(0))"
+        }
+      ]
+    },
+    {
+      "path": "mobile/components/topTen/TakenOut.tsx",
+      "evidence": [
+        {
+          "line": 12,
+          "text": "const timer = setTimeout(onGone, WAIT_MS)"
         }
       ]
     },

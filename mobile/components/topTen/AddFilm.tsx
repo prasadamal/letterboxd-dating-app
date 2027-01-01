@@ -31,7 +31,7 @@ export function useBoxInSight() {
 
 /** What the page does with the films people add by hand. */
 export type Adds = {
-  /** The ones this person added: theirs to change or take out. */
+  /** The ones this person added: theirs to change, or to take out (the page then offers Undo). */
   mine: TicketFilm[]
   others: SharedFilm[]
   /** `byHand`: typed by this person, not taken from what others added. */
@@ -44,7 +44,7 @@ export type Adds = {
 // "Want to add anything?": finds a film on our list as they type, in any spelling. Any other title is looked up (is there
 // such a film, of 2026, and how is it spelled?) and then there for the next person too. What nobody knows, or what can't be
 // looked up now, is taken as typed, for this person only (lib/topTen/adding.ts). "Added by you" lists what this person
-// added, each with Edit (the same box and the same check, and the film keeps its place) and a way out.
+// added and who can find it, each with Edit (the same box and the same check, and the film keeps its place) and a way out.
 export function AddFilm({ films, picked, adds, onGrow }: { films: TicketFilm[]; picked: number[]; adds: Adds; onGrow: (within: number) => void }) {
   const [typed, setTyped] = useState('')
   const [note, setNote] = useState('')
@@ -178,10 +178,13 @@ export function AddFilm({ films, picked, adds, onGrow }: { films: TicketFilm[]; 
             <View key={film.id} style={[styles.match, styles.own]}>
               <View style={{ flex: 1 }}>
                 <Text style={styles.ownTitle} numberOfLines={2}>{film.title}</Text>
-                <Text style={type.small}>{film.id < 0 ? 'just for you' : film.language}</Text>
+                <View style={styles.who}>
+                  <View style={[styles.dot, { backgroundColor: film.id < 0 ? colors.violet : colors.green }]} />
+                  <Text style={[type.small, { flex: 1 }]}>{film.id < 0 ? 'Only on your list' : 'Everyone can find it'}</Text>
+                </View>
               </View>
               <IconButton icon="pencil" size={40} onPress={() => edit(film)} accessibilityLabel={`Edit ${film.title}`} />
-              <IconButton icon="trash-outline" size={40} onPress={() => { done(`${film.title} is out.`); adds.onRemove(film.id) }} accessibilityLabel={`Take ${film.title} out`} />
+              <IconButton icon="trash-outline" size={40} onPress={() => { done(''); adds.onRemove(film.id) }} accessibilityLabel={`Take ${film.title} out`} />
             </View>
           ))}
         </View>
@@ -203,6 +206,8 @@ const styles = StyleSheet.create({
   list: { gap: 8, marginTop: 4 },
   own: { paddingVertical: 8, paddingRight: 8 },
   ownTitle: { fontFamily: print, fontSize: 16, lineHeight: 21, color: colors.text },
+  who: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  dot: { width: 7, height: 7, borderRadius: 4 },
   matchTitle: { flex: 1, fontFamily: print, fontSize: 16, color: colors.text },
   ask: { ...type.body, color: colors.text }
 })
