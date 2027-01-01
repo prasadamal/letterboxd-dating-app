@@ -45,6 +45,10 @@ export type Move =
   | { type: 'films' }
   /** A film the pages were missing: chosen, and once the list is done it plays its way in. */
   | { type: 'add'; id: number }
+  /** A film they added themselves, corrected: `to` takes the place of `from`, with every answer given about it. */
+  | { type: 'swap'; from: number; to: number }
+  /** A film they added themselves, out again. */
+  | { type: 'drop'; id: number }
   /** Second thoughts about a finished list: swaps places `at` and `at - 1`. */
   | { type: 'up'; at: number }
 
@@ -236,6 +240,28 @@ export function play(game: Game, move: Move, films: TopFilm[]): Game {
       if (phase === 'rank' || picked.includes(move.id)) return game
       const next = { ...game, picked: [...picked, move.id], shown: shown.includes(move.id) ? shown : [...shown, move.id] }
       return phase === 'choose' ? next : rank({ ...next, answers: asAnswers(game.top, picked), top: [] })
+    }
+    case 'swap': {
+      if (phase === 'rank' || move.from === move.to || !shown.includes(move.from)) return game
+      // The right one is in already: the wrong one goes.
+      if (picked.includes(move.to)) return play(game, { type: 'drop', id: move.from }, films)
+      const now = (id: number) => (id === move.from ? move.to : id)
+      return {
+        ...game,
+        shown: shown.filter((id) => id !== move.to).map(now),
+        picked: picked.map(now),
+        answers: game.answers.map(([better, worse]): Pair => [now(better), now(worse)]),
+        top: game.top.map(now)
+      }
+    }
+    case 'drop': {
+      if (phase === 'rank' || !shown.includes(move.id)) return game
+      const next = { ...game, shown: shown.filter((id) => id !== move.id), picked: picked.filter((id) => id !== move.id) }
+      if (!picked.includes(move.id)) return next
+      if (phase === 'choose') return { ...next, answers: without(move.id, game.answers) }
+      // The others close up. With more than ten chosen the last place is open again, which may take a tap or two.
+      const left = { ...next, top: [], answers: without(move.id, asAnswers(game.top, picked)) }
+      return left.picked.length >= 2 ? rank(left) : { ...left, phase: 'choose', pair: null }
     }
     case 'up': {
       if (phase !== 'done' || move.at < 1 || move.at >= game.top.length) return game

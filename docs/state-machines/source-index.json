@@ -904,59 +904,63 @@
           "text": "const [own, setOwn] = useState<Own[]>(kept?.own || [])"
         },
         {
-          "line": 64,
+          "line": 65,
+          "text": "const [added, setAdded] = useState(() => addedIn(kept))"
+        },
+        {
+          "line": 66,
           "text": "const [name, setName] = useState(kept?.name || cleanName(user?.name?.split(' ')[0] || ''))"
         },
         {
-          "line": 65,
+          "line": 67,
           "text": "const [look, setLook] = useState<Look>(LOOKS.find((option) => option.look === kept?.look)?.look ?? 'board')"
         },
         {
-          "line": 68,
+          "line": 70,
           "text": "const [shared, setShared] = useState<SharedFilm[]>([])"
         },
         {
-          "line": 69,
+          "line": 71,
           "text": "const [waiting, setWaiting] = useState(Boolean(also))"
         },
         {
-          "line": 72,
+          "line": 74,
           "text": "const enough = setTimeout(() => live && setWaiting(false), FRIENDS_FILMS_MS)"
         },
         {
-          "line": 100,
+          "line": 102,
           "text": "return now.phase === 'choose' && after.phase === 'choose' ? [...all.slice(0, -1), after] : [...all, after]"
         },
         {
-          "line": 128,
-          "text": "if (game.phase === 'choose') return <ChooseFilms game={game} films={films} others={others} filmOf={filmOf} friend={friend && called(friend)} onMove={move} onAdd={add} onLeave={leave} />"
+          "line": 153,
+          "text": "if (game.phase === 'choose') return <ChooseFilms game={game} films={films} adds={adds} filmOf={filmOf} friend={friend && called(friend)} onMove={move} onLeave={leave} />"
         },
         {
-          "line": 130,
+          "line": 155,
           "text": "if (game.phase === 'done') {"
         },
         {
-          "line": 158,
+          "line": 183,
           "text": "const [still, setStill] = useState(false)"
         },
         {
-          "line": 174,
+          "line": 199,
           "text": "const [picked, setPicked] = useState<number | null>(null)"
         },
         {
-          "line": 189,
+          "line": 214,
           "text": "timer.current = setTimeout(() => {"
         },
         {
-          "line": 261,
+          "line": 285,
           "text": "const [busy, setBusy] = useState(false)"
         },
         {
-          "line": 263,
+          "line": 287,
           "text": "const [again, setAgain] = useState<string | null>(null)"
         },
         {
-          "line": 264,
+          "line": 288,
           "text": "const [moving, setMoving] = useState(false)"
         }
       ]
@@ -1761,19 +1765,23 @@
           "text": "import { useEffect, useRef, useState } from 'react'"
         },
         {
-          "line": 36,
+          "line": 49,
           "text": "const [typed, setTyped] = useState('')"
         },
         {
-          "line": 37,
+          "line": 50,
           "text": "const [note, setNote] = useState('')"
         },
         {
-          "line": 38,
+          "line": 51,
           "text": "const [step, setStep] = useState<Adding>({ at: 'typing' })"
         },
         {
-          "line": 67,
+          "line": 52,
+          "text": "const [editing, setEditing] = useState<TicketFilm | null>(null)"
+        },
+        {
+          "line": 99,
           "text": "async function check() {"
         }
       ]
@@ -2228,40 +2236,56 @@
           "text": "phase: 'choose' | 'rank' | 'done'"
         },
         {
-          "line": 175,
+          "line": 179,
           "text": "if (game.phase === 'done') game.top.forEach((id, i) => places.set(i + 1, id))"
         },
         {
-          "line": 188,
+          "line": 192,
           "text": "if (pair) return { ...game, phase: 'rank', pair }"
         },
         {
-          "line": 191,
+          "line": 195,
           "text": "return { ...game, phase: 'done', pair: null, top }"
         },
         {
-          "line": 210,
+          "line": 214,
           "text": "return { phase: 'choose', shown: shuffle(firstPage(films, friends, abroad), seed), picked: [], pair: null, answers: [], top: [], seed, abroad }"
         },
         {
-          "line": 226,
+          "line": 230,
           "text": "return phase === 'choose' && picked.length >= 2 ? rank(game) : game"
         },
         {
-          "line": 233,
+          "line": 237,
           "text": "if (phase === 'choose') return game"
         },
         {
-          "line": 234,
+          "line": 238,
           "text": "return { ...game, phase: 'choose', pair: null, top: [], answers: phase === 'done' ? asAnswers(game.top, picked) : game.answers }"
         },
         {
-          "line": 236,
+          "line": 240,
           "text": "if (phase === 'rank' || picked.includes(move.id)) return game"
         },
         {
-          "line": 238,
+          "line": 242,
           "text": "return phase === 'choose' ? next : rank({ ...next, answers: asAnswers(game.top, picked), top: [] })"
+        },
+        {
+          "line": 245,
+          "text": "if (phase === 'rank' || move.from === move.to || !shown.includes(move.from)) return game"
+        },
+        {
+          "line": 258,
+          "text": "if (phase === 'rank' || !shown.includes(move.id)) return game"
+        },
+        {
+          "line": 261,
+          "text": "if (phase === 'choose') return { ...next, answers: without(move.id, game.answers) }"
+        },
+        {
+          "line": 264,
+          "text": "return left.picked.length >= 2 ? rank(left) : { ...left, phase: 'choose', pair: null }"
         }
       ]
     },
@@ -2585,15 +2609,15 @@
           "text": "this.status = status"
         },
         {
-          "line": 167,
+          "line": 168,
           "text": "if (!res.ok) throw new WikidataError(`Wikidata ${res.status}`, { status: res.status, retryAfterMs: retryAfterMs(res.headers?.get?.('retry-after')) })"
         },
         {
-          "line": 171,
+          "line": 172,
           "text": "throw new WikidataError('Wikidata sent an unreadable answer', { status: res.status })"
         },
         {
-          "line": 264,
+          "line": 265,
           "text": "if (error?.status === 429) throw error"
         }
       ]
@@ -3005,11 +3029,11 @@
       "path": "server/services/filmService.js",
       "evidence": [
         {
-          "line": 223,
+          "line": 242,
           "text": "if (result.status === 'cached' && result.found > 0 && filmIndex.readAt() < result.lookedUpAt + 5000) await filmIndex.refresh()"
         },
         {
-          "line": 226,
+          "line": 245,
           "text": ".catch(() => ({ status: 'unavailable', imported: 0 }))"
         }
       ]
@@ -3206,23 +3230,23 @@
       "path": "server/services/yearListService.js",
       "evidence": [
         {
-          "line": 83,
+          "line": 87,
           "text": "const state = await current()"
         },
         {
-          "line": 93,
+          "line": 100,
           "text": "const state = await current()"
         },
         {
-          "line": 127,
-          "text": "lookup.lookup(title, who, { immediately: true }).catch(() => ({ status: 'unavailable', imported: 0 })),"
+          "line": 124,
+          "text": "const result = await lookup.lookup(title, who, { immediately: true }).catch(() => ({ status: 'unavailable', imported: 0 }))"
         },
         {
-          "line": 132,
-          "text": "if (result?.status === 'cached' && result.found > 0 && index.readAt() < result.lookedUpAt + 5000) await index.refresh()"
+          "line": 126,
+          "text": "if (result.status === 'cached' && result.found > 0 && index.readAt() < result.lookedUpAt + 5000) await index.refresh().catch(() => null)"
         },
         {
-          "line": 158,
+          "line": 177,
           "text": "const state = await current()"
         }
       ]

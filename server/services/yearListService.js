@@ -1,25 +1,29 @@
 // The films people add to "My top 10 of 2026" (mobile/app/top10), there for the next person too, in the game and among
 // Explore's new films. The app knows some 150 films by itself; anything else is looked up here by its title:
-// in the database, then on Wikidata, then in IMDb's data. Only a film that one of them knows, and of that year, is
+// in the database, then on Wikidata and in IMDb's data, both at once. Only a film that one of them knows, and of that year, is
 // shared, under its proper title. What nobody knows stays on the phone it was typed on.
 import { supabase } from '../supabaseClient.js'
 import { env } from '../config/env.js'
 import { films2026, LIST_YEAR } from '../data/catalog2026.js'
 import { selectAll } from '../lib/paging.js'
 import { answersWithin } from '../lib/answersWithin.js'
-import { createOmdbSearch } from '../lib/films/omdbFilms.js'
-import { matchTier, prepareQuery, TIER } from '../lib/films/titleMatch.js'
+import { createOmdbSearch, OmdbError } from '../lib/films/omdbFilms.js'
+import { matchTier, plainName, prepareQuery, TIER } from '../lib/films/titleMatch.js'
 import { SOUTH_ASIAN_LANGUAGES } from '../lib/films/filmFeatures.js'
 import { AppError } from '../middleware/errors.js'
 import { FILM_COLUMNS, filmRowsById } from './filmCatalogueService.js'
 import { createFilmLookup } from './filmLookupService.js'
-import { filmIndex, filmLookup, lookupMemory, withoutDuplicates } from './filmService.js'
+import { runInBackground } from '../lib/host.js'
+import { filmIndex, filmLookup, inTurn, lookupMemory, markPremieredEarly, premieredEarly, withoutDuplicates } from './filmService.js'
 
 const LIST_TTL_MS = 60_000
 const MAX_LISTED = 400
 const MAX_OFFERED = 4
-// How long someone waits for each of the two places outside. Both go on in the background and the next person has it.
-const WAIT_MS = 4500
+// How long someone waits for the two places outside (the app itself gives up after twelve seconds). Both go on in the
+// background and the next person has it.
+const WAIT_MS = 8000
+// Titles looked up in IMDb's data in a day, by all copies of the server together: see omdbFilms.js for the allowance.
+const IMDB_TITLES_A_DAY = 250
 
 const CINEMAS = { Hindi: 'hindi', Malayalam: 'malayalam', Tamil: 'tamil', Telugu: 'telugu', Kannada: 'kannada' }
 const EAST_ASIA = new Set(['Japanese', 'Korean', 'Mandarin', 'Cantonese', 'Chinese', 'Taiwanese'])
@@ -87,18 +91,22 @@ export function createYearList({ year, index, lookups, readMarks, readFilms, row
       .slice(0, MAX_LISTED)
   }
 
-  /** What is stored under this title: of the year (`here`, best match first), and the same title from another year. */
+  /**
+   * What is stored under this title: of the year (`here`, best match first), and the same title from another year. Of
+   * several the newest, which is the likeliest mix-up, and a film's own title before another name it once had.
+   */
   async function stored(title) {
     const q = prepareQuery(title)
     const state = await current()
     const here = []
-    let elsewhere = null
+    const others = []
+    const own = (film) => Number(plainName(film.title) === q.plain)
     for (const { film, names } of await index.all()) {
       const ofYear = state.ids.has(film.id) || (film.year === year && !state.marked.get(film.id)?.hidden)
       const tier = matchTier(names, q)
       if (tier === null) continue
       if (ofYear) here.push({ film, tier })
-      else if (tier === TIER.EXACT && film.year !== year && (film.popularity || 0) >= (elsewhere?.popularity || 0)) elsewhere = film
+      else if (tier === TIER.EXACT && film.year !== year) others.push(film)
     }
     const shown = new Set(withoutDuplicates(here.map(({ film }) => film)).map((film) => film.id))
     const sure = here.some(({ tier }) => tier < TIER.TYPO)
@@ -107,8 +115,16 @@ export function createYearList({ year, index, lookups, readMarks, readFilms, row
       here: here
         .filter(({ film, tier }) => shown.has(film.id) && (!sure || tier < TIER.TYPO))
         .sort((a, b) => a.tier - b.tier || timesOf(state, b.film) - timesOf(state, a.film) || (b.film.popularity || 0) - (a.film.popularity || 0)),
-      elsewhere
+      elsewhere: others.sort((a, b) => own(b) - own(a) || b.year - a.year || (b.popularity || 0) - (a.popularity || 0))[0] || null
     }
+  }
+
+  /** Asks one place. Its answer says whether the films here may have changed (`news`) and whether it could tell (`sure`). */
+  async function askPlace(lookup, title, who) {
+    const result = await lookup.lookup(title, who, { immediately: true }).catch(() => ({ status: 'unavailable', imported: 0 }))
+    // Another copy of the server stored the films after this one read its list.
+    if (result.status === 'cached' && result.found > 0 && index.readAt() < result.lookedUpAt + 5000) await index.refresh().catch(() => null)
+    return { news: result.imported > 0 || result.found > 0, sure: !['unavailable', 'paused', 'limited'].includes(result.status) }
   }
 
   /**
@@ -121,18 +137,21 @@ export function createYearList({ year, index, lookups, readMarks, readFilms, row
     if ([...title].length < 2) return { films: [], exact: false, elsewhere: null, checked: true }
     let hits = await stored(title)
     let checked = true
-    for (const lookup of lookups) {
-      if (hits.here[0]?.tier === TIER.EXACT) break
-      const result = await answersWithin(
-        lookup.lookup(title, who, { immediately: true }).catch(() => ({ status: 'unavailable', imported: 0 })),
-        waitMs
-      )
-      if (!result || ['unavailable', 'paused', 'limited'].includes(result.status)) checked = false
-      // Another copy of the server stored the films after this one read its list.
-      if (result?.status === 'cached' && result.found > 0 && index.readAt() < result.lookedUpAt + 5000) await index.refresh()
-      if (!(result?.imported > 0 || result?.found > 0)) continue
-      forget()
-      hits = await stored(title)
+    const found = () => hits.here[0]?.tier === TIER.EXACT
+    if (!found()) {
+      // Both places at once. Whichever has the very film first is enough.
+      const open = new Map(lookups.map((lookup, i) => [i, askPlace(lookup, title, who).then((answer) => ({ i, ...answer }))]))
+      runInBackground(Promise.allSettled(open.values()))
+      const until = now() + waitMs
+      while (open.size && !found()) {
+        const answer = await answersWithin(Promise.race(open.values()), Math.max(0, until - now()))
+        if (!answer?.sure) checked = false
+        if (!answer) break
+        open.delete(answer.i)
+        if (!answer.news) continue
+        forget()
+        hits = await stored(title)
+      }
     }
     const { state, here, elsewhere } = hits
     const exact = here[0]?.tier === TIER.EXACT && here[1]?.tier !== TIER.EXACT
@@ -168,18 +187,30 @@ export function createYearList({ year, index, lookups, readMarks, readFilms, row
 // IMDb's data: each title asked once a month, and after three days again when nothing was found. The answers to
 // Wikidata's questions are remembered in the same table, so these carry the year and where they were asked.
 const imdbTerm = (key) => `imdb ${LIST_YEAR} ${key}`.slice(0, 60)
+async function imdbTitlesToday() {
+  const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString()
+  const { count, error } = await supabase.from('movie_search_lookups').select('term', { count: 'exact', head: true }).like('term', `${imdbTerm('')}%`).gte('looked_up_at', since)
+  if (error) throw error
+  return count || 0
+}
 const searchOmdb = env.OMDB_API_KEY ? createOmdbSearch({ apiKey: env.OMDB_API_KEY }) : null
 const imdbLookup = createFilmLookup({
   enabled: Boolean(searchOmdb) && env.WIKIDATA_LOOKUP !== 'off' && env.NODE_ENV !== 'test',
   perMinute: 10,
   name: 'IMDb',
-  fetchFilms: (key) => searchOmdb(key, LIST_YEAR),
+  fetchFilms: async (key) => {
+    if ((await imdbTitlesToday()) >= IMDB_TITLES_A_DAY) throw new OmdbError('OMDb: enough asked for today', 429)
+    return searchOmdb(key, LIST_YEAR)
+  },
   importFilms: async (films) => {
     const ids = []
+    const early = new Set(premieredEarly(films))
     for (const film of films) {
-      const { data, error } = await supabase.rpc('import_imdb_film', { film })
+      const { data, error } = await inTurn(() => supabase.rpc('import_imdb_film', { film }))
       if (error) throw error
-      if (data) ids.push(data)
+      if (!data) continue
+      ids.push(data)
+      if (early.has(film)) await markPremieredEarly([data])
     }
     await filmIndex.refresh().catch(() => null)
     return ids

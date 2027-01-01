@@ -58,14 +58,17 @@ const SETTLE_MS = 500
 
 /**
  * Every film with all its names. The rows come from the list everything else shares (filmCatalogueService), so
- * they aren't read twice. Only films linked to Wikidata have more names than their title; those are read here, and
- * a film imported since the shared list was read is looked up on its own.
+ * they aren't read twice. Only films linked to Wikidata have more names than their title; those are read here with
+ * every other imported film, and one imported since the shared list was read is looked up on its own.
  */
 async function filmsWithNames() {
-  const [named, catalogue] = await Promise.all([
-    selectAll(() => supabase.from('movies').select('id, search_terms, source').not('wikidata_id', 'is', null).order('id')),
+  const readNames = (wanted) => selectAll(() => wanted(supabase.from('movies').select('id, search_terms, source')).order('id'))
+  const [linked, imdbs, catalogue] = await Promise.all([
+    readNames((rows) => rows.not('wikidata_id', 'is', null)),
+    readNames((rows) => rows.eq('source', 'imdb')),
     getFilmCatalogue()
   ])
+  const named = [...linked, ...imdbs]
   const newer = await filmRowsById(named.map((row) => row.id).filter((id) => !catalogue.byId.has(id)))
   const names = new Map(named.map((row) => [row.id, row]))
   return [...catalogue.films, ...newer.values()].map((film) => {
@@ -75,6 +78,24 @@ async function filmsWithNames() {
 }
 
 export const filmIndex = createFilmIndex({ loadFilms: filmsWithNames })
+
+/**
+ * Films from two places outside are stored one after the other: the second then finds the first one's row instead of
+ * adding the same film again.
+ */
+let storing = Promise.resolve()
+export function inTurn(store) {
+  const mine = storing.then(store)
+  storing = mine.then(() => null, () => null)
+  return mine
+}
+
+/** Marks festival films of the year before as films of the game's year. Only the game needs it; all else goes on without. */
+export async function markPremieredEarly(ids) {
+  if (!ids.length) return
+  const marks = ids.map((id) => ({ year: LIST_YEAR, movie_id: id, times: 0 }))
+  await supabase.from('year_list_films').upsert(marks, { onConflict: 'year,movie_id', ignoreDuplicates: true }).then(() => null, () => null)
+}
 
 /** Searches already sent outside, and what came of them (movie_search_lookups). */
 export const lookupMemory = {
@@ -106,12 +127,10 @@ export const filmLookup = createFilmLookup({
       film ? sameFilm(found, film) : found
     ),
   importFilms: async (films, { film } = {}) => {
-    const { data, error } = await supabase.rpc('import_wikidata_films', { films: asStored(films) })
+    const { data, error } = await inTurn(() => supabase.rpc('import_wikidata_films', { films: asStored(films) }))
     if (error) throw error
     const early = new Set(premieredEarly(films).map((found) => found.wikidata_id))
-    const marks = (data || []).filter((row) => early.has(row.qid)).map((row) => ({ year: LIST_YEAR, movie_id: row.movie_id, times: 0 }))
-    // Only the game needs the mark; the search itself goes on without it.
-    if (marks.length) await supabase.from('year_list_films').upsert(marks, { onConflict: 'year,movie_id', ignoreDuplicates: true }).then(() => null, () => null)
+    await markPremieredEarly((data || []).filter((row) => early.has(row.qid)).map((row) => row.movie_id))
     // A film someone is looking for has to show now; an id for a film we have can wait for the next refresh.
     if (!film) await filmIndex.refresh().catch(() => null)
     return (data || []).map((row) => row.movie_id)

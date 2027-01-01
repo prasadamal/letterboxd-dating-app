@@ -1,6 +1,19 @@
 # Changelog
 
-## Unreleased — A film you add is there for the next person (1 Jan 2027)
+## Unreleased — Change a film you added (1 Jan 2027)
+
+- **"Added by you" in "My top 10 of 2026":** the films someone added by hand, each with Edit and a way to take it out, on the choosing
+  page and on the finished list. Only their own: nobody can change what others added.
+- **Edit** uses the same box and the same check. The corrected film keeps its place in the list and every answer given about it.
+  Saving a film that was typed without a connection looks it up again. Taken out of a finished list, the others close up.
+- A film already shared stays there for others when the person who added it changes their own list: it is a real film of 2026.
+- **Found with real films after the release, and repaired:** a film that only IMDb's data knows ("With Love") was stored but missing in
+  that same answer; Wikidata and IMDb's data are now asked at the same time (one film took 13.5 seconds, longer than the app
+  waits); a film of another year is named from IMDb's data too; a film made in 2025 and in cinemas in 2026 counts.
+- A limit of 250 titles a day for IMDb's data now holds for all copies of the server together.
+- Nothing to run in the database. With the next merge (server), the next web version, and the next quick update or Android build.
+
+## Live in the browser since 1 January 2027 — A film you add is there for the next person
 
 - **"My top 10 of 2026": a film somebody adds by hand is there for everybody else,** under "Added by others", among "Show me 20 more",
   in the search, and among the new films on Explore.
@@ -10,8 +23,8 @@
 - **Whoever typed it can have it at once either way,** also when nobody knows the film or there is no connection; it then stays on their own list.
 - A friend's link carries the added films too. The box moves to the top of the page when something shows under it.
 - **Modha Rathiri** is on the list and on Explore.
-- Needs the migration `20270101120000_year_list_films.sql` **before** the server; without it, adding works as before. The privacy policy names OMDb for this.
-- With the next web version and the next quick update or Android build.
+- The migration `20270101120000_year_list_films.sql` ran on 1 January, before the server. The privacy policy names OMDb for this.
+- On Android with the next quick update or build.
 
 ## Unreleased — The menu buttons lead to the top of a page (1 Jan 2027)
 

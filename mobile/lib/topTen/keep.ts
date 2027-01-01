@@ -11,8 +11,12 @@ let inApp: string | null = null
 export type Own = { id: number; title: string } & Partial<TopFilm>
 /** What the picture looks like: a cinema's letter board, a stack of tickets, or one big film over a quiet list. */
 export type Look = 'board' | 'tickets' | 'minimal'
-/** `look` is missing in games kept before there was a choice: those have the letter board. */
-export type Kept = { game: Game; own: Own[]; name: string; code: string; look?: Look }
+/**
+ * `look` is missing in games kept before there was a choice: those have the letter board. `added`: the films this person
+ * added by hand, which are theirs to change; before it was kept, those typed for themselves only.
+ */
+export type Kept = { game: Game; own: Own[]; name: string; code: string; look?: Look; added?: number[] }
+export const addedIn = (kept: Kept | null): number[] => (!kept ? [] : Array.isArray(kept.added) ? kept.added : kept.own.filter((film) => film.id < 0).map((film) => film.id))
 
 export function keepGame(kept: Kept) {
   const text = JSON.stringify(kept)

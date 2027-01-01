@@ -25,15 +25,21 @@ export function popularityFromVotes(votes) {
   return Math.max(5, Math.min(60, Math.round(5 + 9 * Math.log10(n + 1))))
 }
 
-/** OMDb's answer about one film in the shape the catalog stores, or null when it isn't a film of `year` to list. */
-export function parseOmdbFilm(body, year) {
+/**
+ * OMDb's answer about one film in the shape the catalog stores, or null when it isn't a film to list. `years`: the one it
+ * counts for there and the one it came to cinemas in, which for a festival film is often the year after.
+ */
+export function parseOmdbFilm(body) {
   const genres = listOf(body?.Genre)
-  if (body?.Type !== 'movie' || !IMDB_ID.test(body.imdbID || '') || String(body.Year) !== String(year)) return null
+  if (body?.Type !== 'movie' || !IMDB_ID.test(body.imdbID || '') || !/^(19|20)\d\d$/.test(body.Year || '')) return null
   if (!body.Title || body.Title === 'N/A' || isAdultFilm(genres) || genres.some((genre) => /^(adult|short)$/i.test(genre))) return null
+  const year = Number(body.Year)
+  const released = Number(/\b(19|20)\d\d$/.exec(body.Released || '')?.[0]) || year
   return {
     imdb_id: body.imdbID,
     title: String(body.Title).slice(0, 200),
     year,
+    years: [...new Set([year, released])].sort(),
     origin_language: catalogLanguage(listOf(body.Language)[0]),
     genres: catalogGenres(genres),
     popularity: popularityFromVotes(body.imdbVotes)
@@ -41,7 +47,9 @@ export function parseOmdbFilm(body, year) {
 }
 
 /** Only the same words, or the same words spelled another way: the person typing confirms anything less than exact. */
-const fits = (title, wanted) => (matchTier(indexNames({ title }), prepareQuery(wanted)) ?? TIER.TYPO) < TIER.TYPO
+const tierOf = (title, wanted) => matchTier(indexNames({ title }), prepareQuery(wanted)) ?? TIER.TYPO
+const fits = (title, wanted) => tierOf(title, wanted) < TIER.TYPO
+const sameWords = (title, wanted) => tierOf(title, wanted) === TIER.EXACT
 
 export function createOmdbSearch({ apiKey, fetchImpl = globalThis.fetch, timeoutMs = 4000, perDay = 150, now = Date.now }) {
   let day = 0
@@ -67,17 +75,19 @@ export function createOmdbSearch({ apiKey, fetchImpl = globalThis.fetch, timeout
     throw new OmdbError(`OMDb refused (${res.status})`, res.status)
   }
 
-  /** Films of `year` called `title` (at most three), best match first. One question when the title is typed in full. */
+  /**
+   * Films of `year` called `title` (at most three), best match first. One question when the title is typed in full. When
+   * there is none, the film of that very title from any other year, so that the person can be told which.
+   */
   return async function films(title, year) {
-    const whole = parseOmdbFilm(await ask({ t: title, y: year }), year)
-    if (whole && fits(whole.title, title)) return [whole]
-    const list = (await ask({ s: title, y: year }))?.Search
-    const ids = (Array.isArray(list) ? list : []).filter((hit) => String(hit?.Year) === String(year) && IMDB_ID.test(hit.imdbID || '') && fits(hit.Title, title)).map((hit) => hit.imdbID)
-    const found = []
-    for (const id of [...new Set(ids)].slice(0, 3)) {
-      const film = parseOmdbFilm(await ask({ i: id }), year)
-      if (film) found.push(film)
-    }
-    return found
+    const whole = parseOmdbFilm(await ask({ t: title, y: year }))
+    if (whole?.year === year && fits(whole.title, title)) return [whole]
+    const [list, other] = await Promise.all([ask({ s: title, y: year }), ask({ t: title })])
+    const hits = Array.isArray(list?.Search) ? list.Search : []
+    const ids = hits.filter((hit) => String(hit?.Year) === String(year) && IMDB_ID.test(hit.imdbID || '') && fits(hit.Title, title)).map((hit) => hit.imdbID)
+    const found = (await Promise.all([...new Set(ids)].slice(0, 3).map((id) => ask({ i: id })))).map(parseOmdbFilm).filter((film) => film?.year === year)
+    if (found.length) return found
+    const elsewhere = parseOmdbFilm(other)
+    return elsewhere && sameWords(elsewhere.title, title) ? [elsewhere] : []
   }
 }

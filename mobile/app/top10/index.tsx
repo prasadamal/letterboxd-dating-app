@@ -3,7 +3,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AccessibilityInfo, ScrollView, Share, StyleSheet, Text, TextInput, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { AddFilm, useBoxInSight } from '../../components/topTen/AddFilm'
+import { AddFilm, useBoxInSight, type Adds } from '../../components/topTen/AddFilm'
 import { ChooseFilms } from '../../components/topTen/ChooseFilms'
 import { FilmTicket, type TicketFilm } from '../../components/topTen/FilmTicket'
 import { TopTenBoard } from '../../components/topTen/TopTenBoard'
@@ -21,7 +21,7 @@ import { FILMS_2026 } from '../../lib/topTen/films2026'
 import { sameTitle } from '../../lib/topTen/find'
 import { playsAbroad } from '../../lib/topTen/abroad'
 import { play, settled, start, TOP, type Game, type Move } from '../../lib/topTen/game'
-import { forgetGame, keepGame, keptGame, type Look, type Own } from '../../lib/topTen/keep'
+import { addedIn, forgetGame, keepGame, keptGame, type Look, type Own } from '../../lib/topTen/keep'
 import { cleanName, closeness, compareLists, decodeList, linkable, listQuery, NAME_LENGTH, type FriendList } from '../../lib/topTen/link'
 import { sharedFilms, type SharedFilm } from '../../lib/topTen/shared'
 
@@ -61,6 +61,8 @@ function TopTen({ code, also }: { code: string; also: string }) {
   // Every game so far, newest last: Undo goes back one. Choosing films needs no Undo: a second tap takes one out.
   const [history, setHistory] = useState<Game[]>(() => (kept ? [kept.game] : []))
   const [own, setOwn] = useState<Own[]>(kept?.own || [])
+  // The films this person added by hand, ours among them: theirs to change or take out, unlike anyone else's.
+  const [added, setAdded] = useState(() => addedIn(kept))
   const [name, setName] = useState(kept?.name || cleanName(user?.name?.split(' ')[0] || ''))
   const [look, setLook] = useState<Look>(LOOKS.find((option) => option.look === kept?.look)?.look ?? 'board')
   const game = history[history.length - 1] as Game | undefined
@@ -90,8 +92,8 @@ function TopTen({ code, also }: { code: string; also: string }) {
     if (!game) return
     // The others' films in this game are kept with it, so it opens again without the server.
     const theirs = shared.filter((film) => game.shown.includes(film.id) && !own.some((mine) => mine.id === film.id))
-    keepGame({ game, own: [...own, ...theirs], name, code: from, look })
-  }, [game, own, shared, name, from, look])
+    keepGame({ game, own: [...own, ...theirs], name, code: from, look, added })
+  }, [game, own, shared, name, from, look, added])
 
   const move = (next: Move) => setHistory((all) => {
     const now = all[all.length - 1]
@@ -99,9 +101,32 @@ function TopTen({ code, also }: { code: string; also: string }) {
     if (after === now) return all
     return now.phase === 'choose' && after.phase === 'choose' ? [...all.slice(0, -1), after] : [...all, after]
   })
-  const add = (film: Own) => {
-    if (!FILMS_2026.some((ours) => ours.id === film.id)) setOwn((all) => (all.some((mine) => mine.id === film.id) ? all : [...all, film]))
-    move({ type: 'add', id: film.id })
+  const hold = (film: Own, instead = film.id) => setOwn((all) => {
+    const rest = all.filter((mine) => mine.id !== film.id && mine.id !== instead)
+    return FILMS_2026.some((ours) => ours.id === film.id) ? rest : [...rest, film]
+  })
+  // Undo doesn't go back past a correction: the film as it was isn't there any more.
+  const fix = (next: Move) => setHistory((all) => [play(all[all.length - 1], next, films)])
+  const adds: Adds = {
+    mine: game ? added.filter((id) => game.shown.includes(id)).map((id) => filmOf.get(id)!) : [],
+    others,
+    onAdd: (film, byHand) => {
+      hold(film)
+      if (byHand) setAdded((all) => (all.includes(film.id) ? all : [...all, film.id]))
+      move({ type: 'add', id: film.id })
+    },
+    onChange: (was, film) => {
+      hold(film, was)
+      // Corrected to a film that is in already: that one stays what it was, theirs or not.
+      const merged = film.id !== was && game?.picked.includes(film.id)
+      setAdded((all) => (merged ? all.filter((id) => id !== was) : [...new Set(all.map((id) => (id === was ? film.id : id)))]))
+      if (film.id !== was) fix({ type: 'swap', from: was, to: film.id })
+    },
+    onRemove: (id) => {
+      setOwn((all) => all.filter((mine) => mine.id !== id))
+      setAdded((all) => all.filter((mine) => mine !== id))
+      fix({ type: 'drop', id })
+    }
   }
   const leave = () => (router.canGoBack() ? router.back() : router.replace(user ? '/(tabs)/home' : '/welcome'))
 
@@ -125,14 +150,14 @@ function TopTen({ code, also }: { code: string; also: string }) {
     )
   }
 
-  if (game.phase === 'choose') return <ChooseFilms game={game} films={films} others={others} filmOf={filmOf} friend={friend && called(friend)} onMove={move} onAdd={add} onLeave={leave} />
+  if (game.phase === 'choose') return <ChooseFilms game={game} films={films} adds={adds} filmOf={filmOf} friend={friend && called(friend)} onMove={move} onLeave={leave} />
 
   if (game.phase === 'done') {
     return (
       <Finished
         game={game}
         filmOf={filmOf}
-        others={others}
+        adds={adds}
         friend={friend}
         name={name}
         look={look}
@@ -140,10 +165,10 @@ function TopTen({ code, also }: { code: string; also: string }) {
         onName={setName}
         onLook={setLook}
         onMove={move}
-        onAdd={add}
         onAgain={() => {
           forgetGame()
           setOwn([])
+          setAdded([])
           setHistory([])
         }}
         onLeave={leave}
@@ -238,10 +263,10 @@ function Playing({ game, filmOf, onMove, onUndo, onLeave }: { game: Game; filmOf
   )
 }
 
-function Finished({ game, filmOf, others, friend, name, look, signedIn, onName, onLook, onMove, onAdd, onAgain, onLeave, onJoin }: {
+function Finished({ game, filmOf, adds, friend, name, look, signedIn, onName, onLook, onMove, onAgain, onLeave, onJoin }: {
   game: Game
   filmOf: Map<number, TicketFilm>
-  others: SharedFilm[]
+  adds: Adds
   friend: FriendList | null
   name: string
   look: Look
@@ -249,7 +274,6 @@ function Finished({ game, filmOf, others, friend, name, look, signedIn, onName, 
   onName: (name: string) => void
   onLook: (look: Look) => void
   onMove: (move: Move) => void
-  onAdd: (film: Own) => void
   onAgain: () => void
   onLeave: () => void
   onJoin: () => void
@@ -270,7 +294,7 @@ function Finished({ game, filmOf, others, friend, name, look, signedIn, onName, 
   const text = `My top ${titles.length} of 2026. Number 1 is ${titles[0]}. Make yours and see how close we are: ${canLink ? link : `${WEB_URL}/top10/`}`
   const line = titles.length >= 4 ? LINES[Math.abs(game.top[0]) % LINES.length] : 'small list, big opinions'
   // Another look, name or order is another picture: one made before the change is never shared.
-  const picture = [look, who, ...game.top].join('|')
+  const picture = [look, who, ...titles].join('|')
 
   async function sharePicture() {
     if (sharing.current) return
@@ -333,7 +357,7 @@ function Finished({ game, filmOf, others, friend, name, look, signedIn, onName, 
             <Button title="Move a film up" variant="secondary" size="md" onPress={() => setMoving(true)} />
           )}
           <Button title="Add or drop films" variant="secondary" size="md" onPress={() => onMove({ type: 'films' })} />
-          <AddFilm films={[...filmOf.values()]} others={others} picked={game.picked} onAdd={onAdd} onGrow={onGrow} />
+          <AddFilm films={[...filmOf.values()]} picked={game.picked} adds={adds} onGrow={onGrow} />
         </View>
 
         <Button title={signedIn ? 'Back to TwoTickets' : 'Find people with your taste'} variant="secondary" icon="arrow-forward" onPress={onJoin} />
