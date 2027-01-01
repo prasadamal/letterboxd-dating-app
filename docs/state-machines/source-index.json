@@ -2641,6 +2641,23 @@
       ]
     },
     {
+      "path": "server/lib/films/tmdb.js",
+      "evidence": [
+        {
+          "line": 9,
+          "text": "constructor(message, status = 0) {"
+        },
+        {
+          "line": 12,
+          "text": "this.status = status"
+        },
+        {
+          "line": 37,
+          "text": "if (res.status === 404) return null"
+        }
+      ]
+    },
+    {
       "path": "server/lib/films/wikidataSearch.js",
       "evidence": [
         {
@@ -3328,23 +3345,23 @@
       "path": "server/services/yearListService.js",
       "evidence": [
         {
-          "line": 87,
+          "line": 89,
           "text": "const state = await current()"
         },
         {
-          "line": 100,
+          "line": 102,
           "text": "const state = await current()"
-        },
-        {
-          "line": 124,
-          "text": "const result = await lookup.lookup(title, who, { immediately: true }).catch(() => ({ status: 'unavailable', imported: 0 }))"
         },
         {
           "line": 126,
+          "text": "const result = await lookup.lookup(title, who, { immediately: true }).catch(() => ({ status: 'unavailable', imported: 0 }))"
+        },
+        {
+          "line": 128,
           "text": "if (result.status === 'cached' && result.found > 0 && index.readAt() < result.lookedUpAt + 5000) await index.refresh().catch(() => null)"
         },
         {
-          "line": 177,
+          "line": 179,
           "text": "const state = await current()"
         }
       ]
