@@ -199,7 +199,7 @@ function bench({ announced = [], known = [], due = [], claimed = true, ...more }
       announcedIds: more.announcedIds || (async () => announced),
       readFilms: more.readFilms || (async (ids, { announced: on }) => {
         log.read.push(ids.length)
-        return ids.filter((id) => !id.startsWith('QX')).map((id) => ({ wikidata_id: id, coming: on(id) }))
+        return ids.filter((id) => !id.startsWith('QX')).map((id) => ({ wikidata_id: id, coming: on(id), ...(more.films?.[id] || {}) }))
       })
     },
     store: {
@@ -208,6 +208,7 @@ function bench({ announced = [], known = [], due = [], claimed = true, ...more }
       listed: async () => log.list || null,
       keep: async (list) => { log.list = list; log.kept = (log.kept || 0) + 1 },
       missing: async (ids) => ids.filter((id) => !have.has(id)),
+      linked: async () => { log.compared = (log.compared || 0) + 1; return more.linked || [] },
       due: async (limit) => ({ ids: [...waiting].slice(0, limit), waiting: waiting.size }),
       save: async (films) => {
         assert.ok(films.length <= 25)
@@ -249,6 +250,33 @@ test('an old film shown again is no new film, unless we have it already', async 
   const { news, log } = bench({ announced: ['Q1', 'Q2', 'Q4'], due: ['Q3'], options: { now: () => NOW }, readFilms: async (some) => some.map((id) => ({ wikidata_id: id, year: years[id], coming: years[id] > 2027 })) })
   assert.deepEqual(await news.run(), { status: 'done', read: 4, added: 2, left: 0 })
   assert.deepEqual([log.saved.map((film) => film.wikidata_id), log.skipped], [['Q2', 'Q4', 'Q3'], ['Q1']])
+})
+
+test('a film that stands at the source twice is added once: same name, year and director', async () => {
+  const gatto = { title: 'Gatto', year: 2027, origin_language: 'English', directors: ['Enrico Casarosa'] }
+  const films = {
+    Q1: { ...gatto, popularity: 6 },
+    Q2: { ...gatto, popularity: 35, imdb_id: 'tt1' },
+    // Not the same: another director, another language, two IMDb ids, much later, nobody named.
+    Q3: { ...gatto, directors: ['Somebody Else'] },
+    Q4: { ...gatto, origin_language: 'Italian' },
+    Q5: { ...gatto, imdb_id: 'tt2' },
+    Q6: { ...gatto, year: 2029 },
+    Q7: { ...gatto, directors: [] },
+    // One we have, written a little differently.
+    Q8: { title: 'Leap of Faith: On The Exorcist', year: 2028, directors: ['ALEXANDRE O. PHILIPPE', 'B'] }
+  }
+  const { news, log } = bench({ announced: Object.keys(films), films, linked: [{ id: 9, title: 'Leap of Faith – on the Exorcist', year: 2027, origin_language: 'English', directors: ['Alexandre O. Philippe'] }] })
+  assert.deepEqual(await news.run(), { status: 'done', read: 8, added: 6, left: 0 })
+  assert.deepEqual([log.saved.map((film) => film.wikidata_id), log.skipped], [['Q2', 'Q3', 'Q4', 'Q5', 'Q6', 'Q7'], ['Q1', 'Q8']])
+
+  // Across the small portions of one round too, and a film that is only read again is never taken for its own double.
+  const many = bench({ announced: ids(1, 60), films: { Q1: gatto, Q55: gatto } })
+  await many.news.run()
+  assert.deepEqual([many.log.saved.length, many.log.skipped], [59, ['Q55']])
+  const again = bench({ announced: ['Q1'], known: ['Q1'], due: ['Q1'], films: { Q1: gatto }, linked: [gatto] })
+  await again.news.run()
+  assert.deepEqual([again.log.saved.length, again.log.skipped, again.log.compared], [1, [], undefined], 'nothing new: the list is not read for it')
 })
 
 test('not its turn, nothing new, or the source is down: nothing is changed', async () => {
