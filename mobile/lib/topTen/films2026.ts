@@ -2,7 +2,7 @@
 // the game opens at once, without waiting for the server. Titles checked on 22-23 Dec 2026 against The Numbers'
 // worldwide 2026 chart, IMDb's most popular Indian films of 2026, Outlook India's and Bharatpedia's 2026 lists,
 // and the Sight and Sound and Film Stage polls; from 97 on (24 Dec), TheWrap's and Looper's best of 2026, What's on
-// Netflix, and the year-end lists of High on Films, Pinkvilla, Filmibeat and Siasat; 153 and 154 (31 Dec), IMDb.
+// Netflix, and the year-end lists of High on Films, Pinkvilla, Filmibeat and Siasat; 153 and 154 (31 Dec) and 155 (1 Jan), IMDb. Films people add themselves come from the server (shared.ts).
 // Irandu Vaanam (25 Dec) is a hit in Tamil Nadu and Kerala as the year ends, so it lies on the first page.
 //
 // `id` goes into the links people share: never change one or use it again for another film; add new films at the end.
@@ -175,5 +175,6 @@ export const FILMS_2026: TopFilm[] = [
   film(151, 'Dacoit: A Love Story', 'Adivi Sesh', 'telugu', 'Telugu', 36),
   film(152, 'Aadarsha Kutumbam House No: 47', 'Venkatesh', 'telugu', 'Telugu', 28, 'Aadarsha Kutumbam'),
   film(153, 'Irandu Vaanam', 'Vishnu Vishal', 'tamil', 'Tamil', 72),
-  film(154, 'Many Many Happy Returns', 'Kalidas Jayaram', 'malayalam', 'Malayalam', 26)
+  film(154, 'Many Many Happy Returns', 'Kalidas Jayaram', 'malayalam', 'Malayalam', 26),
+  film(155, 'Modha Rathiri', 'Rishikanth', 'tamil', 'Tamil', 44)
 ]

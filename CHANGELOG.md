@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased — A film you add is there for the next person (1 Jan 2027)
+
+- **"My top 10 of 2026": a film somebody adds by hand is there for everybody else,** under "Added by others", among "Show me 20 more",
+  in the search, and among the new films on Explore.
+- **It is checked first:** is there such a film, is it from 2026, and how is it spelled? Our own films are found in any spelling
+  ("Moderaatri" finds Modha Rathiri); others are looked up on Wikidata and in IMDb's data. Close to a film we know: "Is it one of these?"
+  From another year: it says which. Others see the proper title, never what was typed.
+- **Whoever typed it can have it at once either way,** also when nobody knows the film or there is no connection; it then stays on their own list.
+- A friend's link carries the added films too. The box moves to the top of the page when something shows under it.
+- **Modha Rathiri** is on the list and on Explore.
+- Needs the migration `20270101120000_year_list_films.sql` **before** the server; without it, adding works as before. The privacy policy names OMDb for this.
+- With the next web version and the next quick update or Android build.
+
 ## Unreleased — The menu buttons lead to the top of a page (1 Jan 2027)
 
 - **Today, Explore, People, Chats and You** show their page from the top when their button is tapped, whether the page was open already or not

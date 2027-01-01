@@ -210,6 +210,8 @@ export function parseItems(items, labelOf) {
       wikidata_id: item.id,
       title: title.slice(0, 200),
       year: Math.min(...years),
+      // Every year it came out in somewhere: a festival film is often in cinemas the year after.
+      years: [...new Set(years)].sort(),
       origin_language: catalogLanguage(linkedIds(item, 'P364').map(labelOf).find(Boolean)),
       genres: catalogGenres(genreLabels, types),
       imdb_id: imdb || null,

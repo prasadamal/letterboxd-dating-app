@@ -182,6 +182,8 @@ export const EDITORIAL_COUNT = 15
 export const NEW_PLACES = 3
 let newest = null
 const newFilms = () => (newest ??= films2026.map((row) => ({ row, f: enrichFilm(row) })))
+/** The new films together with the ones people added themselves (services/yearListService.js). */
+export const newFilmsWith = (added) => [...newFilms(), ...added.map((row) => ({ row, f: enrichFilm(row) }))]
 const isSeries = (row) => Boolean(row.kind) && row.kind !== 'film'
 
 /**

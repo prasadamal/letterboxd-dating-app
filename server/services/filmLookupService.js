@@ -29,6 +29,7 @@ export function createFilmLookup({
   emptyRefreshDays = 3,
   cooldownMs = MINUTE,
   settleMs = 0,
+  name = 'Wikidata',
   log = (message) => console.warn(message)
 }) {
   const inFlight = new Map()
@@ -119,7 +120,7 @@ export function createFilmLookup({
         const pause = error?.status === 429 ? cooldownMs : Math.min(cooldownMs, 5000 * 2 ** (failures - 1))
         pausedUntil = now() + (error?.retryAfterMs || pause)
       }
-      log(`Wikidata film lookup failed (${error?.status || error?.name || 'error'}); showing stored films only`)
+      log(`${name} film lookup failed (${error?.status || error?.name || 'error'}); showing stored films only`)
       return { status: 'unavailable', imported: 0 }
     }
 
@@ -127,7 +128,7 @@ export function createFilmLookup({
     try {
       if (films.length) ids = await importFilms(films, options)
     } catch (error) {
-      log(`Storing Wikidata films failed (${error?.code || error?.name || 'error'})`)
+      log(`Storing ${name} films failed (${error?.code || error?.name || 'error'})`)
       return { status: 'unavailable', imported: 0 }
     }
     // Remembered only after the films are stored; a failure to remember just allows one more lookup later.

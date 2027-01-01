@@ -53,8 +53,8 @@ We use these service providers to run TwoTickets:
 - **Resend** — sending account emails (password reset, verification)
 - **Render** — hosting for the ariyoo.app website, and for our server when you use an older version of the app
 - **Cloudflare** — delivers the ariyoo.app website, where the web version and these pages are
-- **OMDb API** — film poster images. Our server fetches posters by film ID; nothing about you is sent to OMDb.
-- **Wikidata** (Wikimedia Foundation) — film details. When a search finds no stored film, our server asks Wikidata with the words you searched for; nothing that identifies you is sent.
+- **OMDb API** — film posters and details. Our server fetches posters by film ID. When you add a film by hand to “My top 10 of 2026” and Wikidata doesn’t know it, our server asks OMDb with the title you typed. Nothing about you is sent to OMDb.
+- **Wikidata** (Wikimedia Foundation) — film details. When a search finds no stored film, or you add a film by hand to “My top 10 of 2026”, our server asks Wikidata with the words you typed; nothing that identifies you is sent.
 
 Passwords are stored as **bcrypt** hashes, data is encrypted in transit (HTTPS), and the database denies direct client access.
 

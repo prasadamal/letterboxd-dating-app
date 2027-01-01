@@ -11,7 +11,7 @@ import { hotTakes } from '../lib/hotTakes.js'
 import { tasteNumbers } from '../lib/tasteNumbers.js'
 import { buildPeopleIndex, matchGenre, matchLanguage, matchPeople, mergeResults, peopleFilms } from '../lib/filmSearch.js'
 import { filmFacts } from '../data/filmFacts.js'
-import { films2026 } from '../data/catalog2026.js'
+import { films2026, LIST_YEAR } from '../data/catalog2026.js'
 import { movieCatalog } from '../movieCatalog.js'
 import { env } from '../config/env.js'
 import { DEFAULT_USER_AGENT, fetchWikidataFilms } from '../lib/films/wikidataSearch.js'
@@ -19,6 +19,7 @@ import { indexNames, matchTier, plainName, prepareQuery, TIER } from '../lib/fil
 import { createFilmIndex } from './filmIndexService.js'
 import { createFilmLookup } from './filmLookupService.js'
 import { runInBackground } from '../lib/host.js'
+import { answersWithin } from '../lib/answersWithin.js'
 import { filmRowsById, getFilmCatalogue } from './filmCatalogueService.js'
 import { getAnswers } from './answersService.js'
 import { closestStamp } from '../lib/filmStamps.js'
@@ -75,7 +76,29 @@ async function filmsWithNames() {
 
 export const filmIndex = createFilmIndex({ loadFilms: filmsWithNames })
 
-const filmLookup = createFilmLookup({
+/** Searches already sent outside, and what came of them (movie_search_lookups). */
+export const lookupMemory = {
+  get: async (term) => {
+    const { data, error } = await supabase.from('movie_search_lookups').select('looked_up_at, found').eq('term', term).maybeSingle()
+    if (error) throw error
+    return data
+  },
+  put: async (term, found) => {
+    const { error } = await supabase
+      .from('movie_search_lookups')
+      .upsert({ term, found, looked_up_at: new Date().toISOString() }, { onConflict: 'term' })
+    if (error) throw error
+  }
+}
+
+/**
+ * Films shown at a festival the year before and in cinemas in the year of the game "My top 10 of 2026": they count as
+ * films of that year there (yearListService), though Wikidata's first date, and so our row, says the year before. A
+ * re-release of an old film does not.
+ */
+export const premieredEarly = (films, year = LIST_YEAR) => films.filter((film) => film.year === year - 1 && film.years?.includes(year))
+
+export const filmLookup = createFilmLookup({
   enabled: env.WIKIDATA_LOOKUP !== 'off' && env.NODE_ENV !== 'test',
   settleMs: SETTLE_MS,
   fetchFilms: (key, { film } = {}) =>
@@ -85,21 +108,16 @@ const filmLookup = createFilmLookup({
   importFilms: async (films, { film } = {}) => {
     const { data, error } = await supabase.rpc('import_wikidata_films', { films: asStored(films) })
     if (error) throw error
+    const early = new Set(premieredEarly(films).map((found) => found.wikidata_id))
+    const marks = (data || []).filter((row) => early.has(row.qid)).map((row) => ({ year: LIST_YEAR, movie_id: row.movie_id, times: 0 }))
+    // Only the game needs the mark; the search itself goes on without it.
+    if (marks.length) await supabase.from('year_list_films').upsert(marks, { onConflict: 'year,movie_id', ignoreDuplicates: true }).then(() => null, () => null)
     // A film someone is looking for has to show now; an id for a film we have can wait for the next refresh.
     if (!film) await filmIndex.refresh().catch(() => null)
     return (data || []).map((row) => row.movie_id)
   },
-  getLookup: async (term) => {
-    const { data, error } = await supabase.from('movie_search_lookups').select('looked_up_at, found').eq('term', term).maybeSingle()
-    if (error) throw error
-    return data
-  },
-  saveLookup: async (term, found) => {
-    const { error } = await supabase
-      .from('movie_search_lookups')
-      .upsert({ term, found, looked_up_at: new Date().toISOString() }, { onConflict: 'term' })
-    if (error) throw error
-  }
+  getLookup: lookupMemory.get,
+  saveLookup: lookupMemory.put
 })
 
 const sameName = (a, b) => plainName(a) === plainName(b)
@@ -150,17 +168,18 @@ export function linkFilm(film, { lookup = filmLookup } = {}) {
   return lookup.lookup(`${film.title} ${film.year}`, 'catalog', { immediately: true, film })
 }
 
-// A film imported from Wikidata and later added to the catalog exists twice; show the catalog copy.
-function withoutImportedDuplicates(films) {
-  const catalog = films.filter((f) => f.source !== 'wikidata')
-  return films.filter((f) => f.source !== 'wikidata' || !catalog.some((c) => isSameFilm(c, f)))
+// Where a row came from, the one to show first: our catalog, IMDb's data (imported ids, no Wikidata id), Wikidata.
+const origin = (film) => (film.source === 'wikidata' ? 2 : film.id >= 1_000_000 ? 1 : 0)
+/** A film imported from elsewhere and later added to the catalog exists twice; show the catalog copy. */
+export function withoutDuplicates(films) {
+  return films.filter((f) => !origin(f) || !films.some((other) => origin(other) < origin(f) && isSameFilm(other, f)))
 }
 
 // Exact name first, then names starting with the search, then anything containing it, then other spellings;
 // ties by popularity.
 export function rankSearchResults(films, query) {
   const q = prepareQuery(query)
-  return withoutImportedDuplicates(films)
+  return withoutDuplicates(films)
     .map((film) => ({ film, rank: matchTier(indexNames(film), q) ?? TIER.TYPO + 1 }))
     .sort((a, b) => a.rank - b.rank || (b.film.popularity || 0) - (a.film.popularity || 0) || (b.film.year || 0) - (a.film.year || 0))
     .map(({ film }) => film)
@@ -177,14 +196,6 @@ function getSearchIndex() {
     genres: new Set(movieCatalog.flatMap((film) => canonicalGenres(film.genres)))
   }
   return searchIndex
-}
-
-const answersWithin = (promise, ms) => {
-  let timer
-  const late = new Promise((resolve) => {
-    timer = setTimeout(() => resolve(null), ms)
-  })
-  return Promise.race([promise, late]).finally(() => clearTimeout(timer))
 }
 
 // Search for rating any film, logging it or picking favourites. By every name a film has (Drishyam and
@@ -229,7 +240,7 @@ export async function searchFilmsNow(userId, query, limit = 20, { lookup = filmL
   const spellings = genre ? genreSpellings(genre) : []
   const merged = mergeResults(
     [
-      withoutImportedDuplicates(byTitle.map(({ film }) => film)).map((film) => ({ film, note: null })),
+      withoutDuplicates(byTitle.map(({ film }) => film)).map((film) => ({ film, note: null })),
       people.size ? where((m) => people.has(`${m.title}|${m.year}`)).map((film) => ({ film, note: people.get(`${film.title}|${film.year}`) })) : [],
       genre ? where((m) => (m.genres || []).some((g) => spellings.includes(g))).map((film) => ({ film, note: null })) : [],
       language ? where((m) => m.origin_language === language).map((film) => ({ film, note: null })) : []

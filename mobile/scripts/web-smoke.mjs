@@ -2500,6 +2500,7 @@ async function runTopTen(name, browserType, device) {
   await step('a film we missed plays its way in', async () => {
     await page.getByPlaceholder('A 2026 film we missed').fill('Aaaah!')
     await page.getByRole('button', { name: 'Add', exact: true }).click()
+    await tickets.nth(1).waitFor() // the server can't be asked about it
     const taps = await playOut(false)
     if (taps > 6) throw new Error(`${taps} taps`)
     await page.getByText(/^aaaah!$/i).first().waitFor()
@@ -2521,6 +2522,170 @@ async function runTopTen(name, browserType, device) {
     await page.getByText(/^\d+%$/).waitFor()
     await page.waitForTimeout(400)
     await page.screenshot({ path: `${OUT}/${name}-4-friend.png` })
+  })
+  if (errors.length) throw new Error(`${name}: ${errors.join('\n')}`)
+  await browser.close()
+}
+
+// A film one person adds by hand is there for the next (lib/topTen/shared.ts): one server for several people, each in a
+// browser of their own. It knows Night Ferry (2026) and Premalu (2024), and nobody has added anything yet.
+async function runTopTenShared(name, browserType, device) {
+  if (!mine()) return
+  const browser = await browserType.launch()
+  const server = { added: new Set([8]), asked: [], down: false }
+  const row = (id, title) => ({ id, title, language: 'Tamil', cinema: 'tamil', fame: 30, added: server.added.has(id) })
+  const rows = () => [row(7, 'Night Ferry'), row(8, 'The Exceedingly Long and Winding Journey of the Paper Monsoon')]
+  const errors = []
+  const person = async (timezoneId = 'Asia/Kolkata') => {
+    const context = await browser.newContext({ ...devices[device], ...MOCKED, timezoneId, locale: 'en-IN' })
+    await context.addInitScript(() => {
+      window.__given = []
+      Object.defineProperty(Navigator.prototype, 'share', { configurable: true, value: async (what) => { window.__given.push(what.text) } })
+    })
+    await context.route(`${API}/**`, async (route) => {
+      const request = route.request()
+      const path = request.url().replace(API, '')
+      const json = (status, body) => route.fulfill({ status, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': ORIGIN, 'Access-Control-Allow-Headers': 'content-type,x-region', 'Access-Control-Allow-Methods': 'GET,POST' }, body: JSON.stringify(body) })
+      if (request.method() === 'OPTIONS') return json(200, {})
+      if (!path.startsWith('/public/top10/2026') || server.down) return route.abort()
+      if (request.headers().authorization) errors.push('an account went along')
+      if (request.method() === 'POST') {
+        server.added.add(request.postDataJSON().id)
+        return json(201, { added: true })
+      }
+      const typed = new URL(request.url()).searchParams.get('q')
+      if (typed === null) return json(200, { year: 2026, films: rows().filter((film) => film.added) })
+      server.asked.push(typed)
+      await new Promise((resolve) => setTimeout(resolve, 400))
+      const ferry = /^ni/i.test(typed)
+      return json(200, { films: ferry ? [row(7, 'Night Ferry')] : [], exact: typed.toLowerCase() === 'night ferry', elsewhere: typed === 'Premalu' ? { title: 'Premalu', year: 2024 } : null, checked: true })
+    })
+    const page = await context.newPage()
+    page.on('pageerror', crashed(errors))
+    return page
+  }
+  const open = async (page, query = '') => {
+    await page.goto(`${APP}top10/${query}`)
+    await page.getByRole('button', { name: 'Start', exact: true }).click({ timeout: 60_000 })
+    await page.getByRole('checkbox').nth(19).waitFor()
+  }
+  const box = (page) => page.getByPlaceholder('A 2026 film we missed')
+  const type = async (page, title) => {
+    await box(page).fill(title)
+    await page.getByRole('button', { name: 'Add', exact: true }).click()
+  }
+  const chosen = (page, title) => page.getByRole('checkbox', { name: title, checked: true })
+  let now
+  const step = async (label, fn) => {
+    try {
+      await fn()
+      console.log(`  ✓ ${label}`)
+    } catch (e) {
+      await now.screenshot({ path: `${OUT}/${name}-FAILED-${label.replace(/\W+/g, '-')}.png` }).catch(() => undefined)
+      const text = await now.evaluate(() => document.body.innerText).catch(() => '')
+      throw new Error(`${name}: ${label}: ${e.message}\nScreen text: ${text.replace(/\s+/g, ' ').slice(-900)}\n${errors.join('\n')}`)
+    }
+  }
+  const inSight = async (what) => {
+    const [at, { width }] = [await what.boundingBox(), now.viewportSize()]
+    if (!at || at.x < 0 || at.x + at.width > width) throw new Error(`over the edge: ${JSON.stringify(at)}`)
+  }
+  // Without anybody scrolling: what shows under the box lies between the top of the screen and the bar with the button.
+  const comesUp = async (what) => {
+    await what.waitFor()
+    await now.waitForTimeout(700) // the page moves there
+    const [at, bar] = [await what.boundingBox(), await now.getByLabel(/films chosen$/).boundingBox()]
+    if (!at || at.y < 0 || at.y + at.height > bar.y) throw new Error(`out of sight: ${JSON.stringify([at, bar])}`)
+  }
+  console.log(`${name} (${device})`)
+  now = await person()
+  await step('a film we have is found in any spelling, without asking the server', async () => {
+    await open(now)
+    await box(now).fill('Moderaatri')
+    await comesUp(now.getByRole('button', { name: 'Add Modha Rathiri' }))
+    await now.getByRole('button', { name: 'Add Modha Rathiri' }).click()
+    await chosen(now, /^Modha Rathiri/).waitFor()
+    if (server.asked.length) throw new Error(`asked for ${server.asked}`)
+  })
+  await step('a misspelled one is checked, confirmed, and shared under its right title', async () => {
+    await type(now, 'Nite Ferri')
+    await now.getByText('Checking the year and the spelling…').waitFor()
+    await now.getByText('Is it one of these?').waitFor()
+    await comesUp(now.getByRole('button', { name: 'No, add mine just for me' }))
+    await now.screenshot({ path: `${OUT}/${name}-1-asking.png` })
+    await now.getByRole('button', { name: 'Add Night Ferry' }).click()
+    await now.getByText('Night Ferry is in, and there for the next person too.').waitFor()
+    await chosen(now, /^Night Ferry/).waitFor()
+    if (!server.added.has(7)) throw new Error('not shared')
+  })
+  await step('one of another year, and one nobody knows, stay with the person who typed them', async () => {
+    await type(now, 'Premalu')
+    await now.getByText('Premalu is from 2024, not 2026.').waitFor()
+    await now.getByRole('button', { name: 'Add it anyway, just for me' }).click()
+    await now.getByText('Premalu is in, just for you.').waitFor()
+    await type(now, 'Asdf Qwer')
+    await comesUp(now.getByText('is it spelled right?'))
+    await chosen(now, 'Asdf Qwer').waitFor()
+    if (server.added.size !== 2) throw new Error(`shared ${[...server.added]}`)
+  })
+  await step('a changed mind while it is being checked adds nothing', async () => {
+    await type(now, 'Nobody')
+    await box(now).fill('Else')
+    await now.waitForTimeout(900)
+    if (await now.getByRole('checkbox', { name: 'Nobody' }).count()) throw new Error('the earlier title came in')
+    await box(now).fill('')
+  })
+  now = await person()
+  let link = ''
+  await step('the next person finds it under "Added by others", whole on the screen, and not what was only typed', async () => {
+    await open(now)
+    await now.getByText('Added by others').waitFor()
+    const ferry = now.getByRole('button', { name: 'Add Night Ferry' })
+    for (const film of [ferry, now.getByRole('button', { name: /^Add The Exceedingly Long/ })]) await inSight(film)
+    if (await now.getByText(/Premalu|Asdf/).count()) throw new Error('what was only typed is shown to others')
+    await ferry.scrollIntoViewIfNeeded()
+    await now.screenshot({ path: `${OUT}/${name}-2-others.png` })
+    await ferry.click()
+    await chosen(now, /^Night Ferry/).waitFor()
+    await ferry.waitFor({ state: 'detached' })
+  })
+  await step('it plays its way in, goes into the friend’s link, and is still there after a reload without the server', async () => {
+    await now.getByRole('checkbox', { checked: false }).first().click()
+    await now.getByRole('checkbox', { checked: false }).first().click()
+    await now.getByRole('button', { name: 'Put my 3 in order' }).click()
+    const tickets = now.getByRole('button').filter({ hasText: 'ADMIT TWO' })
+    const share = now.getByRole('button', { name: 'Share the picture' })
+    while (!(await share.count())) {
+      const ferry = tickets.filter({ hasText: 'NIGHT FERRY' })
+      await ((await ferry.count()) ? ferry : tickets.first()).click()
+      await now.waitForTimeout(700)
+    }
+    await now.getByRole('button', { name: 'Dare a friend to beat it' }).click()
+    await now.waitForFunction(() => window.__given.length)
+    link = (await now.evaluate(() => window.__given[0])).match(/https:\/\/\S+$/)[0]
+    if (!/&also=1-7$/.test(link) || !/Number 1 is Night Ferry/.test(await now.evaluate(() => window.__given[0]))) throw new Error(link)
+    server.down = true
+    await now.reload()
+    await share.waitFor({ timeout: 60_000 })
+    await now.getByText(/^night ferry$/i).first().waitFor()
+  })
+  await step('without the server a typed film is taken as it is, and it says so', async () => {
+    now = await person('America/New_York')
+    await open(now)
+    await type(now, 'Aaaah!')
+    await now.getByText('We couldn’t check it right now.').waitFor({ timeout: 20_000 })
+    await chosen(now, 'Aaaah!').waitFor()
+    server.down = false
+  })
+  await step('the friend who opens the link has it among the films, and it counts', async () => {
+    now = await person('America/New_York')
+    await open(now, new URL(link).search)
+    await now.getByRole('checkbox', { name: /^Night Ferry/ }).click()
+    await now.getByRole('checkbox', { checked: false }).first().click()
+    await now.getByRole('button', { name: 'Put my 2 in order' }).click()
+    await now.getByRole('button').filter({ hasText: 'NIGHT FERRY' }).click()
+    await now.getByText(/^\d+%$/).waitFor()
+    if ((await now.getByText('1  Night Ferry').count()) !== 2) throw new Error('not on both lists')
   })
   if (errors.length) throw new Error(`${name}: ${errors.join('\n')}`)
   await browser.close()
@@ -2990,6 +3155,7 @@ if (only.includes('chromium')) {
   await runStamps('android-stamps', chromium, 'Pixel 7')
   await runNotifications('android-notifications', chromium, 'Pixel 7')
   await runTopTen('android-top10', chromium, 'Pixel 7')
+  await runTopTenShared('android-top10-shared', chromium, 'Pixel 7')
   await runTopTenComputer('computer-top10', chromium, { width: 1440, height: 900 })
   await runTopTenComputer('narrow-window-top10', chromium, { width: 500, height: 844 })
   await runOffline('android-offline', chromium, 'Pixel 7')

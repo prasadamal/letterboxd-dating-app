@@ -6,9 +6,10 @@ import { filmsAlreadySeenBy, filmsNotStoredYet, getCollections, getTopFilmsPage,
 import { filmRowsById } from '../services/filmCatalogueService.js'
 import { importLetterboxd } from '../services/letterboxdImportService.js'
 import { COLLECTIONS, LEGACY_COLLECTIONS } from '../data/curatedFilmsMeta.js'
-import { editorialPicks, starterPicks, tastePicks, TASTE_GENRES, TASTE_LANGUAGES } from '../lib/films/starterPicks.js'
+import { editorialPicks, newFilmsWith, starterPicks, tastePicks, TASTE_GENRES, TASTE_LANGUAGES } from '../lib/films/starterPicks.js'
 import { recordDailyActivity } from '../services/growthService.js'
 import { dailyNumber, getDailyMoviesWithCommunity, getDailyResults } from '../services/dailyService.js'
+import { addedForExplore } from '../services/yearListService.js'
 import { addToWatchlist, listWatchlist, parseMovieId, removeFromWatchlist } from '../services/watchlistService.js'
 import { addDiaryEntry, deleteDiaryEntry, listDiary, listRatedForDiary, updateDiaryEntry } from '../services/diaryService.js'
 
@@ -57,8 +58,8 @@ router.get(
   authMiddleware,
   asyncHandler(async (req, res) => {
     const shuffle = Math.min(1000, Math.max(0, Math.floor(Number(req.query.shuffle)) || 0))
-    const [answered, notStored] = await Promise.all([filmsAlreadySeenBy(req.user.id), filmsNotStoredYet()])
-    const films = editorialPicks(req.user.id, new Set([...answered, ...notStored]), { shuffle }).map((f) => ({
+    const [answered, notStored, added] = await Promise.all([filmsAlreadySeenBy(req.user.id), filmsNotStoredYet(), addedForExplore().catch(() => [])])
+    const films = editorialPicks(req.user.id, new Set([...answered, ...notStored]), { shuffle, fresh: newFilmsWith(added) }).map((f) => ({
       id: f.id,
       title: f.title,
       year: f.year,
