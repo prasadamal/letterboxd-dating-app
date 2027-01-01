@@ -8,8 +8,10 @@ import { findUserById } from '../db.js'
 import { getPublicTasteCard } from '../services/growthService.js'
 import { answerChallenge, getPublicChallenge } from '../services/challengeService.js'
 import { dailyNumber, getPublicDailyWithCommunity } from '../services/dailyService.js'
+import { LIST_YEAR } from '../data/catalog2026.js'
+import { yearList } from '../services/yearListService.js'
 
-// Unauthenticated, read-only endpoints for shared links.
+// Endpoints for people without an account: shared links, today's films, the year's top ten.
 const router = express.Router()
 
 router.get(
@@ -62,6 +64,43 @@ router.get(
   '/daily',
   dailyLimiter,
   asyncHandler(async (req, res) => res.json({ movies: await getPublicDailyWithCommunity(), number: dailyNumber() }))
+)
+
+// "My top 10 of 2026" is played without an account and mostly without a server. These three share the films people add:
+// the list, the film somebody typed (looked up by its title), and "this one is on my list". Nothing says whose list.
+const topTenLimiter = (what, limit) =>
+  rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit,
+    keyGenerator: (req) => `top10-${what}:${ipKeyGenerator(req.ip || '')}`,
+    standardHeaders: false,
+    legacyHeaders: false,
+    message: { message: 'Too many tries from here. Try again in a few minutes.', code: 'RATE_LIMITED' }
+  })
+
+router.get(
+  `/top10/${LIST_YEAR}`,
+  topTenLimiter('list', 600),
+  asyncHandler(async (_req, res) => {
+    const films = await yearList.list()
+    // The same for everybody and asked on every visit: a browser keeps it for five minutes.
+    return res.set('Cache-Control', 'public, max-age=300').json({ year: LIST_YEAR, films })
+  })
+)
+
+router.get(
+  `/top10/${LIST_YEAR}/find`,
+  topTenLimiter('find', 90),
+  asyncHandler(async (req, res) => res.json(await yearList.find(typeof req.query.q === 'string' ? req.query.q : '', `top10:${ipKeyGenerator(req.ip || '')}`)))
+)
+
+router.post(
+  `/top10/${LIST_YEAR}/films`,
+  topTenLimiter('add', 150),
+  asyncHandler(async (req, res) => {
+    await yearList.add(req.body?.id)
+    return res.status(201).json({ added: true })
+  })
 )
 
 router.get(

@@ -557,7 +557,8 @@ export const filmFacts = {
   'Ramayana: Part 1|2026': { d: 'Nitesh Tiwari' },
   'Dhurandhar: The Revenge|2026': { d: 'Aditya Dhar' },
   'Bharathanatyam 2 Mohiniyattam|2026': { d: 'Krishnadas Murali' },
-  'Main Vaapas Aaunga|2026': { d: 'Imtiaz Ali' }
+  'Main Vaapas Aaunga|2026': { d: 'Imtiaz Ali' },
+  'Modha Rathiri|2026': { d: 'Raja Karuppasamy' }
 }
 
 // Directors whose name alone is a draw for film fans: the "auteur" slot rotates through these.

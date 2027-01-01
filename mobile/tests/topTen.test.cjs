@@ -10,7 +10,7 @@ const load = (name) => {
   if (loaded[name]) return loaded[name]
   const exports_ = (loaded[name] = {})
   const code = ts.transpileModule(fs.readFileSync(`lib/topTen/${name}.ts`, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText
-  vm.runInNewContext(code, { exports: exports_, require: (p) => load(p === './box' ? 'box.web' : p.replace('./', '')), globalThis: { localStorage: storage } })
+  vm.runInNewContext(code, { exports: exports_, require: (p) => (p === '../api' ? {} : load(p === './box' ? 'box.web' : p.replace('./', ''))), globalThis: { localStorage: storage } })
   return exports_
 }
 const box = new Map()

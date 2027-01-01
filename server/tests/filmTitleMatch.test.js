@@ -129,4 +129,5 @@ test('the films of 2026 are found by name, with a poster id and a director', asy
   assert.ok((await titles('mohiniyattam')).includes('Bharathanatyam 2 Mohiniyattam'), 'mohiniyattam')
   assert.ok((await titles('dhurandhar revenge')).includes('Dhurandhar: The Revenge'), 'dhurandhar revenge')
   assert.ok((await titles('ramayana part 1')).includes('Ramayana: Part 1'), 'ramayana part 1')
+  for (const typed of ['modha rathri', 'moderaatri']) assert.ok((await titles(typed)).includes('Modha Rathiri'), typed)
 })

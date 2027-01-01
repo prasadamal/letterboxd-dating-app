@@ -3,7 +3,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AccessibilityInfo, ScrollView, Share, StyleSheet, Text, TextInput, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { AddFilm } from '../../components/topTen/AddFilm'
+import { AddFilm, useBoxInSight } from '../../components/topTen/AddFilm'
 import { ChooseFilms } from '../../components/topTen/ChooseFilms'
 import { FilmTicket, type TicketFilm } from '../../components/topTen/FilmTicket'
 import { TopTenBoard } from '../../components/topTen/TopTenBoard'
@@ -18,10 +18,12 @@ import { useScreenSize } from '../../lib/screenSize'
 import { shareViewAsImage } from '../../lib/shareImage'
 import { colors, radii, type } from '../../lib/theme'
 import { FILMS_2026 } from '../../lib/topTen/films2026'
+import { sameTitle } from '../../lib/topTen/find'
 import { playsAbroad } from '../../lib/topTen/abroad'
 import { play, settled, start, TOP, type Game, type Move } from '../../lib/topTen/game'
 import { forgetGame, keepGame, keptGame, type Look, type Own } from '../../lib/topTen/keep'
-import { cleanName, closeness, compareLists, decodeList, encodeList, NAME_LENGTH, type FriendList } from '../../lib/topTen/link'
+import { cleanName, closeness, compareLists, decodeList, linkable, listQuery, NAME_LENGTH, type FriendList } from '../../lib/topTen/link'
+import { sharedFilms, type SharedFilm } from '../../lib/topTen/shared'
 
 const LOOKS: { look: Look; label: string }[] = [
   { look: 'board', label: 'Letter board' },
@@ -34,43 +36,71 @@ const LINES = ['fight me about number 4', 'number 1 is not up for debate', 'yes,
 const called = (friend: FriendList) => friend.name || 'your friend'
 
 // "My top 10 of 2026" (ariyoo.app/twotickets/top10): choose from twenty films, then two at a time, tap the one you
-// liked more, until the ten sort themselves out; then a card to share and a link that asks a friend to beat it. Open to everyone, no account,
-// nothing sent to the server. The rules are in lib/topTen.
+// liked more, until the ten sort themselves out; then a card to share and a link that asks a friend to beat it. Open to
+// everyone, no account. Nobody's list is sent anywhere, and it works without the server; only the films people add by hand
+// are looked up there and shared with the next person (lib/topTen/shared.ts). The rules are in lib/topTen.
 export default function TopTenScreen() {
-  const params = useLocalSearchParams<{ with?: string }>()
+  const params = useLocalSearchParams<{ with?: string; also?: string }>()
   const code = typeof params.with === 'string' ? params.with : ''
+  const also = typeof params.also === 'string' ? params.also : ''
   const [fontsReady, fontsFailed] = useFonts(topTenFonts)
   if (!fontsReady && !fontsFailed) return <View style={styles.screen} />
   // A new link is a new game.
-  return <TopTen key={code} code={code} />
+  return <TopTen key={`${code}&${also}`} code={code} also={also} />
 }
 
-function TopTen({ code }: { code: string }) {
+// How long a friend's list waits for the films others added, when it has some.
+const FRIENDS_FILMS_MS = 4000
+
+function TopTen({ code, also }: { code: string; also: string }) {
   const router = useRouter()
   const insets = useSafeAreaInsets()
   const { user } = useAuth()
-  const friend = useMemo(() => (code ? decodeList(code, FILMS_2026) : null), [code])
-  const [kept] = useState(() => keptGame(FILMS_2026, code))
+  const from = also ? `${code}&${also}` : code
+  const [kept] = useState(() => keptGame(FILMS_2026, from))
   // Every game so far, newest last: Undo goes back one. Choosing films needs no Undo: a second tap takes one out.
   const [history, setHistory] = useState<Game[]>(() => (kept ? [kept.game] : []))
   const [own, setOwn] = useState<Own[]>(kept?.own || [])
   const [name, setName] = useState(kept?.name || cleanName(user?.name?.split(' ')[0] || ''))
   const [look, setLook] = useState<Look>(LOOKS.find((option) => option.look === kept?.look)?.look ?? 'board')
   const game = history[history.length - 1] as Game | undefined
-  const filmOf = useMemo(() => new Map<number, TicketFilm>([...FILMS_2026, ...own].map((f) => [f.id, f])), [own])
+  // The films others added, once the server has answered. Until then, and without it, the game has the app's own.
+  const [shared, setShared] = useState<SharedFilm[]>([])
+  const [waiting, setWaiting] = useState(Boolean(also))
+  useEffect(() => {
+    let live = true
+    const enough = setTimeout(() => live && setWaiting(false), FRIENDS_FILMS_MS)
+    sharedFilms().then((films) => {
+      if (!live) return
+      setShared(films)
+      setWaiting(false)
+    })
+    return () => {
+      live = false
+      clearTimeout(enough)
+    }
+  }, [])
+  const filmOf = useMemo(() => new Map<number, TicketFilm>([...FILMS_2026, ...shared, ...own].map((f) => [f.id, f])), [shared, own])
+  const friend = useMemo(() => (code ? decodeList(code, [...filmOf.values()], also) : null), [code, also, filmOf])
+  // What the pages lay out: a film the player typed before we had it isn't offered a second time.
+  const films = useMemo(() => [...FILMS_2026, ...shared.filter((film) => film.added || friend?.top.includes(film.id))].filter((film) => !own.some((mine) => mine.id !== film.id && sameTitle(mine.title, film.title))), [shared, own, friend])
+  const others = game ? films.filter((film): film is SharedFilm => 'added' in film && !game.shown.includes(film.id)) : []
 
   useEffect(() => {
-    if (game) keepGame({ game, own, name, code, look })
-  }, [game, own, name, code, look])
+    if (!game) return
+    // The others' films in this game are kept with it, so it opens again without the server.
+    const theirs = shared.filter((film) => game.shown.includes(film.id) && !own.some((mine) => mine.id === film.id))
+    keepGame({ game, own: [...own, ...theirs], name, code: from, look })
+  }, [game, own, shared, name, from, look])
 
   const move = (next: Move) => setHistory((all) => {
     const now = all[all.length - 1]
-    const after = play(now, next, FILMS_2026)
+    const after = play(now, next, films)
     if (after === now) return all
     return now.phase === 'choose' && after.phase === 'choose' ? [...all.slice(0, -1), after] : [...all, after]
   })
   const add = (film: Own) => {
-    if (film.id < 0) setOwn((all) => [...all, film])
+    if (!FILMS_2026.some((ours) => ours.id === film.id)) setOwn((all) => (all.some((mine) => mine.id === film.id) ? all : [...all, film]))
     move({ type: 'add', id: film.id })
   }
   const leave = () => (router.canGoBack() ? router.back() : router.replace(user ? '/(tabs)/home' : '/welcome'))
@@ -84,24 +114,25 @@ function TopTen({ code }: { code: string }) {
           <Text style={styles.headline} maxFontSizeMultiplier={1.15} accessibilityRole="header">MY TOP 10{'\n'}OF 2026</Text>
           <Text style={styles.lead}>Choose your films. Then two at a time: tap the one you liked more, until your ten are in order.</Text>
           {friend && <Text style={styles.lead}>Then see how close you are to {called(friend)}. No peeking at their list yet.</Text>}
-          {!!code && !friend && <Text style={styles.lead}>That link was cut short, so there’s no list to compare with. You can still make yours.</Text>}
+          {!!code && !friend && !waiting && <Text style={styles.lead}>That link was cut short, so there’s no list to compare with. You can still make yours.</Text>}
         </View>
-        <Button title="Start" onPress={() => setHistory([start(FILMS_2026, friend?.top, Math.floor(Math.random() * 2 ** 31), playsAbroad())])} />
+        <Button title="Start" loading={waiting} onPress={() => setHistory([start(films, friend?.top, Math.floor(Math.random() * 2 ** 31), playsAbroad())])} />
         <Text style={[type.small, { textAlign: 'center' }]}>
-          {FILMS_2026.length} films, from Drishyam 3 to The Odyssey. No sign-up.
+          {films.length} films, from Drishyam 3 to The Odyssey. No sign-up.
         </Text>
         <FromAriyoo />
       </ScrollView>
     )
   }
 
-  if (game.phase === 'choose') return <ChooseFilms game={game} filmOf={filmOf} friend={friend && called(friend)} onMove={move} onAdd={add} onLeave={leave} />
+  if (game.phase === 'choose') return <ChooseFilms game={game} films={films} others={others} filmOf={filmOf} friend={friend && called(friend)} onMove={move} onAdd={add} onLeave={leave} />
 
   if (game.phase === 'done') {
     return (
       <Finished
         game={game}
         filmOf={filmOf}
+        others={others}
         friend={friend}
         name={name}
         look={look}
@@ -207,9 +238,10 @@ function Playing({ game, filmOf, onMove, onUndo, onLeave }: { game: Game; filmOf
   )
 }
 
-function Finished({ game, filmOf, friend, name, look, signedIn, onName, onLook, onMove, onAdd, onAgain, onLeave, onJoin }: {
+function Finished({ game, filmOf, others, friend, name, look, signedIn, onName, onLook, onMove, onAdd, onAgain, onLeave, onJoin }: {
   game: Game
   filmOf: Map<number, TicketFilm>
+  others: SharedFilm[]
   friend: FriendList | null
   name: string
   look: Look
@@ -224,6 +256,7 @@ function Finished({ game, filmOf, friend, name, look, signedIn, onName, onLook, 
 }) {
   const insets = useSafeAreaInsets()
   const card = useRef<View>(null)
+  const { page, onPanel, onGrow } = useBoxInSight()
   const sharing = useRef(false)
   const [busy, setBusy] = useState(false)
   // The picture that is ready and waits for one more tap (a browser on a slow phone).
@@ -232,10 +265,10 @@ function Finished({ game, filmOf, friend, name, look, signedIn, onName, onLook, 
   const films = game.top.map((id) => filmOf.get(id)!)
   const titles = films.map((film) => film.title)
   const who = cleanName(name)
-  const link = `${WEB_URL}/top10/?with=${encodeList(game.top, who)}`
-  const canLink = game.top.filter((id) => id > 0).length >= 2
+  const link = `${WEB_URL}/top10/${listQuery(game.top, who)}`
+  const canLink = linkable(game.top) >= 2
   const text = `My top ${titles.length} of 2026. Number 1 is ${titles[0]}. Make yours and see how close we are: ${canLink ? link : `${WEB_URL}/top10/`}`
-  const line = titles.length >= 4 ? LINES[game.top[0] % LINES.length] : 'small list, big opinions'
+  const line = titles.length >= 4 ? LINES[Math.abs(game.top[0]) % LINES.length] : 'small list, big opinions'
   // Another look, name or order is another picture: one made before the change is never shared.
   const picture = [look, who, ...game.top].join('|')
 
@@ -259,7 +292,7 @@ function Finished({ game, filmOf, friend, name, look, signedIn, onName, onLook, 
 
   return (
     <View style={styles.screen}>
-      <FormScroll style={{ flex: 1 }} contentContainerStyle={[styles.done, { paddingTop: insets.top + 12 }]}>
+      <FormScroll page={page} style={{ flex: 1 }} contentContainerStyle={[styles.done, { paddingTop: insets.top + 12 }]}>
         <View style={styles.doneTop}>
           {friend ? <View style={{ flex: 1 }} /> : looks}
           <IconButton icon="close" size={42} onPress={onLeave} accessibilityLabel="Close" />
@@ -286,7 +319,7 @@ function Finished({ game, filmOf, friend, name, look, signedIn, onName, onLook, 
         <Button title="Dare a friend to beat it" icon="paper-plane-outline" variant="secondary" onPress={() => Share.share({ message: text }).catch(() => null)} />
         <Text style={[type.small, { textAlign: 'center' }]}>The link holds your ten and the name above. Your friend sees them after making their own.</Text>
 
-        <View style={styles.panel}>
+        <View style={styles.panel} onLayout={onPanel}>
           <Text style={styles.panelTitle}>NOT QUITE RIGHT?</Text>
           {moving ? (
             game.top.map((id, i) => (
@@ -300,7 +333,7 @@ function Finished({ game, filmOf, friend, name, look, signedIn, onName, onLook, 
             <Button title="Move a film up" variant="secondary" size="md" onPress={() => setMoving(true)} />
           )}
           <Button title="Add or drop films" variant="secondary" size="md" onPress={() => onMove({ type: 'films' })} />
-          <AddFilm films={[...filmOf.values()]} picked={game.picked} onAdd={onAdd} />
+          <AddFilm films={[...filmOf.values()]} others={others} picked={game.picked} onAdd={onAdd} onGrow={onGrow} />
         </View>
 
         <Button title={signedIn ? 'Back to TwoTickets' : 'Find people with your taste'} variant="secondary" icon="arrow-forward" onPress={onJoin} />

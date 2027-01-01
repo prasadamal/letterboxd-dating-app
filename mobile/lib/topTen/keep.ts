@@ -7,7 +7,8 @@ import type { Game } from './game'
 
 const KEY = 'twotickets_top10_2026'
 let inApp: string | null = null
-export type Own = { id: number; title: string }
+/** A film that isn't one of the app's own: typed by the player (a number below zero), or shared by others (shared.ts), kept whole. */
+export type Own = { id: number; title: string } & Partial<TopFilm>
 /** What the picture looks like: a cinema's letter board, a stack of tickets, or one big film over a quiet list. */
 export type Look = 'board' | 'tickets' | 'minimal'
 /** `look` is missing in games kept before there was a choice: those have the letter board. */

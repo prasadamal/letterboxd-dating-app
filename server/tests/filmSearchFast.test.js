@@ -64,7 +64,7 @@ test('the quick way: search, read the films found, name their genres and languag
   assert.deepEqual(asked, ['search', 'items', 'labels'])
   assert.deepEqual(
     { ...film, search_terms: undefined },
-    { wikidata_id: 'Q28870388', title: 'Thugs of Hindostan', year: 2018, origin_language: 'Hindi', genres: ['Action'], imdb_id: 'tt5970844', popularity: 7, search_terms: undefined }
+    { wikidata_id: 'Q28870388', title: 'Thugs of Hindostan', year: 2018, years: [2018], origin_language: 'Hindi', genres: ['Action'], imdb_id: 'tt5970844', popularity: 7, search_terms: undefined }
   )
   assert.ok(film.search_terms.includes('thugs of hindustan') && film.search_terms.includes('ठग्स'))
 

@@ -1,8 +1,9 @@
 // The "beat my list" link: ariyoo.app/twotickets/top10/?with=<code>. The ten films and a first name are in the
 // address itself, so nothing is stored on a server and it works while the server sleeps. (A query string, because
-// ariyoo.app is a static site with no page for each code.)
-import type { TopFilm } from './films2026'
+// ariyoo.app is a static site with no page for each code.) Films that others added (shared.ts) stand in a part of their
+// own, &also=<place>-<film>: apps from before there were any leave them out and still read the rest.
 import { TOP } from './game'
+import { gameId, isShared, serverId } from './shared'
 
 const YEAR = 'a' // this list of films; another year's list gets another letter
 export const NAME_LENGTH = 14
@@ -12,21 +13,44 @@ export function cleanName(name: string) {
   return name.normalize('NFC').replace(/[^\p{L}\p{M} .'’-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, NAME_LENGTH).trim()
 }
 
-/** a + two characters per film, best first, then the name. Films the player typed in themselves stay off it. */
+const inCode = (id: number) => id > 0 && !isShared(id)
+/** Films in the address. Those the player typed in themselves stay off it: nobody else has them. */
+export const linkable = (top: number[]) => top.filter((id) => id > 0).length
+
+/** a + two characters per film, best first, then the name. */
 export function encodeList(top: number[], name: string) {
-  const films = top.filter((id) => id > 0).map((id) => id.toString(36).padStart(2, '0')).join('')
+  const films = top.filter(inCode).map((id) => id.toString(36).padStart(2, '0')).join('')
   const who = cleanName(name)
   return `${YEAR}${films}${who ? `.${encodeURIComponent(who)}` : ''}`
 }
 
+/** The films others added, each with its place in the list: "1-lfls.4-lflt". Empty when there are none. */
+export function encodeAlso(top: number[]) {
+  return top.filter((id) => id > 0).flatMap((id, i) => (isShared(id) ? [`${i + 1}-${serverId(id).toString(36)}`] : [])).join('.')
+}
+
+/** What follows the address of the game: ?with=…, and &also=… when it is needed. */
+export function listQuery(top: number[], name: string) {
+  const also = encodeAlso(top)
+  return `?with=${encodeList(top, name)}${also ? `&also=${also}` : ''}`
+}
+
 export type FriendList = { top: number[]; name: string }
 
-/** The list in a link, or null when it was cut short, mistyped or made up. */
-export function decodeList(code: string, films: TopFilm[]): FriendList | null {
-  const [, list, rest = ''] = /^a((?:[0-9a-z]{2})+)(?:\.(.*))?$/su.exec(code.trim()) || []
-  if (!list) return null
+/**
+ * The list in a link, or null when it was cut short, mistyped or made up. `films`: ours and the shared ones. A shared film
+ * that isn't known here (the server can't be reached, or took it off the list) is left out.
+ */
+export function decodeList(code: string, films: { id: number }[], also = ''): FriendList | null {
+  const [, list, rest = ''] = /^a((?:[0-9a-z]{2})*)(?:\.(.*))?$/su.exec(code.trim()) || []
+  if (list === undefined) return null
   const top = (list.match(/../g) || []).map((part) => parseInt(part, 36))
   const real = new Set(films.map((f) => f.id))
+  const more = also.split('.').map((part) => /^(\d{1,2})-([0-9a-z]{1,6})$/.exec(part)).filter((part) => part !== null)
+  for (const [, place, film] of more.slice(0, TOP)) {
+    const id = gameId(parseInt(film, 36))
+    if (real.has(id)) top.splice(Number(place) - 1, 0, id)
+  }
   if (top.length > TOP || top.length < 2 || new Set(top).size !== top.length || top.some((id) => !real.has(id))) return null
   let name = rest
   try {
