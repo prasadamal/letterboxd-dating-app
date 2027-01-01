@@ -6,7 +6,7 @@ process.env.SUPABASE_URL = 'https://example.supabase.co'
 process.env.SUPABASE_SERVICE_ROLE_KEY = 'test-only-service-role'
 const { createYearList, cinemaOf, listed, yearList } = await import('../services/yearListService.js')
 const { createFilmIndex } = await import('../services/filmIndexService.js')
-const { filmIndex, premieredEarly } = await import('../services/filmService.js')
+const { filmIndex, inTurn, premieredEarly } = await import('../services/filmService.js')
 const { forgetFilmCatalogue } = await import('../services/filmCatalogueService.js')
 const { createOmdbSearch, parseOmdbFilm, popularityFromVotes } = await import('../lib/films/omdbFilms.js')
 const { parseItems } = await import('../lib/films/wikidataSearch.js')
@@ -77,10 +77,10 @@ test('a film one person adds is there for the next, under its proper title', asy
 })
 
 test('a film of another year is named, not shared; one nobody knows is neither', async () => {
-  const films = [row(1, 'Premalu', 2024, { origin_language: 'Malayalam' }), row(2, 'Michael', 1996, { popularity: 5 }), row(3, 'Michael', 2011, { popularity: 9 })]
+  const films = [row(1, 'Premalu', 2024, { origin_language: 'Malayalam' }), row(2, 'Michael', 1996, { popularity: 50 }), row(3, 'Michael', 2011, { popularity: 9 }), row(4, 'The King', 2019, { search_terms: 'the king | michael' })]
   const { list, asked } = makeList(films, { outside: [async () => [], async () => []] })
   assert.deepEqual(await list.find('premalu', 'a'), { films: [], exact: false, elsewhere: { title: 'Premalu', year: 2024 }, checked: true })
-  assert.deepEqual((await list.find('Michael', 'a')).elsewhere, { title: 'Michael', year: 2011 }, 'the best known one of that name')
+  assert.deepEqual((await list.find('Michael', 'a')).elsewhere, { title: 'Michael', year: 2011 }, 'the newest one of that name, and not one that only once had it')
   assert.deepEqual(await list.find('Asdf qwer', 'a'), { films: [], exact: false, elsewhere: null, checked: true })
   assert.deepEqual(asked.map((questions) => questions.length), [3, 3], 'both places were asked')
   await assert.rejects(list.add(1), (error) => error.status === 404 && error.code === 'NOT_THIS_YEAR')
@@ -89,9 +89,23 @@ test('a film of another year is named, not shared; one nobody knows is neither',
   assert.deepEqual(await list.find('x', 'a'), { films: [], exact: false, elsewhere: null, checked: true }, 'one letter asks nobody')
 })
 
-test('the second place is asked only when the first has no such film of the year', async () => {
-  const first = makeList([], { outside: [async () => [row(10, 'Kara', 2026)], async () => assert.fail('not needed')] })
-  assert.deepEqual(titles(await first.list.find('Kara', 'a')), ['Kara'])
+test('both places are asked at once, and the first to have the very film is enough', async () => {
+  const later = (ms, films) => () => new Promise((resolve) => setTimeout(() => resolve(films), ms))
+  const began = Date.now()
+  for (const outside of [[async () => [row(10, 'Kara', 2026)], () => new Promise(() => {})], [() => new Promise(() => {}), async () => [row(10, 'Kara', 2026)]]]) {
+    const { list, asked } = makeList([], { outside, waitMs: 3000 })
+    const found = await list.find('Kara', 'a')
+    assert.deepEqual([titles(found), found.exact, found.checked, asked.map((questions) => questions.length)], [['Kara'], true, true, [1, 1]])
+  }
+  // Something like it from one is no reason not to wait for the other, and the wait is for both together.
+  const both = await makeList([], { outside: [later(150, [row(12, 'Kara Nights', 2026)]), later(300, [row(13, 'Kara', 2026)])], waitMs: 3000 }).list.find('Kara', 'a')
+  assert.deepEqual([titles(both), both.exact], [['Kara', 'Kara Nights'], true])
+  const late = await makeList([], { outside: [later(40, [row(12, 'Kara Nights', 2026)]), later(1500, [])], waitMs: 200 }).list.find('Kara', 'a')
+  assert.deepEqual([titles(late), late.exact], [['Kara Nights'], false])
+  assert.ok(Date.now() - began < 1200, 'nobody waited for the slow ones')
+  // Nothing is asked for a film that is here.
+  const here = makeList([row(10, 'Kara', 2026)], { outside: [async () => assert.fail('not needed')] })
+  assert.deepEqual(titles(await here.list.find('Kara', 'a')), ['Kara'])
   // A longer title that begins with the same word may not be the one meant: the second place may know it.
   const second = makeList([row(5, 'Modha Rathiri', 2026)], { outside: [async () => [], async () => [row(11, 'Modha', 2026, { origin_language: 'Malayalam' })]] })
   const found = await second.list.find('Modha', 'a')
@@ -185,9 +199,12 @@ test('Explore keeps its places for the year’s films and has the added ones amo
 const omdb = (more = {}) => ({ Response: 'True', Type: 'movie', Title: 'Modha Rathiri', Year: '2026', imdbID: 'tt42262473', Genre: 'Comedy, Drama', Language: 'Tamil, Telugu', imdbVotes: '1,204', ...more })
 
 test('IMDb’s data about a film of the year, and what is never listed', () => {
-  assert.deepEqual(parseOmdbFilm(omdb(), 2026), { imdb_id: 'tt42262473', title: 'Modha Rathiri', year: 2026, origin_language: 'Tamil', genres: ['Comedy', 'Drama'], popularity: 33 })
-  for (const more of [{ Year: '2025' }, { Year: '2026–' }, { Type: 'series' }, { Genre: 'Adult, Drama' }, { Genre: 'Short, Comedy' }, { imdbID: 'x' }, { Title: 'N/A' }]) assert.equal(parseOmdbFilm(omdb(more), 2026), null, JSON.stringify(more))
-  assert.deepEqual([parseOmdbFilm(omdb({ Language: 'N/A', Genre: 'N/A' }), 2026).origin_language, parseOmdbFilm(omdb({ Genre: undefined }), 2026).genres], [null, []])
+  assert.deepEqual(parseOmdbFilm(omdb()), { imdb_id: 'tt42262473', title: 'Modha Rathiri', year: 2026, years: [2026], origin_language: 'Tamil', genres: ['Comedy', 'Drama'], popularity: 33 })
+  for (const more of [{ Year: 'N/A' }, { Year: '2026–' }, { Type: 'series' }, { Genre: 'Adult, Drama' }, { Genre: 'Short, Comedy' }, { imdbID: 'x' }, { Title: 'N/A' }]) assert.equal(parseOmdbFilm(omdb(more)), null, JSON.stringify(more))
+  assert.deepEqual([parseOmdbFilm(omdb({ Language: 'N/A', Genre: 'N/A' })).origin_language, parseOmdbFilm(omdb({ Genre: undefined })).genres], [null, []])
+  // Made in 2025, in cinemas in January 2026: a film of this year. One from long ago, shown again, isn't.
+  const years = (more) => parseOmdbFilm(omdb(more))
+  assert.deepEqual(premieredEarly([years({ Year: '2025', Released: '14 Jan 2026' }), years({ Year: '2025', Released: '05 Dec 2025' }), years({ Year: '1975', Released: '10 Jan 2026' }), years({ Year: '2025', Released: 'N/A' })]).map((film) => film.years), [[2025, 2026]])
   assert.deepEqual([popularityFromVotes('N/A'), popularityFromVotes('950,000'), popularityFromVotes('99,000,000')], [5, 59, 60])
 })
 
@@ -206,7 +223,12 @@ test('one question for a title typed in full; the list only when that brings not
   const hit = (Title, imdbID, Year = '2026') => ({ Title, imdbID, Year, Type: 'movie' })
   const part = createOmdbSearch({ apiKey: 'k', fetchImpl: answers((p) => (p.t ? { Response: 'False', Error: 'Movie not found!' } : p.s ? { Response: 'True', Search: [hit('Modha Rathiri', 'tt42262473'), hit('Night Out', 'tt1234567'), hit('Modha', 'tt7654321', '2025')] } : omdb())) })
   assert.deepEqual((await part('modha', 2026)).map((film) => film.title), ['Modha Rathiri'])
-  assert.deepEqual(asked.map((p) => p.i || Object.keys(p)[0]), ['t', 's', 'tt42262473'])
+  assert.deepEqual(asked.map((p) => p.i || Object.keys(p)[0]), ['t', 's', 't', 'tt42262473'])
+
+  // No film of this year: the very title from another one, never something like it.
+  const old = (Title) => createOmdbSearch({ apiKey: 'k', fetchImpl: answers((p) => (p.t && !p.y ? omdb({ Title, Year: '2025', imdbID: 'tt7777777' }) : { Response: 'False', Error: 'Movie not found!' })) })
+  assert.deepEqual((await old('Kaantha')('kaantha', 2026)).map((film) => [film.title, film.year]), [['Kaantha', 2025]])
+  assert.deepEqual(await old('Kaantha Returns')('kaantha', 2026), [])
 
   const none = createOmdbSearch({ apiKey: 'k', fetchImpl: answers(() => ({ Response: 'False', Error: 'Movie not found!' })) })
   assert.deepEqual(await none('asdf', 2026), [])
@@ -277,6 +299,37 @@ test('the database: one row per film whichever place knew it first, and only fil
   } finally {
     await db.close()
   }
+})
+
+test('a film found in IMDb’s data is in the same answer, though the shared list was read before', async () => {
+  const stand = useMemoryDatabase(supabase, { movies: [row(5, 'Premalu', 2024)], year_list_films: [], movie_rating_stats: [] })
+  filmIndex.clear()
+  forgetFilmCatalogue()
+  try {
+    assert.equal((await filmIndex.all()).length, 1)
+    stand.db.movies.push(row(1_000_001, 'With Love', 2026, { source: 'imdb', wikidata_id: null, search_terms: 'with love' }), row(1_000_002, 'Primate', 2025, { source: 'wikidata', wikidata_id: 'Q5', search_terms: 'primate' }))
+    await filmIndex.refresh()
+    assert.deepEqual((await filmIndex.match('with love')).map(({ film }) => film.id), [1_000_001])
+    assert.deepEqual((await filmIndex.match('primate')).map(({ film }) => film.id), [1_000_002])
+  } finally {
+    stand.restore()
+    filmIndex.clear()
+    forgetFilmCatalogue()
+  }
+})
+
+test('films from both places are stored one after the other, also after one failed', async () => {
+  const said = []
+  const store = (name, ms, fails) => inTurn(async () => {
+    said.push(`${name} begins`)
+    await new Promise((resolve) => setTimeout(resolve, ms))
+    said.push(`${name} ends`)
+    if (fails) throw new Error(name)
+    return name
+  })
+  const all = await Promise.allSettled([store('a', 20, true), store('b', 1), store('c', 1)])
+  assert.deepEqual(all.map((one) => one.value || one.reason.message), ['a', 'b', 'c'])
+  assert.deepEqual(said, ['a begins', 'a ends', 'b begins', 'b ends', 'c begins', 'c ends'])
 })
 
 // Over HTTP -------------------------------------------------------------------------------------------------------------

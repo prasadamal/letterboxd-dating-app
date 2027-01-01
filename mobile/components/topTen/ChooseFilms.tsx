@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Button, DrawnText, FormScroll, IconButton } from '../ui'
@@ -6,16 +7,14 @@ import { useScreenSize } from '../../lib/screenSize'
 import { colors, radii, type } from '../../lib/theme'
 import type { TopFilm } from '../../lib/topTen/films2026'
 import { hasMore, tapsLeft, TOP, type Game, type Move } from '../../lib/topTen/game'
-import type { Own } from '../../lib/topTen/keep'
-import type { SharedFilm } from '../../lib/topTen/shared'
-import { AddFilm, useBoxInSight } from './AddFilm'
+import { AddFilm, useBoxInSight, type Adds } from './AddFilm'
 import type { TicketFilm } from './FilmTicket'
 import { board, hand, ink, print, red, stock, ticketSize, tilt } from './look'
 
 const HEIGHT = 112
 
 // Before the game: twenty films on the table in no order. Tap the ones that could make the ten, add any we missed.
-export function ChooseFilms({ game, films, others, filmOf, friend, onMove, onAdd, onLeave }: { game: Game; films: TopFilm[]; others: SharedFilm[]; filmOf: Map<number, TicketFilm>; friend: string | null; onMove: (move: Move) => void; onAdd: (film: Own) => void; onLeave: () => void }) {
+export function ChooseFilms({ game, films, adds, bar, filmOf, friend, onMove, onLeave }: { game: Game; films: TopFilm[]; adds: Adds; bar: ReactNode; filmOf: Map<number, TicketFilm>; friend: string | null; onMove: (move: Move) => void; onLeave: () => void }) {
   const insets = useSafeAreaInsets()
   const { width } = useScreenSize()
   const { page, onPanel, onGrow } = useBoxInSight()
@@ -46,11 +45,12 @@ export function ChooseFilms({ game, films, others, filmOf, friend, onMove, onAdd
 
         <View style={styles.panel} onLayout={onPanel}>
           <Text style={styles.panelTitle}>WANT TO ADD ANYTHING?</Text>
-          <AddFilm films={[...filmOf.values()]} others={others} picked={game.picked} onAdd={onAdd} onGrow={onGrow} />
+          <AddFilm films={[...filmOf.values()]} picked={game.picked} adds={adds} onGrow={onGrow} />
         </View>
       </FormScroll>
 
       <View style={[styles.foot, { paddingBottom: insets.bottom + 12 }]}>
+        {bar}
         {/* The same ten seats as in the game, filling up. */}
         <View style={styles.seats} accessible accessibilityLabel={`${count} films chosen`}>
           {Array.from({ length: TOP }, (_, i) => <View key={i} style={[styles.seat, i < count && styles.seatTaken]} />)}

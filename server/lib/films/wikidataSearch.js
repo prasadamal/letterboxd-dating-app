@@ -113,6 +113,7 @@ export function catalogLanguage(label) {
   if (!label) return null
   const name = label.replace(/ language$/i, '').trim()
   const titled = name.charAt(0).toUpperCase() + name.slice(1)
+  if (/mandarin/i.test(titled)) return 'Mandarin' // "Standard Taiwanese Mandarin"
   return LANGUAGE_NAMES[titled] || titled
 }
 

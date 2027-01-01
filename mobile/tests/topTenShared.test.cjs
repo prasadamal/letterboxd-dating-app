@@ -26,9 +26,9 @@ function app(answer = () => { throw new Error('no connection') }) {
     vm.runInNewContext(code, { exports: exports_, require: (p) => (loaded[p] ? loaded[p] : load(p === './box' ? 'box.web' : p.replace('./', ''))), globalThis: {} })
     return exports_
   }
-  return { asked, films: load('films2026').FILMS_2026, ...load('find'), ...load('shared'), ...load('adding'), ...load('link'), ...load('game') }
+  return { asked, films: load('films2026').FILMS_2026, ...load('find'), ...load('shared'), ...load('adding'), ...load('link'), ...load('game'), ...load('keep') }
 }
-const { films, findFilms, fit, sameTitle, gameId, isShared, outcome, encodeList, encodeAlso, decodeList, listQuery, linkable, start, play, hasMore, PAGE } = app()
+const { films, findFilms, fit, sameTitle, gameId, isShared, outcome, encodeList, encodeAlso, decodeList, listQuery, linkable, start, play, hasMore, settled, addedIn, PAGE } = app()
 const first = (typed) => findFilms(films, typed)[0]?.title
 
 test('a film is found however people spell it', () => {
@@ -86,6 +86,61 @@ test('the first twenty stay the app’s own; "20 more" brings the added films to
   assert.ok(added.every((film) => game.shown.includes(film.id)))
   // A game begun before the others' films arrived goes on with them.
   assert.ok(hasMore({ ...start(films), shown: films.map((film) => film.id) }, all))
+})
+
+/** A finished game of these films, best first. */
+function finished(ids, added = []) {
+  let game = { ...start(films, ids.filter((id) => id > 0), 3), picked: [] }
+  for (const id of ids) game = play(game, added.includes(id) ? { type: 'add', id } : { type: game.shown.includes(id) ? 'choose' : 'add', id }, films)
+  game = play(game, { type: 'go' }, films)
+  while (game.phase === 'rank') game = play(game, { type: 'pick', id: ids.find((id) => game.pair.includes(id)) }, films)
+  return game
+}
+
+test('a film they added can be corrected, and keeps its place and every answer', () => {
+  const ids = [57, -1, 48, 1, 96]
+  const done = finished(ids, [-1])
+  assert.deepEqual(plain(done.top), ids)
+  const right = play(done, { type: 'swap', from: -1, to: gameId(7) }, films)
+  assert.deepEqual([right.phase, plain(right.top)], ['done', [57, gameId(7), 48, 1, 96]])
+  assert.ok(!JSON.stringify(right).includes('-1') && right.shown.includes(gameId(7)))
+  // And on: another film in, without asking again about the ones in order.
+  const more = play(right, { type: 'add', id: 140 }, films)
+  assert.ok(more.phase === 'rank' && more.pair.includes(140))
+
+  // While choosing too, whether or not the right one lies on the table already.
+  const open = play(play(start(films, [], 3), { type: 'add', id: -1 }, films), { type: 'add', id: 140 }, films)
+  const other = open.shown.find((id) => !open.picked.includes(id))
+  const swapped = play(open, { type: 'swap', from: -1, to: other }, films)
+  assert.deepEqual([plain(swapped.picked), swapped.shown.length, new Set(swapped.shown).size], [[other, 140], open.shown.length - 1, open.shown.length - 1])
+  // The right one is chosen already: the wrong one goes, and the right one is there once.
+  const merged = play(open, { type: 'swap', from: -1, to: 140 }, films)
+  assert.deepEqual([plain(merged.picked), merged.shown.includes(-1)], [[140], false])
+  assert.deepEqual(plain(play(done, { type: 'swap', from: -1, to: 48 }, films).top), [57, 48, 1, 96])
+  for (const no of [{ type: 'swap', from: -1, to: -1 }, { type: 'swap', from: 999, to: 1 }, { type: 'drop', id: 999 }]) assert.equal(play(open, no, films), open)
+})
+
+test('a film they added can be taken out again, and the others close up', () => {
+  const done = finished([57, -1, 48, 1], [-1])
+  const without = play(done, { type: 'drop', id: -1 }, films)
+  assert.deepEqual([without.phase, plain(without.top), without.picked.includes(-1), without.shown.includes(-1)], ['done', [57, 48, 1], false, false])
+  // One film is no list.
+  const pair = play(finished([57, -1], [-1]), { type: 'drop', id: -1 }, films)
+  assert.deepEqual([pair.phase, plain(pair.picked), pair.pair, plain(pair.top)], ['choose', [57], null, []])
+  // Twelve chosen: who is tenth now is a question for the player, and nine places stand.
+  const twelve = [57, 48, -1, 1, 96, 140, 2, 3, 4, 5, 6, 7]
+  let open = play(finished(twelve, [-1]), { type: 'drop', id: -1 }, films)
+  assert.deepEqual([open.phase, settled(open).size], ['rank', 9])
+  let taps = 0
+  for (; open.phase === 'rank'; taps++) open = play(open, { type: 'pick', id: twelve.find((id) => open.pair.includes(id)) }, films)
+  assert.deepEqual([plain(open.top), taps], [twelve.filter((id) => id !== -1).slice(0, 10), 1])
+  // Nothing changes in the middle of a question.
+  assert.equal(play({ ...done, phase: 'rank', pair: [57, -1] }, { type: 'drop', id: -1 }, films).phase, 'rank')
+})
+
+test('which films are theirs to change: the ones kept as added, in older games the ones typed just for themselves', () => {
+  const own = [{ id: -1, title: 'Mine' }, { id: gameId(7), title: 'Night Ferry' }]
+  assert.deepEqual([plain(addedIn(null)), plain(addedIn({ own })), plain(addedIn({ own, added: [gameId(7), 140] })), plain(addedIn({ own, added: 'x' }))], [[], [-1], [gameId(7), 140], [-1]])
 })
 
 test('after the check: the film, a question, or the title as typed', () => {
