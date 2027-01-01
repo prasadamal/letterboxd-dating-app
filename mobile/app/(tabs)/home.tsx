@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { useFocusEffect, useRouter } from 'expo-router'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ActivityIndicator, Alert, AppState, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native'
+import { ActivityIndicator, Alert, AppState, Platform, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { DailyResultsCard } from '../../components/DailyResultsCard'
 import { LevelLine } from '../../components/FilmLevel'
@@ -22,6 +22,7 @@ import { clearGuestAnswers, dropGuestAnswer, guestAnsweredIds, sendGuestAnswers 
 import { restoreFailed, undoPlan, type Answer } from '../../lib/deckQueue'
 import { useAuth } from '../../lib/auth'
 import { haptic } from '../../lib/haptics'
+import { isStandalone } from '../../lib/installApp'
 import { useNewVersion } from '../../lib/newVersion'
 import { roomForLine } from '../../lib/newVersionRules'
 import { usePlatform } from '../../lib/platform'
@@ -128,8 +129,10 @@ export default function TodayScreen() {
       await saves.settled()
       if (seq !== loadSeq.current) return false
       const todaysFilms = apiFetch<{ movies: Movie[]; number: number }>('/movies/daily')
-      // The films don't wait for the stamp: it has until they are here, and a moment more.
-      const stamp = Promise.race([
+      // The films don't wait for the stamp: it has until they are here, and a moment more. In a browser tab, where the
+      // browser's own bars take their share of the screen, the poster gets that room; the stamps are on You.
+      const inTab = Platform.OS === 'web' && !isStandalone()
+      const stamp = inTab ? null : Promise.race([
         apiFetch<NextStamp>('/users/next-stamp').then((now) => now.stamp).catch(() => null),
         todaysFilms.then(() => new Promise<null>((done) => setTimeout(() => done(null), STAMP_WAIT_MS))).catch(() => null)
       ])
@@ -403,7 +406,7 @@ export default function TodayScreen() {
         </View>
         {freezeLine ? <Text style={[styles.freezeLine, { marginHorizontal: 20 }]}>{freezeLine}</Text> : null}
         {newDayNote ? <View style={{ marginHorizontal: 20, marginBottom: 6 }}>{newDayNote}</View> : null}
-        {/* The closest film stamp, only where a line fits and nothing else already takes that room. */}
+        {/* The closest film stamp, only where a line fits and nothing else already takes that room (never in a browser tab). */}
         {stampLine && lineFits && !newDayNote && !freezeLine ? (
           <View style={{ marginHorizontal: 20, marginBottom: 6 }}>
             <NextStampLine line={stampLine} onPress={() => router.push('/stamps')} />
