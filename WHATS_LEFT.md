@@ -114,9 +114,10 @@ These need the owner's accounts. Best done in this order.
     the Play listing name. The policies promise a review of reports and an answer to complaints within 24 hours, and that
     intimate or impersonating content comes down within 2 hours. They name the Grievance Officer, as India's IT Rules ask
     of every app where people post or chat.
-13. **Film posters.** Posters fetched through OMDb come from IMDb. Check that the licence covers a commercial app, or
-    set `OMDB_POSTERS=off` in Supabase (and in Render while it runs): the app then draws its own posters. Review TMDB's
-    terms before charging money.
+13. **Film posters.** They come from TMDB first, then from OMDb (whose come from IMDb). TMDB is free only while TwoTickets
+    earns nothing: **before ads or anything paid, get TMDB's written agreement**, and check OMDb's licence. Until then, or
+    without them, `TMDB_POSTERS=off` and `OMDB_POSTERS=off` in Supabase (and in Render while it runs) make the app draw its
+    own posters.
 
 14. **Change the Data safety form in Play Console** (Policy and programs, App content, Data safety): tick **Sexual
     orientation** (optional, app functionality) and **In-app search history**, as in

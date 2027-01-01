@@ -52,6 +52,9 @@ Done on 25 Dec 2026, with the secrets `JWT_SECRET`, `JWT_REFRESH_SECRET`, `ADMIN
      switches; other values would sign everyone out once.
    - `ADMIN_API_KEY` (the admin page) and `OMDB_API_KEY` (film posters): Render has both, so the app needs them here
      before it switches.
+   - `TMDB_API_KEY` (posters, asked before OMDb; also for films without an IMDb id): only here, Render never had it. From
+     themoviedb.org → Settings → API, either the short "API Key" or the long "API Read Access Token". Free as long as
+     TwoTickets earns nothing. `TMDB_POSTERS` = `off` stops it at once.
    - `CRON_SECRET` (daily reminders; they also need `TWOTICKETS_CRON_SECRET` on GitHub, which isn't set yet).
    - Only if Render has them: `RESEND_API_KEY` and `EMAIL_FROM` (emails), `POSTER_SIGNING_SECRET`,
      `WIKIDATA_USER_AGENT`, `CONTENT_BLOCKLIST`, `DATING_COUNTRIES`, `REVENUECAT_WEBHOOK_AUTH`, `SENTRY_DSN`, and

@@ -5,7 +5,7 @@ import { getOmdbPoster, validPosterSignature } from '../lib/films/omdbPosters.js
 import { logger } from '../lib/logger.js'
 
 const router = express.Router()
-const FILE = /^(tt\d{5,10})\.jpg$/
+const FILE = /^(tt\d{5,10}|f\d{1,9})\.jpg$/
 const MONTH = 30 * 24 * 60 * 60
 
 // Images load without a sign-in header, and a scroll through Explore loads dozens, so posters get their own
@@ -19,7 +19,8 @@ const posterLimiter = rateLimit({
   message: { message: 'Too many poster requests', code: 'RATE_LIMITED' }
 })
 
-// GET /posters/tt0111161.jpg?s=<signature> — the film's poster, fetched from OMDb and cached.
+// GET /posters/tt0111161.jpg?s=<signature> — the film's poster, fetched from TMDB or OMDb and cached. f3010.jpg: a film
+// without an IMDb id, by our own number for it.
 router.get(
   '/:file',
   posterLimiter,
@@ -32,7 +33,7 @@ router.get(
     try {
       image = await getOmdbPoster(imdbId)
     } catch (error) {
-      logger.warn('OMDb poster unavailable', { imdbId, status: error.status, error: error.message })
+      logger.warn('Poster unavailable', { imdbId, status: error.status, error: error.message })
       return res.status(502).json({ message: 'Poster temporarily unavailable', code: 'POSTER_UNAVAILABLE' })
     }
     if (!image) {

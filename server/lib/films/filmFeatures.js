@@ -3,7 +3,7 @@
 import { filmFacts } from '../../data/filmFacts.js'
 import wikidataFile from '../../data/wikidataFacts.json' with { type: 'json' }
 import postersFile from '../../data/posters.json' with { type: 'json' }
-import { isImdbId, omdbPosterUrl } from './omdbPosters.js'
+import { isImdbId, namedPosterUrl, omdbPosterUrl } from './omdbPosters.js'
 
 // Director, cast, runtime, countries and IMDb id imported from Wikidata (CC0); see scripts/importWikidata.js.
 // Imported rather than read from disk, so the Supabase function, which has no files of its own, has them too.
@@ -19,13 +19,17 @@ export function wikidataFacts(film) {
 
 /**
  * A real poster image for this film, or null (the apps then draw the typographic poster): a public-domain
- * poster from Wikimedia Commons first, then the OMDb poster (when configured) by the film's IMDb id.
+ * poster from Wikimedia Commons first, then the one TMDB or OMDb has (when configured) for the film's IMDb id, or
+ * TMDB for its name.
  */
 export function posterUrl(film) {
-  const free = posters[`${film?.title}|${film?.year}`]?.image
-  if (free) return free
-  const imdbId = isImdbId(film?.imdb_id) ? film.imdb_id : wikidata[`${film?.title}|${film?.year}`]?.imdb
-  return omdbPosterUrl(imdbId)
+  return knownPosterUrl(film) || (imdbIdOf(film) ? null : namedPosterUrl(film?.id))
+}
+
+const imdbIdOf = (film) => (isImdbId(film?.imdb_id) ? film.imdb_id : wikidata[`${film?.title}|${film?.year}`]?.imdb)
+/** The same, without the posters that have to be looked for by name. */
+export function knownPosterUrl(film) {
+  return posters[`${film?.title}|${film?.year}`]?.image || omdbPosterUrl(imdbIdOf(film))
 }
 
 /** Public details for a film card: director(s), up to three cast members, runtime in minutes. */

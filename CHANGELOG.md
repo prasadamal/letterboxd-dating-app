@@ -1,11 +1,24 @@
 # Changelog
 
-## Unreleased — One film, one entry (1 Jan 2027)
+## Unreleased — Posters from TMDB (1 Jan 2027)
+
+- **Posters come from TMDB first**, the film list Letterboxd uses too; OMDb is asked for what TMDB doesn't have. Without a key for TMDB
+  everything stays as it was.
+- **Films without an IMDb number get a poster too:** some 410 of them, many Hindi films and most of the announced Malayalam ones. They are
+  looked up by name, and a poster is taken only when name, language and year fit one film alone. The wrong poster is worse than none.
+- **Where nobody has a poster yet, we ask again after three days**, not after thirty: an announced film gets its poster any day.
+- **TMDB's logo and its sentence** stand at the end of Settings, as its rules ask. Its free key is for an app that earns nothing: before ads
+  or anything paid, TwoTickets needs TMDB's written agreement (`WHATS_LEFT.md`, 13).
+- **To go live, in this order:** `TMDB_API_KEY` among the secrets in Supabase (`docs/supabase-function.md`),
+  `supabase/migrations/20270102100000_posters_by_name.sql` in the database, the merge (server), the web version and the privacy page on
+  ariyoo.app. Android phones show the credit with their next quick update. `TMDB_POSTERS=off` takes it all back.
+
+## Live since 1 January 2027 — One film, one entry
 
 - **A film that Wikidata has twice is added once.** "Gatto" (2027) stands there under two numbers, so it came into the list twice. The daily
   check now leaves out a new entry with the name, language, year (or the one beside it) and a director of a film we have. Two films that only
   share a name stay two films. Server only (`server/services/filmNewsService.js`); nothing changes in the database's structure.
-- **Once, when it goes live:** take the second "Gatto" out of the live database.
+- **Done when it went live:** the second "Gatto" is out of the live database; nobody had used it.
 
 ## Live since 1 January 2027 — Films that aren't out yet, found by themselves
 

@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons'
 import Constants from 'expo-constants'
 import { useRouter } from 'expo-router'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Alert, Linking, Pressable, Share, StyleSheet, Text, View } from 'react-native'
+import { Alert, Image, Linking, Pressable, Share, StyleSheet, Text, View } from 'react-native'
 import { FeedbackSheet } from '../components/FeedbackSheet'
 import { InstallAppCard } from '../components/InstallAppCard'
 import { NotificationsCard } from '../components/NotificationsCard'
@@ -331,7 +331,10 @@ function SettingsForm() {
       <Text style={styles.version}>TwoTickets {APP_VERSION}</Text>
       {/* Only on an iPhone's Home Screen: which height iOS gave the page, for when something ends in the wrong place. */}
       {screenNote() ? <Text style={styles.version}>{screenNote()}</Text> : null}
-      <Text style={styles.credits}>Film data from Wikidata. Posters from the OMDb API and Wikimedia Commons; poster artwork belongs to its rights holders.</Text>
+      <Text style={styles.credits}>Film data from Wikidata. Posters from TMDB, the OMDb API and Wikimedia Commons; poster artwork belongs to its rights holders.</Text>
+      {/* TMDB's rules: its logo, smaller than our own name, and this sentence word for word. */}
+      <Image source={require('../assets/tmdb-logo.png')} style={styles.tmdb} resizeMode="contain" accessibilityLabel="TMDB" />
+      <Text style={styles.credits}>This product uses the TMDB API but is not endorsed or certified by TMDB.</Text>
       <FeedbackSheet visible={feedbackOpen} onClose={() => setFeedbackOpen(false)} />
     </FormScroll>
   )
@@ -349,5 +352,6 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 10, paddingVertical: 12 },
   rowTitle: { fontFamily: fonts.semi, color: colors.text, fontSize: 15 },
   version: { color: colors.faint, fontSize: 12, textAlign: 'center', marginTop: 8 },
-  credits: { color: colors.faint, fontSize: 11, lineHeight: 16, textAlign: 'center', marginTop: 6, paddingHorizontal: 12 }
+  credits: { color: colors.faint, fontSize: 11, lineHeight: 16, textAlign: 'center', marginTop: 6, paddingHorizontal: 12 },
+  tmdb: { width: 36, height: 26, alignSelf: 'center', marginTop: 12 }
 })

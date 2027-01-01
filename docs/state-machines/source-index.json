@@ -2622,8 +2622,21 @@
       "path": "server/lib/films/omdbPosters.js",
       "evidence": [
         {
-          "line": 105,
+          "line": 126,
           "text": "if (res.status === 404 || res.status === 410) return null"
+        },
+        {
+          "line": 157,
+          "text": "config.logger?.warn('TMDB poster lookup failed', { posterId, status: error.status, error: error.message })"
+        }
+      ]
+    },
+    {
+      "path": "server/lib/films/tmdbPosters.js",
+      "evidence": [
+        {
+          "line": 69,
+          "text": "if (res.status === 404) return null"
         }
       ]
     },
@@ -2777,8 +2790,8 @@
       "path": "server/routes/posters.js",
       "evidence": [
         {
-          "line": 35,
-          "text": "logger.warn('OMDb poster unavailable', { imdbId, status: error.status, error: error.message })"
+          "line": 36,
+          "text": "logger.warn('Poster unavailable', { imdbId, status: error.status, error: error.message })"
         }
       ]
     },
@@ -4091,6 +4104,15 @@
         {
           "line": 174,
           "text": "qid text PRIMARY KEY CHECK (qid ~ '^Q[0-9]{1,12}$'),"
+        }
+      ]
+    },
+    {
+      "path": "supabase/migrations/20270102100000_posters_by_name.sql",
+      "evidence": [
+        {
+          "line": 4,
+          "text": "ALTER TABLE public.film_posters ADD CONSTRAINT film_posters_imdb_id_check CHECK (imdb_id ~ '^(tt[0-9]{5,10}|f[0-9]{1,9})$');"
         }
       ]
     }

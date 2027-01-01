@@ -99,11 +99,11 @@ test('films without a poster are remembered; a dead link is dropped; refusals ar
   assert.equal(store.rows.get('tt0000004').source_url, null)
   assert.equal(await posters.getOmdbPoster('tt0000002', now + 60_000), null)
   assert.deepEqual(omdb.lookups, ['tt0000002', 'tt0000004'])
-  // A day later memory forgets, but the stored "no poster" holds for 30 days.
+  // Two days later memory forgets, but the stored "no poster" holds for three days.
   assert.equal(await posters.getOmdbPoster('tt0000002', now + 2 * 86_400_000), null)
   assert.deepEqual(omdb.lookups, ['tt0000002', 'tt0000004'])
-  assert.equal(await posters.getOmdbPoster('tt0000002', now + 31 * 86_400_000), null)
-  assert.equal(omdb.lookups.length, 3, 'asked again after 30 days')
+  assert.equal(await posters.getOmdbPoster('tt0000002', now + 4 * 86_400_000), null)
+  assert.equal(omdb.lookups.length, 3, 'asked again after three days')
 
   assert.equal(await posters.getOmdbPoster('tt0000005', now), null)
   assert.equal(store.rows.get('tt0000005').source_url, null, 'a link that 404s is dropped')
