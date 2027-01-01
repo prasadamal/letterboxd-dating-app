@@ -11,10 +11,17 @@ import { editorialPicks, newFilmsWith, starterPicks, tastePicks, TASTE_GENRES, T
 import { recordDailyActivity } from '../services/growthService.js'
 import { dailyNumber, getDailyMoviesWithCommunity, getDailyResults } from '../services/dailyService.js'
 import { addedForExplore } from '../services/yearListService.js'
+import { touchFilmNews } from '../services/filmNewsService.js'
 import { addToWatchlist, listWatchlist, parseMovieId, removeFromWatchlist } from '../services/watchlistService.js'
 import { addDiaryEntry, deleteDiaryEntry, listDiary, listRatedForDiary, updateDiaryEntry } from '../services/diaryService.js'
 
 const router = express.Router()
+
+// Films are asked for: the moment to see whether new ones were announced.
+router.use((_req, _res, next) => {
+  touchFilmNews()
+  next()
+})
 
 // Today's films still to rate, each with the crowd's verdict so far (shown after you swipe).
 router.get('/daily', authMiddleware, async (req, res) => {

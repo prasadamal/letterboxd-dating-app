@@ -1,8 +1,8 @@
 name: Backend keep-alive
 
 # Supabase pauses a free project after 7 days without database activity, and the API and the database are both there.
-# Every two days this calls the public health endpoint, which runs two small reads against the database. It needs no
-# secrets.
+# Every day this calls the public health endpoint, which runs two small reads against the database. The API then also looks
+# for newly announced films when it is time (server/services/filmNewsService.js). It needs no secrets.
 #
 # A red run means the API or the database is down: look at the Supabase project "moviematch" (Restore if it is paused)
 # and at its Edge Function "api".
@@ -10,7 +10,7 @@ name: Backend keep-alive
 # workflows after 60 days without commits (re-enable it under Actions).
 on:
   schedule:
-    - cron: '41 5 */2 * *'
+    - cron: '41 5 * * *'
   workflow_dispatch:
 
 permissions:

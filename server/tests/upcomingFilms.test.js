@@ -252,7 +252,9 @@ test('the migration: one date per film, written as we write them, gone with the 
   const { PGlite } = await import('@electric-sql/pglite')
   const db = new PGlite()
   try {
-    await db.exec('CREATE ROLE anon; CREATE ROLE authenticated; CREATE TABLE public.movies (id integer PRIMARY KEY); INSERT INTO public.movies VALUES (1), (2), (3);')
+    await db.exec(`CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role;
+      CREATE TABLE public.movies (id integer PRIMARY KEY, title text NOT NULL DEFAULT '', year integer, genres text[] NOT NULL DEFAULT '{}', popularity integer NOT NULL DEFAULT 1, wikidata_id text);
+      INSERT INTO public.movies VALUES (1), (2), (3);`)
     const migration = await readFile(new URL('../../supabase/migrations/20270101180000_upcoming_films.sql', import.meta.url), 'utf8')
     await db.exec(migration)
     await db.exec(migration) // Safe to reapply.

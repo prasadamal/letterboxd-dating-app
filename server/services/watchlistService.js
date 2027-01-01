@@ -3,6 +3,7 @@ import { AppError } from '../middleware/errors.js'
 import { canonicalGenres } from '../lib/genres.js'
 import { posterUrl } from '../lib/films/filmFeatures.js'
 import { comingFilms } from './comingService.js'
+import { creditsFor, shownCredits } from './creditsService.js'
 
 // Generous for a real watchlist, small enough that one member cannot fill the database.
 export const WATCHLIST_LIMIT = 500
@@ -25,6 +26,7 @@ export async function listWatchlist(userId) {
     comingFilms()
   ])
   if (error) throw error
+  const credits = await creditsFor((data || []).filter((row) => row.movies).map((row) => row.movies.id))
   return (data || [])
     .filter((row) => row.movies)
     .map((row) => ({
@@ -34,6 +36,7 @@ export async function listWatchlist(userId) {
       genres: canonicalGenres(row.movies.genres),
       origin_language: row.movies.origin_language,
       poster_url: posterUrl(row.movies),
+      credits: shownCredits(row.movies, credits),
       ...(coming(row.movies) ? { upcoming: coming(row.movies) } : {}),
       addedAt: row.created_at
     }))

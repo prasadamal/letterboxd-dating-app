@@ -1,8 +1,14 @@
 # Changelog
 
-## Unreleased — Films that aren't out yet (1 Jan 2027)
+## Unreleased — Films that aren't out yet, found by themselves (1 Jan 2027)
 
-- **59 films of 2027 and later** are in the film list: 11 Malayalam, 6 Tamil, 8 Telugu, 9 Hindi, 1 Kannada, 18 in English and 6
+- **Announced films are added by themselves.** Twice a day the server looks at Wikidata and at English Wikipedia's list of upcoming films and
+  adds the new ones (`server/services/filmNewsService.js`). Nobody has to add a film by hand.
+- **Date, name, cast and crew stay up to date.** A film that isn't out yet, or has just come out, is read again every two days: put off,
+  renamed (a working title gets its real one), new people. Every other film we can look up is read again every three months.
+- **Cast, director and music** show under a film in the search and on the watchlist, and searching for a person finds what they made and
+  what they are making now.
+- **59 films of 2027 and later** are there from the first minute: 11 Malayalam, 6 Tamil, 8 Telugu, 9 Hindi, 1 Kannada, 18 in English and 6
   from Korea and Japan; one of them (Mysaa) came out today (`server/data/upcomingFilms.js`). Until now the newest film was from 2026.
 - **Find and save them:** the search shows when each one is out, with the bookmark to save it. The watchlist shows the date too.
   Searching "upcoming", "upcoming malayalam" or "2028" lists them, the next one first.

@@ -1,7 +1,6 @@
 import { supabase } from '../supabaseClient.js'
 import { selectAll, selectAllIn } from '../lib/paging.js'
 import { CINEMA_COLLECTIONS, COLLECTIONS } from '../data/curatedFilmsMeta.js'
-import wikidataFile from '../data/wikidataFacts.json' with { type: 'json' }
 import { canonicalGenres, GENRE_ALIASES } from '../lib/genres.js'
 import { filmFavourites, filmPersonality } from '../lib/filmPersonality.js'
 import { filmLevel, openFavourites, seenCount } from '../lib/filmLevel.js'
@@ -10,7 +9,6 @@ import { filmOdds, informativeness } from '../lib/films/filmStats.js'
 import { hotTakes } from '../lib/hotTakes.js'
 import { tasteNumbers } from '../lib/tasteNumbers.js'
 import { buildPeopleIndex, matchComing, matchGenre, matchLanguage, matchPeople, mergeResults, peopleFilms } from '../lib/filmSearch.js'
-import { filmFacts } from '../data/filmFacts.js'
 import { films2026, LIST_YEAR } from '../data/catalog2026.js'
 import { upcomingFilms } from '../data/upcomingFilms.js'
 import { everyFilm, movieCatalog } from '../movieCatalog.js'
@@ -19,6 +17,7 @@ import { DEFAULT_USER_AGENT, fetchWikidataFilms } from '../lib/films/wikidataSea
 import { lastDayOf, latestYear } from '../lib/films/releaseDate.js'
 import { indexNames, matchTier, plainName, prepareQuery, TIER } from '../lib/films/titleMatch.js'
 import { comingFilms, rememberReleaseDates } from './comingService.js'
+import { allCredits, creditsOf, shownCredits } from './creditsService.js'
 import { createFilmIndex } from './filmIndexService.js'
 import { createFilmLookup } from './filmLookupService.js'
 import { runInBackground } from '../lib/host.js'
@@ -212,17 +211,20 @@ export function rankSearchResults(films, query) {
     .map(({ film }) => film)
 }
 
-// Who made each film, and the catalog's languages and genres: built once, on the first search.
-let searchIndex = null
-function getSearchIndex() {
-  if (searchIndex) return searchIndex
-  const wikidataFilms = wikidataFile.films || {}
-  searchIndex = {
-    people: buildPeopleIndex(wikidataFilms, filmFacts),
-    languages: new Set(movieCatalog.map((film) => film.origin_language).filter(Boolean)),
-    genres: new Set(movieCatalog.flatMap((film) => canonicalGenres(film.genres)))
+const catalogLanguages = new Set(movieCatalog.map((film) => film.origin_language).filter(Boolean))
+const catalogGenreNames = new Set(movieCatalog.flatMap((film) => canonicalGenres(film.genres)))
+
+// Who made each film, by name: built again when the films or their credits were read again.
+let peopleIndex = { stored: null, credits: null, people: null }
+function getPeople(stored, credits) {
+  if (peopleIndex.stored !== stored || peopleIndex.credits !== credits) {
+    const facts = stored.map(({ film }) => {
+      const { directors, actors, music } = creditsOf(film, credits)
+      return [film.id, { directors, cast: actors, music }]
+    })
+    peopleIndex = { stored, credits, people: buildPeopleIndex(Object.fromEntries(facts)) }
   }
-  return searchIndex
+  return peopleIndex.people
 }
 
 // Search for rating any film, logging it or picking favourites. By every name a film has (Drishyam and
@@ -234,12 +236,11 @@ export async function searchFilmsNow(userId, query, limit = 20, { lookup = filmL
   const term = String(query || '').normalize('NFC').trim().slice(0, 60)
   if ([...term].length < 2) return { films: [], more: false }
   lookup?.typed?.(userId, term)
-  const index = getSearchIndex()
-  const people = peopleFilms(matchPeople(term, index.people))
-  const language = matchLanguage(term, index.languages)
-  const genre = matchGenre(term, index.genres)
-  const asComing = matchComing(term, index.languages, latestYear())
-  const coming = await comingFilms()
+  const [coming, credits, known] = await Promise.all([comingFilms(), allCredits(), filmIndex.all()])
+  const people = peopleFilms(matchPeople(term, getPeople(known, credits)))
+  const language = matchLanguage(term, catalogLanguages)
+  const genre = matchGenre(term, catalogGenreNames)
+  const asComing = matchComing(term, catalogLanguages, latestYear())
   let byTitle = await filmIndex.match(term)
   let more = false
   // A language, a genre or what is still to come is an answer in itself. A person's name can be a film too ("Guru", "Vikram"), so that
@@ -268,17 +269,21 @@ export async function searchFilmsNow(userId, query, limit = 20, { lookup = filmL
   const where = (test) => stored.map(({ film }) => film).filter((film) => test(film) && !coming(film)).sort(byPopularity)
   // The next one to come out first.
   const next = (film) => lastDayOf(coming(film).on)
+  const soonest = (test) =>
+    withoutDuplicates(stored.map(({ film }) => film).filter((film) => coming(film) && test(film))).sort((a, b) =>
+      next(a) < next(b) ? -1 : next(a) > next(b) ? 1 : byPopularity(a, b)
+    )
   const stillToCome = asComing
-    ? withoutDuplicates(stored.map(({ film }) => film).filter((film) => coming(film)))
-        .filter((film) => (!asComing.language || film.origin_language === asComing.language) && (!asComing.year || film.year === asComing.year))
-        .sort((a, b) => (next(a) < next(b) ? -1 : next(a) > next(b) ? 1 : byPopularity(a, b)))
+    ? soonest((film) => (!asComing.language || film.origin_language === asComing.language) && (!asComing.year || film.year === asComing.year))
     : []
+  const why = (film) => people.get(String(film.id))
   const spellings = genre ? genreSpellings(genre) : []
   const merged = mergeResults(
     [
       withoutDuplicates(byTitle.map(({ film }) => film)).map((film) => ({ film, note: null })),
       stillToCome.map((film) => ({ film, note: null })),
-      people.size ? where((m) => people.has(`${m.title}|${m.year}`)).map((film) => ({ film, note: people.get(`${film.title}|${film.year}`) })) : [],
+      // What somebody made, and then what they are making now.
+      people.size ? [...where(why), ...soonest(why)].map((film) => ({ film, note: why(film) })) : [],
       genre ? where((m) => (m.genres || []).some((g) => spellings.includes(g))).map((film) => ({ film, note: null })) : [],
       language ? where((m) => m.origin_language === language).map((film) => ({ film, note: null })) : []
     ],
@@ -289,6 +294,7 @@ export async function searchFilmsNow(userId, query, limit = 20, { lookup = filmL
     films: merged.map(({ film, note }) => ({
       ...publicFilm(film),
       ...(note ? { matchNote: note } : {}),
+      credits: shownCredits(film, credits),
       // Not out yet: the apps show when it is instead of asking what you thought of it.
       ...(coming(film) ? { upcoming: coming(film) } : {}),
       myRating: ratings.get(film.id) || null

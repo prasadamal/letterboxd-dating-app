@@ -2,6 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons'
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native'
 import { haptic } from '../lib/haptics'
 import { colors, fonts, radii } from '../lib/theme'
+import { creditLines, extraNote } from '../lib/credits'
 import { crowdLine } from '../lib/matchScore'
 import { outLabel } from '../lib/outDate'
 import { SMALL_PHONE, useScreenSize } from '../lib/screenSize'
@@ -40,6 +41,8 @@ export function FilmRow({ film, pickLabel = 'Pick', showSave = false, editorial 
   const meta = [film.genres?.[0], film.origin_language].filter(Boolean).join(' · ')
   // Without a date the year is only when it was announced for.
   const year = film.upcoming && !film.upcoming.on ? null : film.year
+  const makers = creditLines(film.credits)
+  const note = extraNote(film.matchNote, film.credits)
   if (editorial) {
     const labels: Record<Reaction, string> = { love: 'Liked it', hate: 'Didn’t like', meh: 'So-so', skip: 'Not seen' }
     const crowd = film.upcoming ? null : crowdLine(film.votes, film.likedPercent)
@@ -50,7 +53,8 @@ export function FilmRow({ film, pickLabel = 'Pick', showSave = false, editorial 
           <View style={editorialStyles.info}>
             <Text numberOfLines={2} style={editorialStyles.title}>{film.title}</Text>
             <Text style={editorialStyles.meta}>{[year, meta].filter(Boolean).join(' · ')}</Text>
-            {film.matchNote ? <Text numberOfLines={2} style={editorialStyles.meta}>{film.matchNote}</Text> : null}
+            {makers.map((line) => <Text key={line} numberOfLines={2} style={editorialStyles.meta}>{line}</Text>)}
+            {note ? <Text numberOfLines={2} style={editorialStyles.meta}>{note}</Text> : null}
             {film.upcoming ? (
               <View style={styles.out}>
                 <Ionicons name="calendar-outline" size={14} color="#782B46" />
@@ -98,9 +102,14 @@ export function FilmRow({ film, pickLabel = 'Pick', showSave = false, editorial 
           {film.title} <Text style={styles.year}>{year}</Text>
         </Text>
         {!!meta && <Text style={styles.meta}>{meta}</Text>}
-        {!!film.matchNote && (
+        {makers.map((line) => (
+          <Text key={line} style={styles.meta} numberOfLines={2}>
+            {line}
+          </Text>
+        ))}
+        {!!note && (
           <Text style={styles.matchNote} numberOfLines={1}>
-            {film.matchNote}
+            {note}
           </Text>
         )}
         {film.upcoming ? (

@@ -1863,8 +1863,8 @@ async function runExplore(name, browserType, device) {
   await mockApi(context, { signedIn: true })
   const all = Array.from({ length: 60 }, (_, i) => ({ id: 200 + i, title: `Pick ${i + 1}`, year: 1990 + (i % 30), genres: ['Drama'], origin_language: 'English', myRating: null }))
   const coming = [
-    { id: 3025, title: 'Love & War', year: 2027, genres: ['Romance'], origin_language: 'Hindi', myRating: null, upcoming: { on: '2027-01-21' } },
-    { id: 3022, title: 'Varanasi', year: 2027, genres: ['Action'], origin_language: 'Telugu', myRating: null, upcoming: { on: '2027' } },
+    { id: 3025, title: 'Love & War', year: 2027, genres: ['Romance'], origin_language: 'Hindi', myRating: null, upcoming: { on: '2027-01-21' }, credits: { directors: ['Sanjay Leela Bhansali'], cast: ['Ranbir Kapoor', 'Alia Bhatt', 'Vicky Kaushal'], music: [] } },
+    { id: 3022, title: 'Varanasi', year: 2027, genres: ['Action'], origin_language: 'Telugu', myRating: null, upcoming: { on: '2027' }, credits: { directors: ['S. S. Rajamouli'], cast: ['Mahesh Babu'], music: ['M. M. Keeravani'] } },
     { id: 3009, title: 'Odiyan: The Age of Illusion', year: 2027, genres: ['Horror'], origin_language: 'Malayalam', myRating: null, upcoming: { on: null } }
   ]
   const server = { answers: new Map(), saved: new Set([207]), diary: [], rated: [], wait: 0, fail: false }
@@ -2011,7 +2011,7 @@ async function runExplore(name, browserType, device) {
   await step('a film that isn’t out yet shows when it is, and can be saved but not rated, reviewed or picked', async () => {
     await page.goto(`${APP}taste/`)
     await page.getByRole('textbox', { name: 'Search films' }).fill('upcoming', { timeout: 60_000 })
-    for (const words of ['Out 21 January 2027', 'Coming in 2027', 'Not out yet']) await page.getByText(words, { exact: true }).waitFor()
+    for (const words of ['Out 21 January 2027', 'Coming in 2027', 'Not out yet', 'With Ranbir Kapoor, Alia Bhatt, Vicky Kaushal', 'Directed by S. S. Rajamouli · Music by M. M. Keeravani']) await page.getByText(words, { exact: true }).waitFor()
     const asked = await page.getByRole('button', { name: /^(Liked it|Didn’t like|So-so|Not seen): |^Review / }).count()
     if (asked) throw new Error(`${asked} buttons ask about films nobody has seen`)
     await shot('5-upcoming')

@@ -3,7 +3,7 @@ import { apiFetch } from './api'
 import type { FilmItem } from './types'
 import { initialWatch, replaceIds, settleToggle, startToggle, type WatchState } from './watchlistState'
 
-export type WatchFilm = Pick<FilmItem, 'id' | 'title' | 'year' | 'genres' | 'origin_language' | 'upcoming'> & { addedAt: string }
+export type WatchFilm = Pick<FilmItem, 'id' | 'title' | 'year' | 'genres' | 'origin_language' | 'upcoming' | 'credits'> & { addedAt: string }
 
 let state: WatchState = initialWatch(null)
 const listeners = new Set<() => void>()

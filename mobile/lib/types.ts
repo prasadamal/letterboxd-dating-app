@@ -1,3 +1,4 @@
+import type { Credits } from './credits'
 import type { Upcoming } from './outDate'
 
 export type PlatformStatus = {
@@ -155,6 +156,8 @@ export type FilmItem = {
   matchNote?: string
   // Only on a film that isn't out yet: it can be saved for later, but not rated, logged or picked.
   upcoming?: Upcoming
+  // Cast, director and music, where somebody is known.
+  credits?: Credits
   // People's chart only
   rank?: number | null
   likedPercent?: number | null

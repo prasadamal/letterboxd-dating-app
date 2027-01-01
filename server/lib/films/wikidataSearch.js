@@ -10,10 +10,10 @@ export { foldName }
 
 const ENDPOINT = 'https://query.wikidata.org/sparql'
 const API = 'https://www.wikidata.org/w/api.php'
-const FILM_TYPES = ['Q11424', 'Q24869', 'Q202866', 'Q93204', 'Q20650540', 'Q29168811', 'Q226730', 'Q1257444']
+export const FILM_TYPES = ['Q11424', 'Q24869', 'Q202866', 'Q93204', 'Q20650540', 'Q29168811', 'Q226730', 'Q1257444']
 // The names a film is stored under (so local search finds it in any of these scripts): English, the
 // shared label, and the world's big film languages, South Asian, East Asian, European and others alike.
-const NAME_LANGUAGES = ['en', 'mul', 'hi', 'ml', 'ta', 'te', 'kn', 'bn', 'mr', 'ko', 'ja', 'zh', 'es', 'pt', 'fr', 'de', 'it', 'ru', 'ar', 'fa', 'tr', 'th', 'id']
+export const NAME_LANGUAGES = ['en', 'mul', 'hi', 'ml', 'ta', 'te', 'kn', 'bn', 'mr', 'ko', 'ja', 'zh', 'es', 'pt', 'fr', 'de', 'it', 'ru', 'ar', 'fa', 'tr', 'th', 'id']
 const MAX_RESULTS = 15
 export const DEFAULT_USER_AGENT = 'TwoTickets/1.2 (film search; https://www.wikidata.org/wiki/Wikidata:Data_access)'
 
@@ -159,7 +159,7 @@ function retryAfterMs(header) {
   return Number.isFinite(seconds) && seconds > 0 ? Math.min(seconds, 3600) * 1000 : 0
 }
 
-async function ask(url, { fetchImpl, userAgent, signal, accept }) {
+export async function ask(url, { fetchImpl, userAgent, signal, accept }) {
   let res
   try {
     res = await fetchImpl(url, { headers: { Accept: accept, 'User-Agent': userAgent }, signal })
@@ -207,10 +207,14 @@ function firstRelease(item) {
     .filter(Boolean)
   return dates.sort((a, b) => (lastDayOf(a) < lastDayOf(b) ? -1 : 1))[0] || null
 }
-const linkedIds = (item, property) => statements(item, property).map((v) => v.id).filter(Boolean)
+/** The items a film points to with this property (its genres, cast…), in the order they stand there. */
+export const linkedIds = (item, property) => statements(item, property).map((v) => v.id).filter(Boolean)
 
-/** Wikidata items (wbgetentities) in the shape the catalog stores; `labelOf` names genres and languages. */
-export function parseItems(items, labelOf) {
+/**
+ * Wikidata items (wbgetentities) in the shape the catalog stores; `labelOf` names genres and languages. A film without a
+ * date is left out, unless `undatedYear` says which year to give it (a film just announced).
+ */
+export function parseItems(items, labelOf, { undatedYear = null } = {}) {
   const films = []
   for (const item of items) {
     const types = linkedIds(item, 'P31')
@@ -222,6 +226,7 @@ export function parseItems(items, labelOf) {
     ].filter(Boolean)
     const title = labels.en?.value || labels.mul?.value || names[0]
     const years = statements(item, 'P577').map((v) => Number(/^\+?(\d{4})-/.exec(v.time || '')?.[1])).filter((y) => y >= 1870 && y <= 2100)
+    if (!years.length && undatedYear) years.push(undatedYear)
     if (!title || !years.length) continue
     const genreLabels = linkedIds(item, 'P136').map(labelOf).filter(Boolean)
     if (isAdultFilm(genreLabels)) continue
@@ -245,6 +250,21 @@ export function parseItems(items, labelOf) {
 
 // Names of genres and languages, kept while the server runs: a few hundred cover nearly every film.
 const labelCache = new Map()
+
+/** Learns the names of these items (genres, languages, people), 50 a request; afterwards `labelOf` knows them. */
+export async function learnLabels(ids, options) {
+  const unknown = [...new Set(ids)].filter((id) => !labelCache.has(id))
+  if (labelCache.size > 5000) labelCache.clear()
+  for (let i = 0; i < unknown.length; i += 50) {
+    const part = unknown.slice(i, i + 50)
+    const named = await ask(itemsUrl(part, 'labels', ['en', 'mul']), { ...options(), accept: 'application/json' })
+    for (const id of part) {
+      const labels = named?.entities?.[id]?.labels
+      labelCache.set(id, labels?.en?.value || labels?.mul?.value || '')
+    }
+  }
+}
+export const labelOf = (id) => labelCache.get(id)
 
 async function filmsFromApi(key, options) {
   const found = await ask(searchUrl(key), { ...options, accept: 'application/json' })
