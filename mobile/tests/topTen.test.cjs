@@ -17,7 +17,8 @@ const box = new Map()
 const storage = { getItem: (k) => box.get(k) ?? null, setItem: (k, v) => box.set(k, String(v)), removeItem: (k) => box.delete(k) }
 const plain = (value) => JSON.parse(JSON.stringify(value))
 const { FILMS_2026: films } = load('films2026')
-const { start, play, settled, hasMore, tapsLeft, PAGE } = load('game')
+const { start, play, settled, hasMore, tapsLeft, PAGE, INDIAN_ABROAD } = load('game')
+const { isAbroad } = load('abroad')
 const { encodeList, decodeList, compareLists, cleanName } = load('link')
 const { keepGame, keptGame } = load('keep')
 
@@ -87,6 +88,42 @@ test('twenty more lean towards the cinemas they chose from, and run out without 
   assert.equal(new Set(game.shown).size, films.length)
   assert.equal(game.shown.length, films.length)
   assert.equal(play(game, { type: 'twenty' }, films), game)
+})
+
+const indian = (id) => ['hindi', 'malayalam', 'tamil', 'telugu', 'kannada'].includes(cinema(id))
+
+test('outside India the first page is mostly from the rest of the world, with a few Indian films still there', () => {
+  const home = start(films, [], 7).shown
+  const { shown } = start(films, [], 7, true)
+  assert.equal(new Set(shown).size, PAGE)
+  assert.equal(shown.filter(indian).length, INDIAN_ABROAD)
+  assert.ok(home.filter(indian).length > INDIAN_ABROAD, 'India keeps its own page')
+  for (const kind of ['hollywood', 'horror', 'family', 'east-asia', 'festival']) assert.ok(shown.some((id) => cinema(id) === kind), kind)
+  // Each from another cinema, so that everyone from India finds a way to theirs.
+  assert.equal(new Set(shown.filter(indian).map(cinema)).size, INDIAN_ABROAD)
+  // A friend's own films all stay, whatever they are.
+  const theirs = films.filter((f) => indian(f.id)).slice(0, 10).map((f) => f.id)
+  const withFriend = start(films, theirs, 3, true).shown
+  assert.equal(withFriend.length, PAGE)
+  assert.ok(theirs.every((id) => withFriend.includes(id)))
+  assert.ok(withFriend.filter(indian).length <= theirs.length + INDIAN_ABROAD)
+})
+
+test('outside India twenty more stay international, until an Indian film is chosen', () => {
+  const more = (has) => play(choose(start(films, [], 7, true), has), { type: 'twenty' }, films).shown.slice(PAGE)
+  assert.ok(more((id) => !indian(id)).filter(indian).length <= 3)
+  const malayalam = (ids) => ids.filter((id) => cinema(id) === 'malayalam').length
+  const one = start(films, [], 7, true).shown.find((id) => cinema(id) === 'malayalam')
+  assert.ok(one, 'there is a Malayalam film to start from')
+  assert.ok(malayalam(more((id) => id === one)) >= 8, `${malayalam(more((id) => id === one))} Malayalam films`)
+  let game = start(films, [], 7, true)
+  while (hasMore(game, films)) game = play(game, { type: 'twenty' }, films)
+  assert.equal(new Set(game.shown).size, films.length)
+})
+
+test('abroad means no sign of India on the phone: not its time zone, its region or one of its languages', () => {
+  for (const [zone, ...languages] of [['America/New_York', 'en-US'], ['Asia/Tokyo', 'ja-JP'], ['Asia/Dubai', 'ar-AE', 'en'], ['Asia/Jakarta', 'in-ID'], ['UTC', 'en'], ['Europe/London', 'en_GB']]) assert.equal(isAbroad(zone, languages), true, `${zone} ${languages}`)
+  for (const [zone, ...languages] of [['Asia/Kolkata', 'en-US'], ['Asia/Calcutta', 'en-GB'], ['Asia/Dubai', 'en-IN'], ['Europe/London', 'en-GB', 'ml'], ['America/Toronto', 'en-CA', 'pa-Guru-IN'], [undefined, 'en-US'], ['', 'ja']]) assert.equal(isAbroad(zone, languages), false, `${zone} ${languages}`)
 })
 
 test('ten films take about 22 taps, and the order is exactly the player’s own', () => {

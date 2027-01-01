@@ -18,6 +18,7 @@ import { useScreenSize } from '../../lib/screenSize'
 import { shareViewAsImage } from '../../lib/shareImage'
 import { colors, radii, type } from '../../lib/theme'
 import { FILMS_2026 } from '../../lib/topTen/films2026'
+import { playsAbroad } from '../../lib/topTen/abroad'
 import { play, settled, start, TOP, type Game, type Move } from '../../lib/topTen/game'
 import { forgetGame, keepGame, keptGame, type Look, type Own } from '../../lib/topTen/keep'
 import { cleanName, closeness, compareLists, decodeList, encodeList, NAME_LENGTH, type FriendList } from '../../lib/topTen/link'
@@ -85,7 +86,7 @@ function TopTen({ code }: { code: string }) {
           {friend && <Text style={styles.lead}>Then see how close you are to {called(friend)}. No peeking at their list yet.</Text>}
           {!!code && !friend && <Text style={styles.lead}>That link was cut short, so there’s no list to compare with. You can still make yours.</Text>}
         </View>
-        <Button title="Start" onPress={() => setHistory([start(FILMS_2026, friend?.top, Math.floor(Math.random() * 2 ** 31))])} />
+        <Button title="Start" onPress={() => setHistory([start(FILMS_2026, friend?.top, Math.floor(Math.random() * 2 ** 31), playsAbroad())])} />
         <Text style={[type.small, { textAlign: 'center' }]}>
           {FILMS_2026.length} films, from Drishyam 3 to The Odyssey. No sign-up.
         </Text>

@@ -7,11 +7,14 @@
 //    earlier ones already settle it (A over B and B over C is A over C). A film beaten by ten others is out.
 //    The next pair is the one whose answer settles the most, whichever way it goes.
 // 3. Done: every place in the top ten is settled, by the player's own taps and nothing else.
-import type { TopFilm } from './films2026'
+import type { Cinema, TopFilm } from './films2026'
 
 export const TOP = 10
 /** Films on the first page, and in each "show me more". */
 export const PAGE = 20
+/** Indian films among the first twenty of someone outside India, a friend's own films not counted. */
+export const INDIAN_ABROAD = 4
+const INDIAN: Cinema[] = ['hindi', 'malayalam', 'tamil', 'telugu', 'kannada']
 
 export type Pair = [number, number]
 export type Game = {
@@ -28,6 +31,8 @@ export type Game = {
   top: number[]
   /** Shuffles the pages: each game lays the films out its own way. */
   seed: number
+  /** Started outside India (abroad.ts): films from the rest of the world come first. Missing in older games. */
+  abroad?: boolean
 }
 export type Move =
   /** On the choosing page: in, or out again. */
@@ -56,19 +61,32 @@ function shuffle(ids: number[], seed: number) {
   return all
 }
 
-/** The first twenty: a friend's ten if there is one, the best known film of every cinema, then the best known. */
-function firstPage(films: TopFilm[], friends: number[]) {
+/**
+ * The first twenty: a friend's ten if there is one, the best known film of every cinema, then the best known. Abroad,
+ * only a few of them are Indian: enough for someone from India living there to find their way to the others.
+ */
+function firstPage(films: TopFilm[], friends: number[], abroad: boolean) {
   const byFame = [...films].sort((a, b) => b.fame - a.fame)
   const page = films.filter((f) => friends.includes(f.id))
-  for (const f of byFame) if (page.length < PAGE && !page.some((p) => p.cinema === f.cinema)) page.push(f)
-  for (const f of byFame) if (page.length < PAGE && !page.includes(f)) page.push(f)
+  let indian = 0
+  const add = (f: TopFilm) => {
+    if (page.length >= PAGE || page.includes(f)) return
+    if (INDIAN.includes(f.cinema) && ++indian > INDIAN_ABROAD && abroad) return
+    page.push(f)
+  }
+  for (const f of byFame) if (!page.some((p) => p.cinema === f.cinema)) add(f)
+  for (const f of byFame) add(f)
   return page.map((f) => f.id)
 }
 
 /** Twenty more, leaning towards the cinemas they have chosen from so far. */
 function nextPage(game: Game, films: TopFilm[]) {
+  const chosenFrom = new Set(films.filter((f) => game.picked.includes(f.id)).map((f) => f.cinema))
+  // Abroad, one film each says little about five cinemas: until they choose from one, it's judged with the others.
+  const kin = (f: TopFilm) => (game.abroad && INDIAN.includes(f.cinema) && !chosenFrom.has(f.cinema) ? INDIAN : [f.cinema])
   const score = (f: TopFilm) => {
-    const met = films.filter((g) => g.cinema === f.cinema && game.shown.includes(g.id))
+    const like = kin(f)
+    const met = films.filter((g) => like.includes(g.cinema) && game.shown.includes(g.id))
     return f.fame * ((met.filter((g) => game.picked.includes(g.id)).length + 1) / (met.length + 2))
   }
   return films
@@ -188,8 +206,8 @@ function without(id: number, answers: Pair[]): Pair[] {
 }
 
 /** `friends`: a friend's ten, laid out among the first twenty so there is something to compare. */
-export function start(films: TopFilm[], friends: number[] = [], seed = 1): Game {
-  return { phase: 'choose', shown: shuffle(firstPage(films, friends), seed), picked: [], pair: null, answers: [], top: [], seed }
+export function start(films: TopFilm[], friends: number[] = [], seed = 1, abroad = false): Game {
+  return { phase: 'choose', shown: shuffle(firstPage(films, friends, abroad), seed), picked: [], pair: null, answers: [], top: [], seed, abroad }
 }
 
 /** The game after a move; the same game when the move makes no sense now (a second tap on a film already gone). */
