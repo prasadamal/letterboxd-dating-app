@@ -9,8 +9,9 @@
 - **Nobody is asked about a film nobody has seen:** no rating buttons, no diary, no favourite, no charts or suggestions before its day.
   The server refuses it as well, so older versions of the app say so instead of saving it. From its day on it is a film like any other.
 - A film found on Wikidata before it is out keeps its date as well, and follows it when the film is put off.
-- **To go live, in this order:** run `supabase/migrations/20270101180000_upcoming_films.sql` in the database, merge, and only once the new server
-  answers add the films to the database (`npm run db:seed`): an older server would let people rate them. Then the next web version.
+- **To go live, in this order:** run `supabase/migrations/20270101180000_upcoming_films.sql` in the database, deploy the API function with this
+  code (workflow "API on Supabase"; its `SUPABASE_ACCESS_TOKEN` has to work), then merge, then the web version. The old server on Render
+  adds new films to the database by itself as soon as it starts after a merge, and an API without this code would let people rate them.
 
 ## In the browser since 1 January 2027 — A bigger poster on Today in a browser tab
 
