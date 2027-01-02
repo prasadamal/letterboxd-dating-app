@@ -5,7 +5,9 @@
 // poster link in the film_posters table (a free OMDb key allows 1,000 lookups a day; services/posterAheadService.js does it
 // before anybody asks), fetches the image in the width asked for (&w=780), keeps a small in-memory copy and lets phones
 // cache it for a month. The signature keeps the route from becoming an open proxy for
-// any film. A film without an IMDb id goes by our own number (f3010), and only TMDB can be asked about it. Unconfigured
+// any film. A film without an IMDb id goes by our own number (f3010), and only TMDB can be asked about it. One whose poster
+// was chosen in the admin app goes by c3010, and its address has the number of the choice (&v=2), so that a phone that has
+// kept the picture before asks again. Unconfigured
 // (no key) or switched off (TMDB_POSTERS=off, OMDB_POSTERS=off), every film falls back to the public-domain poster or
 // the typographic poster the apps draw themselves.
 import crypto from 'node:crypto'
@@ -14,6 +16,7 @@ import { createTmdb, isTmdbPicture, TMDB_KEEPS_MS, tmdbPictureAt } from './tmdbP
 
 const IMDB_ID = /^tt\d{5,10}$/
 const OUR_ID = /^f\d{1,9}$/
+const CHOSEN_ID = /^c\d{1,9}$/
 // Poster links OMDb gives point at IMDb's image host; nothing else is fetched.
 const IMAGE_HOST = /(^|\.)(media-amazon\.com|ssl-images-amazon\.com|media-imdb\.com)$/
 const POSTER_WIDTH = 600 // OMDb links are 300 or 380px wide; the image host serves any width from the same link
@@ -41,6 +44,7 @@ export function memoryPosterStore() {
     rows,
     films: new Map(),
     async film(id) { return this.films.get(id) || null },
+    chosen: async () => null,
     async get(imdbId) { return rows.get(imdbId) || null },
     async put(imdbId, sourceUrl, checkedAt = new Date()) { rows.set(imdbId, { source_url: sourceUrl, checked_at: checkedAt.toISOString() }) }
   }
@@ -71,8 +75,8 @@ export function isImdbId(value) {
   return typeof value === 'string' && IMDB_ID.test(value)
 }
 
-/** What a poster is asked for by: a film's IMDb id, or "f" and our own number for it. */
-export const isPosterId = (value) => isImdbId(value) || (typeof value === 'string' && OUR_ID.test(value))
+/** What a poster is asked for by: a film's IMDb id, "f" and our own number for it, or "c" and that number: the chosen one. */
+export const isPosterId = (value) => isImdbId(value) || (typeof value === 'string' && (OUR_ID.test(value) || CHOSEN_ID.test(value)))
 
 export function posterSignature(imdbId, secret = config?.secret) {
   return crypto.createHmac('sha256', String(secret)).update(`omdb-poster:${imdbId}`).digest('base64url').slice(0, 16)
@@ -91,13 +95,16 @@ export function validPosterSignature(imdbId, signature) {
   return Boolean(config.previousSecret) && sameSignature(given, Buffer.from(posterSignature(imdbId, config.previousSecret)))
 }
 
-const addressOf = (posterId) => `${config.baseUrl}/api/v1/posters/${posterId}.jpg?s=${posterSignature(posterId)}&w=${USUAL_WIDTH}`
+const addressOf = (posterId, version = 0) => `${config.baseUrl}/api/v1/posters/${posterId}.jpg?s=${posterSignature(posterId)}${version ? `&v=${version}` : ''}&w=${USUAL_WIDTH}`
 
 /** The same poster for a place that is as wide as the phone. Any other address stays as it is. */
-export const largePoster = (address) => (address ? address.replace(/(\/posters\/[a-z]+\d+\.jpg\?s=[\w-]+&w=)\d+$/, `$1${POSTER_WIDTHS.at(-1)}`) : address)
+export const largePoster = (address) => (address ? address.replace(/(\/posters\/[a-z]+\d+\.jpg\?s=[\w-]+(?:&v=\d+)?&w=)\d+$/, `$1${POSTER_WIDTHS.at(-1)}`) : address)
 
 /** The width in a request (?w=780): one of ours, or the usual one. */
 export const posterWidth = (value) => (POSTER_WIDTHS.includes(Number(value)) ? Number(value) : USUAL_WIDTH)
+
+/** The number of the choice in a request (?v=2), 0 without. */
+export const posterVersion = (value) => (/^\d{1,6}$/.test(String(value ?? '')) ? Number(value) : 0)
 
 /** The app-facing poster URL for an IMDb id, or null when posters are off or the id is unusable. */
 export function omdbPosterUrl(imdbId) {
@@ -107,6 +114,12 @@ export function omdbPosterUrl(imdbId) {
 /** The same for a film without an IMDb id, by our own number for it. Null without TMDB: nobody else can be asked by name. */
 export function namedPosterUrl(filmId) {
   return config?.tmdb && isPosterId(`f${filmId}`) ? addressOf(`f${filmId}`) : null
+}
+
+/** The address of a poster chosen by hand (`link`, its `version`), or null when its source is switched off. */
+export function chosenPosterUrl(filmId, link, version) {
+  const usable = config && posterImageUrl(link)
+  return usable && (config.tmdb || !isTmdbPicture(new URL(usable))) ? addressOf(`c${filmId}`, version) : null
 }
 
 /** A usable https link on TMDB's or IMDb's image host (there at POSTER_WIDTH); anything else is null. */
@@ -235,6 +248,37 @@ export async function findPosterAhead(posterId, now = Date.now()) {
   return link
 }
 
+// The picture chosen by hand. Gone at its source: none, and the daily look for posters goes back to the automatic one.
+async function chosenPicture(posterId, width) {
+  const link = posterImageUrl(await config.store.chosen(Number(posterId.slice(1))))
+  if (!link || (isTmdbPicture(new URL(link)) && !config.tmdb)) return null
+  const image = await fetchImage(pictureAt(link, width))
+  return image && { ...image, lasting: true }
+}
+
+/** Whether a chosen picture is still there. Throws when nobody could say. */
+export const chosenPictureThere = async (posterId) => Boolean(await chosenPicture(posterId, POSTER_WIDTHS[0]))
+
+/** All there is to choose from for a film: [{ from, link, preview, language, width, height }]. `tmdbId`: that film's instead. */
+export async function posterChoices(film, { imdbId = null, tmdbId = null } = {}) {
+  if (!config) return { tmdbId: null, choices: [], failed: [] }
+  const failed = []
+  const ask = (name, promise) => promise.catch((error) => (failed.push(name), config.logger?.warn('Poster choices failed', { name, error: error.message }), null))
+  const [tmdb, omdb] = await Promise.all([
+    config.tmdb ? ask('TMDB', config.tmdb.choices(film, { imdbId, tmdbId })) : null,
+    config.apiKey && isImdbId(imdbId) ? ask('OMDb', lookUpPosterLink(imdbId)) : null
+  ])
+  const fromOmdb = posterImageUrl(omdb)
+  return {
+    tmdbId: tmdb?.id || null,
+    failed,
+    choices: [
+      ...(fromOmdb ? [{ from: 'OMDb', link: fromOmdb, preview: pictureAt(fromOmdb, 342), language: null, width: null, height: null }] : []),
+      ...(tmdb?.posters || []).map((one) => ({ from: 'TMDB', ...one, preview: tmdbPictureAt(one.link, 342) }))
+    ]
+  }
+}
+
 async function resolvePoster(imdbId, now, width) {
   const row = await storedLink(imdbId)
   const stored = posterImageUrl(row?.source_url)
@@ -271,23 +315,25 @@ async function resolvePoster(imdbId, now, width) {
  * better one is being looked for. Throws when they or the image host can't be reached or refuse (bad key, quota), so the
  * caller answers with a temporary error.
  */
-export async function getOmdbPoster(imdbId, now = Date.now(), width = USUAL_WIDTH) {
+export async function getOmdbPoster(imdbId, now = Date.now(), width = USUAL_WIDTH, version = 0) {
   if (!config || !isPosterId(imdbId)) return null
-  const key = `${imdbId} ${width}`
+  // Another choice is another picture, also for a copy of the server that has the one before.
+  const film = version ? `${imdbId} v${version}` : imdbId
+  const key = `${film} ${width}`
   const cached = images.get(key)
   if (cached) {
     images.delete(key)
     images.set(key, cached)
     return cached
   }
-  const missedAt = missing.get(imdbId)
+  const missedAt = missing.get(film)
   if (missedAt && now - missedAt < MISSING_FOR_MS) return null
   if (!inflight.has(key)) {
-    const request = resolvePoster(imdbId, now, width)
+    const request = (CHOSEN_ID.test(imdbId) ? chosenPicture(imdbId, width) : resolvePoster(imdbId, now, width))
       .then((image) => {
-        if (!image) missing.set(imdbId, now)
+        if (!image) missing.set(film, now)
         else {
-          missing.delete(imdbId)
+          missing.delete(film)
           if (image.lasting) images.set(key, image)
           while (images.size > MAX_CACHED) images.delete(images.keys().next().value)
         }

@@ -55,6 +55,13 @@ const envSchema = z.object({
   // The admin page, for the link in the email about a new report. It lies on the website, whichever host runs this server.
   ADMIN_PAGE_URL: optional(z.string().url()).default('https://ariyoo.app/twotickets-admin/'),
   ADMIN_API_KEY: optional(z.string().min(16)),
+  // The admin app's sign-in (ariyoo.app/control; services/ownerSignIn.js): Wayfare's database, where the admins are listed,
+  // and its public key, which every visitor of ariyoo.app gets too. "off": only ADMIN_API_KEY opens the admin routes.
+  OWNER_SIGN_IN: optional(z.enum(['on', 'off'])).default('on'),
+  OWNER_SIGN_IN_URL: optional(z.string().url()).default('https://ujtylwimukufmbungnju.supabase.co'),
+  OWNER_SIGN_IN_KEY: optional(z.string().min(20)).default(
+    'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVqdHlsd2ltdWt1Zm1idW5nbmp1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA3MTczMjQsImV4cCI6MjEwNjI5MzMyNH0.CJPE_jPoEHbu0UC9GxYyAlk0IkxPZCSBjem26X3mj1w'
+  ),
   CRON_SECRET: optional(z.string().min(16)),
   SENTRY_DSN: optional(z.string().url()),
   POSTHOG_API_KEY: optional(z.string()),

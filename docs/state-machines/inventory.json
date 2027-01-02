@@ -352,6 +352,14 @@
       "transitions": "page somewhere down → its button tapped → top (glides up if it was open, is there at once if the tap opened it; no gliding with reduced motion); Back from a film, a list or a chat → where it was",
       "decision": "Browser test \"a button of the menu bar shows its page from the top\". Keep.",
       "inventory": "README.md"
+    },
+    {
+      "id": "R45",
+      "flow": "Admin app: members, films, the day's ten",
+      "sources": "`server/routes/adminApp.js`, `server/middleware/admin.js`, `server/services/ownerSignIn.js`, `server/services/adminPeopleService.js`, `server/services/adminFilmsService.js`, `server/services/adminDayService.js`, `server/services/filmEditsService.js`, `server/lib/films/filmEdits.js`, `supabase/migrations/20270103090000_admin_app.sql`; the page is in `ariyoo-clone`, `apps/corporate-web/control`",
+      "transitions": "sign-in token → asked at Wayfare's database → admin for a minute / refused (401) / could not be checked (503, nobody gets in); film fact automatic → set by hand → automatic again; poster automatic → chosen (version goes up) / none → automatic, or chosen → gone at its source → automatic; film shown → hidden → shown; imported film → merged into another (for good); a day picked → one film swapped → (a coming day) picked again",
+      "decision": "**New (Jan 2027).** What is set by hand wins in the database itself (triggers on `movies`, `film_credits`, `upcoming_films`), so no automatic update can undo it, whoever writes. A swap names the ten it was made from and does nothing when they changed meanwhile; people who answered the old film today keep their ten, and a challenge takes the person's own. Deleting needs the member's name. Every change and every look at a member is logged with field names, never values. Covered by `server/tests/adminApp.test.js`.",
+      "inventory": "README.md"
     }
   ]
 }

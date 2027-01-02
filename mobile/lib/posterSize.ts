@@ -2,7 +2,7 @@
 // place asks for the one that is sharp there and no bigger: a small one in a list comes quickly, the card of the day is
 // as sharp as the phone's screen.
 const WIDTHS = [185, 342, 500, 780]
-const OURS = /(\/posters\/[a-z]+\d+\.jpg\?s=[\w-]+&w=)\d+$/
+const OURS = /(\/posters\/[a-z]+\d+\.jpg\?s=[\w-]+(?:&v=\d+)?&w=)\d+$/
 /** A picture a tenth smaller than its place still looks sharp. */
 const ENOUGH = 0.9
 

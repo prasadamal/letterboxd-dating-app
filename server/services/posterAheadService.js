@@ -10,7 +10,9 @@ import { supabase } from '../supabaseClient.js'
 import { runInBackground } from '../lib/host.js'
 import { mapLimit, selectAll } from '../lib/paging.js'
 import { posterIdOf } from '../lib/films/filmFeatures.js'
-import { findPosterAhead, posterKnown, tmdbPostersEnabled } from '../lib/films/omdbPosters.js'
+import { chosenPictureThere, findPosterAhead, posterKnown, tmdbPostersEnabled } from '../lib/films/omdbPosters.js'
+import { TMDB_KEEPS_MS } from '../lib/films/tmdbPosters.js'
+import { refreshFilmEdits } from './filmEditsService.js'
 
 const JOB = 'posters'
 const EVERY_MINUTES = 12 * 60
@@ -65,8 +67,21 @@ export function createPosterAhead({ store, look, filmsARun = 200, atOnce = 5, ma
   }
 }
 
+// A picture chosen by hand counts as theirs too: nothing of TMDB's is kept longer than six months without asking again.
+async function lookAtChosen(id) {
+  const there = await chosenPictureThere(id)
+  const now = new Date().toISOString()
+  const filmId = Number(id.slice(1))
+  const { data, error } = await supabase.from('film_edits').select('poster_version').eq('movie_id', filmId).maybeSingle()
+  if (error) throw error
+  const change = there ? { poster_checked_at: now } : { poster: null, poster_checked_at: null, poster_version: (data?.poster_version || 0) + 1 }
+  const { error: failed } = await supabase.from('film_edits').update(change).eq('movie_id', filmId)
+  if (failed) throw failed
+  if (!there) await refreshFilmEdits().catch(() => null)
+}
+
 export const posterAhead = createPosterAhead({
-  look: (id) => findPosterAhead(id),
+  look: (id) => (id.startsWith('c') ? lookAtChosen(id) : findPosterAhead(id)),
   store: {
     claim: async () => {
       const { data, error } = await supabase.rpc('claim_film_news', { p_job: JOB, p_minutes: EVERY_MINUTES, p_again: AGAIN_MINUTES })
@@ -78,11 +93,14 @@ export const posterAhead = createPosterAhead({
       if (error) throw error
     },
     due: async () => {
-      const [films, rows] = await Promise.all([
+      const old = new Date(Date.now() - TMDB_KEEPS_MS).toISOString()
+      const [films, rows, chosen] = await Promise.all([
         selectAll(() => supabase.from('movies').select('id, title, year, imdb_id, popularity').order('id')),
-        selectAll(() => supabase.from('film_posters').select('imdb_id, source_url, checked_at').order('imdb_id'))
+        selectAll(() => supabase.from('film_posters').select('imdb_id, source_url, checked_at').order('imdb_id')),
+        // Without the table (before its migration) there are none.
+        selectAll(() => supabase.from('film_edits').select('movie_id, poster').lt('poster_checked_at', old).order('movie_id')).catch(() => [])
       ])
-      return posterIdsDue(films, rows)
+      return [...chosen.filter((row) => /^https:/.test(row.poster || '')).map((row) => `c${row.movie_id}`), ...posterIdsDue(films, rows)]
     }
   }
 })

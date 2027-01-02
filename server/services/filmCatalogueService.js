@@ -6,6 +6,8 @@
 // per copy, not once per feature, and people's answers are read without their films (see db.js).
 import { supabase } from '../supabaseClient.js'
 import { PAGE_SIZE, selectAll, selectAllIn } from '../lib/paging.js'
+import { isHidden } from '../lib/films/filmEdits.js'
+import { filmEditsReady } from './filmEditsService.js'
 
 export const FILM_COLUMNS = 'id, title, year, genres, origin_language, tags, popularity, imdb_id'
 const TTL_MS = 5 * 60_000
@@ -33,14 +35,17 @@ async function readStats() {
 }
 
 async function read() {
-  const [films, stats] = await Promise.all([
+  const [all, stats] = await Promise.all([
     selectAll(() => supabase.from('movies').select(FILM_COLUMNS).order('id')),
-    readStats()
+    readStats(),
+    filmEditsReady()
   ])
+  // Taken out in the admin app: in no list any more. By its id it is still there, for whoever rated it.
+  const films = all.filter((film) => !isHidden(film))
   const counts = new Map(
     stats.map((r) => [r.movie_id, { likes: r.likes || 0, dislikes: r.dislikes || 0, notSeen: r.not_seen || 0, soSo: r.so_so || 0 }])
   )
-  return { films, byId: new Map(films.map((film) => [film.id, film])), counts, readAt: Date.now() }
+  return { films, byId: new Map(all.map((film) => [film.id, film])), counts, readAt: Date.now() }
 }
 
 /**

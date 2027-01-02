@@ -5,6 +5,7 @@ import { canonicalGenres, GENRE_ALIASES } from '../lib/genres.js'
 import { filmFavourites, filmPersonality } from '../lib/filmPersonality.js'
 import { filmLevel, openFavourites, seenCount } from '../lib/filmLevel.js'
 import { languageGroup, posterUrl } from '../lib/films/filmFeatures.js'
+import { editedIds, isHidden } from '../lib/films/filmEdits.js'
 import { filmOdds, informativeness } from '../lib/films/filmStats.js'
 import { hotTakes } from '../lib/hotTakes.js'
 import { tasteNumbers } from '../lib/tasteNumbers.js'
@@ -69,13 +70,15 @@ async function filmsWithNames() {
   const readNames = (wanted) => selectAll(() => wanted(supabase.from('movies').select('id, search_terms, source')).order('id'))
   const [linked, imdbs, catalogue] = await Promise.all([
     readNames((rows) => rows.not('wikidata_id', 'is', null)),
-    readNames((rows) => rows.eq('source', 'imdb')),
+    readNames((rows) => rows.in('source', ['imdb', 'owner'])),
     getFilmCatalogue()
   ])
-  const named = [...linked, ...imdbs]
+  // Given another name in the admin app: found by the old one and the new one.
+  const renamed = editedIds().length ? await selectAllIn(editedIds(), (ids) => supabase.from('movies').select('id, search_terms, source').in('id', ids).order('id')) : []
+  const named = [...linked, ...imdbs, ...renamed]
   const newer = await filmRowsById(named.map((row) => row.id).filter((id) => !catalogue.byId.has(id)))
   const names = new Map(named.map((row) => [row.id, row]))
-  return [...catalogue.films, ...newer.values()].map((film) => {
+  return [...catalogue.films, ...[...newer.values()].filter((film) => !isHidden(film))].map((film) => {
     const more = names.get(film.id)
     return more ? { ...film, search_terms: more.search_terms, source: more.source } : film
   })

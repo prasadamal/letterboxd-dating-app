@@ -14,6 +14,7 @@
 import { films2026, leadFilm } from '../../data/catalog2026.js'
 import { movieCatalog } from '../../movieCatalog.js'
 import { enrichFilm, posterUrl } from './filmFeatures.js'
+import { asEdited, isHidden } from './filmEdits.js'
 import { seededRandom } from './dailyPicker.js'
 import { seriesPlaces } from '../../config/deckMix.js'
 
@@ -57,22 +58,28 @@ const LANE_DEPTH = 30
 let enriched = null
 const catalog = () => (enriched ??= movieCatalog.filter((f) => f.in_deck !== false).map((f) => ({ row: f, f: enrichFilm(f) })))
 
-const asPick = ({ row, f }) => ({
-  id: row.id,
-  title: row.title,
-  year: row.year,
-  genres: f.genres,
-  origin_language: f.language,
-  poster_url: posterUrl(row),
-  director: f.director,
-  family: f.family
-})
+// These rows come from our files: what the owner changed since (title, poster…) goes over them here.
+const asPick = ({ row: filed, f }) => {
+  const row = asEdited(filed)
+  return {
+    id: row.id,
+    title: row.title,
+    year: row.year,
+    genres: row === filed ? f.genres : row.genres,
+    origin_language: row === filed ? f.language : row.origin_language,
+    poster_url: posterUrl(row),
+    director: row === filed ? f.director : enrichFilm(row).director,
+    family: f.family
+  }
+}
+const shown = ({ row }) => !isHidden(row)
 
 /** Starter films for one person: an array of { id, title, year, genres, origin_language, poster_url, director, family }. */
 export function starterPicks(seed, { count = STARTER_COUNT, films = catalog() } = {}) {
   const rng = seededRandom(`starter:${seed}`)
   const used = { director: new Set(), family: new Set(), star: new Set(), language: new Map() }
-  const fits = ({ f }) =>
+  const fits = ({ row, f }) =>
+    shown({ row }) &&
     !f.duplicateOf &&
     !(f.director && used.director.has(f.director)) &&
     !(f.family && used.family.has(f.family)) &&
@@ -146,7 +153,7 @@ const languageOf = (f) => (TASTE_LANGUAGES.includes(f.language) ? f.language : '
  * has few films of a genre, its other films follow, so the list never runs dry.
  */
 export function tastePicks({ languages = [], genres = [], page = 0 } = {}, { count = STARTER_COUNT, films = wholeCatalog() } = {}) {
-  const spoken = films.filter(({ f }) => !f.duplicateOf && (!languages.length || languages.includes(languageOf(f))))
+  const spoken = films.filter(({ row, f }) => shown({ row }) && !f.duplicateOf && (!languages.length || languages.includes(languageOf(f))))
   const fits = ({ f }) => !genres.length || genres.some((genre) => isGenre(f, genre))
   const wellKnown = ({ row }) => row.in_deck !== false
   const inTurns = (pool) => {
@@ -200,7 +207,7 @@ export function editorialPicks(member, answered = new Set(), { shuffle = 0, coun
   const rng = seededRandom(`editorial-new:${member}`)
   const line = fresh
     .map((entry) => ({ entry, r: entry.row.id === leadFilm ? -1 : rng() }))
-    .filter(({ entry }) => !answered.has(entry.row.id))
+    .filter(({ entry }) => shown(entry) && !answered.has(entry.row.id))
     .sort((a, b) => a.r - b.r)
     .map(({ entry }) => asPick(entry))
   const from = line.length ? (shuffle * NEW_PLACES) % line.length : 0

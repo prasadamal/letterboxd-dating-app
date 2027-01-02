@@ -77,8 +77,10 @@ async function readChallenge(code) {
 /** Create (or refresh) today's challenge for this member. Needs all of today's films answered. */
 export async function createChallenge(userId, now = new Date()) {
   const day = utcDay(now)
-  const set = await getDailySet(day)
-  const ids = set.movie_ids || []
+  // Their own ten: a film swapped in the admin app during the day stays as it was for whoever had answered it.
+  const { data: batch, error: batchError } = await supabase.from('daily_batches').select('movie_ids').eq('user_id', userId).eq('day', day).eq('seq', 0).maybeSingle()
+  if (batchError) throw batchError
+  const ids = batch?.movie_ids?.length ? batch.movie_ids : (await getDailySet(day)).movie_ids || []
   if (!ids.length) throw new AppError("Today's films aren't ready yet.", 409, 'NO_DAILY')
 
   const { data: rated, error } = await supabase.from('user_ratings').select('movie_id, rating').eq('user_id', userId).in('movie_id', ids)

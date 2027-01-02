@@ -9,11 +9,15 @@ import { writeAuditLog } from '../services/auditService.js'
 import { getCountryProgress, getPlatformStatus, updatePlatformSettings } from '../platformService.js'
 import { supabase } from '../supabaseClient.js'
 import { getInsights } from '../services/insightsService.js'
+import adminApp from './adminApp.js'
 import { BODY_MAX, checkAnnouncement, getAnnouncements, sendAnnouncement, testAnnouncement, TITLE_MAX } from '../services/announcementService.js'
 
 const router = express.Router()
 
 router.use(adminMiddleware)
+
+// Written down with who it was, where the sign-in says so.
+const audit = (req, entry) => writeAuditLog({ ...entry, metadata: { ...entry.metadata, ...(req.admin?.id ? { by: req.admin.id } : {}) } })
 
 // Ids go into the database's filters: one that can't exist is "not found", not a server error.
 router.param('userId', (req, res, next, value) => {
@@ -24,6 +28,8 @@ router.param('id', (req, res, next, value) => {
   if (!/^[1-9]\d{0,14}$/.test(value)) return next(new AppError('Not found', 404, 'NOT_FOUND'))
   next()
 })
+
+router.use(adminApp)
 
 router.get(
   '/moderation/queue',
@@ -41,6 +47,7 @@ router.patch(
   validateBody(statusSchema),
   asyncHandler(async (req, res) => {
     const item = await updateModerationItem(Number(req.params.id), req.body.status)
+    await audit(req, { action: 'admin.report_status', resourceType: 'report', resourceId: String(item.report_id ?? item.id), metadata: { status: req.body.status }, requestId: req.requestId })
     return res.json({ item })
   })
 )
@@ -50,7 +57,7 @@ router.get(
   '/moderation/:id/chat',
   asyncHandler(async (req, res) => {
     const chat = await getReportedChat(Number(req.params.id))
-    await writeAuditLog({ action: 'admin.report_chat_view', resourceType: 'report', resourceId: String(chat.reportId), requestId: req.requestId })
+    await audit(req, { action: 'admin.report_chat_view', resourceType: 'report', resourceId: String(chat.reportId), requestId: req.requestId })
     return res.json({ chat })
   })
 )
@@ -70,7 +77,7 @@ router.patch(
   validateBody(verificationSchema),
   asyncHandler(async (req, res) => {
     const user = await setUserVerification(req.params.userId, req.body.status, req.body.notes)
-    await writeAuditLog({
+    await audit(req, {
       action: 'admin.verification_update',
       resourceType: 'user',
       resourceId: req.params.userId,
@@ -89,7 +96,7 @@ router.patch(
   asyncHandler(async (req, res) => {
     const user = await setUserSuspended(req.params.userId, req.body.suspended)
     if (!user) throw new AppError('User not found', 404, 'NOT_FOUND')
-    await writeAuditLog({
+    await audit(req, {
       action: req.body.suspended ? 'admin.user_suspend' : 'admin.user_unsuspend',
       resourceType: 'user',
       resourceId: req.params.userId,
@@ -106,7 +113,7 @@ router.delete(
   asyncHandler(async (req, res) => {
     const user = await removeUserPhoto(req.params.userId)
     if (!user) throw new AppError('User not found', 404, 'NOT_FOUND')
-    await writeAuditLog({ action: 'admin.photo_remove', resourceType: 'user', resourceId: req.params.userId, requestId: req.requestId })
+    await audit(req, { action: 'admin.photo_remove', resourceType: 'user', resourceId: req.params.userId, requestId: req.requestId })
     return res.json({ user })
   })
 )
@@ -134,7 +141,7 @@ router.patch(
   validateBody(platformSchema),
   asyncHandler(async (req, res) => {
     const platform = await updatePlatformSettings(req.body)
-    await writeAuditLog({
+    await audit(req, {
       action: 'admin.platform_update',
       resourceType: 'platform_settings',
       resourceId: '1',
@@ -169,7 +176,7 @@ router.patch(
       .maybeSingle()
     if (error) throw error
     if (!data) throw new AppError('User not found', 404, 'NOT_FOUND')
-    await writeAuditLog({
+    await audit(req, {
       action: 'admin.plus_update',
       resourceType: 'user',
       resourceId: req.params.userId,

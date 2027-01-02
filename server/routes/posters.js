@@ -1,11 +1,11 @@
 import express from 'express'
 import rateLimit, { ipKeyGenerator } from 'express-rate-limit'
 import { asyncHandler } from '../middleware/errors.js'
-import { getOmdbPoster, posterWidth, validPosterSignature } from '../lib/films/omdbPosters.js'
+import { getOmdbPoster, posterVersion, posterWidth, validPosterSignature } from '../lib/films/omdbPosters.js'
 import { logger } from '../lib/logger.js'
 
 const router = express.Router()
-const FILE = /^(tt\d{5,10}|f\d{1,9})\.jpg$/
+const FILE = /^(tt\d{5,10}|[fc]\d{1,9})\.jpg$/
 const MONTH = 30 * 24 * 60 * 60
 
 // Images load without a sign-in header, and a scroll through Explore loads dozens, so posters get their own
@@ -20,7 +20,7 @@ const posterLimiter = rateLimit({
 })
 
 // GET /posters/tt0111161.jpg?s=<signature>&w=780 — the film's poster, fetched from TMDB or OMDb and cached. f3010.jpg: a film
-// without an IMDb id, by our own number for it.
+// without an IMDb id, by our own number for it. c3010.jpg&v=2: the one chosen in the admin app.
 router.get(
   '/:file',
   posterLimiter,
@@ -31,7 +31,7 @@ router.get(
     }
     let image
     try {
-      image = await getOmdbPoster(imdbId, Date.now(), posterWidth(req.query.w))
+      image = await getOmdbPoster(imdbId, Date.now(), posterWidth(req.query.w), posterVersion(req.query.v))
     } catch (error) {
       logger.warn('Poster unavailable', { imdbId, status: error.status, error: error.message })
       return res.status(502).json({ message: 'Poster temporarily unavailable', code: 'POSTER_UNAVAILABLE' })

@@ -2652,12 +2652,20 @@
       "path": "server/lib/films/omdbPosters.js",
       "evidence": [
         {
-          "line": 149,
+          "line": 162,
           "text": "if (res.status === 404 || res.status === 410) return null"
         },
         {
-          "line": 180,
+          "line": 193,
           "text": "config.logger?.warn('TMDB poster lookup failed', { posterId, status: error.status, error: error.message })"
+        },
+        {
+          "line": 264,
+          "text": "if (!config) return { tmdbId: null, choices: [], failed: [] }"
+        },
+        {
+          "line": 265,
+          "text": "const failed = []"
         }
       ]
     },
@@ -2682,7 +2690,7 @@
       "path": "server/lib/films/tmdbPosters.js",
       "evidence": [
         {
-          "line": 78,
+          "line": 79,
           "text": "if (res.status === 404) return null"
         }
       ]
@@ -2760,7 +2768,7 @@
       "path": "server/openapi/spec.js",
       "evidence": [
         {
-          "line": 83,
+          "line": 103,
           "text": "'/admin/feedback': { get: { summary: 'Feedback inbox (x-admin-key, ?status=new|read|done)' } },"
         }
       ]
@@ -2782,31 +2790,35 @@
       "path": "server/routes/admin.js",
       "evidence": [
         {
-          "line": 31,
+          "line": 37,
           "text": "const status = typeof req.query.status === 'string' ? req.query.status : 'open'"
         },
         {
-          "line": 37,
+          "line": 43,
           "text": "const statusSchema = z.object({ status: z.enum(['open', 'reviewing', 'resolved', 'dismissed']) })"
         },
         {
-          "line": 64,
+          "line": 50,
+          "text": "await audit(req, { action: 'admin.report_status', resourceType: 'report', resourceId: String(item.report_id ?? item.id), metadata: { status: req.body.status }, requestId: req.requestId })"
+        },
+        {
+          "line": 71,
           "text": "status: z.enum(['unverified', 'pending', 'verified', 'rejected']),"
         },
         {
-          "line": 77,
+          "line": 84,
           "text": "metadata: { status: req.body.status },"
         },
         {
-          "line": 222,
+          "line": 229,
           "text": "const status = ['new', 'read', 'done'].includes(req.query.status) ? req.query.status : 'new'"
         },
         {
-          "line": 236,
+          "line": 243,
           "text": "validateBody(z.object({ status: z.enum(['new', 'read', 'done']) })),"
         },
         {
-          "line": 238,
+          "line": 245,
           "text": "const { error } = await supabase.from('feedback').update({ status: req.body.status }).eq('id', Number(req.params.id))"
         }
       ]
@@ -2916,6 +2928,19 @@
         {
           "line": 19,
           "text": "if (res.status === 429 || res.status >= 500) {"
+        }
+      ]
+    },
+    {
+      "path": "server/services/adminPeopleService.js",
+      "evidence": [
+        {
+          "line": 29,
+          "text": "suspended: row.is_active === false, verification: row.verification_status, plusUntil: plusUntil(row.plus_until), films: Number(row.films || 0)"
+        },
+        {
+          "line": 77,
+          "text": "reports: (about.data || []).map((report) => ({ id: report.id, reason: report.reason, details: report.details || '', status: report.status, at: report.created_at })),"
         }
       ]
     },
@@ -3032,7 +3057,7 @@
           "text": "if (!data || data.owner?.deleted_at || data.owner?.is_active === false) throw new AppError('Challenge not found', 404, 'NOT_FOUND')"
         },
         {
-          "line": 331,
+          "line": 333,
           "text": "expires_at: threeExpiry(now),"
         }
       ]
@@ -3058,15 +3083,15 @@
       "path": "server/services/creditsService.js",
       "evidence": [
         {
-          "line": 11,
+          "line": 12,
           "text": "let cached = null"
         },
         {
-          "line": 12,
+          "line": 13,
           "text": "let pending = null"
         },
         {
-          "line": 25,
+          "line": 26,
           "text": "pending = null"
         }
       ]
@@ -3075,15 +3100,15 @@
       "path": "server/services/filmCatalogueService.js",
       "evidence": [
         {
-          "line": 15,
+          "line": 17,
           "text": "let cached = null"
         },
         {
-          "line": 16,
+          "line": 18,
           "text": "let pending = null"
         },
         {
-          "line": 56,
+          "line": 61,
           "text": "pending = null"
         }
       ]
@@ -3174,11 +3199,11 @@
       "path": "server/services/filmService.js",
       "evidence": [
         {
-          "line": 253,
+          "line": 256,
           "text": "if (result.status === 'cached' && result.found > 0 && filmIndex.readAt() < result.lookedUpAt + 5000) await filmIndex.refresh()"
         },
         {
-          "line": 256,
+          "line": 259,
           "text": ".catch(() => ({ status: 'unavailable', imported: 0 }))"
         }
       ]
@@ -3315,19 +3340,19 @@
       "path": "server/services/posterAheadService.js",
       "evidence": [
         {
-          "line": 40,
+          "line": 42,
           "text": "if (!(await store.claim())) return { status: 'not-now' }"
         },
         {
-          "line": 44,
+          "line": 46,
           "text": "let failed = 0"
         },
         {
-          "line": 57,
+          "line": 59,
           "text": "return { status: 'done', found, left }"
         },
         {
-          "line": 63,
+          "line": 65,
           "text": "return { status: 'failed' }"
         }
       ]
@@ -3396,23 +3421,23 @@
       "path": "server/services/yearListService.js",
       "evidence": [
         {
-          "line": 89,
+          "line": 90,
           "text": "const state = await current()"
         },
         {
-          "line": 102,
+          "line": 103,
           "text": "const state = await current()"
         },
         {
-          "line": 126,
+          "line": 127,
           "text": "const result = await lookup.lookup(title, who, { immediately: true }).catch(() => ({ status: 'unavailable', imported: 0 }))"
         },
         {
-          "line": 128,
+          "line": 129,
           "text": "if (result.status === 'cached' && result.found > 0 && index.readAt() < result.lookedUpAt + 5000) await index.refresh().catch(() => null)"
         },
         {
-          "line": 179,
+          "line": 180,
           "text": "const state = await current()"
         }
       ]
@@ -4181,6 +4206,43 @@
         {
           "line": 4,
           "text": "ALTER TABLE public.film_posters ADD CONSTRAINT film_posters_imdb_id_check CHECK (imdb_id ~ '^(tt[0-9]{5,10}|f[0-9]{1,9})$');"
+        }
+      ]
+    },
+    {
+      "path": "supabase/migrations/20270103090000_admin_app.sql",
+      "evidence": [
+        {
+          "line": 12,
+          "text": "fields jsonb NOT NULL DEFAULT '{}' CHECK (jsonb_typeof(fields) = 'object'),"
+        },
+        {
+          "line": 14,
+          "text": "first jsonb NOT NULL DEFAULT '{}' CHECK (jsonb_typeof(first) = 'object'),"
+        },
+        {
+          "line": 16,
+          "text": "poster text CHECK (poster = 'none' OR poster ~ '^https://'),"
+        },
+        {
+          "line": 29,
+          "text": "key text PRIMARY KEY CHECK (key ~ '^(Q[0-9]{1,12}|tt[0-9]{5,10})$'),"
+        },
+        {
+          "line": 38,
+          "text": "ALTER TABLE public.movies ADD CONSTRAINT movies_source_check CHECK (source IN ('catalog', 'wikidata', 'imdb', 'owner'));"
+        },
+        {
+          "line": 514,
+          "text": "WHEN 'waiting' THEN u.verification_status = 'pending'"
+        },
+        {
+          "line": 634,
+          "text": "'badges', (SELECT count(*) FROM public.users u WHERE u.deleted_at IS NULL AND u.verification_status = 'pending'),"
+        },
+        {
+          "line": 635,
+          "text": "'feedback', (SELECT count(*) FROM public.feedback f WHERE f.status = 'new'),"
         }
       ]
     }
