@@ -54,7 +54,10 @@ const starterFilms = [
   { id: 16, title: 'City of God', year: 2002, genres: ['Crime'], origin_language: 'Portuguese' }
 ]
 const moreFilms = Array.from({ length: 24 }, (_, i) => ({ id: 101 + i, title: `Film ${i + 1}`, year: 2000 + i, genres: ['Comedy'], origin_language: 'Hindi' }))
-const guestFilms = moreFilms.slice(0, 10).map((f) => ({ ...f, community: { votes: 20, likedPercent: 70 } }))
+const posterOf = (f) => `${API}/posters/f${f.id}.jpg?s=Ab_-123456789012&w=780`
+const guestFilms = moreFilms.slice(0, 10).map((f) => ({ ...f, poster_url: posterOf(f), community: { votes: 20, likedPercent: 70 } }))
+// A poster from our server: a plain coloured picture.
+const POSTER = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="780" height="1170"><rect width="780" height="1170" fill="#345"/><circle cx="390" cy="585" r="300" fill="#e76"/></svg>')
 // The longest name a personality can have, with a level.
 const longBadge = { key: 'region', name: 'Southeast Asian Cinema Explorer', emoji: '🧳', colors: ['#023E8A', '#FF6D00'], level: { key: 'film-buff', name: 'Film Buff', emoji: '🎓', finish: 'gold' } }
 const platform = { datingOpen: false, apiVersion: '1.2.0', minMobileVersion: '1.0.0', recommendedMobileVersion: '1.0.0' }
@@ -99,6 +102,10 @@ async function mockApi(context, state) {
       return route.fulfill({ status: 503, contentType: 'application/json', headers: { 'sb-error-code': 'BOOT_ERROR' }, body: '{"code":"BOOT_ERROR","message":"Function failed to start (please check logs)"}' })
     }
     if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: { 'Access-Control-Allow-Origin': site, 'Access-Control-Allow-Headers': 'authorization,content-type,x-region', 'Access-Control-Allow-Methods': 'GET,POST,PATCH,PUT,DELETE' } })
+    if (path.startsWith('/posters/')) {
+      state.posters?.push(`${path.slice(9)} ${url.searchParams.get('w')}`)
+      return route.fulfill({ status: 200, contentType: 'image/svg+xml', headers: { 'Cache-Control': 'public, max-age=2592000, immutable' }, body: POSTER })
+    }
     if (path.startsWith('/health')) return json(200, { ok: true })
     if (path === '/notifications/web-key') return json(200, { publicKey: Buffer.concat([Buffer.from([4]), Buffer.alloc(64, 7)]).toString('base64url') })
     // The four films picked at sign-up come back with the account, as from the real server.
@@ -1103,7 +1110,7 @@ async function runTry(name, browserType, device) {
   const quiet = async () => {
     for (const end = Date.now() + 15_000; open > 0 || Date.now() - last < 400; await page.waitForTimeout(50)) if (Date.now() > end) throw new Error(`${open} calls still open`)
   }
-  const state = { signedIn: false, returning: true, saved: [] }
+  const state = { signedIn: false, returning: true, saved: [], posters: [] }
   await mockApi(context, state)
   const step = async (label, fn) => {
     try {
@@ -1126,6 +1133,16 @@ async function runTry(name, browserType, device) {
     await top(1).waitFor({ timeout: 30_000 })
     await page.getByText('Film 1', { exact: true }).first().waitFor()
     await page.screenshot({ path: `${OUT}/${name}-1.png` })
+  })
+  await step('the poster is as sharp as the screen, and the next three are there before they are needed', async () => {
+    const asked = (n) => state.posters.filter((one) => one.startsWith(`f${guestFilms[n].id}.jpg `))
+    for (const end = Date.now() + 10_000; ![0, 1, 2, 3].every((n) => asked(n).length); await page.waitForTimeout(100)) if (Date.now() > end) throw new Error(`only these were asked for: ${state.posters}`)
+    if (![0, 1, 2, 3].every((n) => asked(n).every((one) => one.endsWith(' 780')))) throw new Error(`too small: ${state.posters}`)
+    if (asked(4).length) throw new Error(`the fifth already: ${state.posters}`)
+    await answer('Liked it')
+    await top(2).waitFor()
+    await page.getByRole('button', { name: /^Undo/ }).click()
+    await top(1).waitFor()
   })
   await step('three answers are still there after closing the app halfway', async () => {
     for (const [i, word] of ['Liked it', 'Didn’t like', 'Not seen'].entries()) {

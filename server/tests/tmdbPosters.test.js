@@ -47,7 +47,9 @@ function fakeWorld({ tmdb = {}, omdb = {}, search = {} } = {}) {
 }
 
 const IMDB = (id) => `https://m.media-amazon.com/images/M/${id}._V1_SX600.jpg`
-const TMDB = (name) => `https://image.tmdb.org/t/p/w500/${name}.jpg`
+// The picture as it is fetched when nobody names a width.
+const FETCHED = (link) => link.replace('_SX600.', '_SX500.')
+const TMDB = (name, width = 500) => `https://image.tmdb.org/t/p/w${width}/${name}.jpg`
 
 function configure(world, extra = {}) {
   const store = extra.store || posters.memoryPosterStore()
@@ -69,7 +71,7 @@ test('TMDB is asked first, and OMDb only for what TMDB has no poster of', async 
   assert.deepEqual(world.asked.slice(1), ['tmdb tt0000002', 'omdb tt0000002', 'tmdb tt0000003', 'omdb tt0000003'])
   assert.equal(store.rows.get('tt0000002').source_url, IMDB('two'))
   assert.equal(store.rows.get('tt0000003').source_url, null)
-  assert.deepEqual(world.images, [TMDB('firstposter'), IMDB('two')])
+  assert.deepEqual(world.images, [TMDB('firstposter'), FETCHED(IMDB('two'))])
 })
 
 test('one key is enough, either of TMDB’s two, and it is never in an address the apps or the logs get', async () => {
@@ -170,7 +172,7 @@ test('while TMDB does not answer, OMDb helps out, an old poster stays, and "none
   await store.put('tt0000023', IMDB('old'), new Date(now - 31 * DAY))
   world.down.omdb = true
   assert.deepEqual((await posters.getOmdbPoster('tt0000023', now)).body, JPEG)
-  assert.equal(world.images.at(-1), IMDB('old'))
+  assert.equal(world.images.at(-1), FETCHED(IMDB('old')))
 })
 
 test('nothing of TMDB’s is kept longer than six months, or used once it is switched off', async () => {
@@ -191,7 +193,7 @@ test('nothing of TMDB’s is kept longer than six months, or used once it is swi
   await store.put('tt0000033', TMDB('oldposter'), new Date(now))
   configure(world, { store, tmdbEnabled: false })
   await posters.getOmdbPoster('tt0000033', now)
-  assert.equal(world.images.at(-1), IMDB('instead'))
+  assert.equal(world.images.at(-1), FETCHED(IMDB('instead')))
 })
 
 test('of TMDB’s host only its poster pictures are fetched', () => {
@@ -223,4 +225,61 @@ test('the database takes posters by our own number, forgets the "nobody has one"
   } finally {
     await db.close()
   }
+})
+
+test('each place gets the width it asks for, from TMDB and from OMDb; the card of the day the largest', async () => {
+  const world = fakeWorld({ tmdb: { tt0000041: '/wideposter.jpg' }, omdb: { tt0000042: 'https://m.media-amazon.com/images/M/old._V1_QL75_UX380_CR0,0,380,562_.jpg' } })
+  configure(world)
+  for (const width of [185, 780]) await posters.getOmdbPoster('tt0000041', Date.now(), width)
+  assert.deepEqual(world.images, [TMDB('wideposter', 185), TMDB('wideposter', 780)])
+  assert.deepEqual(world.asked, ['tmdb tt0000041'], 'looked up once')
+  await posters.getOmdbPoster('tt0000041', Date.now(), 780)
+  assert.equal(world.images.length, 2, 'still in memory')
+  await posters.getOmdbPoster('tt0000042', Date.now(), 780)
+  assert.equal(world.images.at(-1), 'https://m.media-amazon.com/images/M/old._V1_SX780.jpg')
+  assert.deepEqual([posters.posterWidth('780'), posters.posterWidth('4000'), posters.posterWidth(undefined), posters.posterWidth(['780', '1'])], [780, 500, 500, 500])
+
+  const usual = posters.omdbPosterUrl('tt0000041')
+  assert.equal(posters.largePoster(usual), usual.replace('&w=500', '&w=780'))
+  assert.equal(posters.largePoster('https://upload.wikimedia.org/x.jpg?w=500'), 'https://upload.wikimedia.org/x.jpg?w=500')
+  assert.equal(posters.largePoster(null), null)
+})
+
+test('two places that ask for a new film at once make one lookup', async () => {
+  const world = fakeWorld({ tmdb: { tt0000051: '/wideposter.jpg' } })
+  configure(world)
+  await Promise.all([185, 500, 780].map((width) => posters.getOmdbPoster('tt0000051', Date.now(), width)))
+  assert.deepEqual(world.asked, ['tmdb tt0000051'])
+  assert.equal(world.images.length, 3)
+})
+
+test('an old poster is shown at once while TMDB is asked for a better one, and kept by phones for an hour only', async () => {
+  const world = fakeWorld({ tmdb: { tt0000061: '/betterposter.jpg' } })
+  const store = configure(world)
+  const before = Date.parse('2026-12-20T00:00:00Z')
+  await store.put('tt0000061', IMDB('old'), new Date(before))
+  let answer
+  const slow = new Promise((resolve) => { answer = resolve })
+  const { fetchImpl } = world
+  configure({ fetchImpl: async (url, options) => { if (String(url).includes('api.themoviedb.org')) await slow; return fetchImpl(url, options) } }, { store })
+  const first = await posters.getOmdbPoster('tt0000061')
+  assert.equal(first.lasting, false)
+  assert.deepEqual(world.images, [FETCHED(IMDB('old'))], 'nobody waited for TMDB')
+  answer()
+  while (store.rows.get('tt0000061').source_url !== TMDB('betterposter')) await new Promise((resolve) => setTimeout(resolve, 5))
+  assert.equal((await posters.getOmdbPoster('tt0000061')).lasting, true)
+  assert.equal(world.images.at(-1), TMDB('betterposter'))
+})
+
+test('a name that goes on with a subtitle at TMDB is the same film; one word is too little to go by', () => {
+  const lokah = { title: 'Lokah Chapter 2', search_terms: 'lokah chapter 2' }
+  const same = (results, more = lokah) => sameOnTmdb(results, film(more), 2027)?.poster_path || null
+  assert.equal(same([entry({ title: 'Lokah Chapter 2: Michael', original_title: 'ലോക', release_date: '' })]), '/ramposter.jpg')
+  assert.equal(same([entry({ title: 'Lokah Chapter 2 – Michael', original_title: '' })]), '/ramposter.jpg')
+  assert.equal(same([entry({ title: 'Lokah: Chapter 3 - Charlie', original_title: '' })]), null, 'the next part')
+  assert.equal(same([entry({ title: 'Lokah Chapter 2: Michael', original_language: 'hi' })]), null, 'another language')
+  assert.equal(same([entry({ title: 'Lokah Chapter 2: Michael', release_date: '2019-01-01' })]), null, 'another year')
+  assert.equal(same([entry({ title: 'Lokah Chapter 2: Michael' }), entry({ title: 'Lokah Chapter 2', poster_path: '/exact.jpg' })]), '/exact.jpg', 'its very name first')
+  assert.equal(same([entry({ title: 'Ram: The Return', original_title: '' })], {}), null, 'one word')
+  assert.equal(same([entry({ title: 'Ram-Leela', original_title: '' })], {}), null, 'a hyphen inside a name')
 })

@@ -1,6 +1,7 @@
 import express from 'express'
 import { createHealthHandler } from './health.js'
 import { touchFilmNews } from './services/filmNewsService.js'
+import { touchPosters } from './services/posterAheadService.js'
 import cors from 'cors'
 import path from 'path'
 import fs from 'fs'
@@ -98,6 +99,7 @@ export function createApp() {
   // GitHub's keep-alive asks here every day, so the film list is looked after even when nobody opens the app.
   const alive = (_req, _res, next) => {
     touchFilmNews()
+    touchPosters()
     next()
   }
   app.get('/api/health', alive, ready)

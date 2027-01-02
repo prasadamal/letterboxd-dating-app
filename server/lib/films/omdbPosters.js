@@ -2,29 +2,37 @@
 //
 // Their answer for a film includes a link to its poster image. The API keys must never reach the apps, so they load
 // posters from our own signed URL (/api/v1/posters/tt0000000.jpg?s=…): the server looks the film up once, keeps the
-// poster link in the film_posters table (a free OMDb key allows 1,000 lookups a day), fetches the image, keeps a small
-// in-memory copy and lets phones cache it for a month. The signature keeps the route from becoming an open proxy for
+// poster link in the film_posters table (a free OMDb key allows 1,000 lookups a day; services/posterAheadService.js does it
+// before anybody asks), fetches the image in the width asked for (&w=780), keeps a small in-memory copy and lets phones
+// cache it for a month. The signature keeps the route from becoming an open proxy for
 // any film. A film without an IMDb id goes by our own number (f3010), and only TMDB can be asked about it. Unconfigured
 // (no key) or switched off (TMDB_POSTERS=off, OMDB_POSTERS=off), every film falls back to the public-domain poster or
 // the typographic poster the apps draw themselves.
 import crypto from 'node:crypto'
-import { createTmdb, isTmdbPicture, TMDB_KEEPS_MS } from './tmdbPosters.js'
+import { runInBackground } from '../host.js'
+import { createTmdb, isTmdbPicture, TMDB_KEEPS_MS, tmdbPictureAt } from './tmdbPosters.js'
 
 const IMDB_ID = /^tt\d{5,10}$/
 const OUR_ID = /^f\d{1,9}$/
 // Poster links OMDb gives point at IMDb's image host; nothing else is fetched.
 const IMAGE_HOST = /(^|\.)(media-amazon\.com|ssl-images-amazon\.com|media-imdb\.com)$/
-const POSTER_WIDTH = 600 // OMDb links are 300px wide; the image host serves any width from the same link
-const MAX_CACHED = 250 // ~60 KB each: ~15 MB at most
+const POSTER_WIDTH = 600 // OMDb links are 300 or 380px wide; the image host serves any width from the same link
+/** The widths a poster can be asked for in (&w=…); the app takes the one that fits the place (mobile/lib/posterSize.ts). */
+export const POSTER_WIDTHS = [185, 342, 500, 780]
+const USUAL_WIDTH = 500
+const MAX_CACHED = 200 // ~80 KB each: ~16 MB at most
 const MISSING_FOR_MS = 24 * 60 * 60 * 1000 // in memory: a film without a poster isn't looked up again for a day
 const RECHECK_MISSING_MS = 3 * 24 * 60 * 60 * 1000 // stored: asked again after three days; an announced film gets its poster any day
 const RECHECK_OMDB_MS = 30 * 24 * 60 * 60 * 1000 // a poster OMDb gave: TMDB is asked whether it has one
+// Whatever was found, or not found, before this was mostly looked up without TMDB, and never with subtitles: asked once more.
+const ASKED_ANEW_SINCE = Date.parse('2027-01-02T04:35:00Z')
 const FETCH_TIMEOUT_MS = 8000
 
 let config = null
-const images = new Map() // poster id (an IMDb id, or ours) -> { body, type }, oldest first (LRU)
+const images = new Map() // poster id (an IMDb id, or ours) and width -> { body, type }, oldest first (LRU)
 const missing = new Map() // poster id -> time it was found missing
-const inflight = new Map() // poster id -> promise, so a burst of requests makes one lookup
+const inflight = new Map() // poster id and width -> promise, so a burst of requests makes one download
+const lookups = new Map() // poster id -> promise, and one lookup
 
 /** A store for poster links that lives only as long as the process (tests, local runs without a database). */
 export function memoryPosterStore() {
@@ -49,12 +57,15 @@ export function configureOmdbPosters({ apiKey, tmdbKey, baseUrl, secret, previou
   images.clear()
   missing.clear()
   inflight.clear()
+  lookups.clear()
   return Boolean(config)
 }
 
 export function omdbPostersEnabled() {
   return Boolean(config)
 }
+
+export const tmdbPostersEnabled = () => Boolean(config?.tmdb)
 
 export function isImdbId(value) {
   return typeof value === 'string' && IMDB_ID.test(value)
@@ -80,7 +91,13 @@ export function validPosterSignature(imdbId, signature) {
   return Boolean(config.previousSecret) && sameSignature(given, Buffer.from(posterSignature(imdbId, config.previousSecret)))
 }
 
-const addressOf = (posterId) => `${config.baseUrl}/api/v1/posters/${posterId}.jpg?s=${posterSignature(posterId)}`
+const addressOf = (posterId) => `${config.baseUrl}/api/v1/posters/${posterId}.jpg?s=${posterSignature(posterId)}&w=${USUAL_WIDTH}`
+
+/** The same poster for a place that is as wide as the phone. Any other address stays as it is. */
+export const largePoster = (address) => (address ? address.replace(/(\/posters\/[a-z]+\d+\.jpg\?s=[\w-]+&w=)\d+$/, `$1${POSTER_WIDTHS.at(-1)}`) : address)
+
+/** The width in a request (?w=780): one of ours, or the usual one. */
+export const posterWidth = (value) => (POSTER_WIDTHS.includes(Number(value)) ? Number(value) : USUAL_WIDTH)
 
 /** The app-facing poster URL for an IMDb id, or null when posters are off or the id is unusable. */
 export function omdbPosterUrl(imdbId) {
@@ -102,8 +119,14 @@ export function posterImageUrl(link) {
   }
   if (isTmdbPicture(url)) return url.toString()
   if (url.protocol !== 'https:' || !IMAGE_HOST.test(url.hostname)) return null
-  url.pathname = url.pathname.replace(/_SX\d+(\.jpg)$/i, `_SX${POSTER_WIDTH}$1`)
+  // "…._V1_SX300.jpg", and since December 2026 "…._V1_QL75_UX380_CR0,0,380,562_.jpg": what follows _V1_ is how it is cut.
+  url.pathname = url.pathname.replace(/(\._V1_)[^/]*(\.jpg)$/i, `$1SX${POSTER_WIDTH}$2`)
   return url.toString()
+}
+
+/** The address that picture has in this width. */
+function pictureAt(link, width) {
+  return isTmdbPicture(new URL(link)) ? tmdbPictureAt(link, width) : link.replace(new RegExp(`_SX${POSTER_WIDTH}(\\.jpg)$`, 'i'), `_SX${width}$1`)
 }
 
 const fail = (message, status) => Object.assign(new Error(message), { status })
@@ -162,10 +185,12 @@ async function askTmdb(posterId) {
 // Theirs is never kept longer than six months, whatever happens.
 const tooOld = (link, age) => isTmdbPicture(new URL(link)) && (!config.tmdb || age > TMDB_KEEPS_MS + 10 * 24 * 60 * 60 * 1000)
 
-// TMDB first, then OMDb. Throws when nobody could say.
-async function findLink(posterId) {
+// TMDB first, then OMDb. Throws when nobody could say. `waits`: nobody is looking, so while TMDB is away OMDb's lookups for the
+// day aren't spent in its place.
+async function findLink(posterId, { waits = false } = {}) {
   const fromTmdb = await askTmdb(posterId)
   if (fromTmdb) return fromTmdb
+  if (waits && fromTmdb === undefined) throw fail('TMDB could not be asked', 503)
   const fromOmdb = config.apiKey && isImdbId(posterId) ? posterImageUrl(await lookUpPosterLink(posterId)) : null
   if (!fromOmdb && fromTmdb === undefined) throw fail('TMDB could not be asked', 503)
   return fromOmdb
@@ -173,63 +198,103 @@ async function findLink(posterId) {
 
 // How long a stored answer holds: "nobody has one", a few days; TMDB's, as long as its rules allow and not once it is switched
 // off; OMDb's, until TMDB is asked too.
-function holds(link, age) {
-  if (!link) return age < RECHECK_MISSING_MS
-  if (isTmdbPicture(new URL(link))) return Boolean(config.tmdb) && age < TMDB_KEEPS_MS
-  return !config.tmdb || age < RECHECK_OMDB_MS
+function holds(link, checkedAt, now) {
+  const age = now - checkedAt
+  if (link && isTmdbPicture(new URL(link))) return Boolean(config.tmdb) && age < TMDB_KEEPS_MS
+  if (config.tmdb && checkedAt < ASKED_ANEW_SINCE) return false
+  return link ? !config.tmdb || age < RECHECK_OMDB_MS : age < RECHECK_MISSING_MS
 }
 
-async function resolvePoster(imdbId, now) {
+/** Whether what is stored about a film's poster is good for now. `row`: source_url and checked_at, or nothing at all. */
+export function posterKnown(row, now = Date.now()) {
+  if (!row) return false
+  const link = posterImageUrl(row.source_url)
+  return link || !row.source_url ? holds(link, Date.parse(row.checked_at), now) : false
+}
+
+// Asks for the film's poster link and keeps it. Answers as soon as it is found; `kept` is through when it is stored.
+function lookUp(posterId, now, { keep = true } = {}) {
+  if (!lookups.has(posterId)) {
+    const asked = findLink(posterId)
+      .then((link) => {
+        if (link) missing.delete(posterId)
+        return { link, kept: keep ? storeLink(posterId, link, now) : Promise.resolve() }
+      })
+      .finally(() => lookups.delete(posterId))
+    lookups.set(posterId, asked)
+  }
+  return lookups.get(posterId)
+}
+
+/** Finds a film's poster before anybody asks for it, by its poster id. Throws when nobody could say. */
+export async function findPosterAhead(posterId, now = Date.now()) {
+  if (!config || !isPosterId(posterId)) return null
+  const link = await findLink(posterId, { waits: true })
+  if (link) missing.delete(posterId)
+  await storeLink(posterId, link, now)
+  return link
+}
+
+async function resolvePoster(imdbId, now, width) {
   const row = await storedLink(imdbId)
   const stored = posterImageUrl(row?.source_url)
   const age = row ? now - Date.parse(row.checked_at) : 0
   let link = stored
+  let kept = null
+  let lasting = true
   if (row?.source_url && !stored) {
     // A stored link that isn't on a picture host is never fetched, whoever wrote it there.
     await storeLink(imdbId, null, now)
-  } else if (!row || !holds(stored, age)) {
-    try {
-      link = await findLink(imdbId)
-      await storeLink(imdbId, link, now)
-    } catch (error) {
-      // While nobody answers, the poster we have is better than none.
-      if (!stored || tooOld(stored, age)) throw error
+  } else if (!posterKnown(row, now)) {
+    if (stored && !tooOld(stored, age)) {
+      // Nobody waits for a better one: this is shown now, and the next time it is the new one.
+      lasting = false
+      runInBackground(lookUp(imdbId, now).then((found) => found.kept))
+    } else {
+      // Where TMDB isn't asked, a poster another server found there stays in the table.
+      const found = await lookUp(imdbId, now, { keep: Boolean(config.tmdb) || !stored || !isTmdbPicture(new URL(stored)) })
+      link = found.link
+      kept = found.kept
     }
   }
-  if (!link) return null
-  const image = await fetchImage(link)
+  if (!link) {
+    await kept
+    return null
+  }
+  const [image] = await Promise.all([fetchImage(pictureAt(link, width)), kept])
   if (!image) await storeLink(imdbId, null, now) // the link went stale: look the film up again in a few days
-  return image
+  return image && { ...image, lasting }
 }
 
 /**
- * The poster image for a film, by its poster id: { body, type }, or null when nobody has one. Throws when they or the
- * image host can't be reached or refuse (bad key, quota), so the caller answers with a temporary error.
+ * The poster image for a film, by its poster id: { body, type, lasting }, or null when nobody has one. `lasting: false`: a
+ * better one is being looked for. Throws when they or the image host can't be reached or refuse (bad key, quota), so the
+ * caller answers with a temporary error.
  */
-export async function getOmdbPoster(imdbId, now = Date.now()) {
+export async function getOmdbPoster(imdbId, now = Date.now(), width = USUAL_WIDTH) {
   if (!config || !isPosterId(imdbId)) return null
-  const cached = images.get(imdbId)
+  const key = `${imdbId} ${width}`
+  const cached = images.get(key)
   if (cached) {
-    images.delete(imdbId)
-    images.set(imdbId, cached)
+    images.delete(key)
+    images.set(key, cached)
     return cached
   }
   const missedAt = missing.get(imdbId)
   if (missedAt && now - missedAt < MISSING_FOR_MS) return null
-  if (!inflight.has(imdbId)) {
-    const request = resolvePoster(imdbId, now)
+  if (!inflight.has(key)) {
+    const request = resolvePoster(imdbId, now, width)
       .then((image) => {
-        if (image) {
+        if (!image) missing.set(imdbId, now)
+        else {
           missing.delete(imdbId)
-          images.set(imdbId, image)
+          if (image.lasting) images.set(key, image)
           while (images.size > MAX_CACHED) images.delete(images.keys().next().value)
-        } else {
-          missing.set(imdbId, now)
         }
         return image
       })
-      .finally(() => inflight.delete(imdbId))
-    inflight.set(imdbId, request)
+      .finally(() => inflight.delete(key))
+    inflight.set(key, request)
   }
-  return inflight.get(imdbId)
+  return inflight.get(key)
 }

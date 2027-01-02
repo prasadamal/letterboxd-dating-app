@@ -26,6 +26,12 @@ export function posterUrl(film) {
   return knownPosterUrl(film) || (imdbIdOf(film) ? null : namedPosterUrl(film?.id))
 }
 
+/** What the film's poster is looked up by, or null when it has one that needs no looking up. */
+export function posterIdOf(film) {
+  if (posters[`${film?.title}|${film?.year}`]?.image) return null
+  return imdbIdOf(film) || (Number.isInteger(film?.id) ? `f${film.id}` : null)
+}
+
 const imdbIdOf = (film) => (isImdbId(film?.imdb_id) ? film.imdb_id : wikidata[`${film?.title}|${film?.year}`]?.imdb)
 /** The same, without the posters that have to be looked for by name. */
 export function knownPosterUrl(film) {

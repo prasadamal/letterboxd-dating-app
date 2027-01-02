@@ -15,7 +15,7 @@ test('poster links signed with the old secret keep working after POSTER_SIGNING_
   const newSecret = 'poster-signing-secret-000000000000000'
   posters.configureOmdbPosters({ apiKey: 'k', baseUrl: 'https://api.example.com', secret: newSecret, previousSecret: oldSecret })
   const id = 'tt0111161'
-  assert.ok(posters.omdbPosterUrl(id).endsWith(`?s=${posters.posterSignature(id, newSecret)}`), 'new links use the new secret')
+  assert.equal(new URL(posters.omdbPosterUrl(id)).searchParams.get('s'), posters.posterSignature(id, newSecret), 'new links use the new secret')
   assert.equal(posters.validPosterSignature(id, posters.posterSignature(id, newSecret)), true)
   assert.equal(posters.validPosterSignature(id, posters.posterSignature(id, oldSecret)), true, 'cached old links')
   assert.equal(posters.validPosterSignature(id, posters.posterSignature(id, 'some-other-secret-00000000000000000')), false)

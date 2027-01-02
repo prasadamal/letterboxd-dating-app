@@ -1262,31 +1262,31 @@
           "text": "import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'"
         },
         {
-          "line": 51,
+          "line": 53,
           "text": "const [room, setRoom] = useState(0)"
         },
         {
-          "line": 57,
+          "line": 59,
           "text": "const [queue, setQueue] = useState<Movie[]>(movies)"
         },
         {
-          "line": 58,
+          "line": 60,
           "text": "const [error, setError] = useState('')"
         },
         {
-          "line": 59,
+          "line": 61,
           "text": "const [answered, setAnswered] = useState(false)"
         },
         {
-          "line": 62,
+          "line": 64,
           "text": "const [positions] = useState(() => createPositionStore(() => new Animated.ValueXY()))"
         },
         {
-          "line": 63,
+          "line": 65,
           "text": "const [idle] = useState(() => new Animated.ValueXY())"
         },
         {
-          "line": 83,
+          "line": 96,
           "text": "const [showHint, setShowHint] = useState(false)"
         }
       ]
@@ -1867,7 +1867,7 @@
           "text": "import { useState } from 'react'"
         },
         {
-          "line": 30,
+          "line": 36,
           "text": "const [failed, setFailed] = useState<string | null>(null)"
         }
       ]
@@ -2515,15 +2515,15 @@
       "path": "server/db.js",
       "evidence": [
         {
-          "line": 146,
+          "line": 147,
           "text": "verification_status: row.verification_status === 'verified' ? 'verified' : 'unverified',"
         },
         {
-          "line": 179,
+          "line": 180,
           "text": "verification_status: row.verification_status || 'unverified',"
         },
         {
-          "line": 468,
+          "line": 469,
           "text": "return !other || Boolean(other.deleted_at) || other.is_active === false || (data || []).length > 0"
         }
       ]
@@ -2635,11 +2635,11 @@
       "path": "server/lib/films/omdbPosters.js",
       "evidence": [
         {
-          "line": 126,
+          "line": 149,
           "text": "if (res.status === 404 || res.status === 410) return null"
         },
         {
-          "line": 157,
+          "line": 180,
           "text": "config.logger?.warn('TMDB poster lookup failed', { posterId, status: error.status, error: error.message })"
         }
       ]
@@ -2665,7 +2665,7 @@
       "path": "server/lib/films/tmdbPosters.js",
       "evidence": [
         {
-          "line": 69,
+          "line": 78,
           "text": "if (res.status === 404) return null"
         }
       ]
@@ -3291,6 +3291,27 @@
         {
           "line": 156,
           "text": "return { delivered, failed: tokens.length - delivered, errors, dead }"
+        }
+      ]
+    },
+    {
+      "path": "server/services/posterAheadService.js",
+      "evidence": [
+        {
+          "line": 40,
+          "text": "if (!(await store.claim())) return { status: 'not-now' }"
+        },
+        {
+          "line": 44,
+          "text": "let failed = 0"
+        },
+        {
+          "line": 57,
+          "text": "return { status: 'done', found, left }"
+        },
+        {
+          "line": 63,
+          "text": "return { status: 'failed' }"
         }
       ]
     },

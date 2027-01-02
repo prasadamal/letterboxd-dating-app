@@ -7,6 +7,7 @@ import { everyFilm, movieCatalog } from './movieCatalog.js'
 import { pendingDailyMovies } from './lib/dailyMovies.js'
 import { filmsOfSet, getDailySet, slotInfo } from './services/dailySetService.js'
 import { filmDetails, posterUrl, wikidataFacts } from './lib/films/filmFeatures.js'
+import { largePoster } from './lib/films/omdbPosters.js'
 import { filmsById, hatedIdsOf, readTopRows, topIdsOf } from './services/topFilmsService.js'
 import { selectAll, selectAllIn } from './lib/paging.js'
 import { compareTaste } from './lib/tasteMatch.js'
@@ -316,7 +317,7 @@ export async function getDailyMovies(userId) {
   ])
   if (batchError) throw batchError
   const slots = slotInfo(set)
-  const withSlot = (movie) => ({ ...movie, poster_url: posterUrl(movie), details: filmDetails(movie), ...(slots.has(movie.id) ? { slot: slots.get(movie.id) } : {}) })
+  const withSlot = (movie) => ({ ...movie, poster_url: largePoster(posterUrl(movie)), details: filmDetails(movie), ...(slots.has(movie.id) ? { slot: slots.get(movie.id) } : {}) })
 
   const ids = batch?.movie_ids?.length ? batch.movie_ids : set.movie_ids || []
   if (!batch?.movie_ids?.length && ids.length) {
@@ -340,7 +341,7 @@ export async function getPublicDailyMovies() {
   if (!ids.length) return []
   const slots = slotInfo(set)
   return (await filmsOfSet(ids))
-    .map((movie) => ({ ...movie, poster_url: posterUrl(movie), details: filmDetails(movie), ...(slots.has(movie.id) ? { slot: slots.get(movie.id) } : {}) }))
+    .map((movie) => ({ ...movie, poster_url: largePoster(posterUrl(movie)), details: filmDetails(movie), ...(slots.has(movie.id) ? { slot: slots.get(movie.id) } : {}) }))
 }
 
 /** Saves the member's answer for one film. */

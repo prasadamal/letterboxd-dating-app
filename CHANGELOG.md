@@ -1,5 +1,21 @@
 # Changelog
 
+## Unreleased — Sharp posters, there at once (2 Jan 2027)
+
+- **Posters were blurred** because OMDb's addresses lead to pictures only 380 points wide, cut to one shape, and the server asked for no
+  better. It now takes the whole picture, and each place gets the width it needs (`&w=185`, `342`, `500` or `780`): the card of the day 780,
+  a row in a list 185, which also loads faster (`server/lib/films/omdbPosters.js`, `mobile/lib/posterSize.ts`).
+- **Every poster from before TMDB is looked up at TMDB once more.** Nobody waits for it: the old one shows, now sharp, and the next time it is
+  TMDB's.
+- **The first person no longer waits two seconds.** Posters are looked up ahead of time, the best known films first: some 200 each time,
+  every two minutes while people use the app, until every film has an answer; then twice a day (`server/services/posterAheadService.js`, with
+  the turn-taking of the film list, `claim_film_news`: nothing changes in the database's structure). OMDb isn't asked while TMDB is away.
+- **On Today the next three posters load while you look at the first** (`components/FilmSwipeDeck.tsx`).
+- **"Lokah Chapter 2"** is "Lokah Chapter 2: Michael" at TMDB. A name that goes on with a subtitle there now counts as the same film, when
+  language and year fit and our name has more than one word.
+- Android phones get the sharp pictures on Today from the server at once; smaller pictures in lists and loading ahead come with their next
+  quick update.
+
 ## Unreleased — Out of Instagram on an iPhone (2 Jan 2027)
 
 - **"Open in Safari" did nothing inside Instagram.** Since March 2026 Instagram and Facebook on iPhones ignore every link that leads out of
