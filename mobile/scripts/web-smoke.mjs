@@ -1202,14 +1202,19 @@ async function runTry(name, browserType, device) {
 
 // A link tapped inside Instagram opens in Instagram's own browser, where Google signs nobody in. Sign-up and log-in
 // lead out to the phone's own browser instead, before anything is typed, and keep the page someone came for.
-const INSTAGRAM = {
-  iphone: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/22F76 Instagram 380.0.0.28.85 (iPhone15,2; iOS 18_5; en_IN; en; scale=3.00; 1179x2556; 736000000)',
-  android: 'Mozilla/5.0 (Linux; Android 15; Pixel 8 Build/AP4A; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/137.0.0.0 Mobile Safari/537.36 Instagram 380.0.0.45.109 Android (35/15; 420dpi; 1080x2400; Google/google; Pixel 8)'
+const INSIDE = {
+  Telegram: {
+    iphone: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/22F76 Telegram-iOS/11.9'
+  },
+  Instagram: {
+    iphone: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/22F76 Instagram 380.0.0.28.85 (iPhone15,2; iOS 18_5; en_IN; en; scale=3.00; 1179x2556; 736000000)',
+    android: 'Mozilla/5.0 (Linux; Android 15; Pixel 8 Build/AP4A; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/137.0.0.0 Mobile Safari/537.36 Instagram 380.0.0.45.109 Android (35/15; 420dpi; 1080x2400; Google/google; Pixel 8)'
+  }
 }
-async function runInsideApp(name, browserType, device, phone) {
+async function runInsideApp(name, browserType, device, phone, app = 'Instagram') {
   if (!mine()) return
   const browser = await browserType.launch()
-  const context = await browser.newContext({ ...devices[device], ...MOCKED, userAgent: INSTAGRAM[phone] })
+  const context = await browser.newContext({ ...devices[device], ...MOCKED, userAgent: INSIDE[app][phone] })
   await context.addInitScript(() => {
     // The way out is noted, not followed: there is no phone here to follow it. And these browsers refuse the newer
     // way of copying on Android, so only the older one is left.
@@ -1241,26 +1246,36 @@ async function runInsideApp(name, browserType, device, phone) {
       throw new Error(`${name}: ${label}: ${e.message}\nAt ${page.url()}\nScreen text: ${text.replace(/\s+/g, ' ').slice(0, 1200)}\n${errors.join('\n')}`)
     }
   }
-  console.log(`${name} (${device}, inside Instagram)`)
+  console.log(`${name} (${device}, inside ${app})`)
   const browserName = phone === 'iphone' ? 'Safari' : 'your browser'
   const wayOut = (address) =>
     phone === 'iphone' ? `x-safari-${address}` : `intent://${address.split('://')[1]}#Intent;scheme=${address.split('://')[0]};action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;end`
+  // On an iPhone Instagram lets no button open Safari: there the panel shows the two taps in Instagram's own menu.
+  const byHand = phone === 'iphone' && app === 'Instagram'
+  const twoTaps = async () => {
+    await page.getByText('Tap the three dots at the top right.').waitFor({ timeout: 15_000 })
+    await page.getByText('Tap “Open in external browser”.').waitFor()
+    if (await page.getByRole('button', { name: `Open in ${browserName}` }).count()) throw new Error('a button that does nothing here is still offered')
+  }
   const leadsTo = async (address) => {
+    if (byHand) return twoTaps()
     await page.getByRole('button', { name: `Open in ${browserName}` }).click()
     const last = await page.evaluate(() => window.__out.at(-1))
     if (last !== wayOut(address)) throw new Error(`the way out is ${last}`)
+    await twoTaps() // nobody left: the app ignored it, and the panel says what to do instead
   }
 
   await step('the one button offers the phone’s own browser instead of Google', async () => {
     await page.goto(APP)
     await page.getByRole('button', { name: 'Continue with Google' }).click({ timeout: 60_000 })
-    await page.getByText('You’re inside Instagram, and Google doesn’t sign people in from there.').waitFor({ timeout: 60_000 })
+    await page.getByText(`You’re inside ${app}, and Google doesn’t sign people in from there.`).waitFor({ timeout: 60_000 })
     await page.locator('#tt-splash').waitFor({ state: 'detached', timeout: 5_000 })
     await page.screenshot({ path: `${OUT}/${name}-1-sign-in.png` })
     await leadsTo(APP)
+    await page.screenshot({ path: `${OUT}/${name}-1b-two-taps.png` })
   })
   await step('the link can be copied', async () => {
-    await page.getByRole('button', { name: 'Copy the link' }).click()
+    await page.getByRole('button', { name: 'Or copy the link' }).click()
     await page.getByRole('button', { name: `Copied. Paste it in ${browserName}` }).waitFor({ timeout: 5_000 })
     const copied = await page.evaluate(() => window.__copied.at(-1))
     if (copied !== APP) throw new Error(`copied ${copied}`)
@@ -1268,12 +1283,12 @@ async function runInsideApp(name, browserType, device, phone) {
   await step('the same for the chat they came for, and a tester can still log in', async () => {
     await page.goto(`${APP}chat/u-friend`)
     await page.getByRole('button', { name: 'Continue with Google' }).click({ timeout: 60_000 })
-    await page.getByRole('button', { name: `Open in ${browserName}` }).waitFor({ timeout: 15_000 })
+    await page.getByRole('heading', { name: `Open TwoTickets in ${browserName}` }).waitFor({ timeout: 15_000 })
     await page.locator('#tt-splash').waitFor({ state: 'detached', timeout: 5_000 })
     await page.screenshot({ path: `${OUT}/${name}-2-login.png` })
     await leadsTo(`${APP}chat/u-friend`)
     await page.getByRole('button', { name: 'Close', exact: true }).first().click({ position: { x: 20, y: 20 } }) // a tap beside the panel
-    await page.getByRole('button', { name: `Open in ${browserName}` }).waitFor({ state: 'detached' })
+    await page.getByRole('heading', { name: `Open TwoTickets in ${browserName}` }).waitFor({ state: 'detached' })
     await page.getByRole('button', { name: 'Trouble signing in?' }).click()
     await page.getByRole('button', { name: 'Tester login' }).click()
     await page.getByPlaceholder('Email').waitFor()
@@ -3255,6 +3270,7 @@ if (only.includes('webkit')) {
   await runHomeScreen('iphone-home-screen', webkit, 'iPhone 15')
   await runTry('iphone-try', webkit, 'iPhone 15')
   await runInsideApp('iphone-instagram', webkit, 'iPhone 15', 'iphone')
+  await runInsideApp('iphone-telegram', webkit, 'iPhone 15', 'iphone', 'Telegram')
   await runGoogleWindow('safari-google-window', webkit, 'Desktop Safari')
   await runFiles('iphone-files', webkit, 'iPhone 15')
   await runSearch('iphone-search', webkit, 'iPhone 15')

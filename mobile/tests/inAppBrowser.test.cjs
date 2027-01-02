@@ -7,7 +7,7 @@ const exports_ = {}
 vm.runInNewContext(ts.transpileModule(fs.readFileSync('lib/inAppBrowser.ts', 'utf8'), {
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 }
 }).outputText, { exports: exports_ })
-const { inAppBrowserOf, ownBrowserLink } = exports_
+const { inAppBrowserOf, keepsPeopleInside, ownBrowserLink } = exports_
 const plain = (value) => (value === null ? null : { ...value })
 
 const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko)'
@@ -56,4 +56,12 @@ test('the way out asks the phone for the same page', () => {
     ownBrowserLink('https://ariyoo.app/twotickets/chat/abc?x=1', 'android'),
     'intent://ariyoo.app/twotickets/chat/abc?x=1#Intent;scheme=https;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;end'
   )
+})
+
+test('on an iPhone, Instagram, Facebook and Threads let no button lead out; their own menu does', () => {
+  for (const app of ['Instagram', 'Facebook', 'Threads']) {
+    assert.equal(keepsPeopleInside({ app, phone: 'iphone' }), true, app)
+    assert.equal(keepsPeopleInside({ app, phone: 'android' }), false, app)
+  }
+  for (const app of ['Messenger', 'Telegram', 'WhatsApp', null]) assert.equal(keepsPeopleInside({ app, phone: 'iphone' }), false, String(app))
 })

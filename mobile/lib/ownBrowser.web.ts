@@ -20,13 +20,18 @@ export function addressToOpen(): string {
   return `${window.location.origin}${base}${rememberedDestination() ?? '/'}`
 }
 
-/** Called straight from the tap. An app that doesn't know such links ignores it, so the screen also gives the steps. */
-export function openInOwnBrowser(address: string, phone: InAppBrowser['phone']) {
+// An app that follows the link is gone from the screen well within this.
+const LEAVES_WITHIN_MS = 1500
+
+/** Called straight from the tap. False when this page is still in front afterwards: the app ignored the link. */
+export async function openInOwnBrowser(address: string, phone: InAppBrowser['phone']): Promise<boolean> {
   const link = document.createElement('a')
   link.href = ownBrowserLink(address, phone)
   document.body.appendChild(link)
   link.click()
   link.remove()
+  await new Promise((resolve) => setTimeout(resolve, LEAVES_WITHIN_MS))
+  return document.visibilityState === 'hidden'
 }
 
 /** Copies text; false when the browser won't. */

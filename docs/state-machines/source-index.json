@@ -1299,23 +1299,23 @@
           "text": "import { useEffect, useRef, useState } from 'react'"
         },
         {
-          "line": 28,
+          "line": 27,
           "text": "const [error, setError] = useState('')"
         },
         {
-          "line": 29,
+          "line": 28,
           "text": "const [busy, setBusy] = useState<'google' | 'apple' | null>(null)"
         },
         {
-          "line": 31,
+          "line": 30,
           "text": "const [sending, setSending] = useState(false)"
         },
         {
-          "line": 36,
+          "line": 35,
           "text": "const [otherApp, setOtherApp] = useState<InAppBrowser | null>(null)"
         },
         {
-          "line": 106,
+          "line": 105,
           "text": "const timer = setTimeout(() => signIn(), 0)"
         }
       ]
@@ -1328,11 +1328,11 @@
           "text": "import { useState } from 'react'"
         },
         {
-          "line": 15,
+          "line": 16,
           "text": "const [hidden, setHidden] = useState(() => place === 'today' && installCardDismissed())"
         },
         {
-          "line": 41,
+          "line": 42,
           "text": "const [asking, setAsking] = useState(false)"
         }
       ]
@@ -1548,15 +1548,19 @@
       "path": "mobile/components/OpenInBrowser.tsx",
       "evidence": [
         {
-          "line": 1,
+          "line": 2,
           "text": "import { useState } from 'react'"
         },
         {
-          "line": 13,
+          "line": 16,
+          "text": "const [ignoredBy, setIgnoredBy] = useState<InAppBrowser | null>(null)"
+        },
+        {
+          "line": 28,
           "text": "const [address] = useState(() => addressToOpen())"
         },
         {
-          "line": 14,
+          "line": 29,
           "text": "const [copied, setCopied] = useState<boolean | null>(null)"
         }
       ]
@@ -2145,6 +2149,15 @@
         {
           "line": 7,
           "text": "if (restarted) setTimeout(() => { restarted = false }, 10_000)"
+        }
+      ]
+    },
+    {
+      "path": "mobile/lib/ownBrowser.web.ts",
+      "evidence": [
+        {
+          "line": 33,
+          "text": "await new Promise((resolve) => setTimeout(resolve, LEAVES_WITHIN_MS))"
         }
       ]
     },

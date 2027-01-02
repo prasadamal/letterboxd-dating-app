@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased — Out of Instagram on an iPhone (2 Jan 2027)
+
+- **"Open in Safari" did nothing inside Instagram.** Since March 2026 Instagram and Facebook on iPhones ignore every link that leads out of
+  their own browser ([reported by others too](https://github.com/shalanah/inapp-debugger/issues/16)), and Google signs nobody in there. So on
+  an iPhone in Instagram, Facebook or Threads there is no such button any more: the panel shows the two taps in the app's own menu, with an
+  arrow to where its three dots are, and the link to copy (`components/OpenInBrowser.tsx`, `keepsPeopleInside` in `lib/inAppBrowser.ts`).
+- **Any other app that ignores the button** is found out by itself: still here a moment after the tap, and the two taps are shown instead.
+- Web version only. Covered by `tests/inAppBrowser.test.cjs` and `runInsideApp` in `scripts/web-smoke.mjs` (Instagram on iPhone and Android,
+  Telegram on iPhone).
+
 ## Unreleased — Posters from TMDB (1 Jan 2027)
 
 - **Posters come from TMDB first**, the film list Letterboxd uses too; OMDb is asked for what TMDB doesn't have. Without a key for TMDB

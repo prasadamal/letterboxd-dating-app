@@ -36,6 +36,12 @@ export function inAppBrowserOf(userAgent: string, { touchPoints = 0, onHomeScree
   return app || unnamed ? { app, phone: android ? 'android' : 'iphone' } : null
 }
 
+/**
+ * iPhone apps that let no button of a page open Safari. Instagram and Facebook shut that way in March 2026
+ * (https://github.com/shalanah/inapp-debugger/issues/16); only their own ⋯ menu leads out. Messenger and Telegram still let it through.
+ */
+export const keepsPeopleInside = ({ app, phone }: InAppBrowser) => phone === 'iphone' && ['Instagram', 'Facebook', 'Threads'].includes(app ?? '')
+
 /** The same address as a link that the phone opens, not the app it is tapped in: Safari on an iPhone, the usual browser on Android. */
 export function ownBrowserLink(address: string, phone: InAppBrowser['phone']): string {
   if (phone === 'iphone') return `x-safari-${address}`
