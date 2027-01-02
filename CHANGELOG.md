@@ -5,7 +5,7 @@
 The page itself is in the other repository (`ariyoo-clone`, `apps/corporate-web/control`, later at ariyoo.app/control).
 
 - **One sign-in.** The admin routes now also let in who is signed in there with a Google account that Wayfare's database lists as an admin.
-  This server asks that database, with the token itself, and keeps the answer for a minute (`server/services/ownerSignIn.js`). The admin key
+  This server asks that database, with the token itself, and keeps the answer for a minute (`server/services/ownerSignIn.js`). An account there with a password instead of Google never gets in. The admin key
   of the older page goes on working. `OWNER_SIGN_IN=off` switches the new way off.
 - **Members:** found by name, email address or invite code; the account, numbers and reports of one; correct a profile, sign out everywhere,
   delete (the name has to be typed). Never shown: diary notes, birth dates, who somebody is interested in, chats without a report.

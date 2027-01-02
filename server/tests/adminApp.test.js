@@ -107,7 +107,7 @@ beforeEach(async () => {
 
 // ---- Who gets in ------------------------------------------------------------------------------------------------------------
 const b64 = (value) => Buffer.from(JSON.stringify(value)).toString('base64url')
-const token = (claims = {}) => `${b64({ alg: 'HS256' })}.${b64({ sub: id(9), role: 'authenticated', iss: 'https://signin.example/auth/v1', exp: Math.floor(Date.now() / 1000) + 3600, ...claims })}.signature`
+const token = (claims = {}) => `${b64({ alg: 'HS256' })}.${b64({ sub: id(9), role: 'authenticated', iss: 'https://signin.example/auth/v1', exp: Math.floor(Date.now() / 1000) + 3600, app_metadata: { provider: 'google', providers: ['google'] }, ...claims })}.signature`
 const bearer = (value) => ({ authorization: `Bearer ${value}` })
 
 test('the owner’s sign-in opens the admin routes, and nobody else’s', async () => {
@@ -122,7 +122,10 @@ test('the owner’s sign-in opens the admin routes, and nobody else’s', async 
   assert.equal((await call('GET', '/admin/people', null, bearer(token({ sub: id(8) })))).status, 401)
   const asked = outside.calls.length
   const member = signToken({ id: ASHA, authVersion: 0 })
-  for (const headers of [{}, bearer('x'), bearer(member), bearer(token({ iss: 'https://elsewhere.example/auth/v1' })), bearer(token({ role: 'anon' })), bearer(token({ exp: 1 })), { 'x-admin-key': 'wrong' }, { ...bearer(mine), 'x-admin-key': 'wrong' }]) {
+  // On that list, but with a password instead of Google.
+  const demo = token({ app_metadata: { provider: 'email', providers: ['email'] } })
+  for (const one of [demo, token({ app_metadata: undefined }), token({ app_metadata: 'google' })]) outside.admins.add(one)
+  for (const headers of [{}, bearer('x'), bearer(member), bearer(token({ iss: 'https://elsewhere.example/auth/v1' })), bearer(token({ role: 'anon' })), bearer(token({ exp: 1 })), bearer(demo), bearer(token({ app_metadata: undefined })), bearer(token({ app_metadata: 'google' })), { 'x-admin-key': 'wrong' }, { ...bearer(mine), 'x-admin-key': 'wrong' }]) {
     for (const [method, path] of [['GET', '/admin/me'], ['GET', '/admin/people'], ['GET', `/admin/people/${ASHA}`], ['DELETE', `/admin/people/${ASHA}`], ['PATCH', '/admin/films/1'], ['GET', '/admin/log'], ['POST', `/admin/days/${today}/swap`]]) {
       const { status, body } = await call(method, path, null, headers)
       assert.deepEqual([status, body.code], [401, 'UNAUTHORIZED'], `${method} ${path} ${JSON.stringify(headers)}`)
