@@ -24,7 +24,7 @@
 ## Product decisions waiting on the owner
 
 - [ ] Letterboxd import (CSV upload) — on hold
-- [ ] Real poster artwork via TMDB — on hold; typographic posters are used meanwhile
+- [x] Real poster artwork via TMDB — the owner chose it on 1 January 2027; free while the app earns nothing
 - [ ] Web dashboard (`src/pages/DashboardPage.jsx`) duplicates the app's dating flow: replace it with public pages
   (landing, taste cards, the daily chart) and keep `/admin`?
 

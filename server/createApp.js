@@ -125,13 +125,15 @@ export function createApp() {
     app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(openApiDocument, { customSiteTitle: 'TwoTickets API' }))
   }
 
-  // OMDb posters are served from this API's own address (the key stays here); see lib/films/omdbPosters.js.
+  // Posters are served from this API's own address (the keys stay here); see lib/films/omdbPosters.js.
   configureOmdbPosters({
     apiKey: env.OMDB_API_KEY,
+    tmdbKey: env.TMDB_API_KEY,
     baseUrl: env.API_PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || env.APP_PUBLIC_URL || `http://localhost:${env.PORT || 4000}`,
     secret: env.POSTER_SIGNING_SECRET || env.JWT_SECRET,
     previousSecret: env.POSTER_SIGNING_SECRET ? env.JWT_SECRET : null,
     enabled: env.OMDB_POSTERS !== 'off',
+    tmdbEnabled: env.TMDB_POSTERS !== 'off',
     store: posterStore,
     logger
   })

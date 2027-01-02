@@ -2622,8 +2622,38 @@
       "path": "server/lib/films/omdbPosters.js",
       "evidence": [
         {
-          "line": 105,
+          "line": 126,
           "text": "if (res.status === 404 || res.status === 410) return null"
+        },
+        {
+          "line": 157,
+          "text": "config.logger?.warn('TMDB poster lookup failed', { posterId, status: error.status, error: error.message })"
+        }
+      ]
+    },
+    {
+      "path": "server/lib/films/tmdb.js",
+      "evidence": [
+        {
+          "line": 9,
+          "text": "constructor(message, status = 0) {"
+        },
+        {
+          "line": 12,
+          "text": "this.status = status"
+        },
+        {
+          "line": 37,
+          "text": "if (res.status === 404) return null"
+        }
+      ]
+    },
+    {
+      "path": "server/lib/films/tmdbPosters.js",
+      "evidence": [
+        {
+          "line": 69,
+          "text": "if (res.status === 404) return null"
         }
       ]
     },
@@ -2777,8 +2807,8 @@
       "path": "server/routes/posters.js",
       "evidence": [
         {
-          "line": 35,
-          "text": "logger.warn('OMDb poster unavailable', { imdbId, status: error.status, error: error.message })"
+          "line": 36,
+          "text": "logger.warn('Poster unavailable', { imdbId, status: error.status, error: error.message })"
         }
       ]
     },
@@ -3315,23 +3345,23 @@
       "path": "server/services/yearListService.js",
       "evidence": [
         {
-          "line": 87,
+          "line": 89,
           "text": "const state = await current()"
         },
         {
-          "line": 100,
+          "line": 102,
           "text": "const state = await current()"
-        },
-        {
-          "line": 124,
-          "text": "const result = await lookup.lookup(title, who, { immediately: true }).catch(() => ({ status: 'unavailable', imported: 0 }))"
         },
         {
           "line": 126,
+          "text": "const result = await lookup.lookup(title, who, { immediately: true }).catch(() => ({ status: 'unavailable', imported: 0 }))"
+        },
+        {
+          "line": 128,
           "text": "if (result.status === 'cached' && result.found > 0 && index.readAt() < result.lookedUpAt + 5000) await index.refresh().catch(() => null)"
         },
         {
-          "line": 177,
+          "line": 179,
           "text": "const state = await current()"
         }
       ]
@@ -4091,6 +4121,15 @@
         {
           "line": 174,
           "text": "qid text PRIMARY KEY CHECK (qid ~ '^Q[0-9]{1,12}$'),"
+        }
+      ]
+    },
+    {
+      "path": "supabase/migrations/20270102100000_posters_by_name.sql",
+      "evidence": [
+        {
+          "line": 4,
+          "text": "ALTER TABLE public.film_posters ADD CONSTRAINT film_posters_imdb_id_check CHECK (imdb_id ~ '^(tt[0-9]{5,10}|f[0-9]{1,9})$');"
         }
       ]
     }

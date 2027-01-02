@@ -2,9 +2,9 @@
 // found through that id. While the server is up, this asks Wikidata about them one at a time, best known first,
 // and keeps the id and every other name of the film (which search then finds too). Each film is asked about once
 // per refresh period (movie_search_lookups), so once all are linked it does nothing.
-import { posterUrl, wikidataFacts } from '../lib/films/filmFeatures.js'
+import { knownPosterUrl, wikidataFacts } from '../lib/films/filmFeatures.js'
 
-export const needsLink = (film) => film.source !== 'wikidata' && !film.imdb_id && !wikidataFacts(film)?.imdb && !posterUrl(film)
+export const needsLink = (film) => film.source !== 'wikidata' && !film.imdb_id && !wikidataFacts(film)?.imdb && !knownPosterUrl(film)
 
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms).unref?.())
 

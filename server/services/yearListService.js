@@ -1,13 +1,15 @@
 // The films people add to "My top 10 of 2026" (mobile/app/top10), there for the next person too, in the game and among
 // Explore's new films. The app knows some 150 films by itself; anything else is looked up here by its title:
-// in the database, then on Wikidata and in IMDb's data, both at once. Only a film that one of them knows, and of that year, is
+// in the database, then on Wikidata and in TMDB (IMDb's data through OMDb when TMDB has nothing or isn't set), both at once. Only a film that one of them knows, and of that year, is
 // shared, under its proper title. What nobody knows stays on the phone it was typed on.
 import { supabase } from '../supabaseClient.js'
 import { env } from '../config/env.js'
 import { films2026, LIST_YEAR } from '../data/catalog2026.js'
 import { selectAll } from '../lib/paging.js'
 import { answersWithin } from '../lib/answersWithin.js'
-import { createOmdbSearch, OmdbError } from '../lib/films/omdbFilms.js'
+import { createOmdbSearch } from '../lib/films/omdbFilms.js'
+import { createTmdbClient } from '../lib/films/tmdb.js'
+import { createImdbFilmSearch, createTmdbSearch } from '../lib/films/tmdbFilms.js'
 import { matchTier, plainName, prepareQuery, TIER } from '../lib/films/titleMatch.js'
 import { SOUTH_ASIAN_LANGUAGES } from '../lib/films/filmFeatures.js'
 import { AppError } from '../middleware/errors.js'
@@ -194,14 +196,15 @@ async function imdbTitlesToday() {
   return count || 0
 }
 const searchOmdb = env.OMDB_API_KEY ? createOmdbSearch({ apiKey: env.OMDB_API_KEY }) : null
+const tmdbClient = createTmdbClient({ key: env.TMDB_API_KEY })
+const searchTmdb = tmdbClient ? createTmdbSearch({ client: tmdbClient }) : null
+
+const searchFilms = createImdbFilmSearch({ tmdb: searchTmdb, omdb: searchOmdb, titlesToday: imdbTitlesToday, perDay: IMDB_TITLES_A_DAY })
 const imdbLookup = createFilmLookup({
-  enabled: Boolean(searchOmdb) && env.WIKIDATA_LOOKUP !== 'off' && env.NODE_ENV !== 'test',
+  enabled: Boolean(searchFilms) && env.WIKIDATA_LOOKUP !== 'off' && env.NODE_ENV !== 'test',
   perMinute: 10,
   name: 'IMDb',
-  fetchFilms: async (key) => {
-    if ((await imdbTitlesToday()) >= IMDB_TITLES_A_DAY) throw new OmdbError('OMDb: enough asked for today', 429)
-    return searchOmdb(key, LIST_YEAR)
-  },
+  fetchFilms: (key) => searchFilms(key, LIST_YEAR),
   importFilms: async (films) => {
     const ids = []
     const early = new Set(premieredEarly(films))

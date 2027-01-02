@@ -23,7 +23,7 @@ Use these when filling the Data safety form. Re-check them whenever the app star
 | Messages → Other in-app messages | Yes | Optional | App functionality (chat) |
 | App activity → App interactions (ratings, likes, passes) | Yes | Required | App functionality (matching) |
 | App activity → Other user-generated content (reports, diary notes, feedback) | Yes | Optional | App functionality; fraud prevention, security |
-| App activity → In-app search history | Yes | Optional | App functionality: the words of a film search go to our server, which remembers those it passed on to Wikidata or OMDb (also a title typed into "My top 10 of 2026"), without who searched |
+| App activity → In-app search history | Yes | Optional | App functionality: the words of a film search go to our server, which remembers those it passed on to Wikidata, TMDB or OMDb (also a title typed into "My top 10 of 2026"), without who searched |
 | Device or other IDs | Yes | **Required** (Optional up to build 16, which has only the push token) | App functionality, Analytics. The random installation ID that every check for a quick update sends to Expo, and the push token if notifications are on. Once the owner sends news from the admin page (Send a notification), also tick **Developer communications**: Play's name for "news or notifications about the app or the developer" |
 | App info and performance → Crash logs and diagnostics | Yes: the app sends its own error reports to our API (kind, short message, code location, app version, platform; no account details), kept in the API's logs. No Sentry or other crash service is used. From the first build with quick updates, Expo also gets the ID and error message of an update that failed to start. | Required | App functionality, Analytics |
 

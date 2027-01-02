@@ -1,0 +1,93 @@
+// Film posters from TMDB (themoviedb.org), the film list Letterboxd uses too: asked before OMDb, and the only one that can be
+// asked about a film without an IMDb id, as most announced Indian films are.
+//
+// The free key is for apps that earn nothing; one that does needs TMDB's written agreement first. Their rules for everybody:
+// the app names TMDB in its credits (mobile/app/settings.tsx), and nothing of theirs is kept longer than six months.
+import { plainName, soundKey } from './titleMatch.js'
+
+const API = 'https://api.themoviedb.org/3'
+const PICTURES = 'https://image.tmdb.org/t/p/w500'
+const PICTURE_PATH = /^\/[A-Za-z0-9_-]{5,60}\.(jpg|png)$/
+const TIMEOUT_MS = 8000
+/** Asked again well before the six months are over: phones keep a poster for another month. */
+export const TMDB_KEEPS_MS = 140 * 24 * 60 * 60 * 1000
+
+export const isTmdbPicture = (url) => url.protocol === 'https:' && url.hostname === 'image.tmdb.org' && /^\/t\/p\/w500\/[A-Za-z0-9_-]{5,60}\.(jpg|png)$/.test(url.pathname) && !url.search
+
+const fail = (message, status) => Object.assign(new Error(message), { status })
+/** In our list, but not a film: a film of that name would be another one. */
+const NOT_FILMS = new Set(['The Last Dance|2020'])
+const pictureOf = (film) => (PICTURE_PATH.test(String(film?.poster_path || '')) ? PICTURES + film.poster_path : null)
+
+// TMDB says "ml", we say "Malayalam". These of its codes have another name here, or several.
+const OURS = { zh: /Chinese|Mandarin|Taiwanese/, cn: /Chinese|Cantonese/, tl: /Filipino|Tagalog/, bn: /Bengali|Bangla/, sl: /Sloven/, nb: /Norwegian/ }
+const languageNames = new Intl.DisplayNames(['en'], { type: 'language' })
+function spokenIn(code, language) {
+  if (!language || !/^[a-z]{2}$/.test(String(code || ''))) return true
+  return OURS[code] ? OURS[code].test(language) : languageNames.of(code) === language
+}
+
+/** The film's names, its title first, each once. */
+function namesOf(film) {
+  const all = [film.title, ...String(film.search_terms || '').split(' | ')].map((name) => String(name || '').trim())
+  return [...new Map(all.filter((name) => plainName(name)).reverse().map((name) => [plainName(name), name])).values()].reverse()
+}
+
+// "Raaka" and "Raka", "Padayaatra" and "Padayatra": Indian names are written in English in more ways than one.
+const sound = (name) => plainName(name).split(' ').map(soundKey).join('')
+
+/**
+ * Of TMDB's answers to a name, the one that is this film, or null. The wrong poster is worse than none, so it has to carry one of
+ * the film's names and be in its language and year. Failing that: the year beside it (a film not out yet may have no date
+ * there), then another spelling of the name in the very same year. Two that fit equally well are none.
+ */
+export function sameOnTmdb(results, film, thisYear = new Date().getUTCFullYear()) {
+  const names = new Set(namesOf(film).map(plainName))
+  const apart = (one) => {
+    const year = Number(String(one.release_date || '').slice(0, 4))
+    return year ? Math.abs(year - film.year) : film.year >= thisYear ? 1 : Infinity
+  }
+  const sounds = new Set([...names].map(sound).filter(Boolean))
+  const called = (one, test) => [one.title, one.original_title].some((name) => name && test(name))
+  const fitting = results.filter((one) => spokenIn(one.original_language, film.origin_language) && apart(one) <= 1)
+  const named = fitting.filter((one) => called(one, (name) => names.has(plainName(name))))
+  const sounding = fitting.filter((one) => called(one, (name) => sounds.has(sound(name))))
+  const best = [named.filter((one) => apart(one) === 0), named, sounding.filter((one) => apart(one) === 0)].find((some) => some.length)
+  return best?.length === 1 ? best[0] : null
+}
+
+/**
+ * `byImdbId(id)` and `byName(film)`: the address of the film's poster, or null when TMDB has none. Both throw when it can't be
+ * asked. `key` is either of the two TMDB gives out: the short "API Key" or the long "API Read Access Token".
+ */
+export function createTmdb({ key, fetchImpl = globalThis.fetch }) {
+  const token = key.length > 60
+  async function ask(path, params) {
+    const url = new URL(API + path)
+    for (const [name, value] of Object.entries({ ...params, ...(token ? {} : { api_key: key }) })) url.searchParams.set(name, value)
+    const res = await fetchImpl(url.toString(), { headers: { accept: 'application/json', ...(token ? { authorization: `Bearer ${key}` } : {}) }, signal: AbortSignal.timeout(TIMEOUT_MS) })
+    if (res.status === 404) return null
+    const body = await res.json().catch(() => null)
+    // Never the address: it has the key in it.
+    if (!res.ok || !body) throw fail(`TMDB lookup failed (${res.status})`, res.status)
+    return body
+  }
+  return {
+    async byImdbId(imdbId) {
+      const body = await ask(`/find/${imdbId}`, { external_source: 'imdb_id' })
+      return pictureOf(body?.movie_results?.[0] || body?.tv_results?.[0])
+    },
+    async byName(film) {
+      if (NOT_FILMS.has(`${film.title}|${film.year}`)) return null
+      // By each of its first names, in its year and then in any: TMDB gives twenty answers, and "Ram" has many more.
+      for (const query of namesOf(film).slice(0, 3)) {
+        for (const when of [{ primary_release_year: film.year }, {}]) {
+          const body = await ask('/search/movie', { query, include_adult: 'false', ...when })
+          const same = sameOnTmdb(body?.results || [], film)
+          if (same) return pictureOf(same)
+        }
+      }
+      return null
+    }
+  }
+}

@@ -42,6 +42,9 @@ services:
       # OMDb API key (posters); OMDB_POSTERS=off turns posters off without a deploy of new code.
       - key: OMDB_API_KEY
         sync: false
+      # TMDB key (posters, asked before OMDb); TMDB_POSTERS=off is its kill switch.
+      - key: TMDB_API_KEY
+        sync: false
       # Not used yet: the server has no Sentry client. App error reports go to the API's own logs.
       - key: SENTRY_DSN
         sync: false
