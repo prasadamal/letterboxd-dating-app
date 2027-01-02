@@ -13,6 +13,8 @@ export type PlatformStatus = {
   country?: { name: string; open: boolean } | null
   // People who paused dating keep Chats while they still have matches.
   hasMatches?: boolean
+  // Film lists are switched on (server/routes/lists.js).
+  filmLists?: boolean
 }
 
 export type Gender = 'male' | 'female' | 'nonbinary'

@@ -148,6 +148,7 @@ function AppStack() {
       <Stack.Screen name="c/index" />
       <Stack.Screen name="card/index" />
       <Stack.Screen name="top10/index" />
+      <Stack.Screen name="list/index" />
       <Stack.Screen name="+not-found" />
       <Stack.Protected guard={!signedIn}>
         <Stack.Screen name="welcome" />
@@ -166,6 +167,7 @@ function AppStack() {
         <Stack.Screen name="card-preview" options={pushed('Taste Card preview')} />
         <Stack.Screen name="stamps" options={pushed('Stamp book')} />
         <Stack.Screen name="watchlist" options={pushed('Watchlist')} />
+        <Stack.Screen name="film-list" options={pushed('Film list')} />
         <Stack.Screen name="diary" options={pushed('Film diary')} />
         <Stack.Screen name="diary-log" options={pushed('Log a film', { presentation: 'modal' })} />
         <Stack.Screen name="import-letterboxd" options={pushed('Import from Letterboxd')} />

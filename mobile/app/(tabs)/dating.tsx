@@ -3,6 +3,7 @@ import { useFocusEffect, useRouter } from 'expo-router'
 import { useCallback, useRef, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { ChallengeFriend } from '../../components/ChallengeFriend'
+import { FilmListsRow } from '../../components/FilmListsRow'
 import { FriendChallengeCard } from '../../components/FriendChallengeCard'
 import { FriendRequestsCard } from '../../components/FriendRequestsCard'
 import { MeetPeopleCard } from '../../components/MeetPeopleCard'
@@ -90,6 +91,8 @@ export default function PeopleScreen() {
         right={open ? <IconButton icon="options-outline" size={40} accessibilityLabel="Who you’d like to meet" onPress={() => router.push('/meet-setup')} /> : undefined}
       />
       <View style={styles.body}>
+        {/* Only where the server has them (FILM_LISTS, server/config/env.js). */}
+        {platform?.filmLists ? <FilmListsRow edge={16} /> : null}
         <MeetPeopleCard
           state={state}
           me={user}

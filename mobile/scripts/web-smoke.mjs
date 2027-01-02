@@ -54,6 +54,7 @@ const starterFilms = [
   { id: 16, title: 'City of God', year: 2002, genres: ['Crime'], origin_language: 'Portuguese' }
 ]
 const moreFilms = Array.from({ length: 24 }, (_, i) => ({ id: 101 + i, title: `Film ${i + 1}`, year: 2000 + i, genres: ['Comedy'], origin_language: 'Hindi' }))
+const listFilms = [...moreFilms.slice(0, 22), { id: 90, title: 'Kathanar', year: 2027, genres: ['Horror'], origin_language: 'Malayalam', upcoming: { on: '2027-04-14' } }].map((f) => ({ ...f, poster_url: `${API}/posters/f${f.id}.jpg?s=Ab_-123456789012&w=780` }))
 const posterOf = (f) => `${API}/posters/f${f.id}.jpg?s=Ab_-123456789012&w=780`
 const guestFilms = moreFilms.slice(0, 10).map((f) => ({ ...f, poster_url: posterOf(f), community: { votes: 20, likedPercent: 70 } }))
 // A poster from our server: a plain coloured picture.
@@ -211,8 +212,39 @@ async function mockApi(context, state) {
       const ben = { id: 'u-ben', name: 'Ben', photo_url: null, personality: longBadge }
       return json(200, { friends: state.ben === 'friend' ? [{ ...ben, score: 82, scored: true, sharedCount: 4 }] : [], requests: state.ben === 'asked' ? [ben] : [], sent: 0, myCode: 'ASHA42' })
     }
+    // Film lists (runLists): off unless the run has them, as on the real server.
+    if (path.startsWith('/lists')) {
+      if (!state.lists) return json(404, { message: 'Not found', code: 'NOT_FOUND' })
+      const method = route.request().method()
+      const code = path.slice('/lists/'.length)
+      const whole = ({ code, title, ids, by, mine, out }) => ({
+        code, url: `${APP}list/?code=${code}`, title, by, mine: Boolean(mine && state.signedIn), ...(state.signedIn && !mine ? { ownerId: 'u-nila' } : {}),
+        films: ids.map((id) => ({ ...listFilms.find((f) => f.id === id), ...(out === id && mine ? { justOut: true, upcoming: undefined } : {}) }))
+      })
+      const card = (list) => ({ code: list.code, title: list.title, by: list.mine ? null : list.by, count: list.ids.length, films: whole(list).films.slice(0, 3) })
+      if (method === 'POST' || method === 'PUT') {
+        const { title, movieIds } = route.request().postDataJSON()
+        if (state.listFails) {
+          state.listFails = false
+          return json(400, { message: 'Please use a different title.', code: 'TITLE_BLOCKED' })
+        }
+        const kept = state.lists.find((list) => list.code === code)
+        const list = kept || { code: 'NEWW2222', by: 'Asha', mine: true }
+        Object.assign(list, { title, ids: movieIds })
+        if (!kept) state.lists.unshift(list)
+        return json(method === 'POST' ? 201 : 200, { list: whole(list) })
+      }
+      if (method === 'DELETE') {
+        state.lists = state.lists.filter((list) => list.code !== code)
+        return json(200, { ok: true })
+      }
+      if (path === '/lists') return json(200, { mine: state.lists.filter((l) => l.mine).map(card), friends: state.lists.filter((l) => !l.mine).map(card) })
+      const list = state.lists.find((one) => one.code === code)
+      return list ? json(200, { list: whole(list) }) : json(404, { message: 'This list isn’t there any more.', code: 'NOT_FOUND' })
+    }
     if (path === '/movies/watchlist') return json(200, { films: [] })
     if (path === '/movies/diary') return state.diary === 'fails' ? json(500, { message: 'Not now' }) : json(200, state.diary || { entries: [], rated: [] })
+    if (state.lists && path === '/movies/top') return json(200, { films: listFilms, nextOffset: null })
     if (path === '/movies/top' || path === '/movies/search' || path === '/movies/editorial') return json(200, { films, nextOffset: null })
     if (path === '/challenges/three/films') return json(200, { films: films.map((f) => ({ ...f, answer: 'love' })) })
     if (path === '/challenges/three') return json(200, { challenges: [] })
@@ -2442,6 +2474,180 @@ async function runShare(name, browserType, device) {
   await browser.close()
 }
 
+// Film lists: the row on People, making one (title, films, their order), what a friend sees, the picture to share, and the
+// link for somebody without an account. Where the server doesn't have them, the app shows no trace of them.
+async function runLists(name, browserType, device) {
+  if (!mine()) return
+  const browser = await browserType.launch()
+  const context = await browser.newContext({ ...devices[device], ...MOCKED })
+  await context.addInitScript(() => {
+    if (!sessionStorage.getItem('test-no-account')) localStorage.setItem('twotickets_session', JSON.stringify({ accessToken: 'test-access', refreshToken: 'test-refresh' }))
+    window.__given = []
+    const define = (key, value) => Object.defineProperty(Navigator.prototype, key, { configurable: true, value })
+    define('canShare', () => true)
+    define('share', async (what) => {
+      const file = what.files?.[0]
+      window.__given.push({ text: what.text, picture: file && (await new Promise((resolve) => { const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.readAsDataURL(file) })) })
+    })
+  })
+  const page = await context.newPage()
+  const errors = []
+  page.on('pageerror', crashed(errors))
+  await onQuestion(page, () => undefined)
+  const state = { signedIn: true, lists: null, platform: {} }
+  await mockApi(context, state)
+  console.log(`${name} (${device})`)
+  const step = async (label, fn) => {
+    try {
+      await fn()
+      if (errors.length) throw new Error('an error on the page')
+      console.log(`  ✓ ${label}`)
+    } catch (e) {
+      await page.screenshot({ path: `${OUT}/${name}-FAILED-${label.replace(/\W+/g, '-')}.png` }).catch(() => undefined)
+      const text = await page.evaluate(() => document.body.innerText).catch(() => '')
+      throw new Error(`${name}: ${label}: ${e.message}\nAt ${page.url()}\nScreen text: ${text.replace(/\s+/g, ' ').slice(0, 1200)}\n${errors.join('\n')}`)
+    }
+  }
+  const shot = (n) => page.screenshot({ path: `${OUT}/${name}-${n}.png` })
+  const button = (words) => page.getByRole('button', { name: words, exact: true })
+  const wall = () => page.getByRole('button', { name: /Move or take out$/ }).count()
+
+  await step('switched off on the server, People shows nothing of it', async () => {
+    await page.goto(`${APP}dating/`)
+    await page.getByText('Play with friends').waitFor({ timeout: 60_000 })
+    await page.waitForTimeout(500)
+    if (await page.getByText('Film lists').count()) throw new Error('the row is there')
+  })
+  await step('switched on, the row comes first: a new list, mine, then a friend’s', async () => {
+    state.platform = { filmLists: true }
+    state.lists = [
+      { code: 'MINE2222', title: 'Films that made me cry', ids: [101, 102, 90], by: 'Asha', mine: true, out: 90 },
+      { code: 'NMLA2222', title: 'Most awaited of 2027', ids: [90, 103, 104, 105], by: 'Nila' }
+    ]
+    await page.goto(`${APP}dating/`)
+    await button('Most awaited of 2027. Nila · 4 films').waitFor({ timeout: 60_000 })
+    await button('Films that made me cry. You · 3 films').waitFor()
+    const [row, play] = [await button('New film list').boundingBox(), await page.getByText('Play with friends').boundingBox()]
+    if (row.y > play.y) throw new Error('the row is under the games')
+    await page.waitForTimeout(600)
+    await shot('1-people')
+  })
+  await step('a new list: a title, films with their numbers, moved and taken out', async () => {
+    await button('New film list').click()
+    await page.getByLabel('Title of the list').fill('Rainy Sundays')
+    for (const n of [1, 2, 3, 4]) await button(`Add Film ${n}, ${1999 + n}`).click()
+    if ((await wall()) !== 4) throw new Error(`${await wall()} films on the wall`)
+    if (await button('Add Film 1, 2000').count()) throw new Error('a film on the list can be added again')
+    await button('4. Film 4. Move or take out').click()
+    await button('Earlier').click()
+    await button('Earlier').click()
+    await page.getByText('Film 4: number 2').waitFor()
+    await button('3. Film 2. Move or take out').click()
+    await button('Take out').click()
+    await page.getByText('Tap a film to move it or take it out.').waitFor()
+    await shot('2-make')
+  })
+  await step('a page that reloads keeps the list that isn’t saved yet; a refused title says so and loses nothing', async () => {
+    await page.reload()
+    await button('3. Film 3. Move or take out').waitFor({ timeout: 60_000 })
+    if ((await page.getByLabel('Title of the list').inputValue()) !== 'Rainy Sundays') throw new Error('the title is gone')
+    state.listFails = true
+    await button('Done · 3 films').click()
+    await page.getByText('Please use a different title.').waitFor()
+    if ((await wall()) !== 3) throw new Error('the films are gone')
+  })
+  await step('saved once, also with two quick taps, and it opens', async () => {
+    await button('Done · 3 films').dblclick()
+    await page.getByRole('heading', { name: 'Rainy Sundays' }).waitFor()
+    await page.getByText('By you · 3 films').waitFor()
+    const made = state.lists.filter((list) => list.title === 'Rainy Sundays')
+    if (made.length !== 1 || made[0].ids.join() !== '101,104,103') throw new Error(JSON.stringify(made))
+    await page.waitForTimeout(600)
+    await shot('3-mine')
+  })
+  await step('the picture to share has every poster, and looks like the one on the screen', async () => {
+    await button('Share as a picture').click()
+    const picture = page.getByTestId('list-picture')
+    await picture.waitFor()
+    await page.waitForTimeout(600)
+    await shot('4-picture')
+    await button('Share').click()
+    await page.waitForFunction(() => window.__given.length === 1, null, { timeout: 30_000 })
+    const [{ picture: given }] = await page.evaluate(() => window.__given)
+    if (!given) throw new Error('no picture was shared')
+    writeFileSync(`${OUT}/${name}-4-shared.png`, Buffer.from(given.split(',')[1], 'base64'))
+    await likeOnScreen(page, given, picture, `${name}-4-on-screen`)
+    await button('Not now').click()
+  })
+  await step('the link goes out with the title', async () => {
+    await button('Send the link').click()
+    await page.waitForFunction(() => window.__given.length === 2)
+    const { text } = await page.evaluate(() => window.__given[1])
+    if (!text.includes('Rainy Sundays') || !text.includes('/list/?code=NEWW2222')) throw new Error(text)
+  })
+  await step('changed, it shows the change; a new list starts empty', async () => {
+    await button('Change the list').click()
+    await page.getByLabel('Title of the list').fill('Rainy Mondays')
+    await button('Done · 3 films').click()
+    await page.getByRole('heading', { name: 'Rainy Mondays' }).waitFor()
+    await page.goto(`${APP}film-list/`)
+    await page.getByText('No films yet. Add the first one below.').waitFor({ timeout: 60_000 })
+  })
+  await step('twenty films fit the list and its picture, and no more can be added', async () => {
+    await page.getByLabel('Title of the list').fill('The twenty films I would take to a very small desert island')
+    for (let n = 1; n <= 20; n += 1) await button(`Add Film ${n}, ${1999 + n}`).click()
+    await page.getByText('A list holds up to 20 films.').waitFor()
+    await button('Done · 20 films').click()
+    await button('Share as a picture').click()
+    const picture = page.getByTestId('list-picture')
+    await picture.waitFor()
+    await page.waitForTimeout(600)
+    await shot('5-twenty')
+    const cut = await picture.evaluate((card) => {
+      const all = card.getBoundingClientRect()
+      return [...card.querySelectorAll('*')].filter((el) => el.childElementCount === 0 && /^\d+$/.test(el.textContent)).map((el) => el.getBoundingClientRect()).filter((box) => box.bottom > all.bottom - 40 || box.right > all.right || box.left < all.left).length
+    })
+    if (cut) throw new Error(`${cut} numbers lie outside the picture`)
+    await button('Not now').click()
+  })
+  await step('one’s own list says which film came out; a friend’s has nothing to tap but Report', async () => {
+    await page.goto(`${APP}list/?code=MINE2222`)
+    await page.getByText('Kathanar is out').waitFor({ timeout: 60_000 })
+    await page.getByText('It’s number 3 on your list.').waitFor()
+    await page.goto(`${APP}list/?code=NMLA2222`)
+    await page.getByText('By Nila · 4 films').waitFor({ timeout: 60_000 })
+    const buttons = await page.getByRole('button').evaluateAll((all) => all.map((b) => b.getAttribute('aria-label') || b.textContent))
+    if (buttons.join() !== 'Back,Report this list') throw new Error(`buttons: ${buttons}`)
+    if (await page.getByText('is out').count()) throw new Error('a friend’s list speaks of the release')
+    await page.waitForTimeout(500)
+    await shot('6-friend')
+    await button('Report this list').click()
+    await page.getByText('Something else').waitFor()
+  })
+  await step('deleted after a question, it is gone from People and its link says so', async () => {
+    await page.goto(`${APP}film-list/?code=MINE2222`)
+    await button('Delete this list').click({ timeout: 60_000 })
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click()
+    await button('Most awaited of 2027. Nila · 4 films').waitFor()
+    if (await button('Films that made me cry. You · 3 films').count()) throw new Error('it is still in the row')
+    await page.goto(`${APP}list/?code=MINE2222`)
+    await page.getByText('This list isn’t there any more.').waitFor({ timeout: 60_000 })
+  })
+  await step('somebody without an account opens the link and can look', async () => {
+    await page.evaluate(() => { sessionStorage.setItem('test-no-account', '1'); localStorage.clear() })
+    state.signedIn = false
+    await page.goto(`${APP}list/?code=NMLA2222`)
+    await page.getByRole('heading', { name: 'Most awaited of 2027' }).waitFor({ timeout: 60_000 })
+    await page.getByText('By Nila · 4 films').waitFor()
+    if (await button('Report this list').count()) throw new Error('a report needs an account')
+    await page.waitForTimeout(500)
+    await shot('7-no-account')
+    await button('Open TwoTickets').click()
+    await page.getByText('Find your people.').waitFor()
+  })
+  await browser.close()
+}
+
 // "My top 10 of 2026" (app/top10): a whole game signed out, with no server; the picture, the friend's link and the
 // comparison; and that nothing falls off a small phone.
 async function runTopTen(name, browserType, device) {
@@ -3328,6 +3534,7 @@ if (only.includes('webkit')) {
   await runShare('iphone-share', webkit, 'iPhone 15')
   await runMeet('iphone-meet', webkit, 'iPhone 15')
   await runStamps('iphone-stamps', webkit, 'iPhone 15')
+  await runLists('iphone-lists', webkit, 'iPhone 15')
   await runTopTen('iphone-top10', webkit, 'iPhone 15')
   await runUpdate('iphone-update', webkit, 'iPhone 15')
   await runCodeMissing('iphone-code-missing', webkit, 'iPhone 15')
@@ -3347,6 +3554,7 @@ if (only.includes('chromium')) {
   await runShare('android-share', chromium, 'Pixel 7')
   await runMeet('android-meet', chromium, 'Pixel 7')
   await runStamps('android-stamps', chromium, 'Pixel 7')
+  await runLists('android-lists', chromium, 'Pixel 7')
   await runNotifications('android-notifications', chromium, 'Pixel 7')
   await runTopTen('android-top10', chromium, 'Pixel 7')
   await runTopTenShared('android-top10-shared', chromium, 'Pixel 7')

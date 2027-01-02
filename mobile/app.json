@@ -62,7 +62,8 @@
             { "scheme": "https", "host": "ariyoo.app", "path": "/twotickets/" },
             { "scheme": "https", "host": "ariyoo.app", "pathPrefix": "/twotickets/top10" },
             { "scheme": "https", "host": "ariyoo.app", "pathPrefix": "/twotickets/card" },
-            { "scheme": "https", "host": "ariyoo.app", "pathPrefix": "/twotickets/c/" }
+            { "scheme": "https", "host": "ariyoo.app", "pathPrefix": "/twotickets/c/" },
+            { "scheme": "https", "host": "ariyoo.app", "pathPrefix": "/twotickets/list/" }
           ],
           "category": ["BROWSABLE", "DEFAULT"]
         }

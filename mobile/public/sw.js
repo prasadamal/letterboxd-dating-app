@@ -122,6 +122,7 @@ function targetOf(data) {
   if (data.event === 'new_match') return 'messages';
   if (data.event === 'challenge_answered' && data.kind === 'three') return 'friend-challenge';
   if (data.event === 'friend_request' || data.event === 'friend_accepted') return 'friends';
+  if (data.event === 'list_film_out') return typeof data.code === 'string' ? 'list/?code=' + encodeURIComponent(data.code) : 'dating';
   if (data.event === 'daily_game') return 'home';
   return '';
 }

@@ -55,11 +55,12 @@ test('one thing that cannot be cleaned up does not keep the rest, or the sign-ou
   const { forgetAccountOnPhone } = load('lib/accountOnPhone.ts', {
     './lastImport': { forgetLastImport: () => done.push('imported films') },
     './topTen/keep': { forgetGame: () => done.push('game') },
+    './filmListDraft': { forgetDraft: () => done.push('film list') },
     './push': { clearRegisteredPushToken: async () => { throw new Error('key store') } },
     './googleAuth': { forgetGoogleAccount: async () => { done.push('Google') } }
   })
   await forgetAccountOnPhone()
-  assert.deepEqual(done, ['imported films', 'game', 'Google'])
+  assert.deepEqual(done, ['imported films', 'game', 'film list', 'Google'])
 })
 
 test('in a browser, a trip to Google’s page that never came back is forgotten with its sign-up answers', async () => {

@@ -55,6 +55,9 @@ const EVENTS = [
   [{ event: 'challenge_answered' }, null],
   [{ event: 'friend_request' }, '/friends'],
   [{ event: 'friend_accepted' }, '/friends'],
+  [{ event: 'list_film_out', code: 'AAAA2222' }, '/list/?code=AAAA2222'],
+  [{ event: 'list_film_out', code: 'A&x=../settings' }, '/list/?code=A%26x%3D..%2Fsettings'],
+  [{ event: 'list_film_out' }, '/dating'],
   [{ event: 'daily_game' }, '/home'],
   [{ event: 'something newer' }, null],
   [{}, null]

@@ -34,10 +34,10 @@ test('Android hands over what people share, and never the page where Google\u201
   assert.deepEqual([filter.action, filter.autoVerify, [...filter.category].sort()], ['VIEW', true, ['BROWSABLE', 'DEFAULT']])
   for (const d of filter.data) assert.deepEqual([d.scheme, d.host], ['https', 'ariyoo.app'])
   const opens = (address) => filter.data.some((d) => address === d.path || (d.pathPrefix && address.startsWith(d.pathPrefix)))
-  for (const address of ['/twotickets', '/twotickets/', '/twotickets/top10/', '/twotickets/card/', '/twotickets/c/']) assert.ok(opens(address), address)
+  for (const address of ['/twotickets', '/twotickets/', '/twotickets/top10/', '/twotickets/card/', '/twotickets/c/', '/twotickets/list/']) assert.ok(opens(address), address)
   for (const address of ['/twotickets/google-callback.html', '/twotickets/settings', '/twotickets-admin/', '/legal/twotickets/terms/', '/', '/wayfare/']) assert.ok(!opens(address), address)
   // What the app and the server share is among them.
-  const shared = ['lib/topTen/link.ts', 'app/top10/index.tsx', 'app/(tabs)/profile.tsx', 'app/c/[code].tsx', '../server/services/challengeService.js'].map((f) => fs.readFileSync(f, 'utf8')).join('\n')
+  const shared = ['lib/topTen/link.ts', 'app/top10/index.tsx', 'app/(tabs)/profile.tsx', 'app/c/[code].tsx', '../server/services/challengeService.js', '../server/services/filmListsService.js'].map((f) => fs.readFileSync(f, 'utf8')).join('\n')
   const ends = [...shared.matchAll(/\$\{(?:WEB_URL|base)\}(\/[a-z0-9/]+)/g)].map((m) => `/twotickets${m[1]}`)
   assert.ok(ends.length >= 4, String(ends))
   for (const address of ends) assert.ok(opens(address), address)

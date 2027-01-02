@@ -7,8 +7,25 @@ Changes the phone code: merge it only right before that build. Quick updates mad
 - **A shared link opens the app** in place of the web version: a Top 10, a taste card, a friend's three films, and the plain ariyoo.app/twotickets, which
   leaves an app that is open already where it is (`mobile/app.json` intentFilters, `withoutWebsite` in `mobile/lib/safeLink.ts`). The page where Google's answer
   arrives stays with the browser. Android 12 and newer do this only once the website names the app's key (`WHATS_LEFT.md`); until then links open the web version, as now.
-- **Android may make the code faster** (R8, `mobile/plugins/faster-code.cjs`), as Google Play asks for.
+- **Android may make the code faster** (R8, `mobile/plugins/faster-code.cjs`), as Google Play asks for. Tried on a phone it took something too many: "Restart" into
+  a new version did nothing, because R8 threw away a mark that Expo's code is read by. `extraProguardRules` in `mobile/app.json` keeps it; Expo 58 has the same rule itself.
 - **The newest parts of Expo 57** (57.0.34).
+- **The film searches of the Top 10 and of the four favourites** say "Looking…" until the answer is there, and no longer "No films found" in between.
+
+## Written, switched off — Film lists (2 Jan 2027)
+
+People make lists of their own, such as "Most awaited of 2027". **On hold:** the owner chose the design and wants it kept back. Nothing of it shows, and its
+addresses answer "not found", until the server has `FILM_LISTS=on` (how: `WHATS_LEFT.md`).
+
+- **A row on the People page,** above Meet people: "New list", your own, then your film friends' newest. Each card shows the first three posters.
+- **Making one:** a title in your own words (60 letters, checked like a bio), up to 20 films from the search, films that aren't out yet too. Tap a film to move it
+  or take it out. A new list is kept on the phone until it is saved; a page that reloads loses nothing.
+- **The list** is a wall of posters with their numbers. Film friends and whoever has the link (`ariyoo.app/twotickets/list/?code=…`, no account needed) can look at it and
+  nothing else; a member can report it. The owner shares it as a picture or sends the link, changes it, or deletes it for everyone.
+- **When a film on the list comes out,** its owner gets one message, by day in India, and the list says so for two weeks. Nobody else hears of it.
+- Blocked, deleted and suspended members' lists are gone for everyone. Two rows of one film made one (admin page) keep their place in every list.
+- Needs `20270104090000_film_lists.sql` **before** the switch. Tests: `server/tests/filmLists.test.js`, `supabase/tests/film_lists.sql`, `mobile/tests/filmLists.test.cjs`, and
+  `runLists` in `mobile/scripts/web-smoke.mjs`.
 
 ## Live since 2 January 2027 — The server side of one admin app for both apps
 

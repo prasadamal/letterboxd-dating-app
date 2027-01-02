@@ -162,6 +162,18 @@ phone code, and quick updates from then on reach 1.7.0 only. If build 19 isn't o
 - **Expo 58** is not in it. It repairs a very rare standstill on Android 16 after quick changes of text or display size (`react-native-reanimated`), but it is a bigger
   step, with a full test of its own.
 
+## Film lists: written, switched off, on hold
+
+People make and share lists of films (`CHANGELOG.md`, second entry), in the design the owner chose on 1 January 2027. Same branch as the build above. The phone part comes
+with build 1.7.0 and shows nothing until the server is switched on. To switch it on, after a yes and in this order:
+
+1. Supabase, project moviematch, SQL Editor: run `supabase/migrations/20270104090000_film_lists.sql`. It only adds two tables and two functions.
+2. Merge the branch, so that the server has the code, and put the new web version on ariyoo.app.
+3. The privacy policy (`ariyoo-clone`, `apps/corporate-web/legal/twotickets/privacy/`): one sentence that film lists are seen by film friends and by anyone with the link.
+4. Supabase, Edge Functions, Secrets: `FILM_LISTS` = `on`. Apps that are open show the row once they ask for the launch status again. `off` hides everything again and keeps the lists.
+
+Not in it: taking down one single list from the admin page. Until then, suspending a member hides all their lists.
+
 ## Later, when there are more members
 
 - **Deck shortlist above 300 people.** The deck scores at most 300 eligible people per request: those who share your
