@@ -91,6 +91,18 @@ async function mockApi(context, state) {
   const unmocked = new Set()
   const site = state.site ?? ORIGIN // the address the pages come from: the browser gives an answer to no other
 
+  // What the pages asked the server lately and what came of it, for reading why a step failed.
+  const began = Date.now()
+  const log = (state.log = [])
+  const noted = (what) => (request) => {
+    if (!request.url().startsWith(API) || request.url().includes('/posters/')) return
+    log.push(`${((Date.now() - began) / 1000).toFixed(2)} ${what} ${request.method()} ${request.url().slice(API.length)}${what === 'failed' ? ` (${request.failure()?.errorText})` : ''}`)
+    if (log.length > 40) log.shift()
+  }
+  context.on('request', noted('asked'))
+  context.on('requestfinished', noted('answered'))
+  context.on('requestfailed', noted('failed'))
+
   await context.route(`${API}/**`, async (route) => {
     const url = new URL(route.request().url())
     const path = url.pathname.replace(new URL(API).pathname, '')
@@ -2506,7 +2518,7 @@ async function runLists(name, browserType, device) {
     } catch (e) {
       await page.screenshot({ path: `${OUT}/${name}-FAILED-${label.replace(/\W+/g, '-')}.png` }).catch(() => undefined)
       const text = await page.evaluate(() => document.body.innerText).catch(() => '')
-      throw new Error(`${name}: ${label}: ${e.message}\nAt ${page.url()}\nScreen text: ${text.replace(/\s+/g, ' ').slice(0, 1200)}\n${errors.join('\n')}`)
+      throw new Error(`${name}: ${label}: ${e.message}\nAt ${page.url()}\nScreen text: ${text.replace(/\s+/g, ' ').slice(0, 1200)}\n${errors.join('\n')}\nAsked lately:\n${state.log.join('\n')}\nOn the server: ${JSON.stringify(state.lists)}`)
     }
   }
   const shot = (n) => page.screenshot({ path: `${OUT}/${name}-${n}.png` })

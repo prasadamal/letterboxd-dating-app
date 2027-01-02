@@ -18,6 +18,9 @@ on:
       browsers:
         description: Browser engines to test in
         default: webkit,chromium,firefox
+      part:
+        description: Only every so many-th flow, for looking into one that failed (15/18 in webkit alone is the film lists)
+        default: 1/1
 
 permissions:
   contents: read
@@ -52,6 +55,7 @@ jobs:
       - name: Test in Safari (iPhone), Chrome (Android) and Firefox engines
         env:
           WEB_SMOKE_BROWSERS: ${{ inputs.browsers || 'webkit,chromium,firefox' }}
+          WEB_SMOKE_PART: ${{ inputs.part || '1/1' }}
         run: |
           node scripts/serve-web.mjs &
           sleep 2
