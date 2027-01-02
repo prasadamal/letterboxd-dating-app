@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased — Things to search for, one tap away (2 Jan 2027)
+
+- **A tap into Explore's search box now brings one line of suggestions**, in pills like the tabs of a Wayfare trip: what comes out next, a
+  language, a star or director, a genre. One tap searches, another tap on the same one clears it; typing your own words hides the line.
+  "Log a film" has the same line, without what isn't out yet (`mobile/components/SearchIdeas.tsx`, `mobile/lib/searchIdeas.ts`).
+- The languages and genres of your favourite films come first. Otherwise another cinema leads each day; outside India the rest of the world.
+- `tests/searchIdeas.test.cjs` asks the server's own search about every word that can show: each one finds films.
+
 ## Unreleased — Sharp posters, there at once (2 Jan 2027)
 
 - **Posters were blurred** because OMDb's addresses lead to pictures only 380 points wide, cut to one shape, and the server asked for no

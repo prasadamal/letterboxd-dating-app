@@ -349,55 +349,55 @@
           "text": "import { useEffect, useRef, useState } from 'react'"
         },
         {
-          "line": 26,
+          "line": 27,
           "text": "const [film, setFilm] = useState<DiaryFilm | null>("
         },
         {
-          "line": 29,
+          "line": 30,
           "text": "const [watchedOn, setWatchedOn] = useState(existing?.watchedOn ?? localDay(today))"
         },
         {
-          "line": 30,
+          "line": 31,
           "text": "const [stars, setStars] = useState<number | null>(existing?.stars ?? null)"
         },
         {
-          "line": 31,
+          "line": 32,
           "text": "const [note, setNote] = useState(existing?.note ?? '')"
         },
         {
-          "line": 32,
+          "line": 33,
           "text": "const [rewatch, setRewatch] = useState(existing?.rewatch ?? false)"
         },
         {
-          "line": 33,
+          "line": 34,
           "text": "const [busy, setBusy] = useState(false)"
         },
         {
-          "line": 34,
+          "line": 35,
           "text": "const [error, setError] = useState('')"
-        },
-        {
-          "line": 174,
-          "text": "const [query, setQuery] = useState('')"
-        },
-        {
-          "line": 175,
-          "text": "const [films, setFilms] = useState<FilmItem[]>([])"
         },
         {
           "line": 176,
-          "text": "const [loading, setLoading] = useState(false)"
+          "text": "const [query, setQuery] = useState('')"
         },
         {
           "line": 177,
-          "text": "const [looking, setLooking] = useState(false)"
+          "text": "const [films, setFilms] = useState<FilmItem[]>([])"
         },
         {
           "line": 178,
+          "text": "const [loading, setLoading] = useState(false)"
+        },
+        {
+          "line": 179,
+          "text": "const [looking, setLooking] = useState(false)"
+        },
+        {
+          "line": 180,
           "text": "const [error, setError] = useState('')"
         },
         {
-          "line": 184,
+          "line": 186,
           "text": "const failed = () => {"
         }
       ]
@@ -1147,55 +1147,59 @@
           "text": "import { Fragment, useCallback, useEffect, useReducer, useRef, useState, type ReactNode } from 'react'"
         },
         {
-          "line": 32,
+          "line": 33,
           "text": "const [vanish, setVanish] = useState(true)"
         },
         {
-          "line": 34,
+          "line": 35,
           "text": "const [picks, change] = useReducer(picksReducer as (state: PicksState<FilmItem>, event: PicksEvent<FilmItem>) => PicksState<FilmItem>, undefined, noPicks<FilmItem>)"
         },
         {
-          "line": 36,
+          "line": 37,
           "text": "const [batch, setBatch] = useState({ id: 0, size: 0 })"
         },
         {
-          "line": 39,
+          "line": 40,
           "text": "const [last, setLast] = useState<Rated | null>(null)"
         },
         {
-          "line": 46,
+          "line": 47,
           "text": "const [query, setQuery] = useState('')"
         },
         {
-          "line": 47,
-          "text": "const [results, setResults] = useState<FilmItem[]>([])"
-        },
-        {
           "line": 49,
-          "text": "const [answers, setAnswers] = useState<string | null>(null)"
+          "text": "const [ideas, setIdeas] = useState(false)"
         },
         {
           "line": 50,
-          "text": "const [shuffle, setShuffle] = useState(0)"
+          "text": "const [results, setResults] = useState<FilmItem[]>([])"
         },
         {
-          "line": 51,
-          "text": "const [loading, setLoading] = useState(false)"
+          "line": 52,
+          "text": "const [answers, setAnswers] = useState<string | null>(null)"
         },
         {
           "line": 53,
-          "text": "const [looking, setLooking] = useState(false)"
+          "text": "const [shuffle, setShuffle] = useState(0)"
         },
         {
           "line": 54,
+          "text": "const [loading, setLoading] = useState(false)"
+        },
+        {
+          "line": 56,
+          "text": "const [looking, setLooking] = useState(false)"
+        },
+        {
+          "line": 57,
           "text": "const [error, setError] = useState('')"
         },
         {
-          "line": 190,
+          "line": 193,
           "text": "if (vanish) setTimeout(() => change({ type: 'left', id: film.id }), LEAVE_MS)"
         },
         {
-          "line": 332,
+          "line": 337,
           "text": "const [shown] = useState(() => new Animated.Value(0))"
         }
       ]
@@ -1625,6 +1629,19 @@
         {
           "line": 60,
           "text": "await new Promise((done) => setTimeout(done, 350))"
+        }
+      ]
+    },
+    {
+      "path": "mobile/components/SearchIdeas.tsx",
+      "evidence": [
+        {
+          "line": 1,
+          "text": "import { useState } from 'react'"
+        },
+        {
+          "line": 16,
+          "text": "const [ideas] = useState(() => searchIdeas({ films, coming, abroad: playsAbroad(), day: Math.floor(Date.now() / 86_400_000) }))"
         }
       ]
     },

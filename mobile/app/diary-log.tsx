@@ -3,6 +3,7 @@ import { router, useLocalSearchParams } from 'expo-router'
 import { useEffect, useRef, useState } from 'react'
 import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
 import { FilmRow } from '../components/FilmRow'
+import { SearchIdeas } from '../components/SearchIdeas'
 import { Button, Chip, EmptyState, FormScroll, Poster } from '../components/ui'
 import { apiFetch } from '../lib/api'
 import { mergeAnswers, MIN_SEARCH, searchFilms } from '../lib/filmSearch'
@@ -171,6 +172,7 @@ export default function DiaryLogScreen() {
 
 // Search any film to log. Only the newest search may fill the list.
 function FilmPicker({ onPick }: { onPick: (film: DiaryFilm) => void }) {
+  const { user } = useAuth()
   const [query, setQuery] = useState('')
   const [films, setFilms] = useState<FilmItem[]>([])
   const [loading, setLoading] = useState(false)
@@ -233,6 +235,8 @@ function FilmPicker({ onPick }: { onPick: (film: DiaryFilm) => void }) {
           accessibilityLabel="Search films"
         />
       </View>
+      {/* Always here: this page is for searching, and an iPhone's browser doesn't open the keyboard by itself. What isn't out yet can't be logged. */}
+      <SearchIdeas query={query} onSearch={setQuery} films={user?.topFilms} coming={false} edge={16} />
       <Text style={styles.label}>{query.trim().length >= 2 ? 'Results' : 'Popular right now'}</Text>
       {loading && !films.length ? <ActivityIndicator color={colors.lime} /> : null}
       {error ? <Text style={styles.error}>{error}</Text> : null}
