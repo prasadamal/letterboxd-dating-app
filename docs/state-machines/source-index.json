@@ -1860,55 +1860,55 @@
           "text": "import { useEffect, useRef, useState } from 'react'"
         },
         {
-          "line": 50,
+          "line": 51,
           "text": "const [intro, setIntro] = useState(() => picks.loved.length + picks.hated.length === 0)"
         },
         {
-          "line": 52,
+          "line": 53,
           "text": "const [taste, setTaste] = useState<FilmTaste>(EVERYTHING)"
         },
         {
-          "line": 53,
+          "line": 54,
           "text": "const [choosing, setChoosing] = useState(intro)"
         },
         {
-          "line": 54,
+          "line": 55,
           "text": "const [shuffle, setShuffle] = useState(0)"
         },
         {
-          "line": 56,
+          "line": 57,
           "text": "const [page, setPage] = useState(0)"
         },
         {
-          "line": 57,
+          "line": 58,
           "text": "const [rowsBox, setRowsBox] = useState({ w: 0, h: 0 })"
         },
         {
-          "line": 61,
+          "line": 63,
           "text": "const [starter, setStarter] = useState<{ path: string; films: TopFilm[] } | null>(null)"
         },
         {
-          "line": 62,
+          "line": 64,
           "text": "const [query, setQuery] = useState('')"
         },
         {
-          "line": 63,
+          "line": 65,
           "text": "const [found, setFound] = useState<{ q: string; films: FilmItem[]; looking: boolean; failed?: boolean } | null>(null)"
         },
         {
-          "line": 70,
+          "line": 72,
           "text": "const [error, setError] = useState('')"
         },
         {
-          "line": 71,
+          "line": 73,
           "text": "const [saving, setSaving] = useState(false)"
         },
         {
-          "line": 73,
+          "line": 75,
           "text": "const [changing, setChanging] = useState<{ kind: PickKind; index: number } | null>(null)"
         },
         {
-          "line": 98,
+          "line": 100,
           "text": "() => setFound({ q, films: [], looking: false, failed: true })"
         }
       ]

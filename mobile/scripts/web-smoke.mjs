@@ -539,6 +539,21 @@ async function run(name, browserType, device) {
         await page.getByRole('checkbox', { name: 'All genres' }).click()
         await page.getByRole('button', { name: 'Show my top 10' }).click()
         await page.getByRole('button', { name: 'All languages · All genres. Change' }).waitFor()
+        // Far down in the list on a small phone, then a search: with its first letters the list gets shorter, and the cursor
+        // has to stay in the box.
+        const tall = page.viewportSize()
+        await page.setViewportSize({ width: 360, height: 640 })
+        const search = page.getByRole('textbox', { name: 'Search films' })
+        await page.getByRole('button', { name: 'Show 10 more' }).scrollIntoViewIfNeeded()
+        await page.waitForTimeout(300)
+        await search.click()
+        for (const letter of 'Tokyo') {
+          await page.keyboard.type(letter)
+          await page.waitForTimeout(250)
+        }
+        if ((await search.inputValue()) !== 'Tokyo') throw new Error(`typed Tokyo, and the box has "${await search.inputValue()}"`)
+        await page.getByRole('button', { name: 'Clear search' }).click()
+        await page.setViewportSize(tall)
       }
       if (question === 'Another film you can’t stand') {
         // The app closed before the four were saved: it comes back to this question, with the three films still picked.

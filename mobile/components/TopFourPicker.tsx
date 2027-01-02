@@ -2,6 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons'
 import { useEffect, useRef, useState } from 'react'
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type LayoutChangeEvent } from 'react-native'
 import { apiFetch } from '../lib/api'
+import { useDragClosesKeyboard } from '../lib/dragClosesKeyboard'
 import { EVERYTHING, tasteLabel, tastePath, type FilmTaste } from '../lib/filmTaste'
 import { mergeAnswers, MIN_SEARCH, searchFilms } from '../lib/filmSearch'
 import { haptic } from '../lib/haptics'
@@ -56,6 +57,7 @@ export function TopFourPicker({ picks, onChange, onSaved }: Props) {
   const [page, setPage] = useState(0)
   const [rowsBox, setRowsBox] = useState({ w: 0, h: 0 })
   const listRef = useRef<ScrollView>(null)
+  const dragClosesKeyboard = useDragClosesKeyboard()
   // Each answer is kept with what it answers, so a slow one never shows for a newer choice or search.
   const path = tastePath(taste, shuffle)
   const [starter, setStarter] = useState<{ path: string; films: TopFilm[] } | null>(null)
@@ -371,7 +373,7 @@ export function TopFourPicker({ picks, onChange, onSaved }: Props) {
           style={styles.listBox}
           contentContainerStyle={styles.grid}
           keyboardShouldPersistTaps="handled"
-          keyboardDismissMode="on-drag"
+          {...dragClosesKeyboard}
           showsVerticalScrollIndicator={false}
         >
           {list.map((film) => (
