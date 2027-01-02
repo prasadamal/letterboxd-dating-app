@@ -49,6 +49,7 @@ export function createPosterAhead({ store, look, filmsARun = 200, atOnce = 5, ma
       try {
         await look(id)
         found++
+        failed = 0
       } catch {
         failed++
       }

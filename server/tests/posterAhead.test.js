@@ -102,3 +102,45 @@ test('a poster found ahead is there for the first person without a lookup; OMDb 
   posters.configureOmdbPosters({})
   assert.equal(await posters.findPosterAhead('tt0000001'), null, 'switched off')
 })
+
+test('films OMDb does not know, or says nothing about, never hold up the others', async () => {
+  let refusal = 'Error getting data.'
+  const fetchImpl = async (url) => {
+    const { hostname, pathname } = new URL(url)
+    if (hostname === 'www.omdbapi.com') return json({ Response: 'False', Error: refusal }, refusal === 'Request limit reached!' ? 401 : 200)
+    return json({ movie_results: pathname.endsWith('tt0000020') ? [{ poster_path: '/lastinline.jpg' }] : [] })
+  }
+  const films = Array.from({ length: 21 }, (_, i) => `tt00000${String(i).padStart(2, '0')}`)
+  for (refusal of ['Error getting data.', 'Request limit reached!']) {
+    const store = configure(fetchImpl)
+    const ahead = createPosterAhead({
+      store: { claim: async () => true, finish: async () => {}, due: async () => films.filter((id) => !posters.posterKnown(store.rows.get(id))) },
+      look: (id) => posters.findPosterAhead(id)
+    })
+    assert.deepEqual(await ahead.run(), { status: 'done', found: 21, left: 0 }, refusal)
+    assert.equal(store.rows.get('tt0000020').source_url, 'https://image.tmdb.org/t/p/w500/lastinline.jpg')
+    assert.equal(store.rows.get('tt0000000').source_url, null)
+  }
+
+  // Somebody who looks at one gets "there is none", not an error that is asked again and again.
+  refusal = 'Error getting data.'
+  configure(fetchImpl)
+  assert.equal(await posters.getOmdbPoster('tt0000003'), null)
+  refusal = 'Request limit reached!'
+  await assert.rejects(posters.getOmdbPoster('tt0000004'), /OMDb lookup refused/)
+})
+
+test('a poster OMDb gave before stays while OMDb says nothing', async () => {
+  const store = configure(async (url) => (new URL(url).hostname === 'www.omdbapi.com' ? json({ Response: 'False', Error: 'Request limit reached!' }, 401) : json({ movie_results: [] })))
+  const old = 'https://m.media-amazon.com/images/M/x._V1_SX600.jpg'
+  await store.put('tt0000001', old, new Date(NOW - 40 * DAY))
+  assert.equal(await posters.findPosterAhead('tt0000001', NOW), old)
+  assert.equal(store.rows.get('tt0000001').source_url, old)
+})
+
+test('five failures in a row stop a round, five here and there do not', async () => {
+  const all = Array.from({ length: 30 }, (_, i) => i)
+  const store = { claim: async () => true, finish: async () => {}, due: async () => all }
+  const shaky = createPosterAhead({ store, look: async (i) => { if (i % 3 === 0) throw new Error('once') }, atOnce: 1 })
+  assert.deepEqual(await shaky.run(), { status: 'done', found: 20, left: 10 })
+})

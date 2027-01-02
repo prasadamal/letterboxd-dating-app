@@ -150,7 +150,8 @@ async function lookUpPosterLink(imdbId) {
   const res = await config.fetchImpl(url, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) })
   const body = await res.json().catch(() => null)
   if (body?.Response === 'False') {
-    if (/not found|incorrect imdb id/i.test(String(body.Error))) return null
+    // "Error getting data." is what it says about an id it doesn't have, as most announced films'.
+    if (/not found|incorrect imdb id|error getting data/i.test(String(body.Error))) return null
     throw fail(`OMDb lookup refused: ${String(body.Error).slice(0, 80)}`, res.status) // invalid key, limit reached
   }
   if (!res.ok || !body) throw fail(`OMDb lookup failed (${res.status})`, res.status)
@@ -204,7 +205,16 @@ async function findLink(posterId, { waits = false } = {}) {
   const fromTmdb = await askTmdb(posterId)
   if (fromTmdb) return fromTmdb
   if (waits && fromTmdb === undefined) throw fail('TMDB could not be asked', 503)
-  const fromOmdb = config.apiKey && isImdbId(posterId) ? posterImageUrl(await lookUpPosterLink(posterId)) : null
+  let fromOmdb = null
+  try {
+    if (config.apiKey && isImdbId(posterId)) fromOmdb = posterImageUrl(await lookUpPosterLink(posterId))
+  } catch (error) {
+    if (!waits) throw error
+    // TMDB has none, and OMDb doesn't say: what it gave before stays, and the next film gets its turn.
+    config.logger?.warn('OMDb poster lookup failed', { posterId, status: error.status, error: error.message })
+    const before = posterImageUrl((await storedLink(posterId))?.source_url)
+    fromOmdb = before && !isTmdbPicture(new URL(before)) ? before : null
+  }
   if (!fromOmdb && fromTmdb === undefined) throw fail('TMDB could not be asked', 503)
   return fromOmdb
 }

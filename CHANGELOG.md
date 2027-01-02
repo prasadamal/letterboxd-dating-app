@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased — The server side of one admin app for both apps (2 Jan 2027)
+## Live since 2 January 2027 — The server side of one admin app for both apps
 
 The page itself is in the other repository (`ariyoo-clone`, `apps/corporate-web/control`, later at ariyoo.app/control).
 
@@ -20,7 +20,7 @@ The page itself is in the other repository (`ariyoo-clone`, `apps/corporate-web/
 - Needs the migration `20270103090000_admin_app.sql` **before** the server. Tests: `server/tests/adminApp.test.js`, on a real Postgres in memory
   (`server/tests/pgliteDatabase.js`).
 
-## Unreleased — Things to search for, one tap away (2 Jan 2027)
+## In the browser since 2 January 2027 — Things to search for, one tap away
 
 - **A tap into Explore's search box now brings one line of suggestions**, in pills like the tabs of a Wayfare trip: what comes out next, a
   language, a star or director, a genre. One tap searches, another tap on the same one clears it; typing your own words hides the line.
@@ -28,7 +28,7 @@ The page itself is in the other repository (`ariyoo-clone`, `apps/corporate-web/
 - The languages and genres of your favourite films come first. Otherwise another cinema leads each day; outside India the rest of the world.
 - `tests/searchIdeas.test.cjs` asks the server's own search about every word that can show: each one finds films.
 
-## Unreleased — Sharp posters, there at once (2 Jan 2027)
+## In the browser since 2 January 2027 — Sharp posters, there at once
 
 - **Posters were blurred** because OMDb's addresses lead to pictures only 380 points wide, cut to one shape, and the server asked for no
   better. It now takes the whole picture, and each place gets the width it needs (`&w=185`, `342`, `500` or `780`): the card of the day 780,
@@ -44,7 +44,7 @@ The page itself is in the other repository (`ariyoo-clone`, `apps/corporate-web/
 - Android phones get the sharp pictures on Today from the server at once; smaller pictures in lists and loading ahead come with their next
   quick update.
 
-## Unreleased — Out of Instagram on an iPhone (2 Jan 2027)
+## In the browser since 2 January 2027 — Out of Instagram on an iPhone
 
 - **"Open in Safari" did nothing inside Instagram.** Since March 2026 Instagram and Facebook on iPhones ignore every link that leads out of
   their own browser ([reported by others too](https://github.com/shalanah/inapp-debugger/issues/16)), and Google signs nobody in there. So on

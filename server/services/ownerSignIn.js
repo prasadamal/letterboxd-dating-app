@@ -1,7 +1,7 @@
 // The owner's sign-in for the admin app on ariyoo.app. One sign-in opens both apps' admin pages: the owner signs in with
 // Google to Wayfare's database, which knows who its admins are, and sends the same token here. This server never sees a
 // password and has no list of its own: it asks that database, with the token itself, whether this is an admin. An account
-// there without Google (a demo account with a password, say) gets in nowhere here, even when it is on that list.
+// there without Google gets in nowhere here, whatever that list says.
 import crypto from 'node:crypto'
 import { env } from '../config/env.js'
 import { logger } from '../lib/logger.js'
