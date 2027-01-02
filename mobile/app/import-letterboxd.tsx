@@ -10,6 +10,7 @@ import { useAuth } from '../lib/auth'
 import { chooserAlwaysAnswers } from '../lib/fileChooser'
 import type { ImportResult } from '../lib/importedFilms'
 import { lastImportNow, loadLastImport, saveLastImport } from '../lib/lastImport'
+import { leave } from '../lib/leave'
 import { forgetPickedCopy } from '../lib/pickedFile'
 import {
   IMPORT_PARTS,
@@ -221,7 +222,7 @@ export default function ImportLetterboxdScreen() {
           {step.listed ? (
             <Button title={`See your imported films (${step.listed})`} icon="list-outline" onPress={() => router.push('/imported-films')} />
           ) : null}
-          <Button title="Done" variant={step.listed ? 'ghost' : 'primary'} icon="checkmark" onPress={() => router.back()} />
+          <Button title="Done" variant={step.listed ? 'ghost' : 'primary'} icon="checkmark" onPress={() => leave(router, '/diary')} />
         </>
       ) : null}
     </ScrollView>

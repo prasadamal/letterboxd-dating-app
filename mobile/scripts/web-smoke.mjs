@@ -107,7 +107,7 @@ async function mockApi(context, state) {
     const url = new URL(route.request().url())
     const path = url.pathname.replace(new URL(API).pathname, '')
     if (route.request().method() !== 'OPTIONS') state.asked?.push(path)
-    // "no-store", as the real server says with every answer: without it Safari's engine shows an old answer again after Back.
+    // "no-store", as the real server says with every answer.
     const json = (status, body) => route.fulfill({ status, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': site, 'Cache-Control': 'no-store' }, body: JSON.stringify(body) })
     // The host answers in the server's place this many times. It doesn't name our website, so the browser tells the app only
     // that the request failed.
@@ -257,6 +257,11 @@ async function mockApi(context, state) {
     }
     if (path === '/movies/watchlist') return json(200, { films: [] })
     if (path === '/movies/diary') return state.diary === 'fails' ? json(500, { message: 'Not now' }) : json(200, state.diary || { entries: [], rated: [] })
+    if (state.lists && /^\/movies\/\d+\/diary$/.test(path)) {
+      const entry = { id: 'logged', film: listFilms.find((f) => f.id === Number(path.split('/')[2])), ...route.request().postDataJSON() }
+      state.diary = { entries: [entry], rated: [] }
+      return json(201, { entry })
+    }
     if (state.lists && path === '/movies/top') return json(200, { films: listFilms, nextOffset: null })
     if (path === '/movies/top' || path === '/movies/search' || path === '/movies/editorial') return json(200, { films, nextOffset: null })
     if (path === '/challenges/three/films') return json(200, { films: films.map((f) => ({ ...f, answer: 'love' })) })
@@ -2522,6 +2527,18 @@ async function runLists(name, browserType, device) {
     }
   }
   const shot = (n) => page.screenshot({ path: `${OUT}/${name}-${n}.png` })
+  // Right after a tap on a button, Safari's engine loses what a test types: the tap that ends takes the focus with it. A person
+  // would see it in the box and type again, and so does this. What counts for the app is that it saves what the box shows.
+  const title = async (words) => {
+    const box = page.getByLabel('Title of the list')
+    for (let tries = 1; ; tries += 1) {
+      await box.fill(words, { timeout: 60_000 })
+      await page.waitForTimeout(150)
+      if ((await box.inputValue()) === words) return
+      if (tries === 4) throw new Error(`the title says ${await box.inputValue()}`)
+      console.log(`    typed again: the box said “${await box.inputValue()}”`)
+    }
+  }
   const button = (words) => page.getByRole('button', { name: words, exact: true })
   const wall = () => page.getByRole('button', { name: /Move or take out$/ }).count()
 
@@ -2547,7 +2564,7 @@ async function runLists(name, browserType, device) {
   })
   await step('a new list: a title, films with their numbers, moved and taken out', async () => {
     await button('New film list').click()
-    await page.getByLabel('Title of the list').fill('Rainy Sundays')
+    await title('Rainy Sundays')
     for (const n of [1, 2, 3, 4]) await button(`Add Film ${n}, ${1999 + n}`).click()
     if ((await wall()) !== 4) throw new Error(`${await wall()} films on the wall`)
     if (await button('Add Film 1, 2000').count()) throw new Error('a film on the list can be added again')
@@ -2600,14 +2617,27 @@ async function runLists(name, browserType, device) {
   })
   await step('changed, it shows the change; a new list starts empty', async () => {
     await button('Change the list').click()
-    await page.getByLabel('Title of the list').fill('Rainy Mondays')
+    await title('Rainy Mondays')
     await button('Done · 3 films').click()
     await page.getByRole('heading', { name: 'Rainy Mondays' }).waitFor()
     await page.goto(`${APP}film-list/`)
     await page.getByText('No films yet. Add the first one below.').waitFor({ timeout: 60_000 })
   })
+  await step('a page that the browser loaded again still leads on once it is saved: a list, a film, the profile', async () => {
+    await page.goto(`${APP}film-list/?code=NEWW2222`)
+    await title('Rainy Tuesdays')
+    await button('Done · 3 films').click()
+    await page.getByRole('heading', { name: 'Rainy Tuesdays' }).waitFor()
+    await page.goto(`${APP}diary-log/?filmId=101&title=Film%201&year=2000`)
+    await button('Log it').click({ timeout: 60_000 })
+    await page.getByRole('button', { name: /^Film 1, watched / }).waitFor()
+    await page.goto(`${APP}edit-profile/`)
+    await button('Save').click({ timeout: 60_000 })
+    await button('Settings').waitFor()
+  })
   await step('twenty films fit the list and its picture, and no more can be added', async () => {
-    await page.getByLabel('Title of the list').fill('The twenty films I would take to a very small desert island')
+    await page.goto(`${APP}film-list/`)
+    await title('The twenty films I would take to a very small desert island')
     for (let n = 1; n <= 20; n += 1) await button(`Add Film ${n}, ${1999 + n}`).click()
     await page.getByText('A list holds up to 20 films.').waitFor()
     await button('Done · 20 films').click()

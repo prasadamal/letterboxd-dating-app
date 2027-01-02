@@ -9,6 +9,7 @@ import { ApiError, apiFetch } from '../../lib/api'
 import { useAuth } from '../../lib/auth'
 import { canSendChat, chatAccess, pollSince, slidOut, withEarlier, type ChatAccess } from '../../lib/chatState'
 import { haptic } from '../../lib/haptics'
+import { leave } from '../../lib/leave'
 import { subscribeChatChannel } from '../../lib/realtime'
 import { useScreenSize } from '../../lib/screenSize'
 import { colors, fonts, radii, type } from '../../lib/theme'
@@ -231,7 +232,7 @@ function ChatConversation({ userId, name, draft }: { userId: string; name?: stri
         onPress: async () => {
           try {
             await apiFetch('/safety/block', { method: 'POST', body: JSON.stringify({ userId }) })
-            router.back()
+            leave(router, '/(tabs)/messages')
           } catch (err) {
             Alert.alert('Could not block', err instanceof Error ? err.message : 'Try again')
           }
@@ -403,7 +404,7 @@ function ChatConversation({ userId, name, draft }: { userId: string; name?: stri
         onClose={() => setReporting(false)}
         onReported={(blocked) => {
           setReporting(false)
-          if (blocked) router.back()
+          if (blocked) leave(router, '/(tabs)/messages')
           else Alert.alert('Report submitted', 'Our team will review this conversation within 24 hours.')
         }}
       />

@@ -10,7 +10,7 @@ import { ShareCardSheet } from '../../components/StoryCards'
 import { Button, Card, FromAriyoo, IconButton } from '../../components/ui'
 import { apiFetch } from '../../lib/api'
 import { useAuth } from '../../lib/auth'
-import { filmsCount, justOutLines, listShareText, type FilmList } from '../../lib/filmLists'
+import { filmsCount, justOutLines, listShareText, takeOver, type FilmList } from '../../lib/filmLists'
 import { linkIsBad } from '../../lib/linkError'
 import { useScreenSize } from '../../lib/screenSize'
 import { colors, type } from '../../lib/theme'
@@ -40,13 +40,16 @@ export default function FilmListScreen() {
 
   const load = useCallback(() => {
     let live = true
+    const show = (shown: FilmList) => {
+      setAsked({ code, list: shown })
+      setProblem(null)
+      if (typeof document !== 'undefined') document.title = `${shown.title} · TwoTickets`
+    }
+    // Its owner has just saved it: the server's answer to that is the list as it is now.
+    const saved = takeOver(code)
+    if (saved) return show(saved)
     apiFetch<{ list: FilmList }>(`/lists/${encodeURIComponent(code)}`)
-      .then((data) => {
-        if (!live) return
-        setAsked({ code, list: data.list })
-        setProblem(null)
-        if (typeof document !== 'undefined') document.title = `${data.list.title} · TwoTickets`
-      })
+      .then((data) => live && show(data.list))
       .catch((err) => {
         if (!live) return
         // Deleted, or its owner left: it goes from the screen too. Without a connection, what is there stays.
@@ -57,7 +60,7 @@ export default function FilmListScreen() {
       live = false
     }
   }, [code])
-  // Again when the owner comes back from changing it.
+  // Again when somebody comes back to it.
   useFocusEffect(load)
 
   const home = () => router.replace(user ? '/(tabs)/dating' : '/welcome')

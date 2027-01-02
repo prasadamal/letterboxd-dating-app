@@ -8,9 +8,10 @@ import { Button, EmptyState, FormScroll, Poster } from '../components/ui'
 import { apiFetch } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { forgetDraft, keepDraft, keptDraft } from '../lib/filmListDraft'
-import { addFilm, filmsCount, LIST_FILMS, LIST_TITLE, moveFilm, type FilmList, type ListFilm } from '../lib/filmLists'
+import { addFilm, filmsCount, handOver, LIST_FILMS, LIST_TITLE, moveFilm, type FilmList, type ListFilm } from '../lib/filmLists'
 import { mergeAnswers, MIN_SEARCH, searchFilms } from '../lib/filmSearch'
 import { haptic } from '../lib/haptics'
+import { leave } from '../lib/leave'
 import { linkIsBad } from '../lib/linkError'
 import { outLabel } from '../lib/outDate'
 import { useScreenSize } from '../lib/screenSize'
@@ -100,9 +101,11 @@ function Editor({ code, from }: { code: string; from: { title: string; films: Li
       const body = JSON.stringify({ title, movieIds: films.map((film) => film.id) })
       const { list } = await apiFetch<{ list: FilmList }>(code ? `/lists/${encodeURIComponent(code)}` : '/lists', { method: code ? 'PUT' : 'POST', body })
       haptic.success()
-      if (code) return router.back()
-      forgetDraft()
-      router.replace({ pathname: '/list', params: { code: list.code } })
+      handOver(list)
+      if (!code) forgetDraft()
+      const page = { pathname: '/list', params: { code: list.code } } as const
+      if (code) leave(router, page)
+      else router.replace(page)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not save the list. Try again.')
     } finally {

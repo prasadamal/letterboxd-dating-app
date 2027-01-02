@@ -10,6 +10,7 @@ import { mergeAnswers, MIN_SEARCH, searchFilms } from '../lib/filmSearch'
 import { useAuth } from '../lib/auth'
 import { cachedEntry, deleteEntry, editEntry, logFilm } from '../lib/diary'
 import { dayLabel, localDay, shiftDay, starsSpoken, tapStar, type DiaryFilm } from '../lib/diaryFormat'
+import { leave } from '../lib/leave'
 import { refreshWatchlist } from '../lib/watchlist'
 import { colors, fonts, radii, type } from '../lib/theme'
 import type { FilmItem } from '../lib/types'
@@ -40,7 +41,7 @@ export default function DiaryLogScreen() {
     return (
       <View style={styles.screen}>
         <EmptyState emoji="📓" title="This entry isn't loaded" body="Go back to your diary and open it again.">
-          <Button title="Back to diary" onPress={() => router.back()} />
+          <Button title="Back to diary" onPress={() => leave(router, '/diary')} />
         </EmptyState>
       </View>
     )
@@ -62,7 +63,7 @@ export default function DiaryLogScreen() {
         // Logged means watched: the server took it off the watchlist, so the bookmark follows.
         refreshWatchlist().catch(() => null)
       }
-      router.back()
+      leave(router, '/diary')
     } catch (err) {
       // Keep everything typed so nothing is lost; the member decides whether to try again.
       setError(err instanceof Error ? err.message : 'Could not save. Check your connection and try again.')
@@ -85,7 +86,7 @@ export default function DiaryLogScreen() {
           setBusy(true)
           try {
             await deleteEntry(owner, existing.id)
-            router.back()
+            leave(router, '/diary')
           } catch {
             setError('Could not delete. Check your connection and try again.')
           } finally {

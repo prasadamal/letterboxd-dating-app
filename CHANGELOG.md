@@ -10,6 +10,8 @@ Changes the phone code: merge it only right before that build. Quick updates mad
 - **Android may make the code faster** (R8, `mobile/plugins/faster-code.cjs`), as Google Play asks for. Tried on a phone it took something too many: "Restart" into
   a new version did nothing, because R8 threw away a mark that Expo's code is read by. `extraProguardRules` in `mobile/app.json` keeps it; Expo 58 has the same rule itself.
 - **The newest parts of Expo 57** (57.0.34), and the tools that build the app without the security holes that small updates can close. What is left of them needs Expo 58.
+- **Save leads on, also on a page that the browser loaded again.** Editing the profile, logging a film and a few others only knew the way back. A page that
+  Safari reloads, or that a link opens, has nothing behind it: it saved, stayed where it was, and looked as if it hadn't (`mobile/lib/leave.ts`).
 - **The film searches of the Top 10 and of the four favourites** say "Looking…" until the answer is there, and no longer "No films found" in between.
 
 ## Written, switched off — Film lists (2 Jan 2027)

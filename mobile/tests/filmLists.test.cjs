@@ -74,3 +74,24 @@ test('a new list is kept until it is saved, and what can’t be read is not a li
   assert.doesNotThrow(() => { nowhere.keepDraft({ title: 'x', films: [] }); nowhere.forgetDraft() })
   assert.equal(nowhere.keptDraft(), null)
 })
+
+test('a list that was just saved is handed to its own page, once', () => {
+  const saved = { code: 'NEWW2222', title: 'Rainy Mondays', films: [] }
+  lists.handOver(saved)
+  assert.equal(lists.takeOver('NEWW2222'), saved)
+  assert.equal(lists.takeOver('NEWW2222'), null, 'the next visit asks the server')
+  lists.handOver(saved)
+  assert.equal(lists.takeOver('MINE2222'), null, 'never under another address')
+  assert.equal(lists.takeOver('NEWW2222'), null, 'and not later either')
+})
+
+test('done with a page: back to where one came from, or to where it belongs', () => {
+  const { leave } = load('lib/leave.ts')
+  const went = (canGoBack) => {
+    const ways = []
+    leave({ canGoBack: () => canGoBack, back: () => ways.push('back'), replace: (to) => ways.push(to) }, '/diary')
+    return ways
+  }
+  assert.deepEqual(went(true), ['back'])
+  assert.deepEqual(went(false), ['/diary'])
+})

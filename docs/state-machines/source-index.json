@@ -238,11 +238,11 @@
           "text": "import { useEffect, useState } from 'react'"
         },
         {
-          "line": 15,
+          "line": 16,
           "text": "const [data, setData] = useState<{ public: boolean; card: TasteCard } | null>(null)"
         },
         {
-          "line": 16,
+          "line": 17,
           "text": "const [error, setError] = useState('')"
         }
       ]
@@ -255,63 +255,63 @@
           "text": "import { useCallback, useEffect, useRef, useState } from 'react'"
         },
         {
-          "line": 44,
+          "line": 45,
           "text": "const [messages, setMessages] = useState<ChatMessage[]>([])"
         },
         {
-          "line": 51,
+          "line": 52,
           "text": "const [earlier, setEarlier] = useState<ChatMessage[]>([])"
         },
         {
-          "line": 52,
+          "line": 53,
           "text": "const [hasEarlier, setHasEarlier] = useState(false)"
         },
         {
-          "line": 53,
+          "line": 54,
           "text": "const [loadingEarlier, setLoadingEarlier] = useState(false)"
         },
         {
-          "line": 63,
+          "line": 64,
           "text": "const [text, setText] = useState(() => (draft ? draft.slice(0, 1000) : ''))"
         },
         {
-          "line": 64,
+          "line": 65,
           "text": "const [access, setAccess] = useState<ChatAccess>('loading')"
         },
         {
-          "line": 65,
+          "line": 66,
           "text": "const [realtimeChannel, setRealtimeChannel] = useState<string | null>(null)"
         },
         {
-          "line": 67,
+          "line": 68,
           "text": "const [reporting, setReporting] = useState(false)"
         },
         {
-          "line": 68,
+          "line": 69,
           "text": "const [starters, setStarters] = useState<string[]>([])"
         },
         {
-          "line": 69,
+          "line": 70,
           "text": "const [peer, setPeer] = useState<TasteComparison | null>(null)"
         },
         {
-          "line": 70,
+          "line": 71,
           "text": "const [sending, setSending] = useState(false)"
         },
         {
-          "line": 71,
+          "line": 72,
           "text": "const [connectionError, setConnectionError] = useState<string | null>(null)"
         },
         {
-          "line": 100,
+          "line": 101,
           "text": "if (err instanceof ApiError && err.status === 404) {"
         },
         {
-          "line": 135,
+          "line": 136,
           "text": "const timer = setInterval(() => {"
         },
         {
-          "line": 153,
+          "line": 154,
           "text": "if (state === 'active') loadMessages(pollSince(lastSyncRef.current)).catch(() => null)"
         }
       ]
@@ -349,55 +349,55 @@
           "text": "import { useEffect, useRef, useState } from 'react'"
         },
         {
-          "line": 27,
+          "line": 28,
           "text": "const [film, setFilm] = useState<DiaryFilm | null>("
         },
         {
-          "line": 30,
+          "line": 31,
           "text": "const [watchedOn, setWatchedOn] = useState(existing?.watchedOn ?? localDay(today))"
         },
         {
-          "line": 31,
+          "line": 32,
           "text": "const [stars, setStars] = useState<number | null>(existing?.stars ?? null)"
         },
         {
-          "line": 32,
+          "line": 33,
           "text": "const [note, setNote] = useState(existing?.note ?? '')"
         },
         {
-          "line": 33,
+          "line": 34,
           "text": "const [rewatch, setRewatch] = useState(existing?.rewatch ?? false)"
         },
         {
-          "line": 34,
+          "line": 35,
           "text": "const [busy, setBusy] = useState(false)"
         },
         {
-          "line": 35,
+          "line": 36,
           "text": "const [error, setError] = useState('')"
-        },
-        {
-          "line": 176,
-          "text": "const [query, setQuery] = useState('')"
         },
         {
           "line": 177,
-          "text": "const [films, setFilms] = useState<FilmItem[]>([])"
+          "text": "const [query, setQuery] = useState('')"
         },
         {
           "line": 178,
-          "text": "const [loading, setLoading] = useState(false)"
+          "text": "const [films, setFilms] = useState<FilmItem[]>([])"
         },
         {
           "line": 179,
-          "text": "const [looking, setLooking] = useState(false)"
+          "text": "const [loading, setLoading] = useState(false)"
         },
         {
           "line": 180,
+          "text": "const [looking, setLooking] = useState(false)"
+        },
+        {
+          "line": 181,
           "text": "const [error, setError] = useState('')"
         },
         {
-          "line": 186,
+          "line": 187,
           "text": "const failed = () => {"
         }
       ]
@@ -451,27 +451,27 @@
           "text": "import { useRef, useState } from 'react'"
         },
         {
-          "line": 32,
+          "line": 33,
           "text": "const [name, setName] = useState(user?.name || '')"
         },
         {
-          "line": 34,
+          "line": 35,
           "text": "const [country, setCountry] = useState(savedCountry)"
         },
         {
-          "line": 35,
+          "line": 36,
           "text": "const [bio, setBio] = useState(user?.bio || '')"
         },
         {
-          "line": 36,
+          "line": 37,
           "text": "const [prompts, setPrompts] = useState<ProfilePrompt[]>((user?.prompts || []).map(({ key, answer }) => ({ key, answer })))"
         },
         {
-          "line": 37,
+          "line": 38,
           "text": "const [saving, setSaving] = useState(false)"
         },
         {
-          "line": 38,
+          "line": 39,
           "text": "const [uploading, setUploading] = useState(false)"
         }
       ]
@@ -484,59 +484,59 @@
           "text": "import { useEffect, useRef, useState } from 'react'"
         },
         {
-          "line": 27,
+          "line": 28,
           "text": "const [saved, setSaved] = useState<FilmList | null>(null)"
         },
         {
-          "line": 28,
+          "line": 29,
           "text": "const [problem, setProblem] = useState<'gone' | 'connection' | null>(null)"
         },
         {
-          "line": 29,
+          "line": 30,
           "text": "const [attempt, setAttempt] = useState(0)"
-        },
-        {
-          "line": 76,
-          "text": "const [title, setTitle] = useState(from.title)"
         },
         {
           "line": 77,
-          "text": "const [films, setFilms] = useState<ListFilm[]>(from.films)"
+          "text": "const [title, setTitle] = useState(from.title)"
         },
         {
           "line": 78,
-          "text": "const [picked, setPicked] = useState<number | null>(null)"
+          "text": "const [films, setFilms] = useState<ListFilm[]>(from.films)"
         },
         {
           "line": 79,
-          "text": "const [error, setError] = useState('')"
+          "text": "const [picked, setPicked] = useState<number | null>(null)"
         },
         {
           "line": 80,
+          "text": "const [error, setError] = useState('')"
+        },
+        {
+          "line": 81,
           "text": "const [busy, setBusy] = useState(false)"
         },
         {
-          "line": 203,
+          "line": 206,
           "text": "const [query, setQuery] = useState('')"
         },
         {
-          "line": 207,
+          "line": 210,
           "text": "const [found, setFound] = useState<{ q: string; films: FilmItem[]; looking: boolean; failed?: boolean } | null>(null)"
         },
         {
-          "line": 208,
+          "line": 211,
           "text": "const [popular, setPopular] = useState<FilmItem[] | null>(null)"
         },
         {
-          "line": 209,
+          "line": 212,
           "text": "const [attempt, setAttempt] = useState(0)"
         },
         {
-          "line": 227,
+          "line": 230,
           "text": "() => setFound({ q, films: [], looking: false, failed: true })"
         },
         {
-          "line": 231,
+          "line": 234,
           "text": "const answer = searching ? (found?.q === q ? found : null) : popular && { films: popular, looking: false, failed: false }"
         }
       ]
@@ -639,19 +639,19 @@
           "text": "import { useEffect, useRef, useState } from 'react'"
         },
         {
-          "line": 66,
+          "line": 67,
           "text": "const [step, setStep] = useState<Step>({ name: 'start' })"
         },
         {
-          "line": 67,
+          "line": 68,
           "text": "const [lastCount, setLastCount] = useState<number | null>(() => lastImportNow(owner)?.films.length ?? null)"
         },
         {
-          "line": 68,
+          "line": 69,
           "text": "const [reading, setReading] = useState(false)"
         },
         {
-          "line": 232,
+          "line": 233,
           "text": "const [open, setOpen] = useState<number | null>(null)"
         }
       ]

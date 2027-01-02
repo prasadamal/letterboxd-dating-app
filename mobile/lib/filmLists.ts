@@ -56,3 +56,15 @@ export function wallOf(count: number, width: number, height: number, gap: number
   }
   return best
 }
+
+// The list that was just saved, as the server answered: handed to its page, which then shows the change at once and needn't ask
+// for it again. Taken once, so that a later visit asks the server.
+let justSaved: FilmList | null = null
+export const handOver = (list: FilmList) => {
+  justSaved = list
+}
+export function takeOver(code: string): FilmList | null {
+  const list = justSaved?.code === code ? justSaved : null
+  justSaved = null
+  return list
+}

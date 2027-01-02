@@ -11,6 +11,7 @@ import { apiFetch } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { chooserAlwaysAnswers } from '../lib/fileChooser'
 import { haptic } from '../lib/haptics'
+import { leave } from '../lib/leave'
 import { photoToSend } from '../lib/profilePhoto'
 import { colors, radii, type } from '../lib/theme'
 import type { ProfilePrompt } from '../lib/types'
@@ -77,7 +78,7 @@ function EditProfileForm() {
       })
       await refreshUser()
       haptic.success()
-      router.back()
+      leave(router, '/(tabs)/profile')
     } catch (err) {
       Alert.alert('Could not save', err instanceof Error ? err.message : 'Try again')
     } finally {
