@@ -2652,19 +2652,23 @@
       "path": "server/lib/films/omdbPosters.js",
       "evidence": [
         {
-          "line": 162,
+          "line": 163,
           "text": "if (res.status === 404 || res.status === 410) return null"
         },
         {
-          "line": 193,
+          "line": 194,
           "text": "config.logger?.warn('TMDB poster lookup failed', { posterId, status: error.status, error: error.message })"
         },
         {
-          "line": 264,
+          "line": 214,
+          "text": "config.logger?.warn('OMDb poster lookup failed', { posterId, status: error.status, error: error.message })"
+        },
+        {
+          "line": 274,
           "text": "if (!config) return { tmdbId: null, choices: [], failed: [] }"
         },
         {
-          "line": 265,
+          "line": 275,
           "text": "const failed = []"
         }
       ]
@@ -3348,11 +3352,15 @@
           "text": "let failed = 0"
         },
         {
-          "line": 59,
+          "line": 52,
+          "text": "failed = 0"
+        },
+        {
+          "line": 60,
           "text": "return { status: 'done', found, left }"
         },
         {
-          "line": 65,
+          "line": 66,
           "text": "return { status: 'failed' }"
         }
       ]
