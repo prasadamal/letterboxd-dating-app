@@ -1,6 +1,9 @@
 # What's left: TwoTickets
 
-Where things stand on 31 December 2026, and what is still to do before the public launch.
+Where things stand on 2 January 2027, and what is still to do before the public launch.
+
+**Finished and waiting for the owner's yes:** version 1.7.0 and the film lists (switched off), on the branch `claude/sweet-thompson-9h9enz`. Where everything is and how it goes
+live, for both apps: `docs/handoffs/next-builds.md` in `prasadamal/ariyoo-clone`, same branch.
 
 ## Where we stand
 
@@ -18,7 +21,7 @@ Where things stand on 31 December 2026, and what is still to do before the publi
 
 These need the owner's accounts. Best done in this order.
 
-1. **Upload Play build 19** (1.6.10, made from `main` on 1 January 2027), in place of builds 16 and 18. **Test two things first,** because this build
+1. **Upload Play build 19** (1.6.10, made from `main` on 1 January 2027), in place of builds 16 and 18. Or skip it and upload 1.7.0 once that is built ("The next store build" below). **Test two things first,** because this build
    uses only the server on Supabase: sign out and in again with Google on https://ariyoo.app/twotickets/, and open
    https://ariyoo.app/twotickets-admin/ with the admin key. If one of them fails, don't upload yet. Then, on expo.dev, open the project, Builds, and
    download the `.aab` (Expo keeps it until 31 January 2027). In Play Console: TwoTickets, Test and release, Testing, Closed testing, Create new release, Upload, then send it
