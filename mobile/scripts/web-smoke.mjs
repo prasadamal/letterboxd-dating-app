@@ -95,7 +95,8 @@ async function mockApi(context, state) {
     const url = new URL(route.request().url())
     const path = url.pathname.replace(new URL(API).pathname, '')
     if (route.request().method() !== 'OPTIONS') state.asked?.push(path)
-    const json = (status, body) => route.fulfill({ status, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': site }, body: JSON.stringify(body) })
+    // "no-store", as the real server says with every answer: without it Safari's engine shows an old answer again after Back.
+    const json = (status, body) => route.fulfill({ status, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': site, 'Cache-Control': 'no-store' }, body: JSON.stringify(body) })
     // The host answers in the server's place this many times. It doesn't name our website, so the browser tells the app only
     // that the request failed.
     if (state.turnAway > 0) {
