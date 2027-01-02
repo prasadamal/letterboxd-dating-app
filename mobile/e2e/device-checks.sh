@@ -13,6 +13,7 @@
 #   ONLY=reopens bash e2e/device-checks.sh app.apk results-folder   (only opening the app after Android closed it, many times)
 #   ONLY=new-version bash e2e/device-checks.sh app.apk results-folder updates-folder   (only the line "A new version is ready")
 #   ONLY=film-search bash e2e/device-checks.sh app.apk results-folder   (only the film search and the keyboard)
+#   ONLY=film-lists bash e2e/device-checks.sh app.apk results-folder   (only the film lists, which are switched off everywhere else)
 #   ONLY=text-size bash e2e/device-checks.sh app.apk results-folder   (only the size of text and display changed while the app is open, many times)
 #   ONLY=text-size:300 bash e2e/device-checks.sh app.apk results-folder   (only the size of the text, that many times)
 #   ONLY=update OLD_APK=older.apk bash e2e/device-checks.sh app.apk results-folder   (only this app installed over an older one in use)
@@ -375,6 +376,24 @@ if flow "Tester log-in page" 03-login.yaml; then
     [ -n "${undo:-}" ] && adb shell input tap $undo; sleep 1
   fi
 fi
+# Film lists: switched off on the real server and here, so they are switched on just for this.
+film_lists() {
+  curl -s "http://localhost:4010/film-lists?on=1"
+  restart; shows "Today"; sleep 2
+  flow "A film list is made, put in order, saved, and shared as a picture" 24-film-lists.yaml || crashlog film-lists
+  exactly "One list arrives" "POST /lists" 1
+  adb shell am force-stop $PKG; sleep 1
+  adb shell "am start -W -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d 'https://ariyoo.app/twotickets/list/?code=NMLA2222' $PKG" > "$OUT/list-link.txt" 2>&1
+  if shows "By Meera · 4 films" && texts | grep -q "Report this list"; then say "- A shared link to a film list opens it: PASS"; else say "- A shared link to a film list opens it: FAIL (on screen: $(texts))"; crashlog list-link; fi
+  adb exec-out screencap -p > "$OUT/screens/24-list-link.png"
+  adb shell settings put system font_scale 2.0; restart; shows "Today"; sleep 3
+  local screen
+  for screen in dating film-list "list?code=NMLA2222"; do link "$screen" "24-large-text-${screen%%\?*}"; phone_here "opening $screen with the largest text size"; done
+  adb shell settings put system font_scale 1.0
+  if running; then say "- Film lists with the largest text size: PASS"; else say "- Film lists with the largest text size: FAIL"; crashlog film-lists-large; fi
+  curl -s "http://localhost:4010/film-lists?on=0"; restart
+}
+
 # A quick look at a few pages alone (the workflow's "only"), for example "2.0:dating swipe 1.0:top10": the text size and
 # the page's address, one after the other; "swipe" moves the page up. The app starts afresh when the size changes.
 if [ -n "${ONLY:-}" ]; then
@@ -435,6 +454,8 @@ if [ -n "${ONLY:-}" ]; then
       done
     elif [ "$step" = new-version ]; then
       new_version
+    elif [ "$step" = film-lists ]; then
+      film_lists
     elif [ "$step" = text-size ]; then
       text_size
     elif [[ "$step" = text-size:* ]]; then
@@ -557,6 +578,7 @@ say "- ${ten:-My top 10, from the first film to the picture: FAIL (the check its
 phone_here "playing the Top 10 game"
 case "$ten" in *FAIL*) crashlog top-ten ;; esac
 adb shell settings put system font_scale 1.0
+film_lists
 # Android closes apps it needs room from: twenty taps must not be lost with them.
 adb shell am force-stop $PKG; adb shell am start -W -n $PKG/.MainActivity > /dev/null 2>&1; sleep 8
 link dating top10-kept; sleep 2

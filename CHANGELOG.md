@@ -9,7 +9,7 @@ Changes the phone code: merge it only right before that build. Quick updates mad
   arrives stays with the browser. Android 12 and newer do this only once the website names the app's key (`WHATS_LEFT.md`); until then links open the web version, as now.
 - **Android may make the code faster** (R8, `mobile/plugins/faster-code.cjs`), as Google Play asks for. Tried on a phone it took something too many: "Restart" into
   a new version did nothing, because R8 threw away a mark that Expo's code is read by. `extraProguardRules` in `mobile/app.json` keeps it; Expo 58 has the same rule itself.
-- **The newest parts of Expo 57** (57.0.34).
+- **The newest parts of Expo 57** (57.0.34), and the tools that build the app without the security holes that small updates can close. What is left of them needs Expo 58.
 - **The film searches of the Top 10 and of the four favourites** say "Looking…" until the answer is there, and no longer "No films found" in between.
 
 ## Written, switched off — Film lists (2 Jan 2027)
@@ -25,7 +25,7 @@ addresses answer "not found", until the server has `FILM_LISTS=on` (how: `WHATS_
 - **When a film on the list comes out,** its owner gets one message, by day in India, and the list says so for two weeks. Nobody else hears of it.
 - Blocked, deleted and suspended members' lists are gone for everyone. Two rows of one film made one (admin page) keep their place in every list.
 - Needs `20270104090000_film_lists.sql` **before** the switch. Tests: `server/tests/filmLists.test.js`, `supabase/tests/film_lists.sql`, `mobile/tests/filmLists.test.cjs`, and
-  `runLists` in `mobile/scripts/web-smoke.mjs`.
+  `runLists` in `mobile/scripts/web-smoke.mjs`; on the phone `only: film-lists` in `mobile/e2e/device-checks.sh`.
 
 ## Live since 2 January 2027 — The server side of one admin app for both apps
 

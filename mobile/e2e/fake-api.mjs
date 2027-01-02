@@ -65,13 +65,31 @@ const card = { name: 'Asha', code: 'ASHA42', liked: 12, disliked: 3, bestStreak:
 const three = { code: 'THREE1', url: 'https://example.com/c/THREE1', ended: false, shareText: 'Three films, one friend.', films: films.slice(0, 3).map((f) => ({ ...f, answer: 'love' })), mine: { 1: 'love', 2: 'love', 3: 'hate' }, responses: [{ id: 'r-1', name: 'Ravi', answers: { 1: 'love', 2: 'hate', 3: 'hate' }, at: `${day(1)}T09:00:00.000Z` }] }
 const messages = [{ id: 1, from_user_id: 'u-friend', to_user_id: 'u-test', text: 'See you at the 7pm show', created_at: '2026-12-15T10:00:00.000Z', read_at: null }]
 
+// Film lists, which the real server has only with FILM_LISTS=on: here after "/film-lists?on=1".
+let lists = null
+const someLists = () => [{ code: 'NMLA2222', title: 'Most awaited of 2027', by: 'Meera', mine: false, ids: [2, 3, 4, 5] }]
+const wholeList = ({ ids, ...list }) => ({ ...list, url: `https://ariyoo.app/twotickets/list/?code=${list.code}`, ...(list.mine ? {} : { ownerId: 'u-friend' }), films: ids.map((id) => ({ ...films.find((film) => film.id === id), poster_url: null })) })
+const listCard = (list) => ({ code: list.code, title: list.title, by: list.mine ? null : list.by, count: list.ids.length, films: wholeList(list).films.slice(0, 3) })
+const noList = [404, { message: 'This list isn’t there any more.', code: 'NOT_FOUND' }]
+const status = () => (lists ? { ...platform, filmLists: true } : platform)
+
 const routes = {
+  'GET /lists': () => (lists ? { mine: lists.filter((l) => l.mine).map(listCard), friends: lists.filter((l) => !l.mine).map(listCard) } : noList),
+  'POST /lists': ({ title, movieIds }) => {
+    const list = { code: 'NEWW2222', title, by: 'Asha', mine: true, ids: movieIds }
+    lists.unshift(list)
+    return [201, { list: wholeList(list) }]
+  },
+  'GET /lists/:id': (_, code) => {
+    const list = lists?.find((one) => one.code === code)
+    return list ? { list: wholeList(list) } : noList
+  },
   'GET /health': () => ({ ok: true }),
   'GET /platform/status': () => platform,
-  'GET /platform/status/me': () => platform,
+  'GET /platform/status/me': () => status(),
   'POST /auth/login': (body) => (body.password === 'right-password' ? { token: 'test-access', refreshToken: 'test-refresh', user, platform } : [401, { message: 'Wrong email or password' }]),
   'POST /auth/refresh': () => ({ token: 'test-access', refreshToken: 'test-refresh' }),
-  'GET /auth/me': () => ({ user, platform }),
+  'GET /auth/me': () => ({ user, platform: status() }),
   'POST /auth/logout': () => ({ ok: true }),
   'GET /friends': () => ({ friends: [friend], myCode: 'ASHA42' }),
   'POST /friends/add': () => [404, { message: 'Nobody has this code' }],
@@ -197,6 +215,10 @@ createServer((req, res) => {
   if (address.pathname === '/updates' || address.pathname.startsWith('/updates/')) return sendUpdate(req, res, address.pathname)
   if (address.pathname === '/away') {
     turnAway = Number(address.searchParams.get('visits'))
+    return res.end()
+  }
+  if (address.pathname === '/film-lists') {
+    lists = address.searchParams.get('on') === '1' ? someLists() : null
     return res.end()
   }
   if (address.pathname === '/newcomer') {

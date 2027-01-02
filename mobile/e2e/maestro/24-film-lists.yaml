@@ -1,0 +1,62 @@
+appId: app.ariyoo.twotickets
+name: A film list, from People to Android's share sheet
+---
+- openLink: "twotickets://dating"
+- extendedWaitUntil:
+    visible: "New film list"
+    timeout: 30000
+- assertVisible: "Most awaited of 2027.*"
+- takeScreenshot: 24-row
+- tapOn: "New film list"
+- extendedWaitUntil:
+    visible: "Title of the list|What is your list about\\?"
+    timeout: 20000
+- tapOn: "Title of the list|What is your list about\\?"
+- inputText: "Rainy Sundays"
+- hideKeyboard
+- scrollUntilVisible:
+    element: "Add Drishyam, 2013"
+    direction: DOWN
+    timeout: 20000
+- tapOn: "Add Drishyam, 2013"
+- waitForAnimationToEnd
+- scrollUntilVisible:
+    element: "Add Parasite, 2019"
+    direction: DOWN
+    timeout: 20000
+- tapOn: "Add Parasite, 2019"
+- waitForAnimationToEnd
+- scrollUntilVisible:
+    element: "2\\. Parasite.*"
+    direction: UP
+    timeout: 20000
+- tapOn: "2\\. Parasite.*"
+- waitForAnimationToEnd
+- tapOn: "^Earlier$"
+- extendedWaitUntil:
+    visible: "Parasite: number 1"
+    timeout: 10000
+- takeScreenshot: 24-make
+- tapOn: "Done · 2 films"
+- extendedWaitUntil:
+    visible: "By you · 2 films"
+    timeout: 20000
+- assertVisible: "Rainy Sundays"
+- waitForAnimationToEnd
+- takeScreenshot: 24-mine
+- tapOn: "Share as a picture"
+- extendedWaitUntil:
+    visible: "Not now"
+    timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot: 24-picture
+- tapOn: "^Share$"
+- extendedWaitUntil:
+    notVisible: "Not now"
+    timeout: 20000
+- takeScreenshot: 24-share
+- back
+- extendedWaitUntil:
+    visible: "Not now"
+    timeout: 10000
+- tapOn: "Not now"
