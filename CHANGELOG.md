@@ -10,7 +10,7 @@
 - Web version only. Covered by `tests/inAppBrowser.test.cjs` and `runInsideApp` in `scripts/web-smoke.mjs` (Instagram on iPhone and Android,
   Telegram on iPhone).
 
-## Unreleased — Posters from TMDB (1 Jan 2027)
+## Live since 2 January 2027 — Posters from TMDB (1 Jan 2027)
 
 - **Posters come from TMDB first**, the film list Letterboxd uses too; OMDb is asked for what TMDB doesn't have. Without a key for TMDB
   everything stays as it was.
