@@ -150,6 +150,17 @@ iPhone and the finished Apple account.
 Good to know: Apple's button is only in the iPhone app. Whoever joins with it has to connect Google in Settings to get in
 on another phone or the web. And "Meet people: coming soon" could make Apple's reviewer ask for a finished app.
 
+## The next store build (after 19)
+
+Nothing waits for it that people miss today; it can wait until a build is wanted anyway.
+
+- **Google's optimising step (R8).** The owner said yes on 2 January 2027: it goes into the next store build of both apps. The app is shrunk
+  already; the build would ask for `proguard-android-optimize.txt` in place of `proguard-android.txt` (a small config plugin; Expo 58's template
+  does it by itself). It changes the phone code: merge it only right before that build, and run the phone test afterwards.
+- **Shared links that open the app** in place of the web version (below, "Links that open the app").
+- **Expo 58** repairs a very rare standstill on Android 16 after quick changes of text or display size (`react-native-reanimated`). A bigger
+  step, with a full test of its own.
+
 ## Later, when there are more members
 
 - **Links that open the app.** A shared link to ariyoo.app/twotickets/ opens the web version, also on a phone that has
