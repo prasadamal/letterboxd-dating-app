@@ -19,6 +19,7 @@ import { forgetDailySet } from './dailySetService.js'
 import { filmIndex, isSameFilm } from './filmService.js'
 import { filmEditsReady, refreshFilmEdits } from './filmEditsService.js'
 import { yearList } from './yearListService.js'
+import { filmListsOn } from './filmListsService.js'
 
 export const FILM_FILTERS = ['all', 'added', 'new', 'upcoming', 'daily', 'edited', 'hidden']
 const PAGE = 30
@@ -217,7 +218,7 @@ export async function addByHand({ title, year, language = '', genres = [], direc
 
 /** Two rows of one film become one: what people did with `id` goes to `into`. */
 export async function mergeFilm(id, into) {
-  const { data, error } = await supabase.rpc('merge_films', { p_from: id, p_into: into })
+  const { data, error } = await supabase.rpc(filmListsOn() ? 'merge_films_and_lists' : 'merge_films', { p_from: id, p_into: into })
   if (error?.code === '22023') throw new AppError('This film is in the app’s own list and stays. Open the other one and merge it into this.', 409, 'FILM_STAYS')
   if (error) fail(error)
   await filmsChanged()

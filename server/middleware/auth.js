@@ -13,6 +13,22 @@ export function signToken(payload) {
 export const stillSignedIn = (claims, account) =>
   Boolean(account && !account.deleted_at && account.is_active !== false && (claims.authVersion ?? 0) === (account.auth_version ?? 0))
 
+/**
+ * Who looks at a page that is open to everybody: a member's id, or null. An invalid token is simply ignored, and so is one of
+ * an account that was deleted, suspended or signed out everywhere: its id must not be kept with an answer.
+ */
+export async function optionalViewer(req) {
+  const header = req.headers.authorization
+  if (!header?.startsWith('Bearer ')) return null
+  let claims
+  try {
+    claims = jwt.verify(header.slice(7), env.JWT_SECRET, { algorithms: ['HS256'] })
+  } catch {
+    return null
+  }
+  return claims?.id && stillSignedIn(claims, await findUserById(claims.id)) ? claims.id : null
+}
+
 export async function authMiddleware(req, res, next) {
   const header = req.headers.authorization
   if (!header || !header.startsWith('Bearer ')) {

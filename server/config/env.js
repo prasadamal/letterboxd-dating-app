@@ -93,6 +93,9 @@ const envSchema = z.object({
   // the server, so nothing about it is checked here.
   TMDB_API_KEY: optional(z.string().trim()),
   TMDB_POSTERS: optional(z.enum(['on', 'off'])).default('on'),
+  // Lists of films that members make and share (services/filmListsService.js). Off until the owner switches them on, after
+  // supabase/migrations/20270104090000_film_lists.sql has run.
+  FILM_LISTS: optional(z.enum(['on', 'off'])).default('off'),
   // Signs poster links (/api/v1/posters/…?s=…). Unset: JWT_SECRET signs them, as before. Once set, links
   // signed with JWT_SECRET keep working too, so phones' cached poster links never break.
   POSTER_SIGNING_SECRET: optional(z.string().min(32)),

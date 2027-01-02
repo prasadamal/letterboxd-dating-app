@@ -2,6 +2,7 @@ import express from 'express'
 import { createHealthHandler } from './health.js'
 import { touchFilmNews } from './services/filmNewsService.js'
 import { touchPosters } from './services/posterAheadService.js'
+import { touchListNews } from './services/listNewsService.js'
 import { filmEditsReady } from './services/filmEditsService.js'
 import cors from 'cors'
 import path from 'path'
@@ -34,6 +35,7 @@ import friendsRoutes from './routes/friends.js'
 import feedbackRoutes from './routes/feedback.js'
 import publicRoutes from './routes/public.js'
 import challengesRoutes from './routes/challenges.js'
+import listsRoutes from './routes/lists.js'
 import { getPublicChallenge } from './services/challengeService.js'
 import { challengePreviewHtml } from './lib/linkPreview.js'
 import billingRoutes from './routes/billing.js'
@@ -101,6 +103,7 @@ export function createApp() {
   const alive = (_req, _res, next) => {
     touchFilmNews()
     touchPosters()
+    touchListNews()
     next()
   }
   app.get('/api/health', alive, ready)
@@ -144,7 +147,7 @@ export function createApp() {
   // What the owner set by hand goes with every film shown. Waits once after the server has started, then never.
   const withFilms = (_req, _res, next) => void filmEditsReady().then(() => next(), next)
   const mount = (prefix) => {
-    app.use(['movies', 'matches', 'users', 'dating', 'friends', 'public', 'challenges'].map((part) => `${prefix}/${part}`), withFilms)
+    app.use(['movies', 'matches', 'users', 'dating', 'friends', 'public', 'challenges', 'lists'].map((part) => `${prefix}/${part}`), withFilms)
     app.use(`${prefix}/auth`, authRoutes)
     app.use(`${prefix}/movies`, moviesRoutes)
     app.use(`${prefix}/matches`, matchesRoutes)
@@ -160,6 +163,7 @@ export function createApp() {
     app.use(`${prefix}/feedback`, feedbackRoutes)
     app.use(`${prefix}/public`, publicRoutes)
     app.use(`${prefix}/challenges`, challengesRoutes)
+    app.use(`${prefix}/lists`, listsRoutes)
     app.use(`${prefix}/billing`, billingRoutes)
     app.use(`${prefix}/posters`, postersRoutes)
   }

@@ -71,6 +71,8 @@ export const openApiDocument = {
     '/users/film-picks': { put: { summary: 'Replace your picks ({ loved: up to 2 film ids, the one loved most first; hated: up to 2 film ids you can\'t stand }); shared picks, loved or hated, lead matching' } },
     '/users/taste-stats': { get: { summary: 'Your taste stats (genres, languages, decades)' } },
     '/friends': { get: { summary: 'Film friends with taste match, who asked to be friends (requests), how many you asked and haven’t answered (sent), and your friend code' }, post: { summary: 'Ask someone by code ({ code }) to be film friends; answers status requested or friends' } },
+    '/lists': { get: { summary: 'Film lists (only when the server has FILM_LISTS=on): your own and your film friends’ newest, each with its first three films' }, post: { summary: 'Make a list ({ title, movieIds }): up to 20 films, in that order' } },
+    '/lists/{code}': { get: { summary: 'One list, for its owner, a friend or anyone with the link; no account needed' }, put: { summary: 'Change your list ({ title, movieIds })' }, delete: { summary: 'Delete your list' } },
     '/friends/{userId}': { delete: { summary: 'Remove a film friend, turn a request down or take one back' } },
     '/friends/{userId}/accept': { post: { summary: 'Accept a request' } },
     '/friends/compare/{userId}': { get: { summary: 'Compare taste, both people\'s picks (films loved most and films you can\'t stand, with the ones you share), why you match, films on both watchlists and watch-together ideas (friend or match)' } },

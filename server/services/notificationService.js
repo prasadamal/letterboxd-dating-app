@@ -32,6 +32,10 @@ const EVENT_COPY = {
     title: 'You have a new film friend',
     body: 'See how your taste matches.'
   },
+  list_film_out: {
+    title: 'A film on your list is out',
+    body: 'Open your list on the People page.'
+  },
   challenge_answered: {
     title: 'Someone took your film challenge',
     body: 'See how connected your taste is.'

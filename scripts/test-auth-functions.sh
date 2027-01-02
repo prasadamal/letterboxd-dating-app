@@ -44,4 +44,20 @@ build rm_fn_repo ""
 "${PSQL[@]}" -d rm_fn_repo >/dev/null < supabase/migrations/20261118120000_refresh_token_family.sql
 "${PSQL[@]}" -d rm_fn_repo >/dev/null < supabase/migrations/20261223120000_refresh_lost_reply.sql
 "${PSQL[@]}" -d rm_fn_repo -At < supabase/tests/refresh_tokens.sql | tail -1
+
+echo "• film lists"
+build rm_fn_lists ""
+"${PSQL[@]}" -d rm_fn_lists >/dev/null <<'SQL'
+create table public.movies (id integer primary key, title text not null);
+-- Stands in for the one in 20270103090000_admin_app.sql: it refuses the same films, and the one that goes is deleted.
+create function public.merge_films(p_from integer, p_into integer) returns jsonb language plpgsql as $$
+begin
+  if p_from = p_into or p_from < 1000000 then raise exception 'This film stays' using errcode = '22023'; end if;
+  delete from public.movies where id = p_from;
+  return '{}'::jsonb;
+end $$;
+SQL
+"${PSQL[@]}" -d rm_fn_lists >/dev/null < supabase/migrations/20270104090000_film_lists.sql
+"${PSQL[@]}" -d rm_fn_lists >/dev/null < supabase/migrations/20270104090000_film_lists.sql   # twice: re-runnable
+"${PSQL[@]}" -d rm_fn_lists -At < supabase/tests/film_lists.sql | tail -1
 echo "all auth function checks passed"

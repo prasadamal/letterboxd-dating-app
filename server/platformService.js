@@ -193,7 +193,9 @@ export async function getPlatformStatusForUser(user, { includeMatches = false } 
     globalLaunched: status.datingLaunched,
     ...datingAccess(status, user, regionOpen),
     country: country && { name: country.name, open: country.open },
-    ...(hasMatches === undefined ? {} : { hasMatches })
+    ...(hasMatches === undefined ? {} : { hasMatches }),
+    // Members' own film lists (routes/lists.js): the app shows them only when the server has them.
+    ...(env.FILM_LISTS === 'on' ? { filmLists: true } : {})
   }
 }
 
