@@ -60,7 +60,7 @@ export function TopFourPicker({ picks, onChange, onSaved }: Props) {
   const path = tastePath(taste, shuffle)
   const [starter, setStarter] = useState<{ path: string; films: TopFilm[] } | null>(null)
   const [query, setQuery] = useState('')
-  const [found, setFound] = useState<{ q: string; films: FilmItem[]; looking: boolean } | null>(null)
+  const [found, setFound] = useState<{ q: string; films: FilmItem[]; looking: boolean; failed?: boolean } | null>(null)
   const films = starter?.films || []
   const loading = starter?.path !== path
   const q = query.trim()
@@ -95,7 +95,7 @@ export function TopFourPicker({ picks, onChange, onSaved }: Props) {
       (path) => apiFetch(path),
       q,
       ({ films: next, looking }) => setFound((was) => ({ q, looking, films: was?.q === q ? mergeAnswers(was.films, next) : next })),
-      () => setFound({ q, films: [], looking: false })
+      () => setFound({ q, films: [], looking: false, failed: true })
     )
   }, [q])
 
@@ -390,7 +390,7 @@ export function TopFourPicker({ picks, onChange, onSaved }: Props) {
             </Pressable>
           ))}
           {searching && found?.q === q && found.looking && <Text style={type.small}>Looking for more films…</Text>}
-          {searching && found?.q === q && !found.looking && !list.length && <Text style={type.small}>Nothing yet. Try the original title, a director or a star.</Text>}
+          {searching && found?.q === q && !found.looking && !list.length && <Text style={type.small}>{found.failed ? 'Could not search. Check your connection and try again.' : 'Nothing yet. Try the original title, a director or a star.'}</Text>}
           {!searching && (
             // Beside the tenth film, which is alone in its row; else a row of its own.
             <Pressable onPress={otherFilms} accessibilityRole="button" style={({ pressed }) => [styles.moreBtn, list.length % 3 === 1 ? { width: gridWidth * 2 + GAP, height: Math.round(gridWidth * 1.45) } : styles.moreRow, pressed && { opacity: 0.8 }]}>

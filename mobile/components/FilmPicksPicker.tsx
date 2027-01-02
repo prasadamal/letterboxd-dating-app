@@ -51,6 +51,9 @@ export function FilmPicksPicker({ user, onSaved }: Props) {
   const [editing, setEditing] = useState<{ kind: PickKind; index: number } | null>(null)
   const [query, setQuery] = useState('')
   const [results, setResults] = useState<FilmItem[]>([])
+  // Where the search for what is typed stands. "Not in our catalog" is only said once the server has said so.
+  const [search, setSearch] = useState<'asking' | 'looking' | 'done' | 'failed'>('asking')
+  const [tries, setTries] = useState(0)
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
   // Same-tick double taps must not send two saves (React state updates too late to stop them).
@@ -85,16 +88,21 @@ export function FilmPicksPicker({ user, onSaved }: Props) {
       return
     }
     let first = true
+    setSearch('asking')
     return searchFilms(
       (path) => apiFetch(path),
       query,
-      ({ films }) => {
+      ({ films, looking }) => {
         setResults(first ? films : (shown) => mergeAnswers(shown, films))
         first = false
+        setSearch(looking ? 'looking' : 'done')
       },
-      () => setResults([])
+      () => {
+        setResults([])
+        setSearch('failed')
+      }
     )
-  }, [editing, query])
+  }, [editing, query, tries])
 
   async function save(next: { loved: number[]; hated: number[] }) {
     if (busy.current) return false
@@ -215,9 +223,16 @@ export function FilmPicksPicker({ user, onSaved }: Props) {
               {results.map((film) => (
                 <FilmRow key={film.id} film={film} onPick={saving ? undefined : pick} pickLabel={copy?.pickLabel ?? 'This one'} />
               ))}
-              {query.trim().length >= 2 && !results.length && (
-                <Text style={type.small}>Not in our catalog yet. Tell us in Settings → Send feedback.</Text>
-              )}
+              {query.trim().length >= MIN_SEARCH && !results.length ? (
+                search === 'failed' ? (
+                  <>
+                    <Text style={type.small}>Could not search. Check your connection.</Text>
+                    <Button title="Try again" variant="ghost" onPress={() => setTries((n) => n + 1)} />
+                  </>
+                ) : (
+                  <Text style={type.small}>{search === 'done' ? 'Not in our catalog yet. Tell us in Settings → Send feedback.' : search === 'looking' ? 'Looking for more films…' : 'Searching…'}</Text>
+                )
+              ) : null}
             </ScrollView>
             <Button title="Cancel" variant="ghost" onPress={closeSearch} disabled={saving} />
           </View>

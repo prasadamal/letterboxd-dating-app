@@ -528,7 +528,7 @@ fi
 # must not: signing in through the browser would end there. (Whether Android asks first is decided by the website's
 # assetlinks.json; naming the app goes around that question.)
 web_link() { adb shell "am start -W -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d 'https://ariyoo.app/twotickets$1' $PKG" 2>&1 | tr -d '\r' | paste -sd' ' -; }
-for shared in "a taste card|/card/?code=ASHA42|Asha" "a friend's three films|/c/?code=TEN1|Asha"; do
+for shared in "a taste card|/card/?code=ASHA42|ASHA" "a friend's three films|/c/?code=TEN1|Asha"; do
   IFS='|' read -r what address wanted <<< "$shared"
   for how in "with the app closed" "with the app open"; do
     if [ "$how" = "with the app closed" ]; then adb shell am force-stop $PKG; sleep 1; else link home 24-before-a-shared-link; fi

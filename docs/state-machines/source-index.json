@@ -1224,19 +1224,27 @@
           "text": "const [results, setResults] = useState<FilmItem[]>([])"
         },
         {
-          "line": 54,
+          "line": 55,
+          "text": "const [search, setSearch] = useState<'asking' | 'looking' | 'done' | 'failed'>('asking')"
+        },
+        {
+          "line": 56,
+          "text": "const [tries, setTries] = useState(0)"
+        },
+        {
+          "line": 57,
           "text": "const [error, setError] = useState('')"
         },
         {
-          "line": 55,
+          "line": 58,
           "text": "const [saving, setSaving] = useState(false)"
         },
         {
-          "line": 60,
+          "line": 63,
           "text": "const [suggested, setSuggested] = useState<{ kind: PickKind; films: FilmItem[] } | null>(null)"
         },
         {
-          "line": 119,
+          "line": 127,
           "text": "if (Platform.OS === 'android') setTimeout(() => searchBox.current?.focus(), 250)"
         }
       ]
@@ -1766,7 +1774,7 @@
         },
         {
           "line": 63,
-          "text": "const [found, setFound] = useState<{ q: string; films: FilmItem[]; looking: boolean } | null>(null)"
+          "text": "const [found, setFound] = useState<{ q: string; films: FilmItem[]; looking: boolean; failed?: boolean } | null>(null)"
         },
         {
           "line": 70,
@@ -1779,6 +1787,10 @@
         {
           "line": 73,
           "text": "const [changing, setChanging] = useState<{ kind: PickKind; index: number } | null>(null)"
+        },
+        {
+          "line": 98,
+          "text": "() => setFound({ q, films: [], looking: false, failed: true })"
         }
       ]
     },
