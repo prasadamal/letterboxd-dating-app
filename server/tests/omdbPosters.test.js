@@ -53,7 +53,7 @@ test('unconfigured or switched off, no OMDb poster URLs are made', () => {
 test('poster URLs are signed per film and point at our API, never at OMDb with the key', () => {
   configure(fakeOmdb())
   const url = posters.omdbPosterUrl('tt0111161')
-  assert.match(url, /^https:\/\/api\.example\.com\/api\/v1\/posters\/tt0111161\.jpg\?s=[\w-]{16}$/)
+  assert.match(url, /^https:\/\/api\.example\.com\/api\/v1\/posters\/tt0111161\.jpg\?s=[\w-]{16}&w=500$/)
   assert.ok(!url.includes('test-key'))
   const sig = new URL(url).searchParams.get('s')
   assert.equal(posters.validPosterSignature('tt0111161', sig), true)
@@ -65,6 +65,8 @@ test('poster URLs are signed per film and point at our API, never at OMDb with t
 
 test('only https links on IMDb image hosts are fetched, at a crisper width', () => {
   assert.equal(posters.posterImageUrl(LINK('tt1')), 'https://m.media-amazon.com/images/M/tt1._V1_SX600.jpg')
+  const cut = (how) => `https://m.media-amazon.com/images/M/MV5Ab@._V1_${how}.jpg`
+  for (const how of ['QL75_UX380_CR0,0,380,562_', 'QL75_UY562_CR35,0,380,562_', 'SX300', '']) assert.equal(posters.posterImageUrl(cut(how)), cut('SX600'), `the whole picture, not 380 points of it: ${how}`)
   assert.equal(posters.posterImageUrl('http://m.media-amazon.com/x.jpg'), null)
   assert.equal(posters.posterImageUrl('https://evil.example/m.media-amazon.com.jpg'), null)
   assert.equal(posters.posterImageUrl('https://169.254.169.254/latest'), null)
@@ -79,7 +81,7 @@ test('each film is looked up once and its link kept; a burst of requests makes o
   assert.equal(a.type, 'image/jpeg')
   assert.equal(b, a)
   assert.deepEqual(omdb.lookups, ['tt0000001'])
-  assert.equal(omdb.images[0], 'https://m.media-amazon.com/images/M/tt0000001._V1_SX600.jpg')
+  assert.equal(omdb.images[0], 'https://m.media-amazon.com/images/M/tt0000001._V1_SX500.jpg')
   assert.equal(store.rows.get('tt0000001').source_url, 'https://m.media-amazon.com/images/M/tt0000001._V1_SX600.jpg')
 
   // After a restart the image is gone from memory, but the stored link means no new OMDb lookup.

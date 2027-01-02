@@ -1,6 +1,60 @@
 # Changelog
 
-## Unreleased — Posters from TMDB (1 Jan 2027)
+## Unreleased — The server side of one admin app for both apps (2 Jan 2027)
+
+The page itself is in the other repository (`ariyoo-clone`, `apps/corporate-web/control`, later at ariyoo.app/control).
+
+- **One sign-in.** The admin routes now also let in who is signed in there with a Google account that Wayfare's database lists as an admin.
+  This server asks that database, with the token itself, and keeps the answer for a minute (`server/services/ownerSignIn.js`). An account there with a password instead of Google never gets in. The admin key
+  of the older page goes on working. `OWNER_SIGN_IN=off` switches the new way off.
+- **Members:** found by name, email address or invite code; the account, numbers and reports of one; correct a profile, sign out everywhere,
+  delete (the name has to be typed). Never shown: diary notes, birth dates, who somebody is interested in, chats without a report.
+- **Films:** title, year, language, genres, other names, makers, cast, music and release date can be set by hand, and **stay**, whatever
+  Wikidata, TMDB or the catalog files say later (`film_edits`, put back by triggers). "Back to automatic" undoes each one. Add a film from TMDB
+  or by hand, hide one, make two rows of one film one: nobody's ratings, diary or lists are lost, and it doesn't come back.
+- **Posters:** every poster TMDB, OMDb and Wikimedia have of a film, to choose from; or none, or the automatic one again. A chosen one has an
+  address of its own, so phones don't go on showing the one before.
+- **The day's ten:** today and the next six days, each film to be swapped. Whoever has answered the old film keeps their ten.
+- **A log** of everything done there, and of each look at a member (which fields changed, never to what).
+- Today's challenge to a friend now takes the person's own ten, which can differ from the day's after a swap.
+- Needs the migration `20270103090000_admin_app.sql` **before** the server. Tests: `server/tests/adminApp.test.js`, on a real Postgres in memory
+  (`server/tests/pgliteDatabase.js`).
+
+## Unreleased — Things to search for, one tap away (2 Jan 2027)
+
+- **A tap into Explore's search box now brings one line of suggestions**, in pills like the tabs of a Wayfare trip: what comes out next, a
+  language, a star or director, a genre. One tap searches, another tap on the same one clears it; typing your own words hides the line.
+  "Log a film" has the same line, without what isn't out yet (`mobile/components/SearchIdeas.tsx`, `mobile/lib/searchIdeas.ts`).
+- The languages and genres of your favourite films come first. Otherwise another cinema leads each day; outside India the rest of the world.
+- `tests/searchIdeas.test.cjs` asks the server's own search about every word that can show: each one finds films.
+
+## Unreleased — Sharp posters, there at once (2 Jan 2027)
+
+- **Posters were blurred** because OMDb's addresses lead to pictures only 380 points wide, cut to one shape, and the server asked for no
+  better. It now takes the whole picture, and each place gets the width it needs (`&w=185`, `342`, `500` or `780`): the card of the day 780,
+  a row in a list 185, which also loads faster (`server/lib/films/omdbPosters.js`, `mobile/lib/posterSize.ts`).
+- **Every poster from before TMDB is looked up at TMDB once more.** Nobody waits for it: the old one shows, now sharp, and the next time it is
+  TMDB's.
+- **The first person no longer waits two seconds.** Posters are looked up ahead of time, the best known films first: some 200 each time,
+  every two minutes while people use the app, until every film has an answer; then twice a day (`server/services/posterAheadService.js`, with
+  the turn-taking of the film list, `claim_film_news`: nothing changes in the database's structure). OMDb isn't asked while TMDB is away.
+- **On Today the next three posters load while you look at the first** (`components/FilmSwipeDeck.tsx`).
+- **"Lokah Chapter 2"** is "Lokah Chapter 2: Michael" at TMDB. A name that goes on with a subtitle there now counts as the same film, when
+  language and year fit and our name has more than one word.
+- Android phones get the sharp pictures on Today from the server at once; smaller pictures in lists and loading ahead come with their next
+  quick update.
+
+## Unreleased — Out of Instagram on an iPhone (2 Jan 2027)
+
+- **"Open in Safari" did nothing inside Instagram.** Since March 2026 Instagram and Facebook on iPhones ignore every link that leads out of
+  their own browser ([reported by others too](https://github.com/shalanah/inapp-debugger/issues/16)), and Google signs nobody in there. So on
+  an iPhone in Instagram, Facebook or Threads there is no such button any more: the panel shows the two taps in the app's own menu, with an
+  arrow to where its three dots are, and the link to copy (`components/OpenInBrowser.tsx`, `keepsPeopleInside` in `lib/inAppBrowser.ts`).
+- **Any other app that ignores the button** is found out by itself: still here a moment after the tap, and the two taps are shown instead.
+- Web version only. Covered by `tests/inAppBrowser.test.cjs` and `runInsideApp` in `scripts/web-smoke.mjs` (Instagram on iPhone and Android,
+  Telegram on iPhone).
+
+## Live since 2 January 2027 — Posters from TMDB (1 Jan 2027)
 
 - **Posters come from TMDB first**, the film list Letterboxd uses too; OMDb is asked for what TMDB doesn't have. Without a key for TMDB
   everything stays as it was.

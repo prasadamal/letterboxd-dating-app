@@ -9,6 +9,7 @@ const API = 'https://api.themoviedb.org/3'
 const PICTURES = 'https://image.tmdb.org/t/p/w500'
 const PICTURE_PATH = /^\/[A-Za-z0-9_-]{5,60}\.(jpg|png)$/
 const TIMEOUT_MS = 8000
+const MOST_CHOICES = 60
 /** Asked again well before the six months are over: phones keep a poster for another month. */
 export const TMDB_KEEPS_MS = 140 * 24 * 60 * 60 * 1000
 
@@ -17,6 +18,8 @@ export const isTmdbPicture = (url) => url.protocol === 'https:' && url.hostname 
 const fail = (message, status) => Object.assign(new Error(message), { status })
 /** In our list, but not a film: a film of that name would be another one. */
 const NOT_FILMS = new Set(['The Last Dance|2020'])
+/** The same picture in another width; TMDB keeps each in 92, 154, 185, 342, 500 and 780. */
+export const tmdbPictureAt = (link, width) => link.replace('/t/p/w500/', `/t/p/w${width}/`)
 const pictureOf = (film) => (PICTURE_PATH.test(String(film?.poster_path || '')) ? PICTURES + film.poster_path : null)
 
 // TMDB says "ml", we say "Malayalam". These of its codes have another name here, or several.
@@ -36,10 +39,14 @@ function namesOf(film) {
 // "Raaka" and "Raka", "Padayaatra" and "Padayatra": Indian names are written in English in more ways than one.
 const sound = (name) => plainName(name).split(' ').map(soundKey).join('')
 
+/** What stands before a subtitle: "Lokah Chapter 2: Michael", "Lokah Chapter 2 – Michael". */
+const SUBTITLE = /\s*:\s+|\s+[-–—]\s+/
+
 /**
  * Of TMDB's answers to a name, the one that is this film, or null. The wrong poster is worse than none, so it has to carry one of
  * the film's names and be in its language and year. Failing that: the year beside it (a film not out yet may have no date
- * there), then another spelling of the name in the very same year. Two that fit equally well are none.
+ * there), then the name with a subtitle ("Lokah Chapter 2" is "Lokah Chapter 2: Michael" there), then another spelling of the
+ * name in the very same year. Two that fit equally well are none.
  */
 export function sameOnTmdb(results, film, thisYear = new Date().getUTCFullYear()) {
   const names = new Set(namesOf(film).map(plainName))
@@ -47,17 +54,20 @@ export function sameOnTmdb(results, film, thisYear = new Date().getUTCFullYear()
     const year = Number(String(one.release_date || '').slice(0, 4))
     return year ? Math.abs(year - film.year) : film.year >= thisYear ? 1 : Infinity
   }
+  // One word is too little to go by: "Dragon" is not "Dragon: The Return".
+  const fullNames = new Set([...names].filter((name) => name.includes(' ')))
   const sounds = new Set([...names].map(sound).filter(Boolean))
   const called = (one, test) => [one.title, one.original_title].some((name) => name && test(name))
   const fitting = results.filter((one) => spokenIn(one.original_language, film.origin_language) && apart(one) <= 1)
   const named = fitting.filter((one) => called(one, (name) => names.has(plainName(name))))
+  const longer = fitting.filter((one) => called(one, (name) => fullNames.has(plainName(name.split(SUBTITLE)[0]))))
   const sounding = fitting.filter((one) => called(one, (name) => sounds.has(sound(name))))
-  const best = [named.filter((one) => apart(one) === 0), named, sounding.filter((one) => apart(one) === 0)].find((some) => some.length)
+  const best = [named.filter((one) => apart(one) === 0), named, longer, sounding.filter((one) => apart(one) === 0)].find((some) => some.length)
   return best?.length === 1 ? best[0] : null
 }
 
 /**
- * `byImdbId(id)` and `byName(film)`: the address of the film's poster, or null when TMDB has none. Both throw when it can't be
+ * `byImdbId(id)` and `byName(film)`: the address of the film's poster, or null when TMDB has none. They throw when it can't be
  * asked. `key` is either of the two TMDB gives out: the short "API Key" or the long "API Read Access Token".
  */
 export function createTmdb({ key, fetchImpl = globalThis.fetch }) {
@@ -72,22 +82,42 @@ export function createTmdb({ key, fetchImpl = globalThis.fetch }) {
     if (!res.ok || !body) throw fail(`TMDB lookup failed (${res.status})`, res.status)
     return body
   }
+  const find = (imdbId) => ask(`/find/${imdbId}`, { external_source: 'imdb_id' })
+  async function called(film) {
+    if (NOT_FILMS.has(`${film.title}|${film.year}`)) return null
+    // By each of its first names, in its year and then in any: TMDB gives twenty answers, and "Ram" has many more.
+    for (const query of namesOf(film).slice(0, 3)) {
+      for (const when of [{ primary_release_year: film.year }, {}]) {
+        const body = await ask('/search/movie', { query, include_adult: 'false', ...when })
+        const same = sameOnTmdb(body?.results || [], film)
+        if (same) return same
+      }
+    }
+    return null
+  }
   return {
     async byImdbId(imdbId) {
-      const body = await ask(`/find/${imdbId}`, { external_source: 'imdb_id' })
+      const body = await find(imdbId)
       return pictureOf(body?.movie_results?.[0] || body?.tv_results?.[0])
     },
-    async byName(film) {
-      if (NOT_FILMS.has(`${film.title}|${film.year}`)) return null
-      // By each of its first names, in its year and then in any: TMDB gives twenty answers, and "Ram" has many more.
-      for (const query of namesOf(film).slice(0, 3)) {
-        for (const when of [{ primary_release_year: film.year }, {}]) {
-          const body = await ask('/search/movie', { query, include_adult: 'false', ...when })
-          const same = sameOnTmdb(body?.results || [], film)
-          if (same) return pictureOf(same)
-        }
+    byName: async (film) => pictureOf(await called(film)),
+    /**
+     * Every poster TMDB has of a film, the ones in its own language first, then those without words, then English, each group
+     * as people there voted: { id, posters }, or null when it isn't there. `tmdbId`: that film, whatever ours is called.
+     */
+    async choices(film, { imdbId = null, tmdbId = null } = {}) {
+      const id = tmdbId || (imdbId && (await find(imdbId))?.movie_results?.[0]?.id) || (await called(film))?.id
+      const body = id ? await ask(`/movie/${Number(id)}/images`, {}) : null
+      if (!body) return null
+      const turn = (one) => (one.iso_639_1 && one.iso_639_1 !== 'en' && spokenIn(one.iso_639_1, film.origin_language) ? 0 : !one.iso_639_1 ? 1 : one.iso_639_1 === 'en' ? 2 : 3)
+      return {
+        id: Number(id),
+        posters: (body.posters || [])
+          .filter((one) => PICTURE_PATH.test(String(one.file_path || '')))
+          .sort((a, b) => turn(a) - turn(b) || (b.vote_average || 0) - (a.vote_average || 0) || (b.vote_count || 0) - (a.vote_count || 0))
+          .slice(0, MOST_CHOICES)
+          .map((one) => ({ link: PICTURES + one.file_path, language: one.iso_639_1 ? languageNames.of(one.iso_639_1) || null : null, width: Number(one.width) || null, height: Number(one.height) || null }))
       }
-      return null
     }
   }
 }

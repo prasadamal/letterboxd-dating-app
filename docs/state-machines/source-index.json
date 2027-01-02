@@ -349,55 +349,55 @@
           "text": "import { useEffect, useRef, useState } from 'react'"
         },
         {
-          "line": 26,
+          "line": 27,
           "text": "const [film, setFilm] = useState<DiaryFilm | null>("
         },
         {
-          "line": 29,
+          "line": 30,
           "text": "const [watchedOn, setWatchedOn] = useState(existing?.watchedOn ?? localDay(today))"
         },
         {
-          "line": 30,
+          "line": 31,
           "text": "const [stars, setStars] = useState<number | null>(existing?.stars ?? null)"
         },
         {
-          "line": 31,
+          "line": 32,
           "text": "const [note, setNote] = useState(existing?.note ?? '')"
         },
         {
-          "line": 32,
+          "line": 33,
           "text": "const [rewatch, setRewatch] = useState(existing?.rewatch ?? false)"
         },
         {
-          "line": 33,
+          "line": 34,
           "text": "const [busy, setBusy] = useState(false)"
         },
         {
-          "line": 34,
+          "line": 35,
           "text": "const [error, setError] = useState('')"
-        },
-        {
-          "line": 174,
-          "text": "const [query, setQuery] = useState('')"
-        },
-        {
-          "line": 175,
-          "text": "const [films, setFilms] = useState<FilmItem[]>([])"
         },
         {
           "line": 176,
-          "text": "const [loading, setLoading] = useState(false)"
+          "text": "const [query, setQuery] = useState('')"
         },
         {
           "line": 177,
-          "text": "const [looking, setLooking] = useState(false)"
+          "text": "const [films, setFilms] = useState<FilmItem[]>([])"
         },
         {
           "line": 178,
+          "text": "const [loading, setLoading] = useState(false)"
+        },
+        {
+          "line": 179,
+          "text": "const [looking, setLooking] = useState(false)"
+        },
+        {
+          "line": 180,
           "text": "const [error, setError] = useState('')"
         },
         {
-          "line": 184,
+          "line": 186,
           "text": "const failed = () => {"
         }
       ]
@@ -1147,55 +1147,59 @@
           "text": "import { Fragment, useCallback, useEffect, useReducer, useRef, useState, type ReactNode } from 'react'"
         },
         {
-          "line": 32,
+          "line": 33,
           "text": "const [vanish, setVanish] = useState(true)"
         },
         {
-          "line": 34,
+          "line": 35,
           "text": "const [picks, change] = useReducer(picksReducer as (state: PicksState<FilmItem>, event: PicksEvent<FilmItem>) => PicksState<FilmItem>, undefined, noPicks<FilmItem>)"
         },
         {
-          "line": 36,
+          "line": 37,
           "text": "const [batch, setBatch] = useState({ id: 0, size: 0 })"
         },
         {
-          "line": 39,
+          "line": 40,
           "text": "const [last, setLast] = useState<Rated | null>(null)"
         },
         {
-          "line": 46,
+          "line": 47,
           "text": "const [query, setQuery] = useState('')"
         },
         {
-          "line": 47,
-          "text": "const [results, setResults] = useState<FilmItem[]>([])"
-        },
-        {
           "line": 49,
-          "text": "const [answers, setAnswers] = useState<string | null>(null)"
+          "text": "const [ideas, setIdeas] = useState(false)"
         },
         {
           "line": 50,
-          "text": "const [shuffle, setShuffle] = useState(0)"
+          "text": "const [results, setResults] = useState<FilmItem[]>([])"
         },
         {
-          "line": 51,
-          "text": "const [loading, setLoading] = useState(false)"
+          "line": 52,
+          "text": "const [answers, setAnswers] = useState<string | null>(null)"
         },
         {
           "line": 53,
-          "text": "const [looking, setLooking] = useState(false)"
+          "text": "const [shuffle, setShuffle] = useState(0)"
         },
         {
           "line": 54,
+          "text": "const [loading, setLoading] = useState(false)"
+        },
+        {
+          "line": 56,
+          "text": "const [looking, setLooking] = useState(false)"
+        },
+        {
+          "line": 57,
           "text": "const [error, setError] = useState('')"
         },
         {
-          "line": 190,
+          "line": 193,
           "text": "if (vanish) setTimeout(() => change({ type: 'left', id: film.id }), LEAVE_MS)"
         },
         {
-          "line": 332,
+          "line": 337,
           "text": "const [shown] = useState(() => new Animated.Value(0))"
         }
       ]
@@ -1262,31 +1266,31 @@
           "text": "import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'"
         },
         {
-          "line": 51,
+          "line": 53,
           "text": "const [room, setRoom] = useState(0)"
         },
         {
-          "line": 57,
+          "line": 59,
           "text": "const [queue, setQueue] = useState<Movie[]>(movies)"
         },
         {
-          "line": 58,
+          "line": 60,
           "text": "const [error, setError] = useState('')"
         },
         {
-          "line": 59,
+          "line": 61,
           "text": "const [answered, setAnswered] = useState(false)"
         },
         {
-          "line": 62,
+          "line": 64,
           "text": "const [positions] = useState(() => createPositionStore(() => new Animated.ValueXY()))"
         },
         {
-          "line": 63,
+          "line": 65,
           "text": "const [idle] = useState(() => new Animated.ValueXY())"
         },
         {
-          "line": 83,
+          "line": 96,
           "text": "const [showHint, setShowHint] = useState(false)"
         }
       ]
@@ -1299,23 +1303,23 @@
           "text": "import { useEffect, useRef, useState } from 'react'"
         },
         {
-          "line": 28,
+          "line": 27,
           "text": "const [error, setError] = useState('')"
         },
         {
-          "line": 29,
+          "line": 28,
           "text": "const [busy, setBusy] = useState<'google' | 'apple' | null>(null)"
         },
         {
-          "line": 31,
+          "line": 30,
           "text": "const [sending, setSending] = useState(false)"
         },
         {
-          "line": 36,
+          "line": 35,
           "text": "const [otherApp, setOtherApp] = useState<InAppBrowser | null>(null)"
         },
         {
-          "line": 106,
+          "line": 105,
           "text": "const timer = setTimeout(() => signIn(), 0)"
         }
       ]
@@ -1328,11 +1332,11 @@
           "text": "import { useState } from 'react'"
         },
         {
-          "line": 15,
+          "line": 16,
           "text": "const [hidden, setHidden] = useState(() => place === 'today' && installCardDismissed())"
         },
         {
-          "line": 41,
+          "line": 42,
           "text": "const [asking, setAsking] = useState(false)"
         }
       ]
@@ -1548,15 +1552,19 @@
       "path": "mobile/components/OpenInBrowser.tsx",
       "evidence": [
         {
-          "line": 1,
+          "line": 2,
           "text": "import { useState } from 'react'"
         },
         {
-          "line": 13,
+          "line": 16,
+          "text": "const [ignoredBy, setIgnoredBy] = useState<InAppBrowser | null>(null)"
+        },
+        {
+          "line": 28,
           "text": "const [address] = useState(() => addressToOpen())"
         },
         {
-          "line": 14,
+          "line": 29,
           "text": "const [copied, setCopied] = useState<boolean | null>(null)"
         }
       ]
@@ -1621,6 +1629,19 @@
         {
           "line": 60,
           "text": "await new Promise((done) => setTimeout(done, 350))"
+        }
+      ]
+    },
+    {
+      "path": "mobile/components/SearchIdeas.tsx",
+      "evidence": [
+        {
+          "line": 1,
+          "text": "import { useState } from 'react'"
+        },
+        {
+          "line": 16,
+          "text": "const [ideas] = useState(() => searchIdeas({ films, coming, abroad: playsAbroad(), day: Math.floor(Date.now() / 86_400_000) }))"
         }
       ]
     },
@@ -1863,7 +1884,7 @@
           "text": "import { useState } from 'react'"
         },
         {
-          "line": 30,
+          "line": 36,
           "text": "const [failed, setFailed] = useState<string | null>(null)"
         }
       ]
@@ -2145,6 +2166,15 @@
         {
           "line": 7,
           "text": "if (restarted) setTimeout(() => { restarted = false }, 10_000)"
+        }
+      ]
+    },
+    {
+      "path": "mobile/lib/ownBrowser.web.ts",
+      "evidence": [
+        {
+          "line": 33,
+          "text": "await new Promise((resolve) => setTimeout(resolve, LEAVES_WITHIN_MS))"
         }
       ]
     },
@@ -2502,15 +2532,15 @@
       "path": "server/db.js",
       "evidence": [
         {
-          "line": 146,
+          "line": 147,
           "text": "verification_status: row.verification_status === 'verified' ? 'verified' : 'unverified',"
         },
         {
-          "line": 179,
+          "line": 180,
           "text": "verification_status: row.verification_status || 'unverified',"
         },
         {
-          "line": 468,
+          "line": 469,
           "text": "return !other || Boolean(other.deleted_at) || other.is_active === false || (data || []).length > 0"
         }
       ]
@@ -2622,12 +2652,20 @@
       "path": "server/lib/films/omdbPosters.js",
       "evidence": [
         {
-          "line": 126,
+          "line": 162,
           "text": "if (res.status === 404 || res.status === 410) return null"
         },
         {
-          "line": 157,
+          "line": 193,
           "text": "config.logger?.warn('TMDB poster lookup failed', { posterId, status: error.status, error: error.message })"
+        },
+        {
+          "line": 264,
+          "text": "if (!config) return { tmdbId: null, choices: [], failed: [] }"
+        },
+        {
+          "line": 265,
+          "text": "const failed = []"
         }
       ]
     },
@@ -2652,7 +2690,7 @@
       "path": "server/lib/films/tmdbPosters.js",
       "evidence": [
         {
-          "line": 69,
+          "line": 79,
           "text": "if (res.status === 404) return null"
         }
       ]
@@ -2730,7 +2768,7 @@
       "path": "server/openapi/spec.js",
       "evidence": [
         {
-          "line": 83,
+          "line": 103,
           "text": "'/admin/feedback': { get: { summary: 'Feedback inbox (x-admin-key, ?status=new|read|done)' } },"
         }
       ]
@@ -2752,31 +2790,35 @@
       "path": "server/routes/admin.js",
       "evidence": [
         {
-          "line": 31,
+          "line": 37,
           "text": "const status = typeof req.query.status === 'string' ? req.query.status : 'open'"
         },
         {
-          "line": 37,
+          "line": 43,
           "text": "const statusSchema = z.object({ status: z.enum(['open', 'reviewing', 'resolved', 'dismissed']) })"
         },
         {
-          "line": 64,
+          "line": 50,
+          "text": "await audit(req, { action: 'admin.report_status', resourceType: 'report', resourceId: String(item.report_id ?? item.id), metadata: { status: req.body.status }, requestId: req.requestId })"
+        },
+        {
+          "line": 71,
           "text": "status: z.enum(['unverified', 'pending', 'verified', 'rejected']),"
         },
         {
-          "line": 77,
+          "line": 84,
           "text": "metadata: { status: req.body.status },"
         },
         {
-          "line": 222,
+          "line": 229,
           "text": "const status = ['new', 'read', 'done'].includes(req.query.status) ? req.query.status : 'new'"
         },
         {
-          "line": 236,
+          "line": 243,
           "text": "validateBody(z.object({ status: z.enum(['new', 'read', 'done']) })),"
         },
         {
-          "line": 238,
+          "line": 245,
           "text": "const { error } = await supabase.from('feedback').update({ status: req.body.status }).eq('id', Number(req.params.id))"
         }
       ]
@@ -2886,6 +2928,19 @@
         {
           "line": 19,
           "text": "if (res.status === 429 || res.status >= 500) {"
+        }
+      ]
+    },
+    {
+      "path": "server/services/adminPeopleService.js",
+      "evidence": [
+        {
+          "line": 29,
+          "text": "suspended: row.is_active === false, verification: row.verification_status, plusUntil: plusUntil(row.plus_until), films: Number(row.films || 0)"
+        },
+        {
+          "line": 77,
+          "text": "reports: (about.data || []).map((report) => ({ id: report.id, reason: report.reason, details: report.details || '', status: report.status, at: report.created_at })),"
         }
       ]
     },
@@ -3002,7 +3057,7 @@
           "text": "if (!data || data.owner?.deleted_at || data.owner?.is_active === false) throw new AppError('Challenge not found', 404, 'NOT_FOUND')"
         },
         {
-          "line": 331,
+          "line": 333,
           "text": "expires_at: threeExpiry(now),"
         }
       ]
@@ -3028,15 +3083,15 @@
       "path": "server/services/creditsService.js",
       "evidence": [
         {
-          "line": 11,
+          "line": 12,
           "text": "let cached = null"
         },
         {
-          "line": 12,
+          "line": 13,
           "text": "let pending = null"
         },
         {
-          "line": 25,
+          "line": 26,
           "text": "pending = null"
         }
       ]
@@ -3045,15 +3100,15 @@
       "path": "server/services/filmCatalogueService.js",
       "evidence": [
         {
-          "line": 15,
+          "line": 17,
           "text": "let cached = null"
         },
         {
-          "line": 16,
+          "line": 18,
           "text": "let pending = null"
         },
         {
-          "line": 56,
+          "line": 61,
           "text": "pending = null"
         }
       ]
@@ -3144,11 +3199,11 @@
       "path": "server/services/filmService.js",
       "evidence": [
         {
-          "line": 253,
+          "line": 256,
           "text": "if (result.status === 'cached' && result.found > 0 && filmIndex.readAt() < result.lookedUpAt + 5000) await filmIndex.refresh()"
         },
         {
-          "line": 256,
+          "line": 259,
           "text": ".catch(() => ({ status: 'unavailable', imported: 0 }))"
         }
       ]
@@ -3282,6 +3337,27 @@
       ]
     },
     {
+      "path": "server/services/posterAheadService.js",
+      "evidence": [
+        {
+          "line": 42,
+          "text": "if (!(await store.claim())) return { status: 'not-now' }"
+        },
+        {
+          "line": 46,
+          "text": "let failed = 0"
+        },
+        {
+          "line": 59,
+          "text": "return { status: 'done', found, left }"
+        },
+        {
+          "line": 65,
+          "text": "return { status: 'failed' }"
+        }
+      ]
+    },
+    {
       "path": "server/services/profileService.js",
       "evidence": [
         {
@@ -3345,23 +3421,23 @@
       "path": "server/services/yearListService.js",
       "evidence": [
         {
-          "line": 89,
+          "line": 90,
           "text": "const state = await current()"
         },
         {
-          "line": 102,
+          "line": 103,
           "text": "const state = await current()"
         },
         {
-          "line": 126,
+          "line": 127,
           "text": "const result = await lookup.lookup(title, who, { immediately: true }).catch(() => ({ status: 'unavailable', imported: 0 }))"
         },
         {
-          "line": 128,
+          "line": 129,
           "text": "if (result.status === 'cached' && result.found > 0 && index.readAt() < result.lookedUpAt + 5000) await index.refresh().catch(() => null)"
         },
         {
-          "line": 179,
+          "line": 180,
           "text": "const state = await current()"
         }
       ]
@@ -4130,6 +4206,43 @@
         {
           "line": 4,
           "text": "ALTER TABLE public.film_posters ADD CONSTRAINT film_posters_imdb_id_check CHECK (imdb_id ~ '^(tt[0-9]{5,10}|f[0-9]{1,9})$');"
+        }
+      ]
+    },
+    {
+      "path": "supabase/migrations/20270103090000_admin_app.sql",
+      "evidence": [
+        {
+          "line": 12,
+          "text": "fields jsonb NOT NULL DEFAULT '{}' CHECK (jsonb_typeof(fields) = 'object'),"
+        },
+        {
+          "line": 14,
+          "text": "first jsonb NOT NULL DEFAULT '{}' CHECK (jsonb_typeof(first) = 'object'),"
+        },
+        {
+          "line": 16,
+          "text": "poster text CHECK (poster = 'none' OR poster ~ '^https://'),"
+        },
+        {
+          "line": 29,
+          "text": "key text PRIMARY KEY CHECK (key ~ '^(Q[0-9]{1,12}|tt[0-9]{5,10})$'),"
+        },
+        {
+          "line": 38,
+          "text": "ALTER TABLE public.movies ADD CONSTRAINT movies_source_check CHECK (source IN ('catalog', 'wikidata', 'imdb', 'owner'));"
+        },
+        {
+          "line": 514,
+          "text": "WHEN 'waiting' THEN u.verification_status = 'pending'"
+        },
+        {
+          "line": 634,
+          "text": "'badges', (SELECT count(*) FROM public.users u WHERE u.deleted_at IS NULL AND u.verification_status = 'pending'),"
+        },
+        {
+          "line": 635,
+          "text": "'feedback', (SELECT count(*) FROM public.feedback f WHERE f.status = 'new'),"
         }
       ]
     }

@@ -3,8 +3,9 @@ import { useState } from 'react'
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native'
 import { dismissInstallCard, installCardDismissed, promptInstall, useInstallHelp, type InstallHelp } from '../lib/installApp'
 import { haptic } from '../lib/haptics'
-import { colors, fonts, radii, type } from '../lib/theme'
-import { Button, Card, type IconName } from './ui'
+import { colors, type } from '../lib/theme'
+import { Step } from './Step'
+import { Button, Card } from './ui'
 
 // Web version only: how to put TwoTickets on the Home Screen, where it opens full screen like the phone app.
 // Phone builds (and the web version once it's on the Home Screen) render nothing.
@@ -78,25 +79,9 @@ function Steps({ help }: { help: InstallHelp }) {
   )
 }
 
-function Step({ n, icon, text }: { n: number; icon: IconName; text: string }) {
-  return (
-    <View style={styles.step}>
-      <View style={styles.num}>
-        <Text style={styles.numText}>{n}</Text>
-      </View>
-      <Text style={[type.small, styles.stepText]}>{text}</Text>
-      <Ionicons name={icon} size={20} color={colors.soft} />
-    </View>
-  )
-}
-
 const styles = StyleSheet.create({
   card: { gap: 14 },
   top: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
   mark: { width: 44, height: Math.round(44 * (440 / 480)) },
-  steps: { gap: 10 },
-  step: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.cardHigh, borderRadius: radii.md, paddingHorizontal: 12, paddingVertical: 10 },
-  num: { width: 22, height: 22, borderRadius: 11, backgroundColor: colors.lime, alignItems: 'center', justifyContent: 'center' },
-  numText: { fontFamily: fonts.bold, fontSize: 12, color: colors.onLime },
-  stepText: { flex: 1, color: colors.text }
+  steps: { gap: 10 }
 })

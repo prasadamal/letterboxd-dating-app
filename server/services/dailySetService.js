@@ -3,6 +3,8 @@
 import { supabase } from '../supabaseClient.js'
 import { selectAll, selectAllIn } from '../lib/paging.js'
 import { enrichFilm } from '../lib/films/filmFeatures.js'
+import { isHidden } from '../lib/films/filmEdits.js'
+import { filmEditsReady } from './filmEditsService.js'
 import { oddsByFilm } from '../lib/films/filmStats.js'
 import { DAILY_COUNT, pickDailySet } from '../lib/films/dailyPicker.js'
 import { utcDayNumber } from '../lib/dailyMovies.js'
@@ -40,16 +42,34 @@ async function legacyBatch(day) {
   return data?.[0]?.movie_ids?.length ? data[0].movie_ids : null
 }
 
-export async function computeDailySet(dayNumber) {
-  const catalog = await selectAll(() => supabase.from('movies').select('*').eq('in_deck', true).order('id'))
-  const films = catalog.map(enrichFilm)
-  const historyFrom = dayString(dayNumber - HISTORY_DAYS)
-  const [counts, historyRows] = await Promise.all([
-    ratingCounts(films.map((f) => f.id)),
-    selectAll(() => supabase.from('daily_sets').select('day, movie_ids').gte('day', historyFrom).lt('day', dayString(dayNumber)).order('day'))
+/** The days from `dayNumber` on, `days` of them, as they are stored or would be picked now: each one knows the ones before. */
+export async function computeDailySets(dayNumber, days = 1) {
+  const [catalog, historyRows] = await Promise.all([
+    selectAll(() => supabase.from('movies').select('*').eq('in_deck', true).order('id')),
+    selectAll(() => supabase.from('daily_sets').select('day, movie_ids').gte('day', dayString(dayNumber - HISTORY_DAYS)).lt('day', dayString(dayNumber)).order('day')),
+    filmEditsReady()
   ])
+  const films = catalog.filter((film) => !isHidden(film)).map(enrichFilm)
+  const [counts, stored] = await Promise.all([
+    ratingCounts(films.map((f) => f.id)),
+    days > 1 ? selectAll(() => supabase.from('daily_sets').select('day, movie_ids, slots, face_off').gte('day', dayString(dayNumber)).lt('day', dayString(dayNumber + days)).order('day')) : []
+  ])
+  const odds = oddsByFilm(films, counts)
   const history = historyRows.map((r) => ({ dayNumber: dayNumberOf(r.day), ids: r.movie_ids }))
-  return pickDailySet({ films, odds: oddsByFilm(films, counts), dayNumber, history, count: DAILY_COUNT })
+  const sets = []
+  for (let n = dayNumber; n < dayNumber + days; n += 1) {
+    const row = stored.find((one) => one.day === dayString(n))
+    const picked = row ? null : pickDailySet({ films, odds, dayNumber: n, history, count: DAILY_COUNT })
+    const set = row ? { ...row, stored: true } : { day: dayString(n), movie_ids: picked.films.map((f) => f.id), slots: picked.films, face_off: picked.faceOff, stored: false }
+    history.push({ dayNumber: n, ids: set.movie_ids })
+    sets.push(set)
+  }
+  return sets
+}
+
+export async function computeDailySet(dayNumber) {
+  const [set] = await computeDailySets(dayNumber)
+  return { films: set.slots, faceOff: set.face_off }
 }
 
 // A stored set never changes, and every member asks for today's, so each copy of the server remembers it for a while.

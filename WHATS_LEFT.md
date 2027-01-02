@@ -11,6 +11,7 @@ Where things stand on 31 December 2026, and what is still to do before the publi
 | Database (Supabase) | Every migration is applied (checked on 31 December, when the one for pinned stamps came) but one: `20261225140000_apple_sign_in.sql`, on hold with the iPhone app. Pro plan since 28 December: a copy every day, kept for seven days, and no more pauses. |
 | Android app | Closed test on Google Play; the last build known to be there is 15 (1.6.8, 23 December). Build 19 (1.6.10, made from `main` on 1 January 2027) waits to be uploaded (step 1). It takes the place of 16 (25 December) and 18 (made on GitHub on 28 December); 17 was stopped halfway. Play Console shows which one testers have. Builds up to 16 change only with a new Play build. 18 and 19 can get quick updates, but 18 has older phone code, so those made from `main` now reach 19 only (`docs/production/QUICK_UPDATES.md`). |
 | Web version | https://ariyoo.app/twotickets/, copied by hand into the `ariyoo-clone` repository. New on 29 December: notifications in browsers and on an iPhone's Home Screen, pull to refresh, questions in the app's own look. Since 31 December it fills the whole screen when it is opened from an iPhone's Home Screen. Still to do, on a real iPhone: look whether the menu bar stands at the bottom, and try a notification. |
+| Admin page | https://ariyoo.app/twotickets-admin/, with the admin key. One new page for TwoTickets and Wayfare together (ariyoo.app/control/, with the owner's Google sign-in) is built and tested, not live: it needs `20270103090000_admin_app.sql` on the live database first, then this server, then the page from `ariyoo-clone`. |
 | iPhone | Written and tried on a simulated iPhone, not in the App Store ("The iPhone app" below). iPhone users have the web version until then. |
 
 ## Before the public launch
@@ -69,8 +70,9 @@ These need the owner's accounts. Best done in this order.
 
    To check: install from Play on a phone whose Google account isn't a listed tester, and sign in. Then do the same on
    https://ariyoo.app/twotickets/. Last, send yourself that link in an Instagram message and tap it there: Google signs
-   nobody in inside Instagram, so sign-up offers the phone's own browser, and its button must open it. If it doesn't,
-   the link can still be copied; tell us which phone it was.
+   nobody in inside Instagram, so sign-up leads to the phone's own browser. On Android a button must open it. On an iPhone
+   Instagram allows no such button: there the panel shows the two taps in Instagram's own ⋯ menu. If the words in that
+   menu are different on your phone, tell us what they say.
 4. **Google's two-week test.** For a personal Play account made after 13 November 2023, at least
    [12 testers must be opted in to the closed test for 14 days in a row](https://support.google.com/googleplay/android-developer/answer/14151465)
    before Play Console offers **Apply for production**; the review then usually takes up to a week. Invite a few more

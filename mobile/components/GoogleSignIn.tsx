@@ -15,7 +15,6 @@ import { SLOW_HINT, useSlowHint } from '../lib/useSlowHint'
 import { AppleButton } from './AppleButton'
 import { ChunkyButton } from './ChunkyButton'
 import { OpenInBrowser } from './OpenInBrowser'
-import { Sheet } from './ui'
 
 /**
  * The one way in, for new and returning people alike: whoever has an account is signed in, and anyone new is asked
@@ -114,17 +113,14 @@ export function GoogleSignIn() {
       {googleEnabled && <ChunkyButton title="Continue with Google" icon="logo-google" loading={busy === 'google'} disabled={busy === 'apple'} onPress={signIn} />}
       {!!error && <Text style={styles.error} accessibilityRole="alert">{error}</Text>}
       {slow && <Text style={type.small} accessibilityLiveRegion="polite">{SLOW_HINT}</Text>}
-      <Sheet visible={Boolean(otherApp)} onClose={() => setOtherApp(null)}>
-        {otherApp && (
-          <OpenInBrowser
-            where={otherApp}
-            onStay={() => {
-              setOtherApp(null)
-              signIn()
-            }}
-          />
-        )}
-      </Sheet>
+      <OpenInBrowser
+        where={otherApp}
+        onClose={() => setOtherApp(null)}
+        onStay={() => {
+          setOtherApp(null)
+          signIn()
+        }}
+      />
     </View>
   )
 }

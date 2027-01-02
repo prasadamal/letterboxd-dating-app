@@ -9,6 +9,12 @@ export const posterStore = {
     if (error) throw error
     return data
   },
+  /** The address chosen for a film in the admin app, or null. */
+  async chosen(id) {
+    const { data, error } = await supabase.from('film_edits').select('poster').eq('movie_id', id).maybeSingle()
+    if (error) throw error
+    return data?.poster || null
+  },
   async get(imdbId) {
     const { data, error } = await supabase.from('film_posters').select('source_url, checked_at').eq('imdb_id', imdbId).maybeSingle()
     if (error) throw error

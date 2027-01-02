@@ -1,11 +1,17 @@
 import { LinearGradient } from 'expo-linear-gradient'
 import { useState } from 'react'
-import { Image, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native'
+import { Image, PixelRatio, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native'
 import { posterArt, posterTitleSize } from '../../lib/posterArt'
+import { posterAt } from '../../lib/posterSize'
 import { fonts } from '../../lib/theme'
 import { DrawnText } from './DrawnText'
 
 type Film = { id: number; title: string; year?: number | null; genres?: string[]; origin_language?: string; poster_url?: string | null }
+
+/** Loads a poster that is about to be shown at this width, so that it is there at once. */
+export function loadPosterAhead(film: Film, width: number) {
+  if (film.poster_url) Image.prefetch(posterAt(film.poster_url, width, PixelRatio.get())).catch(() => undefined)
+}
 
 // Typographic poster: a genre gradient, the year up top and the title set big, like a minimalist one-sheet.
 export function Poster({
@@ -33,7 +39,7 @@ export function Poster({
   const photo =
     film.poster_url && failed !== film.poster_url ? (
       <Image
-        source={{ uri: film.poster_url }}
+        source={{ uri: posterAt(film.poster_url, width, PixelRatio.get()) }}
         style={StyleSheet.absoluteFill}
         resizeMode="cover"
         onError={() => setFailed(film.poster_url || null)}

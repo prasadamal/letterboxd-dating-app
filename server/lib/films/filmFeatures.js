@@ -3,7 +3,10 @@
 import { filmFacts } from '../../data/filmFacts.js'
 import wikidataFile from '../../data/wikidataFacts.json' with { type: 'json' }
 import postersFile from '../../data/posters.json' with { type: 'json' }
-import { isImdbId, namedPosterUrl, omdbPosterUrl } from './omdbPosters.js'
+import { chosenPosterUrl, isImdbId, namedPosterUrl, omdbPosterUrl } from './omdbPosters.js'
+import { editOf, factsKey } from './filmEdits.js'
+
+export { factsKey }
 
 // Director, cast, runtime, countries and IMDb id imported from Wikidata (CC0); see scripts/importWikidata.js.
 // Imported rather than read from disk, so the Supabase function, which has no files of its own, has them too.
@@ -14,29 +17,55 @@ const posters = postersFile.films || {}
 
 /** The Wikidata facts imported for a catalog film (qid, imdb, directors, cast...), or null. */
 export function wikidataFacts(film) {
-  return wikidata[`${film?.title}|${film?.year}`] || null
+  return wikidata[factsKey(film)] || null
 }
 
 /**
- * A real poster image for this film, or null (the apps then draw the typographic poster): a public-domain
- * poster from Wikimedia Commons first, then the one TMDB or OMDb has (when configured) for the film's IMDb id, or
+ * A real poster image for this film, or null (the apps then draw the typographic poster): the one chosen in the admin app;
+ * a public-domain poster from Wikimedia Commons; the one TMDB or OMDb has (when configured) for the film's IMDb id, or
  * TMDB for its name.
  */
 export function posterUrl(film) {
-  return knownPosterUrl(film) || (imdbIdOf(film) ? null : namedPosterUrl(film?.id))
+  const chosen = chosenPoster(film)
+  return chosen !== undefined ? chosen : automaticPosterUrl(film)
 }
 
-const imdbIdOf = (film) => (isImdbId(film?.imdb_id) ? film.imdb_id : wikidata[`${film?.title}|${film?.year}`]?.imdb)
-/** The same, without the posters that have to be looked for by name. */
+/** The same without the owner's choice. */
+export const automaticPosterUrl = (film) => freePoster(film) || omdbPosterUrl(imdbIdOf(film)) || (imdbIdOf(film) ? null : namedPosterUrl(film?.id))
+
+/** What the film's poster is looked up by, or null when it has one that needs no looking up. */
+export function posterIdOf(film) {
+  if (freePoster(film)) return null
+  return imdbIdOf(film) || (Number.isInteger(film?.id) ? `f${film.id}` : null)
+}
+
+/** The public-domain poster we know of for this film, or null. */
+export const freePoster = (film) => posters[factsKey(film)]?.image || null
+
+// Undefined: none chosen, or one that can't be shown now (its source is switched off).
+function chosenPoster(film) {
+  const edit = editOf(film)
+  if (!edit?.poster) return undefined
+  if (edit.poster === 'none') return null
+  return edit.poster === freePoster(film) ? edit.poster : chosenPosterUrl(film.id, edit.poster, edit.poster_version) || undefined
+}
+
+const imdbIdOf = (film) => (isImdbId(film?.imdb_id) ? film.imdb_id : wikidata[factsKey(film)]?.imdb)
+/** The film's IMDb id, from its row or our files, or null. */
+export const imdbOf = (film) => imdbIdOf(film) || null
+
+/** posterUrl without the posters that have to be looked for by name. */
 export function knownPosterUrl(film) {
-  return posters[`${film?.title}|${film?.year}`]?.image || omdbPosterUrl(imdbIdOf(film))
+  const chosen = chosenPoster(film)
+  return chosen !== undefined ? chosen : freePoster(film) || omdbPosterUrl(imdbIdOf(film))
 }
 
 /** Public details for a film card: director(s), up to three cast members, runtime in minutes. */
 export function filmDetails(film) {
-  const w = wikidata[`${film.title}|${film.year}`]
-  const director = filmFacts[`${film.title}|${film.year}`]?.d || w?.directors?.join(' & ') || null
-  return { director, cast: (w?.cast || []).slice(0, 3), runtime: w?.runtime || null }
+  const w = wikidata[factsKey(film)]
+  const mine = editOf(film)?.fields
+  const director = (mine?.directors ? mine.directors.join(' & ') : filmFacts[factsKey(film)]?.d || w?.directors?.join(' & ')) || null
+  return { director, cast: (mine?.actors || w?.cast || []).slice(0, 3), runtime: w?.runtime || null }
 }
 
 // Every cinema is treated the same way: a film's language is its own taste signal ("Korean cinema",
@@ -60,8 +89,6 @@ const BLOCKBUSTER_FAMILIES = new Set([
 const BIG_GENRES = new Set(['Action', 'Sci-Fi', 'Fantasy', 'Adventure'])
 export const DARK_GENRES = new Set(['Horror', 'Thriller', 'Crime', 'Mystery'])
 export const LIGHT_GENRES = new Set(['Comedy', 'Romance', 'Musical', 'Animation'])
-
-export const factsKey = (film) => `${film.title}|${film.year}`
 
 // Franchises and shared universes, recognised from the title for films that have no hand-written facts
 // (films added on demand from Wikidata search). First match wins, so the longer names come first.
@@ -138,7 +165,7 @@ export function familyFromTitle(title, language) {
 
 /** The film's lead actors (top-billed two), from Wikidata. A star-led taste ("anything with Vijay") shows up here. */
 export function leadStars(film) {
-  return (wikidata[factsKey(film)]?.cast || []).slice(0, 2)
+  return (editOf(film)?.fields?.actors || wikidata[factsKey(film)]?.cast || []).slice(0, 2)
 }
 
 // Marquee stars: top-billed in at least MARQUEE_FILMS catalog films (Rajinikanth, Shah Rukh Khan,
@@ -192,7 +219,7 @@ export function enrichFilm(film) {
     decade: Math.floor((film.year || 2000) / 10) * 10,
     popularity,
     tags,
-    director: facts.d || wikidata[factsKey(film)]?.directors?.[0] || null,
+    director: editOf(film)?.fields?.directors?.[0] || facts.d || wikidata[factsKey(film)]?.directors?.[0] || null,
     stars: leadStars(film),
     family,
     duplicateOf: facts.dup || null,

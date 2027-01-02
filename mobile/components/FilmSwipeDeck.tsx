@@ -10,7 +10,7 @@ import { markSwipeHintSeen, swipeHintSeen } from '../lib/swipeHint'
 import { reactionOf, type ReactionKey } from '../lib/reactions'
 import { colors, fonts, radii } from '../lib/theme'
 import type { Movie, Reaction } from '../lib/types'
-import { Poster } from './ui'
+import { loadPosterAhead, Poster } from './ui'
 
 type Props = {
   movies: Movie[]
@@ -31,6 +31,8 @@ const dragOnly = (Platform.OS === 'web' ? { touchAction: 'none' } : null) as Vie
 // The buttons' order.
 const ANSWERS: ReactionKey[] = ['hate', 'skip', 'meh', 'love']
 
+/** So many posters are loaded ahead of the card on top. */
+const AHEAD = 3
 const SWIPE_X = 110
 const SWIPE_Y = 120
 // The ticket stub under the artwork: the film's name, its language and year, and "Admit two". Nothing covers it.
@@ -77,6 +79,17 @@ export function FilmSwipeDeck({ movies, total, firstDay, onRate, undoTitle, onUn
   useEffect(() => {
     setQueue(visibleQueue(movies, inFlight.current))
   }, [movies])
+
+  // The next posters load while this one is looked at, so that none is waited for.
+  const coming = queue.slice(1, 1 + AHEAD)
+  const comingKey = coming.map((m) => m.poster_url || '').join(' ')
+  const comingRef = useRef(coming)
+  useLayoutEffect(() => {
+    comingRef.current = coming
+  })
+  useEffect(() => {
+    for (const movie of comingRef.current) loadPosterAhead(movie, cardWidth)
+  }, [comingKey, cardWidth])
 
   // Until the first answer on this device, one line under the buttons says that swiping works too. The buttons
   // carry their own words, so the four answers are explained once and nothing is drawn over the poster.

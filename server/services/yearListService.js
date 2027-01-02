@@ -12,6 +12,7 @@ import { createTmdbClient } from '../lib/films/tmdb.js'
 import { createImdbFilmSearch, createTmdbSearch } from '../lib/films/tmdbFilms.js'
 import { matchTier, plainName, prepareQuery, TIER } from '../lib/films/titleMatch.js'
 import { SOUTH_ASIAN_LANGUAGES } from '../lib/films/filmFeatures.js'
+import { isHidden } from '../lib/films/filmEdits.js'
 import { AppError } from '../middleware/errors.js'
 import { FILM_COLUMNS, filmRowsById } from './filmCatalogueService.js'
 import { createFilmLookup } from './filmLookupService.js'
@@ -62,7 +63,7 @@ export function createYearList({ year, index, lookups, readMarks, readFilms, row
     const marked = new Map(marks.map((mark) => [mark.movie_id, mark]))
     // In cinemas this year after a festival the year before: of this year by its mark, not by its row.
     const more = await rowsById(marks.map((mark) => mark.movie_id).filter((id) => !films.some((film) => film.id === id)))
-    const all = withoutDuplicates([...films, ...more.values()]).filter((film) => !marked.get(film.id)?.hidden)
+    const all = withoutDuplicates([...films, ...more.values()]).filter((film) => !marked.get(film.id)?.hidden && !isHidden(film))
     return { at: now(), marked, films: all, ids: new Set(all.map((film) => film.id)) }
   }
 

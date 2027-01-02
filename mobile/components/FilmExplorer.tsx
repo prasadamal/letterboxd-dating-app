@@ -16,6 +16,7 @@ import { SMALL_PHONE, useScreenSize } from '../lib/screenSize'
 import { colors, radii, type } from '../lib/theme'
 import type { FilmItem, Reaction } from '../lib/types'
 import { FilmRow } from './FilmRow'
+import { SearchIdeas } from './SearchIdeas'
 import { Button } from './ui'
 
 // Explore: search any film, or rate the editorial picks: 15 films you haven't answered, a global mix of
@@ -44,6 +45,8 @@ export function FilmExplorer() {
   const adding = useRef(false)
   const { width } = useScreenSize()
   const [query, setQuery] = useState('')
+  // From the first tap into the search box on: things to search for, in a line under it.
+  const [ideas, setIdeas] = useState(false)
   const [results, setResults] = useState<FilmItem[]>([])
   // The search the results are an answer to, or null: picks and results never show under each other's heading.
   const [answers, setAnswers] = useState<string | null>(null)
@@ -221,6 +224,7 @@ export function FilmExplorer() {
           maxFontSizeMultiplier={1.4}
           value={query}
           onChangeText={setQuery}
+          onFocus={() => setIdeas(true)}
           placeholder="Film, person or language"
           maxLength={60}
           placeholderTextColor={colors.faint}
@@ -234,6 +238,7 @@ export function FilmExplorer() {
           </Pressable>
         )}
       </View>
+      {ideas ? <SearchIdeas query={query} onSearch={setQuery} films={user?.topFilms} edge={20} /> : null}
       <View style={[styles.headRow, width < SMALL_PHONE && { flexWrap: 'wrap' }]}>
         {/* On a small phone the two buttons go under the words, instead of squeezing them. */}
         <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: width < SMALL_PHONE ? '100%' : 0, gap: 2 }}>

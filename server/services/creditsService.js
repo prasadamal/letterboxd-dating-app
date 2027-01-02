@@ -3,6 +3,7 @@
 import { supabase } from '../supabaseClient.js'
 import { selectAll, selectAllIn } from '../lib/paging.js'
 import { filmFacts } from '../data/filmFacts.js'
+import { editOf } from '../lib/films/filmEdits.js'
 import { factsKey, wikidataFacts } from '../lib/films/filmFeatures.js'
 
 const TTL_MS = 10 * 60_000
@@ -44,11 +45,12 @@ export function creditsOf(film, rows) {
   const stored = rows.get(film.id)
   const facts = wikidataFacts(film)
   const director = filmFacts[factsKey(film)]?.d
+  const mine = editOf(film)?.fields
   return {
-    // The directors written down by hand are right; then the newest reading; then the import.
-    directors: director ? director.split(' & ') : stored?.directors?.length ? stored.directors : facts?.directors || [],
-    actors: stored?.actors?.length ? stored.actors : facts?.cast || [],
-    music: stored?.music || []
+    // What was set in the admin app, even to nobody; the directors written down by hand; the newest reading; the import.
+    directors: mine?.directors || (director ? director.split(' & ') : stored?.directors?.length ? stored.directors : facts?.directors || []),
+    actors: mine?.actors || (stored?.actors?.length ? stored.actors : facts?.cast || []),
+    music: mine?.music || stored?.music || []
   }
 }
 

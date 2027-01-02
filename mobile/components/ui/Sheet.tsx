@@ -4,13 +4,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { colors } from '../../lib/theme'
 import { KeyboardRoom, RoomScroll } from './Keyboard'
 
-/** A panel that slides up over the page. A tap beside it or Android's Back closes it. */
-export function Sheet({ visible, onClose, children }: { visible: boolean; onClose: () => void; children: ReactNode }) {
+/** A panel that slides up over the page. A tap beside it or Android's Back closes it. `above`: something at the very top of the page. */
+export function Sheet({ visible, onClose, above, children }: { visible: boolean; onClose: () => void; above?: ReactNode; children: ReactNode }) {
   const insets = useSafeAreaInsets()
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <KeyboardRoom offset={0} style={[styles.backdrop, { paddingTop: insets.top + 12 }]}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" />
+        {above}
         <RoomScroll style={styles.sheet} contentContainerStyle={[styles.body, { paddingBottom: insets.bottom + 16 }]} bounces={false}>
           {children}
         </RoomScroll>

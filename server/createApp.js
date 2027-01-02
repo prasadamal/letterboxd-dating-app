@@ -1,6 +1,8 @@
 import express from 'express'
 import { createHealthHandler } from './health.js'
 import { touchFilmNews } from './services/filmNewsService.js'
+import { touchPosters } from './services/posterAheadService.js'
+import { filmEditsReady } from './services/filmEditsService.js'
 import cors from 'cors'
 import path from 'path'
 import fs from 'fs'
@@ -98,6 +100,7 @@ export function createApp() {
   // GitHub's keep-alive asks here every day, so the film list is looked after even when nobody opens the app.
   const alive = (_req, _res, next) => {
     touchFilmNews()
+    touchPosters()
     next()
   }
   app.get('/api/health', alive, ready)
@@ -138,7 +141,10 @@ export function createApp() {
     logger
   })
 
+  // What the owner set by hand goes with every film shown. Waits once after the server has started, then never.
+  const withFilms = (_req, _res, next) => void filmEditsReady().then(() => next(), next)
   const mount = (prefix) => {
+    app.use(['movies', 'matches', 'users', 'dating', 'friends', 'public', 'challenges'].map((part) => `${prefix}/${part}`), withFilms)
     app.use(`${prefix}/auth`, authRoutes)
     app.use(`${prefix}/movies`, moviesRoutes)
     app.use(`${prefix}/matches`, matchesRoutes)
