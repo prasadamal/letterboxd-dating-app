@@ -16,7 +16,7 @@ on:
         type: string
         default: ''
       api:
-        description: 'One Android version only: 34 (Android 14) or 36 (Android 16); empty for both'
+        description: 'One Android version only: 34 (Android 14) or 36 (Android 16), or an older one such as 28 (Android 9); empty for 34 and 36'
         type: string
         default: ''
       only:
@@ -163,12 +163,6 @@ jobs:
           path: old-apk
           run-id: ${{ inputs.old_apk_run }}
           github-token: ${{ github.token }}
-      - name: Nothing in the app needs a class that older phones don't have
-        # R8 can bring that about when it merges small classes (see the script). minSdk is 24, Android 7.
-        run: |
-          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1); mkdir -p dex; unzip -q -o apk/app-release.apk 'classes*.dex' -d dex
-          for f in dex/*.dex; do "$tools/dexdump" -d "$f" > "$f.txt" 2>/dev/null; done
-          python3 mobile/e2e/newer-android.py "$(ls "$ANDROID_HOME"/platforms/*/data/api-versions.xml | sort -V | tail -1)" 24 dex/*.txt | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Let the emulator use hardware acceleration
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules

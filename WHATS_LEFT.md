@@ -162,7 +162,7 @@ phone code, and quick updates from then on reach 1.7.0 only. If build 19 isn't o
 - **Shared links that open the app.** Android 12 and newer ask the website first. So the website needs `/.well-known/assetlinks.json` with the SHA-256 of Play's app
   signing key: Play Console, TwoTickets, Test and release, App integrity, App signing, "SHA-256 certificate fingerprint". It isn't secret. It can be added after the
   build; until then links open the web version, as now. Look afterwards, on a phone with the app from Play, that signing in with Google through the browser still works.
-- **Checked on 2 January 2027:** all 90 steps of the phone test on Android 14 and on Android 16, with the film lists switched on in the test's own server
+- **Checked on 2 January 2027:** all 90 steps of the phone test on Android 9, on Android 14 and on Android 16, with the film lists switched on in the test's own server
   ([run](https://github.com/prasadamal/letterboxd-dating-app/actions/runs/53283873393)), and the web version in the engines of Safari, Chrome and Firefox
   ([run](https://github.com/prasadamal/letterboxd-dating-app/actions/runs/53281059783)).
   After that only the browser's half of the four favourites changed (`mobile/lib/dragClosesKeyboard.ts`).
