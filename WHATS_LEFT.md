@@ -163,7 +163,7 @@ phone code, and quick updates from then on reach 1.7.0 only. If build 19 isn't o
   signing key: Play Console, TwoTickets, Test and release, App integrity, App signing, "SHA-256 certificate fingerprint". It isn't secret. It can be added after the
   build; until then links open the web version, as now. Look afterwards, on a phone with the app from Play, that signing in with Google through the browser still works.
 - **Checked on 2 January 2027:** all 90 steps of the phone test on Android 14 and on Android 16, with the film lists switched on in the test's own server
-  ([run](https://github.com/prasadamal/letterboxd-dating-app/actions/runs/53278705175)), and the web version in the engines of Safari, Chrome and Firefox
+  ([run](https://github.com/prasadamal/letterboxd-dating-app/actions/runs/53283873393)), and the web version in the engines of Safari, Chrome and Firefox
   ([run](https://github.com/prasadamal/letterboxd-dating-app/actions/runs/53281059783)).
 - **Expo 58** is not in it. It repairs a very rare standstill on Android 16 after quick changes of text or display size (`react-native-reanimated`), but it is a bigger
   step, with a full test of its own.
