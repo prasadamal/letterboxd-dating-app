@@ -165,6 +165,9 @@ phone code, and quick updates from then on reach 1.7.0 only. If build 19 isn't o
 - **Checked on 2 January 2027:** all 90 steps of the phone test on Android 14 and on Android 16, with the film lists switched on in the test's own server
   ([run](https://github.com/prasadamal/letterboxd-dating-app/actions/runs/53283873393)), and the web version in the engines of Safari, Chrome and Firefox
   ([run](https://github.com/prasadamal/letterboxd-dating-app/actions/runs/53281059783)).
+  After that only the browser's half of the four favourites changed (`mobile/lib/dragClosesKeyboard.ts`).
+- **The live web version still has two faults that are repaired here:** letters of a search get lost at sign-up on small phones, and after reloading a page Save seems to do
+  nothing. They go live with the next copy of the web version.
 - **Expo 58** is not in it. It repairs a very rare standstill on Android 16 after quick changes of text or display size (`react-native-reanimated`), but it is a bigger
   step, with a full test of its own.
 

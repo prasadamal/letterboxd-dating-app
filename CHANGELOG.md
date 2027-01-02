@@ -13,6 +13,8 @@ Changes the phone code: merge it only right before that build. Quick updates mad
 - **Save leads on, also on a page that the browser loaded again.** Editing the profile, logging a film and a few others only knew the way back. A page that
   Safari reloads, or that a link opens, has nothing behind it: it saved, stayed where it was, and looked as if it hadn't (`mobile/lib/leave.ts`).
 - **The film searches of the Top 10 and of the four favourites** say "Looking…" until the answer is there, and no longer "No films found" in between.
+- **In a browser every letter of a search arrives** while choosing the four films at sign-up. On small phones the list got shorter with the first letters, the browser
+  moved it, and the app took that for a drag and closed the keyboard: "Tokyo" became "To" (`mobile/lib/dragClosesKeyboard.ts`). The phone app never had this.
 
 ## Written, switched off — Film lists (2 Jan 2027)
 
