@@ -150,22 +150,20 @@ iPhone and the finished Apple account.
 Good to know: Apple's button is only in the iPhone app. Whoever joins with it has to connect Google in Settings to get in
 on another phone or the web. And "Meet people: coming soon" could make Apple's reviewer ask for a finished app.
 
-## The next store build (after 19)
+## The next store build (1.7.0, after 19)
 
-Nothing waits for it that people miss today; it can wait until a build is wanted anyway.
+Written and tested on the branch `claude/sweet-thompson-9h9enz` (`CHANGELOG.md`, first entry). Merge it only right before the build: it changes the
+phone code, and quick updates from then on reach 1.7.0 only. If build 19 isn't on Google Play yet, this one can take its place; everything under step 1 above goes for it too.
 
-- **Google's optimising step (R8).** The owner said yes on 2 January 2027: it goes into the next store build of both apps. The app is shrunk
-  already; the build would ask for `proguard-android-optimize.txt` in place of `proguard-android.txt` (a small config plugin; Expo 58's template
-  does it by itself). It changes the phone code: merge it only right before that build, and run the phone test afterwards.
-- **Shared links that open the app** in place of the web version (below, "Links that open the app").
-- **Expo 58** repairs a very rare standstill on Android 16 after quick changes of text or display size (`react-native-reanimated`). A bigger
+- **Google's optimising step (R8),** decided by the owner on 2 January 2027 for both apps.
+- **Shared links that open the app.** Android 12 and newer ask the website first. So the website needs `/.well-known/assetlinks.json` with the SHA-256 of Play's app
+  signing key: Play Console, TwoTickets, Test and release, App integrity, App signing, "SHA-256 certificate fingerprint". It isn't secret. It can be added after the
+  build; until then links open the web version, as now. Look afterwards, on a phone with the app from Play, that signing in with Google through the browser still works.
+- **Expo 58** is not in it. It repairs a very rare standstill on Android 16 after quick changes of text or display size (`react-native-reanimated`), but it is a bigger
   step, with a full test of its own.
 
 ## Later, when there are more members
 
-- **Links that open the app.** A shared link to ariyoo.app/twotickets/ opens the web version, also on a phone that has
-  the app. To open the app instead, a new build needs an intent filter for that address, and the website needs
-  `/.well-known/assetlinks.json` with the SHA-256 of Play's app signing key (Play Console, App integrity).
 - **Deck shortlist above 300 people.** The deck scores at most 300 eligible people per request: those who share your
   picks first, then the most recently active. Above 300 in an area, alike people with no shared pick can be skipped. In
   a 360-fan simulation with a 100-person cutoff, about half of each fan's five most alike people were never scored. Fix

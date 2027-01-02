@@ -1,5 +1,15 @@
 # Changelog
 
+## Waits for the next Play build — 1.7.0 (2 Jan 2027)
+
+Changes the phone code: merge it only right before that build. Quick updates made afterwards reach 1.7.0 and newer, not build 19.
+
+- **A shared link opens the app** in place of the web version: a Top 10, a taste card, a friend's three films, and the plain ariyoo.app/twotickets, which
+  leaves an app that is open already where it is (`mobile/app.json` intentFilters, `withoutWebsite` in `mobile/lib/safeLink.ts`). The page where Google's answer
+  arrives stays with the browser. Android 12 and newer do this only once the website names the app's key (`WHATS_LEFT.md`); until then links open the web version, as now.
+- **Android may make the code faster** (R8, `mobile/plugins/faster-code.cjs`), as Google Play asks for.
+- **The newest parts of Expo 57** (57.0.34).
+
 ## Live since 2 January 2027 — The server side of one admin app for both apps
 
 The page itself is in the other repository (`ariyoo-clone`, `apps/corporate-web/control`, later at ariyoo.app/control).

@@ -74,7 +74,7 @@ test('a restarted app goes to the start page before anything else reads the old 
   const calls = []
   const intent = (opened) => load('app/+native-intent.tsx', {
     '../lib/oldLink': { linkWasOpened: () => opened },
-    '../lib/safeLink': { safeSystemPath: (path) => path },
+    '../lib/safeLink': { safeSystemPath: (path) => path, withoutWebsite: (path) => path.replace('https://ariyoo.app/twotickets', '') || '/' },
     '../lib/googleBrowser': { isGoogleReturn: (path) => path.includes('google'), noteGoogleReturn: () => calls.push('note'), reopenFromGoogle: async () => { calls.push('reopen'); return 'login' } }
   })
   assert.equal(intent(true).redirectSystemPath({ path: '/c/ABC', initial: true }), '/')
@@ -82,6 +82,19 @@ test('a restarted app goes to the start page before anything else reads the old 
   assert.deepEqual(calls, [])
   assert.equal(intent(true).redirectSystemPath({ path: '/c/NEW', initial: false }), '/c/NEW')
   assert.equal(intent(false).redirectSystemPath({ path: '/c/ABC', initial: true }), '/c/ABC')
+})
+
+test('a shared web link opens its screen; one without a screen leaves an open app where it is', () => {
+  const { redirectSystemPath } = load('app/+native-intent.tsx', {
+    '../lib/oldLink': { linkWasOpened: () => false },
+    '../lib/safeLink': { safeSystemPath: (path) => path, withoutWebsite: (path) => path.replace('https://ariyoo.app/twotickets', '') || '/' },
+    '../lib/googleBrowser': { isGoogleReturn: () => false }
+  })
+  const web = 'https://ariyoo.app/twotickets'
+  for (const initial of [true, false]) assert.equal(redirectSystemPath({ path: `${web}/c/?code=ABC`, initial }), '/c/?code=ABC')
+  assert.equal(redirectSystemPath({ path: web, initial: true }), '/')
+  for (const path of [web, `${web}/`, `${web}/?from=story`]) assert.equal(redirectSystemPath({ path, initial: false }), null)
+  assert.equal(redirectSystemPath({ path: '/', initial: false }), '/')
 })
 
 test('a line above the film stands there only where the film keeps its room', () => {

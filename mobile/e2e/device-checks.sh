@@ -524,6 +524,24 @@ if closed_by_android "a notification tapped then"; then
   if shows "7pm show"; then say "- A notification tapped after Android closed the app opens its chat: PASS"; else say "- A notification tapped after Android closed the app opens its chat: FAIL (on screen: $(texts))"; crashlog late-notification; fi
 fi
 
+# What people share (ariyoo.app/twotickets/...) opens in the app, on the same screen as in the browser. Google's answer page
+# must not: signing in through the browser would end there. (Whether Android asks first is decided by the website's
+# assetlinks.json; naming the app goes around that question.)
+web_link() { adb shell "am start -W -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d 'https://ariyoo.app/twotickets$1' $PKG" 2>&1 | tr -d '\r' | paste -sd' ' -; }
+for shared in "a taste card|/card/?code=ASHA42|Asha" "a friend's three films|/c/?code=TEN1|Asha"; do
+  IFS='|' read -r what address wanted <<< "$shared"
+  for how in "with the app closed" "with the app open"; do
+    if [ "$how" = "with the app closed" ]; then adb shell am force-stop $PKG; sleep 1; else link home 24-before-a-shared-link; fi
+    answer=$(web_link "$address")
+    if shows "$wanted"; then say "- A shared link to $what opens it, $how: PASS"; else say "- A shared link to $what opens it, $how: FAIL (on screen: $(texts)) · Android answered: $answer"; crashlog shared-link; fi
+    adb exec-out screencap -p > "$OUT/screens/24-shared-$(echo "$address" | cut -d/ -f2)-${how##* }.png"
+  done
+done
+link settings 24-settings-before; web_link "" > /dev/null; sleep 3
+if texts | grep -q "Settings"; then say "- The plain address leaves an open app where it is: PASS"; else say "- The plain address leaves an open app where it is: FAIL (on screen: $(texts))"; fi
+answer=$(web_link "/google-callback.html")
+if echo "$answer" | grep -qi "unable to resolve"; then say "- Google's answer page stays with the browser: PASS"; else say "- Google's answer page stays with the browser: FAIL ($answer)"; fi
+
 # The largest text size Android offers.
 adb shell settings put system font_scale 2.0; adb shell am force-stop $PKG
 adb shell am start -W -n $PKG/.MainActivity > /dev/null 2>&1; sleep 8
